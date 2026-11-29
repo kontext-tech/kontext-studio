@@ -1,0 +1,97 @@
+[contract]
+schema_version = 1
+output_crs = "EPSG:4326"
+required_properties = ["kv_id", "kv_name", "kv_parent_id"]
+payload_target_kb = 500
+
+# Australia is the only source; see docs/development/map-data.md.
+
+[[sources]]
+code = "au"
+provider = "ABS"
+version = "edition-3-2021-gda2020"
+description = "Australian Statistical Geography Standard Edition 3 GDA2020 administrative boundaries for STE, SA4, SA3, and LGA."
+
+[[sources.archives]]
+key = "ste"
+mode = "download"
+filename = "STE_2021_AUST_SHP_GDA2020.zip"
+url = "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs-edition-3/jul2021-jun2026/access-and-downloads/digital-boundary-files/STE_2021_AUST_SHP_GDA2020.zip"
+sha256 = "d9b7f735de6085b37414faf011f796dda3c7f768c55e9dce01f96e790f399a21"
+required_members = [
+  "STE_2021_AUST_GDA2020.shp",
+  "STE_2021_AUST_GDA2020.dbf",
+  "STE_2021_AUST_GDA2020.shx",
+  "STE_2021_AUST_GDA2020.prj",
+]
+
+[[sources.archives]]
+key = "sa4"
+mode = "download"
+filename = "SA4_2021_AUST_SHP_GDA2020.zip"
+url = "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs-edition-3/jul2021-jun2026/access-and-downloads/digital-boundary-files/SA4_2021_AUST_SHP_GDA2020.zip"
+sha256 = "36eeceb69329f981d95d08b68e8e5af37c261d23e735d701b6e466acaa1bbe39"
+required_members = [
+  "SA4_2021_AUST_GDA2020.shp",
+  "SA4_2021_AUST_GDA2020.dbf",
+  "SA4_2021_AUST_GDA2020.shx",
+  "SA4_2021_AUST_GDA2020.prj",
+]
+
+[[sources.archives]]
+key = "sa3"
+mode = "download"
+filename = "SA3_2021_AUST_SHP_GDA2020.zip"
+url = "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs-edition-3/jul2021-jun2026/access-and-downloads/digital-boundary-files/SA3_2021_AUST_SHP_GDA2020.zip"
+sha256 = "05215ddc3a577373aa929038cad4cd0fddf910d2f62dbc36cc9c628b5e0a6a32"
+required_members = [
+  "SA3_2021_AUST_GDA2020.shp",
+  "SA3_2021_AUST_GDA2020.dbf",
+  "SA3_2021_AUST_GDA2020.shx",
+  "SA3_2021_AUST_GDA2020.prj",
+]
+
+[[sources.archives]]
+key = "lga"
+mode = "download"
+filename = "LGA_2025_AUST_GDA2020.zip"
+url = "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs-edition-3/jul2021-jun2026/access-and-downloads/digital-boundary-files/LGA_2025_AUST_GDA2020.zip"
+sha256 = "c0b7a28fa13339b42c4b8a5028e750a9369d108beaf5af07e14e0ed6d495af0a"
+required_members = [
+  "LGA_2025_AUST_GDA2020.shp",
+  "LGA_2025_AUST_GDA2020.dbf",
+  "LGA_2025_AUST_GDA2020.shx",
+  "LGA_2025_AUST_GDA2020.prj",
+]
+
+[[sources.levels]]
+name = "ste"
+archive_key = "ste"
+source_id_field = "STE_CODE21"
+source_name_field = "STE_NAME21"
+kv_parent_strategy = "constant"
+kv_parent_constant = "AUS"
+
+[[sources.levels]]
+name = "sa4"
+archive_key = "sa4"
+source_id_field = "SA4_CODE21"
+source_name_field = "SA4_NAME21"
+source_parent_id_field = "STE_CODE21"
+kv_parent_strategy = "field"
+
+[[sources.levels]]
+name = "sa3"
+archive_key = "sa3"
+source_id_field = "SA3_CODE21"
+source_name_field = "SA3_NAME21"
+source_parent_id_field = "SA4_CODE21"
+kv_parent_strategy = "field"
+
+[[sources.levels]]
+name = "lga"
+archive_key = "lga"
+source_id_field = "LGA_CODE25"
+source_name_field = "LGA_NAME25"
+source_parent_id_field = "STE_CODE21"
+kv_parent_strategy = "field"

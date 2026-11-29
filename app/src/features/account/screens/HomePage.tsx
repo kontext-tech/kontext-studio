@@ -272,6 +272,11 @@ const HomePage = () => {
                )}
             </div>
          </div>
+         <img
+            className="home-hero__visual"
+            src="/resources/map-notebook-hero.jpg"
+            alt="A notebook map chart that colors Australia LGA regions"
+         />
          <Flex className="home-hero__actions" gap="small" wrap>
             <Button
                type="primary"

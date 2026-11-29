@@ -631,6 +631,46 @@ class NotebookChartsMixin(NotebookCoreMixin):
             ),
         )
 
+    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
+    @validate_guids("notebook_id", "data_table_id")
+    async def add_map_chart(
+        self,
+        notebook_id: str,
+        data_table_id: str,
+        source_code: str,
+        level_code: str,
+        region_id_field: str,
+        value_field: str,
+        title: str = "Map Chart",
+        position: int | None = None,
+        run_context: RuntimeToolContext | None = None,
+    ) -> str:
+        """Add a choropleth map chart block to a notebook.
+
+        ``source_code`` must be "au"; ``level_code`` is one of "ste",
+        "sa4", "sa3", "lga". ``region_id_field`` must hold TopoJSON region
+        ids (kv_id) and ``value_field`` a numeric column.
+        """
+        return await self._add_chart_block(
+            chart_kind="map",
+            notebook_id=notebook_id,
+            data_table_id=data_table_id,
+            fields=self._chart_fields(
+                region_id_field=region_id_field,
+                value_field=value_field,
+            ),
+            title=title,
+            position=position,
+            run_context=run_context,
+            build_config=lambda: ChartService.create_map_chart_config(
+                title=title,
+                source_code=source_code,
+                level_code=level_code,
+                region_id_field=region_id_field,
+                value_field=value_field,
+            ),
+        )
+
     @updates_artifact(
         NotebookMultiBlockResult,
         artifact_type=ArtifactType.NOTEBOOK,
@@ -807,7 +847,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
 
         ``config`` is a flat camelCase chart configuration object with an
         explicit ``chartType`` (line, bar, column, area, pie, scatter, dualAxes,
-        funnel, heatmap, histogram, box, radar, stock), ``title`` and
+        funnel, heatmap, histogram, box, radar, stock, map), ``title`` and
         ``height``, then the kind's field keys. The block keeps its id,
         position, and data reference - prefer this over delete-and-re-add for
         small changes.

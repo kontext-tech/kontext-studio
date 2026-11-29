@@ -111,6 +111,15 @@ describe("Chart Schemas", () => {
          height: 400,
          xField: "time",
          yField: ["open", "close", "low", "high"]
+      },
+      map: {
+         chartType: "map" as const,
+         title: "Map Chart",
+         height: 400,
+         sourceCode: "au" as const,
+         levelCode: "sa3" as const,
+         regionIdField: "kv_id",
+         valueField: "population"
       }
    };
 
@@ -129,7 +138,8 @@ describe("Chart Schemas", () => {
             "histogram",
             "box",
             "radar",
-            "stock"
+            "stock",
+            "map"
          ];
 
          expectedTypes.forEach((type) => {
@@ -352,6 +362,36 @@ describe("Chart Schemas", () => {
             getChartSchema("radar").safeParse(invalidRadarCoordinateType)
                .success
          ).toBe(false);
+      });
+
+      it("should reject map configs with unsupported sources or levels", () => {
+         const worldSourceConfig = {
+            ...validConfigs.map,
+            sourceCode: "world" as const,
+            levelCode: "sa3" as const
+         };
+         expect(
+            getChartSchema("map").safeParse(worldSourceConfig).success
+         ).toBe(false);
+
+         const nonAuLevelConfig = {
+            ...validConfigs.map,
+            levelCode: "admin0" as const
+         };
+         expect(getChartSchema("map").safeParse(nonAuLevelConfig).success).toBe(
+            false
+         );
+      });
+
+      it("should accept au map config with each supported level", () => {
+         for (const levelCode of ["ste", "sa4", "sa3", "lga"] as const) {
+            expect(
+               getChartSchema("map").safeParse({
+                  ...validConfigs.map,
+                  levelCode
+               }).success
+            ).toBe(true);
+         }
       });
    });
 });

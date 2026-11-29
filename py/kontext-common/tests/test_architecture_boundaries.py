@@ -21,6 +21,7 @@ TOP_LEVEL_MODULE_TO_PACKAGE = {
     "kernel": "kontext-kernel",
     "studio": "kontext-studio",
     "llm": "kontext-llm",
+    "map_data": "kontext-map-data",
     "okf": "kontext-okf",
     "project": "kontext-project",
     "query": "kontext-query",

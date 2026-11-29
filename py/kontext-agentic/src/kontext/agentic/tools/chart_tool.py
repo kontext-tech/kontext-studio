@@ -32,9 +32,7 @@ from kontext.schema import (
 from ..utils.guid_validation import validate_guid, validate_guids
 from .kontext_toolkit import KontextToolkit, ToolkitScope
 
-_FLAT_CHART_TYPE_KEYS = (
-    "line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock"
-)
+_FLAT_CHART_TYPE_KEYS = "line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map"
 
 
 def parse_flat_chart_config(config: Mapping[str, Any]) -> ChartConfig:
@@ -94,6 +92,7 @@ class ChartTools(KontextToolkit):
             self.create_box_chart,
             self.create_radar_chart,
             self.create_stock_chart,
+            self.create_map_chart,
         ]
 
         super().__init__(
@@ -391,10 +390,12 @@ class ChartTools(KontextToolkit):
 
         ``config`` is a flat camelCase chart configuration object: set an
         explicit ``chartType`` (line, bar, column, area, pie, scatter, dualAxes,
-        funnel, heatmap, histogram, box, radar, stock), ``title`` and
+        funnel, heatmap, histogram, box, radar, stock, map), ``title`` and
         ``height``, then the kind's field keys (``xField``/``yField``,
         ``angleField``, ``binField``, ``leftYField``/``rightYField`` for dual
-        axes, etc.). Omit ``config`` to change only ``name`` or ``description``.
+        axes, ``sourceCode``/``levelCode``/``regionIdField``/``valueField``
+        for maps, etc.). Omit ``config`` to change only ``name`` or
+        ``description``.
 
         :param chart_id: Chart ID.
         :param name: New name.
@@ -975,6 +976,46 @@ class ChartTools(KontextToolkit):
             close_field=close_field,
             low_field=low_field,
             high_field=high_field,
+        )
+        return await self.create_chart(
+            name=name,
+            config=config,
+            data_table_id=data_table_id,
+            description=description,
+            run_context=run_context,
+        )
+
+    @creates_artifact(
+        ChartResult,
+        artifact_type=ArtifactType.CHART,
+        display_name="Create Map Chart",
+        emit_tool_call=True,
+    )
+    async def create_map_chart(
+        self,
+        name: str,
+        source_code: str,
+        level_code: str,
+        region_id_field: str,
+        value_field: str,
+        data_table_id: str,
+        title: str | None = None,
+        description: str | None = None,
+        run_context: RuntimeToolContext | None = None,
+    ) -> str:
+        """Create a choropleth map chart.
+
+        The data table must contain one row per region: ``region_id_field``
+        holds ABS region ids (kv_id, e.g. SA3 codes "10102") and
+        ``value_field`` a numeric column. ``source_code`` must be "au";
+        ``level_code`` is one of "ste", "sa4", "sa3", "lga".
+        """
+        config = ChartService.create_map_chart_config(
+            title=title or name,
+            source_code=source_code,
+            level_code=level_code,
+            region_id_field=region_id_field,
+            value_field=value_field,
         )
         return await self.create_chart(
             name=name,

@@ -7340,10 +7340,13 @@
           },
           {
             "$ref": "#/components/schemas/StockChartConfig"
+          },
+          {
+            "$ref": "#/components/schemas/MapChartConfig"
           }
         ],
         "title": "ChartConfig",
-        "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns). Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
+        "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
       },
       "ChartDocument": {
         "properties": {
@@ -11816,6 +11819,17 @@
         "title": "KnowledgeSearchResult",
         "description": "Result for curated knowledge search"
       },
+      "LevelCode": {
+        "type": "string",
+        "enum": [
+          "ste",
+          "sa4",
+          "sa3",
+          "lga"
+        ],
+        "title": "LevelCode",
+        "description": "AU topology admin level: 'ste' (states/territories), 'sa4', 'sa3', or 'lga'"
+      },
       "LineChartConfig": {
         "properties": {
           "chartType": {
@@ -12056,6 +12070,88 @@
         ],
         "title": "LogLevel",
         "description": "Log Level enum"
+      },
+      "MapChartConfig": {
+        "properties": {
+          "chartType": {
+            "type": "string",
+            "const": "map",
+            "title": "Charttype",
+            "default": "map"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Chart title"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height",
+            "description": "Chart height in pixels"
+          },
+          "colorPalette": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ColorPalette"
+              }
+            ],
+            "nullable": true
+          },
+          "numberFormat": {
+            "default": "short",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumberFormat"
+              }
+            ],
+            "nullable": true
+          },
+          "data": {
+            "title": "Data",
+            "description": "Chart data array - populated at runtime",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "nullable": true
+          },
+          "label": {
+            "title": "Label",
+            "description": "Label configuration for chart elements",
+            "additionalProperties": true,
+            "type": "object",
+            "nullable": true
+          },
+          "sourceCode": {
+            "$ref": "#/components/schemas/SourceCode"
+          },
+          "levelCode": {
+            "$ref": "#/components/schemas/LevelCode"
+          },
+          "regionIdField": {
+            "type": "string",
+            "title": "Regionidfield",
+            "description": "Data column whose values join to the topology feature kv_id (ABS region codes/ids)"
+          },
+          "valueField": {
+            "type": "string",
+            "title": "Valuefield",
+            "description": "Numeric data column that drives the choropleth color scale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "height",
+          "sourceCode",
+          "levelCode",
+          "regionIdField",
+          "valueField"
+        ],
+        "title": "MapChartConfig",
+        "description": "Choropleth map chart config (flat object, chartType: 'map'). Required: title, height, sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. regionIdField joins data rows to geographic features by kv_id; valueField colors regions. Data must be TabularData rows with exactly one row per region id."
       },
       "MarkTypes": {
         "type": "string",
@@ -14850,6 +14946,12 @@
         ],
         "title": "SessionInitResponse",
         "description": "Response model for session initialization"
+      },
+      "SourceCode": {
+        "type": "string",
+        "const": "au",
+        "title": "SourceCode",
+        "description": "Topology source bundle ('au' = ABS ASGS)"
       },
       "SqlBlock": {
         "properties": {

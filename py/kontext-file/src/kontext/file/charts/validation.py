@@ -73,6 +73,10 @@ class ChartFieldValidator:
         if shape_field := getattr(config_root, "shape_field", None):
             field_names["shape_field"] = shape_field
 
+        # Map specific fields
+        if region_id_field := getattr(config_root, "region_id_field", None):
+            field_names["region_id_field"] = region_id_field
+
         return field_names
 
     @staticmethod

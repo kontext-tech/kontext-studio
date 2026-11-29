@@ -8,6 +8,7 @@ import { type FunnelChartConfig } from "./funnelChart";
 import { type HeatMapConfig } from "./heatMap";
 import { type HistogramChartConfig } from "./histogramChart";
 import { type LineChartConfig } from "./lineChart";
+import { type MapChartConfig } from "./mapChart";
 import { type PieChartConfig } from "./pieChart";
 import { type RadarChartConfig } from "./radarChart";
 import { type ScatterChartConfig } from "./scatterChart";
@@ -25,6 +26,7 @@ export type {
    HeatMapConfig,
    HistogramChartConfig,
    LineChartConfig,
+   MapChartConfig,
    PieChartConfig,
    RadarChartConfig,
    ScatterChartConfig,
@@ -97,6 +99,12 @@ export {
    lineChartSchema as LineChartConfigSchema,
    lineChartSchema
 } from "./lineChart";
+export {
+   mapChartSchema as MapChartConfigSchema,
+   mapChartSchema,
+   MapLevelSchema,
+   MapSourceSchema
+} from "./mapChart";
 export {
    pieChartSchema as PieChartConfigSchema,
    pieChartSchema

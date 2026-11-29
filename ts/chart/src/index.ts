@@ -11,6 +11,7 @@ export type {
    HeatMapConfig,
    HistogramChartConfig,
    LineChartConfig,
+   MapChartConfig,
    PieChartConfig,
    RadarChartConfig,
    ScatterChartConfig,
@@ -33,7 +34,8 @@ export {
    ChartConfigSchema,
    getAllChartTypes,
    getChartSchema,
-   hasChartSchema
+   hasChartSchema,
+   mapChartSchema
 } from "@kontext-tech/schema";
 
 // Export chart validation utilities (charts-specific)

@@ -17,12 +17,15 @@ from kontext.schema import (
     FunnelChartConfig,
     HeatmapChartConfig,
     HistogramChartConfig,
+    LevelCode,
     LineChartConfig,
+    MapChartConfig,
     MarkTypes,
     PieChartConfig,
     RadarChartConfig,
     RadarCoordinateType,
     ScatterChartConfig,
+    SourceCode,
     StockChartConfig,
 )
 
@@ -329,3 +332,40 @@ class ChartService:
             **kwargs,
         )
         return ChartConfig(stock_config)
+
+    @staticmethod
+    def create_map_chart_config(
+        title: str,
+        source_code: str,
+        level_code: str,
+        region_id_field: str,
+        value_field: str,
+        height: float = 400.0,
+        **kwargs,
+    ) -> ChartConfig:
+        """Create a choropleth map chart configuration.
+
+        ``region_id_field`` must be a data column whose values are TopoJSON
+        region ids (kv_id); ``value_field`` must be a numeric column.
+        ``source_code`` must be "au"; ``level_code`` is one of "ste", "sa4",
+        "sa3", "lga" (validated as the schema enums so an invalid value
+        surfaces with a clear message).
+        """
+        try:
+            source = SourceCode.model_validate(source_code)
+            level = LevelCode(level_code)
+        except ValueError as exc:
+            raise ValueError(
+                f"Invalid map chart source/level: {exc} (au: ste/sa4/sa3/lga)"
+            ) from exc
+        map_config = MapChartConfig(
+            chart_type="map",
+            title=title,
+            height=height,
+            source_code=source,
+            level_code=level,
+            region_id_field=region_id_field,
+            value_field=value_field,
+            **kwargs,
+        )
+        return ChartConfig(map_config)

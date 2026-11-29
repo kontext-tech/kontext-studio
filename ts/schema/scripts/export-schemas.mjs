@@ -167,6 +167,8 @@ import {
    ConnectNullsSchema,
    DualAxesChartTypeSchema,
    MarkTypesSchema,
+   MapLevelSchema,
+   MapSourceSchema,
    NumberFormatSchema,
    RadarCoordinateTypeSchema
 } from "../src/charts/index.js";
@@ -855,6 +857,8 @@ function registerDefinitions() {
       id: "RadarCoordinateType"
    });
    z.globalRegistry.add(ChartTypeSchema, { id: "ChartType" });
+   z.globalRegistry.add(MapSourceSchema, { id: "SourceCode" });
+   z.globalRegistry.add(MapLevelSchema, { id: "LevelCode" });
    z.globalRegistry.add(AggregateMethodSchema, { id: "AggregateMethod" });
    z.globalRegistry.add(ConnectNullsSchema, { id: "ConnectNulls" });
    z.globalRegistry.add(ConnectNullsObjectSchema, {

@@ -212,32 +212,32 @@ hero:
       </div>
       <video
         id="home-demo-video"
-        src="media/chat-notebook-light.mp4"
-        poster="media/chat-notebook-light-poster.png"
-        data-light-src="media/chat-notebook-light.mp4"
-        data-dark-src="media/chat-notebook-dark.mp4"
-        data-light-poster="media/chat-notebook-light-poster.png"
-        data-dark-poster="media/chat-notebook-dark-poster.png"
+        src="media/map-notebook-light.mp4"
+        poster="media/map-notebook-light-poster.png"
+        data-light-src="media/map-notebook-light.mp4"
+        data-dark-src="media/map-notebook-dark.mp4"
+        data-light-poster="media/map-notebook-light-poster.png"
+        data-dark-poster="media/map-notebook-dark-poster.png"
         width="1200"
         height="900"
         autoplay
         loop
         muted
         playsinline
-        aria-label="A chat answer beside the SQL, chart, and Python notebook it produced"
+        aria-label="A chat answer beside the notebook and map chart it produced"
       ></video>
       <img
         id="home-demo-poster"
-        src="media/chat-notebook-light-poster.png"
-        data-light-src="media/chat-notebook-light-poster.png"
-        data-dark-src="media/chat-notebook-dark-poster.png"
-        alt="A chat answer beside the SQL, chart, and Python notebook it produced"
+        src="media/map-notebook-light-poster.png"
+        data-light-src="media/map-notebook-light-poster.png"
+        data-dark-src="media/map-notebook-dark-poster.png"
+        alt="A chat answer beside the notebook and map chart it produced"
         class="home-demo-poster"
         width="1200"
         height="900"
       />
     </div>
-    <figcaption>Ask a question. The answer comes with the SQL, chart, Python code, or reproducible notebook.</figcaption>
+    <figcaption>Run one query, touch it up in Python, and chart the result as a color-coded map of Australian regions.</figcaption>
   </figure>
 
   <section class="home-section" aria-labelledby="home-features-title">
@@ -320,25 +320,30 @@ hero:
     const video = document.getElementById("home-demo-video");
     const poster = document.getElementById("home-demo-poster");
     if (!video || !poster) return;
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduceMotion) {
       video.style.display = "none";
-      poster.style.display = "block";
     }
     const applyTheme = () => {
       const dark = document.documentElement.dataset.theme === "dark";
       const videoSrc = video.dataset[dark ? "darkSrc" : "lightSrc"];
       const posterSrc = video.dataset[dark ? "darkPoster" : "lightPoster"];
-      if (video.getAttribute("src") !== videoSrc) {
-        video.src = videoSrc;
-        video.poster = posterSrc;
-        video.load();
-        if (!reduceMotion) void video.play().catch(() => {});
+      const stillSrc = poster.dataset[dark ? "darkSrc" : "lightSrc"];
+      if (!reduceMotion) {
+        poster.style.display = "none";
+        if (videoSrc && video.getAttribute("src") !== videoSrc) {
+          video.src = videoSrc;
+          video.poster = posterSrc;
+          video.load();
+          void video.play().catch(() => {});
+        }
+        return;
       }
-      poster.src =
-        poster.dataset[dark ? "darkSrc" : "lightSrc"] || posterSrc;
+      video.style.display = "none";
+      poster.style.display = "block";
+      if (stillSrc && poster.getAttribute("src") !== stillSrc) {
+        poster.src = stillSrc;
+      }
     };
     applyTheme();
     new MutationObserver(applyTheme).observe(document.documentElement, {

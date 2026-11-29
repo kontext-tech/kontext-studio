@@ -8,7 +8,7 @@ from enum import StrEnum
 
 class ChartType(StrEnum):
     """
-    Supported chart types from Ant Design Charts
+    Supported chart types: Ant Design Charts plus 'map' (choropleth, rendered natively)
     """
 
     LINE = "line"
@@ -24,3 +24,4 @@ class ChartType(StrEnum):
     BOX = "box"
     RADAR = "radar"
     STOCK = "stock"
+    MAP = "map"

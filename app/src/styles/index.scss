@@ -343,6 +343,16 @@ blockquote {
    flex: 0 0 auto;
 }
 
+.home-hero__visual {
+   flex: 0 0 auto;
+   align-self: center;
+   width: clamp(150px, 15vw, 220px);
+   height: auto;
+   border-radius: 12px;
+   border: 1px solid var(--home-accent-border);
+   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
 .home-setup {
    display: flex;
    align-items: flex-start;
@@ -765,6 +775,10 @@ blockquote {
    .home-hero {
       align-items: stretch;
       padding: 20px;
+   }
+
+   .home-hero__visual {
+      display: none;
    }
 
    .home-hero__actions {
