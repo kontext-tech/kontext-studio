@@ -3,7 +3,7 @@
 // Adds pan/zoom (d3-zoom wheel + drag, plus +/-/reset buttons).
 import { select, zoom, zoomIdentity, type ZoomBehavior } from "d3";
 import type { FeatureCollection, Geometry } from "geojson";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { createProjectionPath, MAP_VIEWPORT } from "./projections";
 import type { KontextFeature, SourceCode } from "./topology";
