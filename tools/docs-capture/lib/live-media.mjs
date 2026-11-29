@@ -1,0 +1,355 @@
+/**
+ * Record the site hero from a live agent run.
+ *
+ * Replay stories can show a finished notebook, but not the agent building one:
+ * artifact events only stream into the panel while a run is in flight. This
+ * command drives a real chat through the UI with Playwright's video recorder,
+ * then saves the clip, its poster, and the conversation and notebook the run
+ * produced so a later `docs:media` pass can replay the same screen.
+ *
+ * It is the only docs command besides `record` that needs a provider key.
+ */
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { launchBrowser, settle } from "./browser.mjs";
+import {
+   chatScenario,
+   createChatSession,
+   ensureModelConnection,
+   readSessionMessages,
+   waitForSessionSettled,
+   writeTranscript
+} from "./chat.mjs";
+import { readDocsEnv } from "./env.mjs";
+import { seedFixtures } from "./fixtures.mjs";
+import {
+   encodeMp4,
+   installPointer,
+   makeHelpers,
+   probeVideo,
+   requireFfmpeg,
+   writePoster
+} from "./media.mjs";
+import { repoRoot, toolsDir } from "./paths.mjs";
+import { startServer } from "./seed.mjs";
+
+const SITE_MEDIA = path.join(repoRoot, "docs-site", "public", "media");
+const NOTEBOOK_FIXTURE = path.join(
+   toolsDir,
+   "fixtures",
+   "notebooks",
+   "population-notebook.json"
+);
+const VIEWPORT = { width: 1200, height: 900 };
+// Playwright records at 25 fps; keeping that rate avoids duplicating frames in
+// a clip the home page shows at full size.
+const FPS = 25;
+const COMPOSER_PLACEHOLDER = "Ask me anything about your project...";
+
+function secondsSince(start) {
+   return (Date.now() - start) / 1000;
+}
+
+async function typeQuestion(page, question) {
+   const composer = page.getByPlaceholder(COMPOSER_PLACEHOLDER);
+   await composer.waitFor({ state: "visible", timeout: 60_000 });
+   const [first, ...rest] = question.split("\n");
+   await composer.click();
+   await page.keyboard.type(first, { delay: 12 });
+   if (rest.length > 0) {
+      // Long prompts arrive by paste, not keystroke.
+      await page.keyboard.insertText(`\n${rest.join("\n")}`);
+   }
+   await page.waitForTimeout(700);
+   await page.keyboard.press("Enter");
+}
+
+/**
+ * Open the notebook artifact as soon as the agent creates it.
+ *
+ * The panel only fills in while the run is in flight, so the clip has to show
+ * it from the first block on, not just at the end. Returns when the panel was
+ * opened, in seconds since the recording started.
+ *
+ * The agent names the notebook from the prompt, so the tab match is loose and
+ * the failure message reports what tabs are actually open.
+ */
+async function openNotebookPanel(page, { startedAt, timeoutMs }) {
+   const tab = page.getByRole("tab", { name: /population|sa3/i }).first();
+   try {
+      await tab.waitFor({ state: "visible", timeout: timeoutMs });
+   } catch {
+      const names = await page
+         .getByRole("tab")
+         .allTextContents()
+         .catch(() => []);
+      throw new Error(
+         `No notebook tab matched /population|sa3/. Tabs: ${names.join(", ") || "(none)"}`
+      );
+   }
+   const openedAt = secondsSince(startedAt);
+   await tab.click();
+   return openedAt;
+}
+
+async function waitForMap(page, { timeoutMs }) {
+   await page.locator(".kontext-map-svg").first().waitFor({ timeout: timeoutMs });
+   await page.waitForFunction(
+      () => document.querySelectorAll(".kontext-map-region").length > 100,
+      undefined,
+      { timeout: 120_000 }
+   );
+}
+
+/**
+ * Let the turn finish before the browser closes.
+ *
+ * The map appears before the coordinator stops talking, and closing the context
+ * ends the stream: the run is abandoned and the assistant's message is saved as
+ * it stood, which leaves the transcript short of the tool calls the clip shows.
+ * The clip is already cut, so this wait costs nothing but keeps the page open.
+ */
+async function waitForTurnEnd(page, { quietMs = 15_000, timeoutMs = 240_000 } = {}) {
+   const deadline = Date.now() + timeoutMs;
+   let last = "";
+   let changedAt = Date.now();
+   while (Date.now() < deadline) {
+      const text = await page
+         .locator("main")
+         .innerText()
+         .catch(() => "");
+      if (text !== last) {
+         last = text;
+         changedAt = Date.now();
+      } else if (Date.now() - changedAt >= quietMs) {
+         return;
+      }
+      await page.waitForTimeout(1_000);
+   }
+}
+
+async function exportNotebook(server) {
+   const script = [
+      "import json, os, shutil, sqlite3",
+      "connection = sqlite3.connect(os.environ['DOCS_DB'])",
+      "row = connection.execute(",
+      "    \"select name, uri from files where name like '%.kontext' and is_deleted = 0 order by date_created desc limit 1\"",
+      ").fetchone()",
+      "connection.close()",
+      "if not row:",
+      "    raise SystemExit('No .kontext file was written by the run.')",
+      "name, uri = row",
+      "source = uri[len('file://'):] if uri.startswith('file://') else uri",
+      "shutil.copyfile(source, os.environ['DOCS_OUT'])",
+      "print(json.dumps(name))"
+   ].join("\n");
+
+   fs.mkdirSync(path.dirname(NOTEBOOK_FIXTURE), { recursive: true });
+   const output = execFileSync("uv", ["run", "--package", "kontext-studio", "python", "-"], {
+      cwd: repoRoot,
+      input: script,
+      env: {
+         ...process.env,
+         DOCS_DB: server.dbFile,
+         DOCS_OUT: NOTEBOOK_FIXTURE
+      },
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "inherit"]
+   });
+   return JSON.parse(output.trim());
+}
+
+/**
+ * Record one theme. Returns the clip metadata and the session it recorded.
+ */
+async function recordTheme({
+   server,
+   browser,
+   project,
+   catalogConnectionId,
+   scenario,
+   theme,
+   apiKey,
+   baseUrl
+}) {
+   const token = await server.getToken();
+   const modelConnection = await ensureModelConnection(server, { token, apiKey, baseUrl });
+   // The composer opens a session on the project's default catalog, which is an
+   // empty lakehouse; the fixture table lives on the seeded connection. Creating
+   // the session up front also pins auto approval, so the Python block runs
+   // without a pause the recording cannot answer.
+   const session = await createChatSession(server, {
+      token,
+      projectId: project.id,
+      modelSelectionId: modelConnection.id,
+      catalogConnectionId,
+      pythonExecutionApprovalMode: "auto_approve",
+      sessionName: scenario.sessionName
+   });
+   const videoDir = fs.mkdtempSync(path.join(os.tmpdir(), "kontext-live-"));
+   const context = await browser.newContext({
+      viewport: VIEWPORT,
+      deviceScaleFactor: 1,
+      colorScheme: theme,
+      locale: "en-US",
+      timezoneId: "UTC",
+      reducedMotion: "no-preference",
+      recordVideo: { dir: videoDir, size: VIEWPORT }
+   });
+   await context.addInitScript((token) => {
+      try {
+         window.sessionStorage.setItem("kontext.launch.token", token);
+      } catch {
+         // Storage can be unavailable; the page will show the login state.
+      }
+   }, server.launchToken);
+
+   const page = await context.newPage();
+   page.setDefaultTimeout(120_000);
+   await installPointer(page);
+   const video = page.video();
+   const helpers = makeHelpers(page);
+
+   let trimStart = 0;
+   let trimEnd = null;
+   try {
+      const startedAt = Date.now();
+      await page.goto(
+         new URL(`/project/${project.projectCode}/chat/${session.id}`, server.baseUrl).href,
+         { waitUntil: "domcontentloaded" }
+      );
+      await settle(page);
+      await page
+         .getByPlaceholder(COMPOSER_PLACEHOLDER)
+         .waitFor({ state: "visible", timeout: 60_000 });
+      const collapse = page.getByRole("button", { name: "Collapse sidebar" });
+      if (await collapse.isVisible().catch(() => false)) {
+         await collapse.click();
+         await page.waitForTimeout(500);
+      }
+      // The clip opens on a ready composer; drop the route's first paint.
+      trimStart = secondsSince(startedAt) - 0.4;
+
+      await typeQuestion(page, scenario.question);
+      // From here the clip is the agent building the notebook: open the
+      // artifact as soon as it exists and let the blocks stream into it.
+      const panelOpenedAt = await openNotebookPanel(page, {
+         startedAt,
+         timeoutMs: 600_000
+      });
+      trimStart = Math.max(0, panelOpenedAt - 1.5);
+      await waitForMap(page, { timeoutMs: 600_000 });
+      await page.waitForTimeout(600);
+      await helpers.moveTo(page.locator(".kontext-map-svg").first()).catch(() => {});
+      await page.waitForTimeout(3_500);
+      trimEnd = secondsSince(startedAt);
+      await waitForTurnEnd(page);
+   } finally {
+      await context.close();
+   }
+
+   const webm = await video.path();
+   if (!webm) throw new Error(`Playwright produced no video for the ${theme} take.`);
+
+   fs.mkdirSync(SITE_MEDIA, { recursive: true });
+   const mp4 = path.join(SITE_MEDIA, `map-notebook-${theme}.mp4`);
+   const poster = path.join(SITE_MEDIA, `map-notebook-${theme}-poster.png`);
+   // A live run takes as long as the model does; carry it to about the length
+   // of the scripted takes so the hero still loops like a short demo.
+   const span = trimEnd - trimStart;
+   const speed = Math.min(4, Math.max(1, Number((span / 28).toFixed(1))));
+   encodeMp4(webm, mp4, { fps: FPS, width: VIEWPORT.width, trimStart, trimEnd, speed });
+   // The poster is the finished map, a moment before the clip ends.
+   writePoster(mp4, poster, Math.max(0, span / speed - 1.2));
+   const info = probeVideo(mp4);
+   if (process.env.DOCS_KEEP_MEDIA === "1") {
+      console.log(`Kept recording: ${webm}`);
+   } else {
+      fs.rmSync(videoDir, { recursive: true, force: true });
+   }
+
+   return {
+      theme,
+      mp4,
+      poster,
+      sessionId: session.id,
+      speed,
+      durationSeconds: Number(info.durationSeconds.toFixed(2)),
+      width: info.width,
+      height: info.height
+   };
+}
+
+export async function captureLive({ theme = "light", scenarioName = "au-map" } = {}) {
+   requireFfmpeg();
+   const env = readDocsEnv();
+   const apiKey = env.OLLAMA_CLOUD_API_KEY;
+   if (!apiKey) {
+      throw new Error(
+         "OLLAMA_CLOUD_API_KEY is not set. Copy .env.docs.example to .env.docs.local and add the key."
+      );
+   }
+
+   const scenario = chatScenario(scenarioName);
+   const themes = theme === "both" ? ["light", "dark"] : [theme];
+   const server = await startServer();
+   let browser;
+   const records = [];
+
+   try {
+      await server.completeSetup();
+      const token = await server.getToken();
+      const { project, connection } = await seedFixtures({ server, token });
+      // SQL, Python, and map rendering all run as queued jobs.
+      await server.startWorker();
+      await server.waitForIdleJobs();
+      browser = await launchBrowser();
+
+      for (const current of themes) {
+         console.log(`Recording the ${current} hero from a live run...`);
+         const record = await recordTheme({
+            server,
+            browser,
+            project,
+            catalogConnectionId: connection.id,
+            scenario,
+            theme: current,
+            apiKey,
+            baseUrl: env.OLLAMA_CLOUD_BASE_URL || undefined
+         });
+         records.push(record);
+
+         // The map is drawn while the coordinator's turn is still closing, and
+         // a delegated result can land after that; wait for the session to stop
+         // changing before the transcript is read.
+         await waitForSessionSettled(server, { sessionId: record.sessionId });
+         const messages = await readSessionMessages(server, record.sessionId);
+         if (messages.length === 0) {
+            throw new Error("The live run wrote no messages; refusing to save an empty transcript.");
+         }
+         writeTranscript({
+            messages,
+            apiKey,
+            homeDir: server.homeDir,
+            scenario
+         });
+      }
+
+      const notebook = await exportNotebook(server);
+      for (const record of records) {
+         console.log(
+            `  map-notebook-${record.theme}: ${record.durationSeconds}s at ${record.speed}x, ` +
+               `${record.width}x${record.height}`
+         );
+      }
+      console.log(`Notebook fixture: ${notebook} -> ${NOTEBOOK_FIXTURE}`);
+   } finally {
+      await browser?.close();
+      await server.stop();
+   }
+
+   return { records };
+}

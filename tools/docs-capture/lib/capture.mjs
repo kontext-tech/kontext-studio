@@ -28,11 +28,7 @@ import {
 import { pageGroups } from "../pages.mjs";
 import { writeReport } from "./report.mjs";
 import { seedFixtures, stabilizeTimestamps } from "./fixtures.mjs";
-import {
-   ensureModelConnection,
-   readTranscript,
-   seedChatTranscript
-} from "./chat.mjs";
+import { ensureModelConnection, seedChatTranscript } from "./chat.mjs";
 import { FIXTURE_EPOCH } from "../fixtures.mjs";
 
 async function runStage({
@@ -255,13 +251,15 @@ export async function prepareConfiguredState(server, stories) {
       token,
       apiKey: "docs-fixture-key"
    });
-   if (readTranscript()) {
-      seedChatTranscript(server, {
-         projectId: project.id,
-         modelSelectionId: modelConnection.id,
-         epoch: FIXTURE_EPOCH
-      });
-   }
+   // Only the music-store conversation is replayed. The `au-map` transcript is
+   // committed too, but its notebook belongs to the site hero rather than to a
+   // guide page, and seeding it would put an Australian dataset in the middle
+   // of screenshots that are otherwise all about the Chinook project.
+   seedChatTranscript(server, {
+      projectId: project.id,
+      modelSelectionId: modelConnection.id,
+      epoch: FIXTURE_EPOCH
+   });
 
    if (stories.some((story) => story.needsWorker)) {
       await server.startWorker();

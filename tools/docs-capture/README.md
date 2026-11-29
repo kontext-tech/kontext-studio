@@ -1,0 +1,66 @@
+# Docs capture
+
+Screenshots, clips, and chat transcripts for the user guide and the site home
+page. Every command starts an isolated Kontext stack (API plus Vite dev server)
+under a temporary HOME, seeds the fixtures in `fixtures.mjs`, and writes into
+`docs/user-guide/` and `docs-site/public/media/`.
+
+```bash
+pnpm docs:capture                       # screenshots + guide blocks
+pnpm docs:capture --only screen:files   # one page or story
+pnpm docs:media                         # GIF/MP4 clips for media stories
+pnpm docs:check                         # coverage, links, images, hashes
+```
+
+## Recording needs a model
+
+Normal captures replay committed chat transcripts by inserting the exact rows a
+real run wrote, so they are deterministic and need no credential. Two commands
+talk to a live model instead:
+
+```bash
+pnpm docs:record --only music-store     # record a chat transcript
+pnpm docs:live [--only light|dark|both] # record the home-page hero
+```
+
+They read `OLLAMA_CLOUD_API_KEY` from `.env.docs.local` (copy
+`.env.docs.example`). The key stays in the capture process: it is posted to the
+local API, never rendered, and `sanitizeTranscript` refuses to write a
+transcript that still contains a credential.
+
+`record` only covers conversations the server finishes on its own. The map
+conversation runs a Python block, and Python pauses the run until the app
+executes it — a decision the UI makes (auto execution). Record that one through
+the UI with `docs:live`; `record` refuses it rather than saving a half-built
+turn.
+
+A recording needs the job worker — the agent's SQL and Python tools run as
+queued jobs — so `record` and `live` start one and wait for it to go idle.
+
+## Re-recording the map hero
+
+`pnpm docs:live` drives a real conversation through the UI with Playwright's
+video recorder, so the clip shows the agent building the notebook rather than a
+finished one: blocks stream into the artifact panel, the SQL result fills in,
+the Python block runs, and the map draws. The command opens the chat session
+itself — on the seeded catalog connection and with Python auto execution, both
+of which the composer would otherwise ask for — opens the notebook panel the
+moment the agent creates it, and cuts the clip from there, speeding the run up
+to about half a minute. It writes:
+
+- `docs-site/public/media/map-notebook-{light,dark}.mp4` and `-poster.png`,
+  the files `docs-site/src/content/docs/index.md` embeds;
+- `transcripts/chat/au-map.json`, the sanitized conversation;
+- `fixtures/notebooks/population-notebook.json`, the notebook the run produced,
+  seeded as `population-by-sa3.kontext` so the transcript has its artifact.
+
+The conversation is `MAP_CHAT_QUESTION` in `fixtures/chat.mjs`. The map needs
+ABS region ids to join on, which Chinook does not carry, so the fixture set
+also loads `fixtures/abs/au-sa3-erp-2025.csv` as `au_sa3_population`
+(regenerate it with `fixtures/generate_abs_sa3.py`).
+
+Video colour is baked in, so light and dark are two separate runs and their
+prose differs slightly. Run it before a release when the chat UI changes, check
+both clips and posters, then commit the media, transcript, and notebook
+together. Keep `DOCS_KEEP_RUN=1` set to keep the temporary run directory
+(`api.log`, the seeded database) for debugging a failed take.

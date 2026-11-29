@@ -14,7 +14,11 @@ import {
    CHAT_ARTIFACTS,
    CHAT_QUESTION,
    CHAT_SESSION_ID,
-   CHAT_SESSION_NAME
+   CHAT_SESSION_NAME,
+   MAP_CHAT_ARTIFACTS,
+   MAP_CHAT_QUESTION,
+   MAP_CHAT_SESSION_ID,
+   MAP_CHAT_SESSION_NAME
 } from "../fixtures/chat.mjs";
 import { api, queryString } from "./http.mjs";
 import { repoRoot, toolsDir } from "./paths.mjs";
@@ -24,12 +28,45 @@ const MODEL_CANONICAL_ID = "ollama_cloud/deepseek-v4.1-flash";
 const MODEL_ADAPTER = "ollama_native";
 const MODEL_CONNECTION_KIND = "ollama_cloud";
 const DEFAULT_BASE_URL = "https://ollama.com";
-const TRANSCRIPT_FILE = path.join(
-   toolsDir,
-   "transcripts",
-   "chat",
-   "music-store.json"
-);
+
+/**
+ * One entry per recorded conversation. Each is recorded once with
+ * `docs:record --only <name>` and then replayed from its transcript.
+ */
+const SCENARIOS = {
+   "music-store": {
+      sessionId: CHAT_SESSION_ID,
+      sessionName: CHAT_SESSION_NAME,
+      question: CHAT_QUESTION,
+      artifacts: CHAT_ARTIFACTS,
+      transcript: "music-store.json"
+   },
+   "au-map": {
+      sessionId: MAP_CHAT_SESSION_ID,
+      sessionName: MAP_CHAT_SESSION_NAME,
+      question: MAP_CHAT_QUESTION,
+      artifacts: MAP_CHAT_ARTIFACTS,
+      transcript: "au-map.json",
+      // The notebook's Python block pauses the run for approval, and the app
+      // resolves that pause in the UI (auto execution runs it and resumes).
+      // A headless recording would stop there, so this conversation is
+      // recorded by driving the UI instead: `docs:live`.
+      requiresUiExecution: true
+   }
+};
+
+export function chatScenario(name = "music-store") {
+   const scenario = SCENARIOS[name];
+   if (!scenario) {
+      throw new Error(
+         `Unknown chat scenario "${name}". Known scenarios: ${Object.keys(SCENARIOS).join(", ")}.`
+      );
+   }
+   return {
+      ...scenario,
+      transcriptFile: path.join(toolsDir, "transcripts", "chat", scenario.transcript)
+   };
+}
 
 export async function ensureModelConnection(
    server,
@@ -62,15 +99,23 @@ export async function ensureModelConnection(
 
 export async function createChatSession(
    server,
-   { token, projectId, modelSelectionId, catalogConnectionId }
+   {
+      token,
+      projectId,
+      modelSelectionId,
+      catalogConnectionId,
+      pythonExecutionApprovalMode,
+      sessionName = CHAT_SESSION_NAME
+   }
 ) {
    return api(server, token, "/ai/chat/session", {
       method: "POST",
       body: JSON.stringify({
          projectId,
-         sessionName: CHAT_SESSION_NAME,
+         sessionName,
          modelSelectionId,
-         defaultCatalogConnectionId: catalogConnectionId ?? null
+         defaultCatalogConnectionId: catalogConnectionId ?? null,
+         ...(pythonExecutionApprovalMode ? { pythonExecutionApprovalMode } : {})
       })
    });
 }
@@ -145,6 +190,59 @@ export async function readSessionMessages(server, sessionId) {
    return JSON.parse(output);
 }
 
+/**
+ * Wait until the coordinator can no longer change the session.
+ *
+ * The stream ends when the coordinator's turn ends, but a delegated specialist
+ * (the notebook agent, for one) keeps working after that and its result lands
+ * as a later message and file. Reading the transcript the moment the stream
+ * closes records a half-built conversation, so poll the session's messages
+ * (count, size, last seq) and file count until they stop moving.
+ */
+export async function waitForSessionSettled(
+   server,
+   { sessionId, timeoutMs = 600_000, quietMs = 15_000 }
+) {
+   const script = [
+      "import os, sqlite3",
+      "connection = sqlite3.connect(os.environ['DOCS_DB'])",
+      "messages = connection.execute(",
+      "    'select count(*), coalesce(max(seq), -1), coalesce(sum(length(message_json)), 0) from agent_run_messages where session_id = ?',",
+      "    (os.environ['DOCS_SESSION'],),",
+      ").fetchone()",
+      "files = connection.execute('select count(*) from files where is_deleted = 0').fetchone()",
+      "connection.close()",
+      "print(f'{messages[0]}:{messages[1]}:{messages[2]}:{files[0]}')"
+   ].join("\n");
+
+   const fingerprint = () =>
+      execFileSync("uv", ["run", "--package", "kontext-studio", "python", "-"], {
+         cwd: repoRoot,
+         input: script,
+         env: {
+            ...process.env,
+            DOCS_DB: server.dbFile,
+            DOCS_SESSION: sessionId
+         },
+         encoding: "utf8",
+         stdio: ["pipe", "pipe", "ignore"]
+      }).trim();
+
+   const deadline = Date.now() + timeoutMs;
+   let last = fingerprint();
+   let changedAt = Date.now();
+   while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      const current = fingerprint();
+      if (current !== last) {
+         last = current;
+         changedAt = Date.now();
+         continue;
+      }
+      if (Date.now() - changedAt >= quietMs) return;
+   }
+}
+
 const SECRET_PATTERNS = [
    /\bsk-[A-Za-z0-9_-]{16,}\b/,
    /\bAKIA[0-9A-Z]{16}\b/,
@@ -177,19 +275,19 @@ export function sanitizeTranscript(messages, { apiKey, homeDir } = {}) {
    return JSON.parse(text);
 }
 
-export function writeTranscript({ messages, apiKey, homeDir }) {
+export function writeTranscript({ messages, apiKey, homeDir, scenario = chatScenario() }) {
    const sanitized = sanitizeTranscript(messages, { apiKey, homeDir });
-   fs.mkdirSync(path.dirname(TRANSCRIPT_FILE), { recursive: true });
+   fs.mkdirSync(path.dirname(scenario.transcriptFile), { recursive: true });
    fs.writeFileSync(
-      TRANSCRIPT_FILE,
-      `${JSON.stringify({ sessionName: CHAT_SESSION_NAME, messages: sanitized }, null, 3)}\n`
+      scenario.transcriptFile,
+      `${JSON.stringify({ sessionName: scenario.sessionName, messages: sanitized }, null, 3)}\n`
    );
-   return TRANSCRIPT_FILE;
+   return scenario.transcriptFile;
 }
 
-export function readTranscript() {
-   if (!fs.existsSync(TRANSCRIPT_FILE)) return null;
-   return JSON.parse(fs.readFileSync(TRANSCRIPT_FILE, "utf8"));
+export function readTranscript(scenario = chatScenario()) {
+   if (!fs.existsSync(scenario.transcriptFile)) return null;
+   return JSON.parse(fs.readFileSync(scenario.transcriptFile, "utf8"));
 }
 
 /**
@@ -197,10 +295,16 @@ export function readTranscript() {
  * Chat session ids are UUID columns (stored as 32-char hex by SQLAlchemy);
  * `agent_run_messages.session_id` is a plain string holding the dashed id.
  */
-export function seedChatTranscript(server, { projectId, modelSelectionId, epoch }) {
-   const transcript = readTranscript();
+export function seedChatTranscript(
+   server,
+   { projectId, modelSelectionId, epoch, scenario = chatScenario() }
+) {
+   const transcript = readTranscript(scenario);
    if (!transcript) {
-      throw new Error(`No chat transcript at ${TRANSCRIPT_FILE}. Run \`pnpm docs:record\` first.`);
+      throw new Error(
+         `No chat transcript at ${scenario.transcriptFile}. ` +
+            `Run \`pnpm docs:record --only ${scenario.transcript.replace(/\.json$/, "")}\` first.`
+      );
    }
    const script = [
       "import datetime, json, os, sqlite3, uuid",
@@ -219,7 +323,7 @@ export function seedChatTranscript(server, { projectId, modelSelectionId, epoch 
       "    'insert into chat_sessions (id, project_id, session_name, model_selection_id, python_execution_approval_mode, tokens_inbound, tokens_outbound, created_by, created_at, updated_at, is_deleted, owner_id) values (?,?,?,?,?,?,?,?,?,?,?,?)',",
       "    (session.replace('-', ''), project.replace('-', ''), transcript['sessionName'], os.environ['DOCS_MODEL_ID'], 'always_ask', 0, 0, owner, stamp, stamp, 0, owner),",
       ")",
-      "connection.execute('delete from chat_session_token_usage where project_id = ?', (project.replace('-', ''),))",
+      "connection.execute('delete from chat_session_token_usage where chat_session_id = ?', (session.replace('-', ''),))",
       "stamp_dt = datetime.datetime.fromtimestamp(int(os.environ['DOCS_EPOCH']) / 1000, datetime.UTC)",
       "for offset in range(6):",
       "    year, month = stamp_dt.year, stamp_dt.month - offset",
@@ -261,12 +365,12 @@ export function seedChatTranscript(server, { projectId, modelSelectionId, epoch 
       env: {
          ...process.env,
          DOCS_DB: server.dbFile,
-         DOCS_TRANSCRIPT: TRANSCRIPT_FILE,
+         DOCS_TRANSCRIPT: scenario.transcriptFile,
          DOCS_EPOCH: String(epoch),
-         DOCS_SESSION_ID: CHAT_SESSION_ID,
+         DOCS_SESSION_ID: scenario.sessionId,
          DOCS_PROJECT_ID: projectId,
          DOCS_MODEL_ID: modelSelectionId ?? "",
-         DOCS_ARTIFACTS: JSON.stringify(CHAT_ARTIFACTS)
+         DOCS_ARTIFACTS: JSON.stringify(scenario.artifacts)
       },
       stdio: ["pipe", "ignore", "inherit"]
    });
@@ -274,21 +378,24 @@ export function seedChatTranscript(server, { projectId, modelSelectionId, epoch 
 
 export async function recordChat(
    server,
-   { token, projectId, apiKey, baseUrl, catalogConnectionId }
+   { token, projectId, apiKey, baseUrl, catalogConnectionId, scenario = chatScenario() }
 ) {
    const connection = await ensureModelConnection(server, { token, apiKey, baseUrl });
    const session = await createChatSession(server, {
       token,
       projectId,
       modelSelectionId: connection.id,
-      catalogConnectionId
+      catalogConnectionId,
+      sessionName: scenario.sessionName
    });
    await streamChat(server, {
       token,
       projectId,
       sessionId: session.id,
-      message: CHAT_QUESTION
+      message: scenario.question,
+      timeoutMs: 600_000
    });
+   await waitForSessionSettled(server, { sessionId: session.id });
    const messages = await readSessionMessages(server, session.id);
    if (messages.length === 0) {
       throw new Error(
@@ -298,4 +405,11 @@ export async function recordChat(
    return { session, messages };
 }
 
-export { CHAT_SESSION_ID, CHAT_SESSION_NAME, CHAT_QUESTION, TRANSCRIPT_FILE };
+export {
+   CHAT_SESSION_ID,
+   CHAT_SESSION_NAME,
+   CHAT_QUESTION,
+   MAP_CHAT_SESSION_ID,
+   MAP_CHAT_SESSION_NAME,
+   MAP_CHAT_QUESTION
+};
