@@ -2111,7 +2111,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-map-data"
-version = "0.265.0"
+version = "0.265.1"
 source = { editable = "py/kontext-map-data" }
 dependencies = [
     { name = "pyproj" },
