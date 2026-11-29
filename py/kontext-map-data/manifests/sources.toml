@@ -56,7 +56,7 @@ key = "lga"
 mode = "download"
 filename = "LGA_2025_AUST_GDA2020.zip"
 url = "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs-edition-3/jul2021-jun2026/access-and-downloads/digital-boundary-files/LGA_2025_AUST_GDA2020.zip"
-sha256 = "c0b7a28fa13339b42c4b8a5028e750a9369d108beaf5af07e14e0ed6d495af0a"
+sha256 = "acc3015a0ac78ade978c41a2e4110269b5219b60d6a56cbb70393ae647f31b15"
 required_members = [
   "LGA_2025_AUST_GDA2020.shp",
   "LGA_2025_AUST_GDA2020.dbf",
