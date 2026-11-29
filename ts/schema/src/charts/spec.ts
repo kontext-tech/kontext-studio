@@ -15,6 +15,7 @@ import { funnelChartSchema } from "./funnelChart";
 import { heatMapSchema } from "./heatMap";
 import { histogramChartSchema } from "./histogramChart";
 import { lineChartSchema } from "./lineChart";
+import { mapChartSchema } from "./mapChart";
 import { pieChartSchema } from "./pieChart";
 import { radarChartSchema } from "./radarChart";
 import { scatterChartSchema } from "./scatterChart";
@@ -40,7 +41,8 @@ export const CHART_SCHEMAS_ARRAY = [
    histogramChartSchema,
    boxChartSchema,
    radarChartSchema,
-   stockChartSchema
+   stockChartSchema,
+   mapChartSchema
 ] as const;
 
 export const CHART_SCHEMAS = {
@@ -56,7 +58,8 @@ export const CHART_SCHEMAS = {
    histogram: histogramChartSchema,
    box: boxChartSchema,
    radar: radarChartSchema,
-   stock: stockChartSchema
+   stock: stockChartSchema,
+   map: mapChartSchema
 } as const;
 
 export function getChartSchema(chartType: ChartType) {
@@ -74,7 +77,7 @@ export function getAllChartTypes(): ChartType[] {
 export const ChartConfigSchema = z
    .discriminatedUnion("chartType", CHART_SCHEMAS_ARRAY)
    .describe(
-      "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns). Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
+      "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
    );
 
 export type ChartConfig = z.infer<typeof ChartConfigSchema>;

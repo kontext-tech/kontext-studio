@@ -2422,9 +2422,9 @@ export interface components {
         };
         /**
          * ChartConfig
-         * @description Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns). Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only.
+         * @description Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only.
          */
-        ChartConfig: components["schemas"]["LineChartConfig"] | components["schemas"]["BarChartConfig"] | components["schemas"]["ColumnChartConfig"] | components["schemas"]["AreaChartConfig"] | components["schemas"]["PieChartConfig"] | components["schemas"]["ScatterChartConfig"] | components["schemas"]["DualAxesChartConfig"] | components["schemas"]["FunnelChartConfig"] | components["schemas"]["HeatmapChartConfig"] | components["schemas"]["HistogramChartConfig"] | components["schemas"]["BoxChartConfig"] | components["schemas"]["RadarChartConfig"] | components["schemas"]["StockChartConfig"];
+        ChartConfig: components["schemas"]["LineChartConfig"] | components["schemas"]["BarChartConfig"] | components["schemas"]["ColumnChartConfig"] | components["schemas"]["AreaChartConfig"] | components["schemas"]["PieChartConfig"] | components["schemas"]["ScatterChartConfig"] | components["schemas"]["DualAxesChartConfig"] | components["schemas"]["FunnelChartConfig"] | components["schemas"]["HeatmapChartConfig"] | components["schemas"]["HistogramChartConfig"] | components["schemas"]["BoxChartConfig"] | components["schemas"]["RadarChartConfig"] | components["schemas"]["StockChartConfig"] | components["schemas"]["MapChartConfig"];
         /**
          * ChartDocument
          * @description Chart document for .chart files with configuration and data table specification. The file ID serves as the chart identifier.
@@ -4889,6 +4889,12 @@ export interface components {
             concepts: components["schemas"]["OkfConcept"][];
         };
         /**
+         * LevelCode
+         * @description AU topology admin level: 'ste' (states/territories), 'sa4', 'sa3', or 'lga'
+         * @enum {string}
+         */
+        LevelCode: "ste" | "sa4" | "sa3" | "lga";
+        /**
          * LineChartConfig
          * @description Line chart config (flat object, chartType: 'line'). Required: title, height, xField, yField. Keys are camelCase (xField, never x/y).
          */
@@ -5028,6 +5034,57 @@ export interface components {
          * @enum {string}
          */
         LogLevel: "Trace" | "Debug" | "Information" | "Warning" | "Error" | "Critical" | "None";
+        /**
+         * MapChartConfig
+         * @description Choropleth map chart config (flat object, chartType: 'map'). Required: title, height, sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. regionIdField joins data rows to geographic features by kv_id; valueField colors regions. Data must be TabularData rows with exactly one row per region id.
+         */
+        MapChartConfig: {
+            /**
+             * Charttype
+             * @default map
+             * @constant
+             */
+            chartType: "map";
+            /**
+             * Title
+             * @description Chart title
+             */
+            title: string;
+            /**
+             * Height
+             * @description Chart height in pixels
+             */
+            height: number;
+            colorPalette?: components["schemas"]["ColorPalette"] | null;
+            /** @default short */
+            numberFormat: components["schemas"]["NumberFormat"] | null;
+            /**
+             * Data
+             * @description Chart data array - populated at runtime
+             */
+            data?: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * Label
+             * @description Label configuration for chart elements
+             */
+            label?: {
+                [key: string]: unknown;
+            } | null;
+            sourceCode: components["schemas"]["SourceCode"];
+            levelCode: components["schemas"]["LevelCode"];
+            /**
+             * Regionidfield
+             * @description Data column whose values join to the topology feature kv_id (ABS region codes/ids)
+             */
+            regionIdField: string;
+            /**
+             * Valuefield
+             * @description Numeric data column that drives the choropleth color scale
+             */
+            valueField: string;
+        };
         /**
          * MarkTypes
          * @description Chart mark type for visualization
@@ -6722,6 +6779,12 @@ export interface components {
              */
             jobRunId?: string | null;
         };
+        /**
+         * SourceCode
+         * @description Topology source bundle ('au' = ABS ASGS)
+         * @constant
+         */
+        SourceCode: "au";
         /**
          * SqlBlock
          * @description SQL block for database queries with execution state and catalog references

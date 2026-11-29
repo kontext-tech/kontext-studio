@@ -46,6 +46,14 @@ def _resolve_default_dist() -> Path:
     return Path(__file__).parent.parent.parent.parent.parent.parent.parent / "app" / "dist"
 
 
+def _resolve_repo_root() -> Path | None:
+    """Repo root when running from a source checkout; None for installed wheels."""
+    for root in Path(__file__).resolve().parents:
+        if (root / "pyproject.toml").exists() and (root / "app").is_dir():
+            return root
+    return None
+
+
 _DEFAULT_DIST = _resolve_default_dist()
 
 
@@ -103,6 +111,23 @@ def create_app(dist_dir: str | Path | None = None) -> FastAPI:
         include_local_platform_routers=True,
         local_request_guard=True,
     )
+
+    # ── Map data (local-first topology serving) ───────────────────────────────
+    # The bundled app ships a few levels under dist/map-data; when the
+    # kontext-map-data pipeline has been run in this checkout, serve its
+    # `data/publish` output (built locally or by map-data-release.yml) at the
+    # same path so every level renders without needing a published release.
+    # Mounts take precedence over the SPA fallback below.
+    repo_root = _resolve_repo_root()
+    if repo_root is not None:
+        map_publish_dir = repo_root / "data" / "publish"
+        if map_publish_dir.is_dir():
+            app.mount(
+                "/map-data",
+                StaticFiles(directory=str(map_publish_dir)),
+                name="map-data",
+            )
+            logger.info("Serving map data from %s", map_publish_dir)
 
     # ── Static React app ──────────────────────────────────────────────────────
     if dist_path.exists():

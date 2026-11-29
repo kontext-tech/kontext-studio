@@ -138,9 +138,14 @@ def test_enums_match_spec_values(spec_components: dict[str, dict]) -> None:
 
         model = _class_for(name)
         assert model is not None, name
-        assert isinstance(model, type) and issubclass(model, Enum), name
-
-        generated = {member.value for member in model}
+        if issubclass(model, Enum):
+            generated = {member.value for member in model}
+        else:
+            # datamodel-codegen emits a single-value enum as a RootModel over
+            # a Literal instead of an Enum subclass.
+            root = model.model_fields["root"].annotation
+            generated = set(getattr(root, "__args__", ()) or ())
+            assert generated, name
         expected = set(component["enum"])
         if generated != expected:
             mismatches.append(

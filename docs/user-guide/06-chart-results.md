@@ -20,6 +20,7 @@ configuration and data together, so a chart reopens exactly as you left it.
 | Box | Median, quartiles, and outliers per category |
 | Radar | Profiles across several dimensions |
 | Stock | Open, close, low, and high per period |
+| Map | Coloring geographic regions by a joined value |
 
 ## Adjust a chart
 
@@ -41,6 +42,21 @@ notebook query points at that result table.
 1. Select **Edit** on a chart and change its type. The preview updates before you save the file.
    ![Select Edit on a chart and change its type. The preview updates before you save the file.](assets/06-chart-results/chart-types.gif)
 <!-- /docs:capture -->
+
+## Map charts
+
+A **map** chart colors regions on a map by a numeric column in your data. It
+ships Australian boundaries only — Statistical Areas (SA3, SA4), States and
+Territories (STE), and Local Government Areas (LGA), from the ABS ASGS Edition
+3 dataset.
+
+1. The data table needs one row per region: a column whose values match the
+   region codes (`kv_id`, for example ABS SA3 codes) and a numeric column to
+   color by.
+2. In the chart editor, choose the **map** type, the admin level, the region
+   id column, and the value column.
+3. Other admin levels (STE, SA4) stream on demand from our map-data release;
+   SA3 and LGA boundaries are built into the app and work offline.
 
 ## Export a chart
 

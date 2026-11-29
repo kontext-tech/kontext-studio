@@ -16438,7 +16438,8 @@
      "histogram",
      "box",
      "radar",
-     "stock"
+     "stock",
+     "map"
     ],
     "x-enumValues": [
      {
@@ -16518,6 +16519,12 @@
       "pythonName": "STOCK",
       "value": 12,
       "wireValue": "stock"
+     },
+     {
+      "name": "Map",
+      "pythonName": "MAP",
+      "value": 13,
+      "wireValue": "map"
      }
     ],
     "x-enum-varnames": [
@@ -16533,9 +16540,70 @@
      "HISTOGRAM",
      "BOX",
      "RADAR",
-     "STOCK"
+     "STOCK",
+     "MAP"
     ],
-    "description": "Supported chart types from Ant Design Charts"
+    "description": "Supported chart types: Ant Design Charts plus 'map' (choropleth, rendered natively)"
+   },
+   "SourceCode": {
+    "type": "string",
+    "enum": [
+     "au"
+    ],
+    "x-enumValues": [
+     {
+      "name": "Au",
+      "pythonName": "AU",
+      "value": 0,
+      "wireValue": "au"
+     }
+    ],
+    "x-enum-varnames": [
+     "AU"
+    ],
+    "description": "Topology source bundle ('au' = ABS ASGS)"
+   },
+   "LevelCode": {
+    "type": "string",
+    "enum": [
+     "ste",
+     "sa4",
+     "sa3",
+     "lga"
+    ],
+    "x-enumValues": [
+     {
+      "name": "Ste",
+      "pythonName": "STE",
+      "value": 0,
+      "wireValue": "ste"
+     },
+     {
+      "name": "Sa4",
+      "pythonName": "SA4",
+      "value": 1,
+      "wireValue": "sa4"
+     },
+     {
+      "name": "Sa3",
+      "pythonName": "SA3",
+      "value": 2,
+      "wireValue": "sa3"
+     },
+     {
+      "name": "Lga",
+      "pythonName": "LGA",
+      "value": 3,
+      "wireValue": "lga"
+     }
+    ],
+    "x-enum-varnames": [
+     "STE",
+     "SA4",
+     "SA3",
+     "LGA"
+    ],
+    "description": "AU topology admin level: 'ste' (states/territories), 'sa4', 'sa3', or 'lga'"
    },
    "AggregateMethod": {
     "type": "string",
@@ -17720,6 +17788,77 @@
     "additionalProperties": false,
     "description": "Stock chart config (flat object, chartType: 'stock'). Required: title, height, xField, yField where yField is a list of 4 columns in [open field, close field, low field, high field] order."
    },
+   "MapChartConfig": {
+    "type": "object",
+    "properties": {
+     "chartType": {
+      "default": "map",
+      "x-csharp-default": "ChartType.Map",
+      "x-csharp-internal-set": true,
+      "enum": [
+       "map"
+      ],
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/ChartType"
+       }
+      ]
+     },
+     "title": {
+      "type": "string",
+      "description": "Chart title"
+     },
+     "height": {
+      "type": "number",
+      "description": "Chart height in pixels"
+     },
+     "colorPalette": {
+      "$ref": "#/components/schemas/ColorPalette"
+     },
+     "numberFormat": {
+      "$ref": "#/components/schemas/NumberFormat"
+     },
+     "data": {
+      "description": "Chart data array - populated at runtime",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {},
+       "description": "Single row of tabular data"
+      }
+     },
+     "label": {
+      "description": "Label configuration for chart elements",
+      "type": "object",
+      "additionalProperties": true
+     },
+     "sourceCode": {
+      "$ref": "#/components/schemas/SourceCode"
+     },
+     "levelCode": {
+      "$ref": "#/components/schemas/LevelCode"
+     },
+     "regionIdField": {
+      "type": "string",
+      "description": "Data column whose values join to the topology feature kv_id (ABS region codes/ids)"
+     },
+     "valueField": {
+      "type": "string",
+      "description": "Numeric data column that drives the choropleth color scale"
+     }
+    },
+    "required": [
+     "chartType",
+     "title",
+     "height",
+     "sourceCode",
+     "levelCode",
+     "regionIdField",
+     "valueField"
+    ],
+    "additionalProperties": false,
+    "description": "Choropleth map chart config (flat object, chartType: 'map'). Required: title, height, sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. regionIdField joins data rows to geographic features by kv_id; valueField colors regions. Data must be TabularData rows with exactly one row per region id."
+   },
    "ChartConfig": {
     "oneOf": [
      {
@@ -17760,9 +17899,12 @@
      },
      {
       "$ref": "#/components/schemas/StockChartConfig"
+     },
+     {
+      "$ref": "#/components/schemas/MapChartConfig"
      }
     ],
-    "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns). Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
+    "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
    },
    "ChartSpec": {
     "type": "object",

@@ -104,9 +104,12 @@ export const ChartTypeSchema = z
       "histogram",
       "box",
       "radar",
-      "stock"
+      "stock",
+      "map"
    ])
-   .describe("Supported chart types from Ant Design Charts");
+   .describe(
+      "Supported chart types: Ant Design Charts plus 'map' (choropleth, rendered natively)"
+   );
 
 export type ChartType = z.infer<typeof ChartTypeSchema>;
 export const ChartType = ChartTypeSchema.enum;

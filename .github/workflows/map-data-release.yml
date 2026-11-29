@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Map data release
+
+# Publishes gzipped topology assets as `map-data-v<N>` release assets, only
+# when the processed data actually changed (aggregate digest of per-level
+# etags). Dispatch-only, like every other release workflow in this repo: run
+# it manually after sources.toml or the pipeline changes. The client resolves
+# the release through the GitHub releases API, filtering for the
+# `map-data-` tag prefix (never `releases/latest`, which product releases own).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: map-data-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish map data
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Cache raw source archives
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: map-data-raw-${{ hashFiles('py/kontext-map-data/manifests/sources.toml') }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Sync workspace
+        run: uv sync --frozen
+
+      - name: Build AU topology
+        run: uv run --package kontext-map-data kontext-data --root . run-all --source au
+
+      - name: Compute digest
+        id: digest
+        run: |
+          DIGEST=$(uv run --package kontext-map-data kontext-data --root . digest | jq -r .digest)
+          echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve latest map-data release
+        id: prev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST=$(gh api "repos/${{ github.repository }}/releases" --paginate \
+            --jq '.[].tag_name' | grep '^map-data-v' | sed 's/^map-data-v//' | sort -n | tail -1 || true)
+          echo "version=${LATEST:-0}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release (only when data changed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREV="${{ steps.prev.outputs.version }}"
+          DIGEST="${{ steps.digest.outputs.digest }}"
+          NEXT=$((PREV + 1))
+
+          if [ "${PREV}" != "0" ]; then
+            PREV_DIGEST=$(gh release download "map-data-v${PREV}" \
+              --repo "${{ github.repository }}" \
+              --pattern manifest.json --output - | jq -r .digest)
+            if [ -z "${PREV_DIGEST}" ]; then
+              echo "Could not read the digest of map-data-v${PREV}; refusing to publish."
+              exit 1
+            fi
+            if [ "${PREV_DIGEST}" == "${DIGEST}" ]; then
+              echo "Processed data digest matches map-data-v${PREV}; skipping release."
+              exit 0
+            fi
+            echo "Digest changed (map-data-v${PREV}: ${PREV_DIGEST} -> ${DIGEST}); publishing map-data-v${NEXT}."
+          else
+            echo "No existing map-data release; seeding map-data-v1."
+          fi
+
+          uv run --package kontext-map-data kontext-data --root . publish-assets \
+            --map-data-version "${NEXT}"
+
+          gh release create "map-data-v${NEXT}" \
+            --repo "${{ github.repository }}" \
+            --title "Map data v${NEXT}" \
+            --notes "Choropleth topology assets (TopoJSON, gzip). Client consumers verify sha256 from manifest.json; safe to fetch release assets permanently as they are immutable once published." \
+            data/publish/manifest.json \
+            data/publish/*.topojson.gz

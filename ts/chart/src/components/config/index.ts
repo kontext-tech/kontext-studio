@@ -9,6 +9,7 @@ import type {
    HeatMapConfig as HeatMapConfigType,
    HistogramChartConfig as HistogramChartConfigType,
    LineChartConfig as LineChartConfigType,
+   MapChartConfig as MapChartConfigType,
    PieChartConfig as PieChartConfigType,
    RadarChartConfig as RadarChartConfigType,
    ScatterChartConfig as ScatterChartConfigType,
@@ -25,6 +26,7 @@ import { FunnelChartConfig } from "./FunnelChartConfig";
 import { HeatMapChartConfig } from "./HeatMapChartConfig";
 import { HistogramChartConfig } from "./HistogramChartConfig";
 import { LineChartConfig } from "./LineChartConfig";
+import { MapChartConfig } from "./MapChartConfig";
 import { PieChartConfig } from "./PieChartConfig";
 import { RadarChartConfig } from "./RadarChartConfig";
 import { ScatterChartConfig } from "./ScatterChartConfig";
@@ -158,6 +160,15 @@ export function createChartConfigComponent(
             availableColumns,
             onChange: onChange as (
                updates: Partial<StockChartConfigType>
+            ) => void,
+            readonly
+         });
+      case "map":
+         return React.createElement(MapChartConfig, {
+            config: config as MapChartConfigType,
+            availableColumns,
+            onChange: onChange as (
+               updates: Partial<MapChartConfigType>
             ) => void,
             readonly
          });

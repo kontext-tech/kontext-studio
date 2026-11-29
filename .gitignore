@@ -3,6 +3,12 @@ build
 tsconfig.tsbuildinfo
 dist
 data/kontext
+# Map data pipeline (kontext-map-data): downloaded/staged/processed/published
+# artifacts are generated locally or in CI, never committed.
+data/raw/
+data/staged/
+data/processed/
+data/publish/
 _app_dist/
 
 # Desktop runtime: assembled locally and in CI, never committed

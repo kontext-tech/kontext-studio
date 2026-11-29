@@ -1,0 +1,54 @@
+# Synthetic "world" manifest used only by pipeline tests. The real
+# manifests/sources.toml ships Australia only (see its comment); tests keep a
+# fabricated world-like source so the generic stage/build/download machinery
+# is exercised without depending on real global boundary data.
+[contract]
+schema_version = 1
+output_crs = "EPSG:4326"
+required_properties = ["kv_id", "kv_name", "kv_parent_id"]
+payload_target_kb = 500
+
+[[sources]]
+code = "world"
+provider = "Natural Earth"
+version = "5.1.1"
+description = "Synthetic fixture source for pipeline tests."
+
+[[sources.archives]]
+key = "admin0"
+mode = "download"
+filename = "ne_10m_admin_0_countries.zip"
+url = "https://example.invalid/ne_10m_admin_0_countries.zip"
+required_members = [
+  "ne_10m_admin_0_countries.shp",
+  "ne_10m_admin_0_countries.dbf",
+  "ne_10m_admin_0_countries.shx",
+  "ne_10m_admin_0_countries.prj",
+]
+
+[[sources.archives]]
+key = "admin1"
+mode = "download"
+filename = "ne_10m_admin_1_states_provinces.zip"
+url = "https://example.invalid/ne_10m_admin_1_states_provinces.zip"
+required_members = [
+  "ne_10m_admin_1_states_provinces.shp",
+  "ne_10m_admin_1_states_provinces.dbf",
+  "ne_10m_admin_1_states_provinces.shx",
+  "ne_10m_admin_1_states_provinces.prj",
+]
+
+[[sources.levels]]
+name = "admin0"
+archive_key = "admin0"
+source_id_field = "ISO_A3"
+source_name_field = "NAME"
+kv_parent_strategy = "none"
+
+[[sources.levels]]
+name = "admin1"
+archive_key = "admin1"
+source_id_field = "adm1_code"
+source_name_field = "name"
+source_parent_id_field = "iso_a2"
+kv_parent_strategy = "field"

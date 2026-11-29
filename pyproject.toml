@@ -17,6 +17,7 @@ members = [
     "py/kontext-harness-agno",
     "py/kontext-job",
     "py/kontext-kernel",
+    "py/kontext-map-data",
     "py/kontext-studio",
     "py/kontext-llm",
     "py/kontext-okf",
@@ -42,6 +43,7 @@ kontext-file = { workspace = true }
 kontext-harness-agno = { workspace = true }
 kontext-job = { workspace = true }
 kontext-kernel = { workspace = true }
+kontext-map-data = { workspace = true }
 kontext-studio = { workspace = true }
 kontext-llm = { workspace = true }
 kontext-okf = { workspace = true }
@@ -109,6 +111,7 @@ version_files = [
     "py/kontext-harness-agno/pyproject.toml:version",
     "py/kontext-job/pyproject.toml:version",
     "py/kontext-kernel/pyproject.toml:version",
+    "py/kontext-map-data/pyproject.toml:version",
     "py/kontext-studio/pyproject.toml:version",
     "py/kontext-llm/pyproject.toml:version",
     "py/kontext-okf/pyproject.toml:version",

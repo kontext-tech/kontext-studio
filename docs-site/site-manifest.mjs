@@ -157,6 +157,15 @@ export const developerDocs = [
       order: 7
    },
    {
+      source: "development/map-data.md",
+      route: "develop/workflows/map-data",
+      title: "Map data",
+      description:
+         "The map chart's TopoJSON pipeline, bundled and streamed levels, and the Australia-only boundary policy.",
+      group: "workflows",
+      order: 8
+   },
+   {
       source: "development/security-model.md",
       route: "develop/concepts/security-model",
       title: "Security and trust model",

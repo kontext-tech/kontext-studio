@@ -491,3 +491,75 @@ async def test_edit_chart_block_rejects_non_chart_block(sample_project):
     payload = json.loads(result_json)
     assert payload["success"] is False
     assert "not a chart block" in payload["message"]
+
+
+@pytest.mark.asyncio
+async def test_add_map_chart_adds_chart_block_with_region_fields(sample_project):
+    notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
+    data_id = "1eb96811-39fe-47a4-7e25-08de0be1d152"
+
+    editor = NotebookEditor()
+    editor.create_notebook("Notebook")
+    editor.add_block(
+        NotebookBlock(
+            SqlBlock(
+                id="1eb96811-39fe-47a4-7e25-08de0be1d153",
+                type="sql",
+                data=SqlBlockData(
+                    code="SELECT kv_id, population FROM sa3_population",
+                    data_ref=DataRef(
+                        data_id=data_id,
+                        language=CodeLanguage.SQL,
+                    ),
+                ),
+            )
+        )
+    )
+    notebook_json = editor.get_notebook().model_dump_json(exclude_none=True, by_alias=True)
+
+    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
+    file_service_mock.update_notebook = AsyncMock()
+    file_service_mock.exists_by_id = AsyncMock(return_value=True)
+    file_service_mock.get_data_table_file = AsyncMock(
+        return_value=InlineData(
+            title="SA3 Population",
+            table=DataTable(
+                columns=[
+                    DataColumn(name="kv_id", type="string"),
+                    DataColumn(name="population", type="integer"),
+                ],
+                rows=[["10102", 100], ["10103", 250]],
+                row_count=2,
+            ),
+        )
+    )
+
+    provider = MagicMock()
+    provider.get_file_service.return_value = file_service_mock
+    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+
+    tools = NotebookTools(project=sample_project, runtime_provider=provider)
+
+    result_json = await tools.add_map_chart(
+        notebook_id=notebook_id,
+        data_table_id=data_id,
+        source_code="au",
+        level_code="sa3",
+        region_id_field="kv_id",
+        value_field="population",
+        title="SA3 Population",
+    )
+
+    payload = json.loads(result_json)
+    assert payload["success"] is True
+
+    saved_notebook = file_service_mock.update_notebook.call_args.kwargs["notebook"]
+    map_block = saved_notebook.blocks[-1].root
+    assert isinstance(map_block, ChartBlock)
+    config_root = map_block.data.config.root
+    assert config_root.chart_type == "map"
+    assert config_root.source_code.root == "au"
+    assert config_root.level_code.value == "sa3"
+    assert config_root.region_id_field == "kv_id"
+    assert config_root.value_field == "population"

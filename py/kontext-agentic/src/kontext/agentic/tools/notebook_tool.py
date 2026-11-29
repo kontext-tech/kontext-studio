@@ -190,6 +190,7 @@ class NotebookTools(
                     self.add_box_chart,
                     self.add_radar_chart,
                     self.add_stock_chart,
+                    self.add_map_chart,
                 ]
             )
 

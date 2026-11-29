@@ -367,6 +367,8 @@ export function inferChartFields(
    colorField?: string;
    angleField?: string;
    binField?: string;
+   regionIdField?: string;
+   valueField?: string;
 } {
    if (!columns || columns.length === 0) return {};
 
@@ -446,6 +448,18 @@ export function inferChartFields(
                     ]
                   : undefined
          };
+      // Region ids are usually kv_id/code columns, not the first string
+      // column (which is the region name); bias the pick toward a code-like
+      // column so a name is never joined against kv_id.
+      case "map": {
+         const codeCol = strings.find((col) =>
+            /(^|_)(kv_id|code|id)$/i.test(col.name)
+         );
+         return {
+            regionIdField: (codeCol ?? firstStringCol)?.name,
+            valueField: firstNumericCol?.name
+         };
+      }
       case "line":
       case "bar":
       case "column":

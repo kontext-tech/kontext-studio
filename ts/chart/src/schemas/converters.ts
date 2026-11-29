@@ -417,6 +417,11 @@ export function convertChartConfig(config: ChartConfig): unknown {
          return convertRadarChartConfig(config as RadarChartConfig);
       case "stock":
          return convertStockChartConfig(config as StockChartConfig);
+      case "map":
+         // The map adapter consumes the Kontext config directly (no AntV
+         // conversion); pass the whole config through as render props so
+         // ChartFactory's data/empty checks keep working.
+         return { ...config };
       default:
          throw new Error(`Unsupported chart type.`);
    }

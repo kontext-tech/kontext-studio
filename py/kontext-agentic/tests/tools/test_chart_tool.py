@@ -30,6 +30,7 @@ from kontext.schema import (
     HistogramChartConfig,
     InlineData,
     InlineDataMetadata,
+    MapChartConfig,
     RadarChartConfig,
     RadarCoordinateType,
     StockChartConfig,
@@ -216,6 +217,16 @@ async def test_create_chart_promotes_transient_data_to_durable_reference(sample_
             },
             ChartType.STOCK,
         ),
+        (
+            "create_map_chart",
+            {
+                "source_code": "au",
+                "level_code": "sa3",
+                "region_id_field": "segment",
+                "value_field": "metric",
+            },
+            ChartType.MAP,
+        ),
     ],
 )
 async def test_create_new_chart_types(sample_project, method_name, kwargs, expected_chart_type):
@@ -319,6 +330,12 @@ async def test_create_new_chart_types(sample_project, method_name, kwargs, expec
             "low_price",
             "high_price",
         ]
+    elif expected_chart_type == ChartType.MAP:
+        assert isinstance(config_root, MapChartConfig)
+        assert config_root.source_code.root == "au"
+        assert config_root.level_code.value == "sa3"
+        assert config_root.region_id_field == "segment"
+        assert config_root.value_field == "metric"
 
 
 def _bar_chart_tool(sample_project) -> ChartTools:
