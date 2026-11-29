@@ -1,3 +1,9 @@
+## ts-packages-v0.266.0 (2026-11-29)
+
+### Feat
+
+- add Australia-only choropleth map chart type (#72)
+
 ## ts-packages-v0.265.1 (2026-11-21)
 
 ### Refactor
