@@ -43,11 +43,13 @@ export const CHAT_ARTIFACTS = [
  * 340-region data set behind the simplification.
  */
 export const MAP_CHAT_SESSION_ID = "5b7a4c21-9e3d-5f08-b6a2-7c1d9e0f2a34";
-export const MAP_CHAT_SESSION_NAME = "Population by SA3";
+export const MAP_CHAT_SESSION_NAME = "Population by state and territory";
 export const MAP_CHAT_QUESTION = [
    "Use the au_sa3_population table (ABS estimated resident population by SA3 at 30 June 2025) to show where Australians live.",
    "",
-   "Build one notebook titled \"Population by SA3\" with four blocks:",
+   // The notebook title names the level the hero charts, not the source grain:
+   // the tab and header carry it through the whole clip.
+   "Build one notebook titled \"Population by state and territory\" with four blocks:",
    "1. A SQL data table returning kv_id, kv_name, state_name and erp_2025 for every SA3, ordered by population descending.",
    "2. A Python block that runs on that result and prints the national total, the five largest SA3s with their share of the total, and population by state.",
    // The chart binds to the data table's column names, so the rollup has to
@@ -66,14 +68,18 @@ export const MAP_CHAT_QUESTION = [
    // order, top to bottom.
    "Create the blocks in this order, top to bottom: the SA3 data table, the Python block, the state rollup table, then the map chart. The Python block reads the data table above it as kontext.load_data(\"df_1\"), so do not build it first.",
    "Do not add exploratory or probe blocks: the notebook contains exactly these four blocks.",
+   // The notebook agent can only attach an already-executed data table, so a
+   // notebook built before the SQL has run stalls on a block it cannot create
+   // and the run restarts from the top. Both queries execute once, up front.
+   "Execute both SQL queries first and keep each result as a persisted data table; only then build the notebook and attach those two results as its data table blocks.",
    "",
    "Then explain in one short paragraph what the map shows."
 ].join("\n");
 
 export const MAP_CHAT_ARTIFACTS = [
    {
-      name: "population-by-sa3.kontext",
+      name: "population-by-state.kontext",
       artifactType: "Notebook",
-      title: "Population by SA3"
+      title: "Population by state and territory"
    }
 ];

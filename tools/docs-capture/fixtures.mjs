@@ -203,7 +203,7 @@ export const seedFiles = [
       content: `${JSON.stringify(revenueNotebook, null, 3)}\n`
    },
    {
-      name: "population-by-sa3.kontext",
+      name: "population-by-state.kontext",
       contentType: "application/json",
       content: `${JSON.stringify(populationNotebook, null, 3)}\n`
    },

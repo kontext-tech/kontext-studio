@@ -145,6 +145,77 @@ async function waitForMap(page, { timeoutMs }) {
 }
 
 /**
+ * Switch the map's palette through the chart's own config modal.
+ *
+ * The hero shows the default Kontext ramp first, then the same map in Viridis:
+ * the pencil on the chart card opens the block's chart builder, whose palette
+ * select carries the swatch previews, and Save re-renders the map in place.
+ * Waiting for the legend afterwards proves the new scale drew.
+ */
+async function switchPaletteToViridis(page) {
+   // Scope to the innermost card that holds the map: the notebook header has
+   // its own pencil. The chart's toolbar is the card's first child, so its edit
+   // button comes before the map's zoom controls in document order, and the
+   // icon carries no accessible name to match on.
+   const card = page
+      .locator(".ant-card")
+      .filter({ has: page.locator(".kontext-map-svg") })
+      .last();
+   const edit = card.locator("button").first();
+   try {
+      await edit.click({ timeout: 30_000 });
+   } catch (error) {
+      const html = await card.innerHTML().catch(() => "(card not found)");
+      throw new Error(`No edit button on the map card. Markup: ${html.slice(0, 2_000)}`, {
+         cause: error
+      });
+   }
+   const modal = page.locator(".ant-modal").filter({ hasText: "Save Chart" }).first();
+   await modal.waitFor({ state: "visible", timeout: 60_000 });
+
+   const palette = modal
+      .locator(".ant-select")
+      .filter({ hasText: "Kontext (Default)" })
+      .first();
+   await palette.waitFor({ state: "visible", timeout: 30_000 });
+   await palette.click();
+
+   // There are more palettes than the dropdown shows at once, and the list is
+   // virtualised: Viridis does not exist in the DOM until the list is scrolled
+   // down to it. Wheel over the open dropdown the way a user would, so the
+   // clip shows the list moving and no internal list class name is relied on.
+   const dropdown = page.locator(".ant-select-dropdown:visible").last();
+   await dropdown.waitFor({ state: "visible", timeout: 30_000 });
+   const box = await dropdown.boundingBox();
+   await page.mouse.move(
+      box.x + box.width / 2,
+      box.y + Math.min(120, box.height / 2)
+   );
+   const target = page
+      .locator(".ant-select-item-option")
+      .filter({ hasText: "Viridis" })
+      .first();
+   for (let attempt = 0; attempt < 40 && (await target.count()) === 0; attempt += 1) {
+      await page.mouse.wheel(0, 160);
+      await page.waitForTimeout(100);
+   }
+   if ((await target.count()) === 0) {
+      const seen = await page
+         .locator(".ant-select-item-option")
+         .allTextContents()
+         .catch(() => []);
+      throw new Error(
+         `Viridis never entered the palette dropdown. Options currently rendered: ${seen.join(", ") || "(none)"}`
+      );
+   }
+   await target.click();
+
+   await modal.getByRole("button", { name: "Save Chart" }).click();
+   await modal.waitFor({ state: "hidden", timeout: 60_000 });
+   await page.locator(".kontext-map-legend").first().waitFor({ state: "visible", timeout: 60_000 });
+}
+
+/**
  * Let the turn finish before the browser closes.
  *
  * The map appears before the coordinator stops talking, and closing the context
@@ -282,12 +353,23 @@ async function recordTheme({
       // artifact as soon as it exists and let the blocks stream into it.
       const panelOpenedAt = await openNotebookPanel(page, {
          startedAt,
-         timeoutMs: 600_000
+         timeoutMs: 300_000
       });
       trimStart = Math.max(0, panelOpenedAt - 1.5);
-      await waitForMap(page, { timeoutMs: 600_000 });
+      // The wander guard rejects anything slower than this once the map is up,
+      // so a run that has not drawn one by now cannot become a clip worth
+      // keeping: stop waiting instead of letting it spend more model time.
+      const mapBudgetMs = Math.max(
+         30_000,
+         (WANDER_LIMIT_SECONDS - (panelOpenedAt - trimStart)) * 1_000
+      );
+      await waitForMap(page, { timeoutMs: mapBudgetMs });
       await page.waitForTimeout(600);
       await helpers.moveTo(page.locator(".kontext-map-svg").first()).catch(() => {});
+      // Hold on the default ramp long enough to read as the starting state
+      // before the clip shows the palette being changed.
+      await page.waitForTimeout(2_500);
+      await switchPaletteToViridis(page);
       await page.waitForTimeout(3_500);
       trimEnd = secondsSince(startedAt);
       await waitForTurnEnd(page);
@@ -311,10 +393,13 @@ async function recordTheme({
    fs.mkdirSync(SITE_MEDIA, { recursive: true });
    const mp4 = path.join(SITE_MEDIA, `map-notebook-${theme}.mp4`);
    const poster = path.join(SITE_MEDIA, `map-notebook-${theme}-poster.png`);
-   // A live run takes as long as the model does; carry it to about the length
-   // of the scripted takes so the hero still loops like a short demo.
+   // A live run takes as long as the model does, and most of that is the agent
+   // thinking between steps, which the clip shows as a still frame. Carry it to
+   // the length of the scripted takes so the hero still loops like a short
+   // demo, and so the map — the thing the clip is about — arrives before the
+   // last few seconds.
    const span = trimEnd - trimStart;
-   const speed = Math.min(4, Math.max(1, Number((span / 28).toFixed(1))));
+   const speed = Math.min(4, Math.max(1, Number((span / 20).toFixed(1))));
    encodeMp4(webm, mp4, { fps: FPS, width: VIEWPORT.width, trimStart, trimEnd, speed });
    const info = probeVideo(mp4);
    if (!info.width) {
@@ -359,7 +444,14 @@ export async function captureLive({ theme = "light", scenarioName = "au-map" } =
    try {
       await server.completeSetup();
       const token = await server.getToken();
-      const { project, connection } = await seedFixtures({ server, token });
+      const { project, connection } = await seedFixtures({
+         server,
+         token,
+         // The recorded notebook is a replay fixture: seeding it here leaves a
+         // stale notebook in the project that the agent treats as a starting
+         // point, and its dead data-table ids derail the run.
+         omit: scenario.artifacts.map((artifact) => artifact.name)
+      });
       // SQL, Python, and map rendering all run as queued jobs.
       await server.startWorker();
       await server.waitForIdleJobs();

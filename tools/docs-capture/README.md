@@ -42,17 +42,19 @@ queued jobs — so `record` and `live` start one and wait for it to go idle.
 `pnpm docs:live` drives a real conversation through the UI with Playwright's
 video recorder, so the clip shows the agent building the notebook rather than a
 finished one: blocks stream into the artifact panel, the SQL result fills in,
-the Python block runs, and the map draws. The command opens the chat session
-itself — on the seeded catalog connection and with Python auto execution, both
-of which the composer would otherwise ask for — opens the notebook panel the
-moment the agent creates it, and cuts the clip from there, speeding the run up
-to about half a minute. It writes:
+the Python block runs, and the map draws. It then switches the chart's palette
+to Viridis through the Edit Chart modal, so the clip ends on the same map in a
+different ramp. The command opens the chat session itself — on the seeded
+catalog connection and with Python auto execution, both of which the composer
+would otherwise ask for — opens the notebook panel the moment the agent creates
+it, and cuts the clip from there, speeding the run up to about twenty seconds so
+the map — not the agent thinking — fills the second half. It writes:
 
 - `docs-site/public/media/map-notebook-{light,dark}.mp4` and `-poster.png`,
   the files `docs-site/src/content/docs/index.md` embeds;
 - `transcripts/chat/au-map.json`, the sanitized conversation;
 - `fixtures/notebooks/population-notebook.json`, the notebook the run produced,
-  seeded as `population-by-sa3.kontext` so the transcript has its artifact.
+  seeded as `population-by-state.kontext` so the transcript has its artifact.
 
 The conversation is `MAP_CHAT_QUESTION` in `fixtures/chat.mjs`. The map needs
 ABS region ids to join on, which Chinook does not carry, so the fixture set
