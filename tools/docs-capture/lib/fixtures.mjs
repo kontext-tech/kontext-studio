@@ -231,7 +231,7 @@ async function findFixtureProject(server, token) {
    return project;
 }
 
-async function uploadMissingFiles(server, token, projectId, paths) {
+async function uploadMissingFiles(server, token, projectId, paths, omit) {
    const query = qs({ projectId });
    const existing = await api(
       server,
@@ -241,7 +241,7 @@ async function uploadMissingFiles(server, token, projectId, paths) {
    const existingNames = new Set(existing.items.map((file) => file.name));
 
    for (const file of seedFiles) {
-      if (existingNames.has(file.name)) continue;
+      if (omit.has(file.name) || existingNames.has(file.name)) continue;
       const content = file.content ?? fs.readFileSync(path.join(paths.exports, file.name));
       const form = new FormData();
       form.append(
@@ -315,7 +315,7 @@ async function ensureConcepts(server, token, projectId) {
    }
 }
 
-async function assertFixtures(server, token, projectId) {
+async function assertFixtures(server, token, projectId, omit) {
    const query = qs({ projectId });
    const files = await api(
       server,
@@ -323,7 +323,9 @@ async function assertFixtures(server, token, projectId) {
       `/file?${query}&${qs({ pageIndex: 1, pageSize: 100 })}`
    );
    const names = new Set(files.items.map((file) => file.name));
-   const missingFiles = fixtureExpectations.files.filter((name) => !names.has(name));
+   const missingFiles = fixtureExpectations.files.filter(
+      (name) => !omit.has(name) && !names.has(name)
+   );
    if (missingFiles.length > 0) {
       throw new Error(
          `Fixture assertion failed: missing files ${missingFiles.join(", ")}. ` +
@@ -344,15 +346,25 @@ async function assertFixtures(server, token, projectId) {
    return { files: [...names].sort(), entities: [...entityNames].sort() };
 }
 
-export async function seedFixtures({ server, token }) {
+/**
+ * Upload the capture fixtures into the local project.
+ *
+ * `omit` drops files the caller does not want in the project. The live hero
+ * run passes the recorded notebook fixtures: a stale copy of a previous run's
+ * notebook carries data-table ids that cannot resolve in a new run, and the
+ * agent that finds one reuses it and spins its wheels on the broken references
+ * instead of building the notebook.
+ */
+export async function seedFixtures({ server, token, omit = [] }) {
+   const omitted = new Set(omit);
    const paths = prepareFixtureData(server);
    const project = await findFixtureProject(server, token);
-   await uploadMissingFiles(server, token, project.id, paths);
+   await uploadMissingFiles(server, token, project.id, paths, omitted);
    const connection = await ensureCatalog(server, token, project.id, paths);
    // Runs are queued by uploads and by the catalog sync, so stabilize after both.
    stabilizeTimestamps(server);
    await ensureConcepts(server, token, project.id);
-   const state = await assertFixtures(server, token, project.id);
+   const state = await assertFixtures(server, token, project.id, omitted);
 
    console.log(
       `[docs-capture] fixtures ready: ${state.files.length} files, ` +
