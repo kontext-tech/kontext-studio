@@ -5,6 +5,7 @@
  *   node tools/docs-capture/run.mjs check [--strict]
  *   node tools/docs-capture/run.mjs capture [--only <page|story|flow>]
  *   node tools/docs-capture/run.mjs media [--only <page|story>]
+ *   node tools/docs-capture/run.mjs record [--only <scenario>]
  *   node tools/docs-capture/run.mjs prune
  *   node tools/docs-capture/run.mjs report
  */
@@ -19,11 +20,22 @@ import { writeReport } from "./lib/report.mjs";
 const argv = process.argv.slice(2);
 const command = argv[0] ?? "check";
 
-const COMMANDS = new Set(["check", "capture", "media", "record", "scaffold", "prune", "report"]);
+const COMMANDS = new Set([
+   "check",
+   "capture",
+   "media",
+   "record",
+   "live",
+   "scaffold",
+   "prune",
+   "report"
+]);
 const FLAGS_BY_COMMAND = {
    check: new Set(["--strict"]),
    capture: new Set(["--only"]),
-   media: new Set(["--only"])
+   media: new Set(["--only"]),
+   record: new Set(["--only"]),
+   live: new Set(["--only"])
 };
 
 function usage() {
@@ -35,7 +47,8 @@ function usage() {
          "  check [--strict]           Verify coverage, links, images, and block hashes",
          "  capture [--only <target>]  Capture screenshots and regenerate guide blocks",
          "  media [--only <target>]    Record GIF and MP4 clips for media stories",
-         "  record                     Record the chat transcript (needs a provider key)",
+         "  record [--only <scenario>] Record a chat transcript (needs a provider key)",
+         "  live [--only <theme>]      Record the site hero from a live agent run (needs a key)",
          "  scaffold                   Create missing page files",
          "  prune                      Delete images no page references",
          "  report                     Regenerate the capture report"
@@ -87,8 +100,9 @@ for (const flag of flags) {
       fail(`Option "${flag}" is not valid for "${command}".`);
    }
 }
-if (only !== null && command !== "capture" && command !== "media") {
-   fail("--only is only valid for the capture and media commands.");
+const ONLY_COMMANDS = new Set(["capture", "media", "record", "live"]);
+if (only !== null && !ONLY_COMMANDS.has(command)) {
+   fail("--only is only valid for the capture, media, record, and live commands.");
 }
 
 function printCheck(result) {
@@ -192,28 +206,60 @@ async function main() {
 
       const { startServer } = await import("./lib/seed.mjs");
       const { seedFixtures } = await import("./lib/fixtures.mjs");
-      const { recordChat, writeTranscript } = await import("./lib/chat.mjs");
+      const { chatScenario, recordChat, writeTranscript } = await import(
+         "./lib/chat.mjs"
+      );
 
+      const scenario = chatScenario(only ?? "music-store");
+      if (scenario.requiresUiExecution) {
+         console.error(
+            `"${only ?? "music-store"}" runs Python, which the app executes only ` +
+               "after a UI approval step this command cannot answer.\n" +
+               "Record it by driving the app instead: pnpm docs:live --only light|dark"
+         );
+         process.exit(1);
+      }
       const server = await startServer();
       try {
          await server.completeSetup();
          const token = await server.getToken();
          const { project, connection } = await seedFixtures({ server, token });
+         // The agent's SQL and Python tools run through queued jobs.
+         await server.startWorker();
+         await server.waitForIdleJobs();
          const { messages } = await recordChat(server, {
             token,
             projectId: project.id,
             apiKey: env.OLLAMA_CLOUD_API_KEY,
             baseUrl: env.OLLAMA_CLOUD_BASE_URL || undefined,
-            catalogConnectionId: connection.id
+            catalogConnectionId: connection.id,
+            scenario
          });
          const file = writeTranscript({
             messages,
             apiKey: env.OLLAMA_CLOUD_API_KEY,
-            homeDir: server.homeDir
+            homeDir: server.homeDir,
+            scenario
          });
          console.log(`Recorded ${messages.length} messages -> ${file}`);
       } finally {
          await server.stop();
+      }
+      process.exit(0);
+   }
+
+   if (command === "live") {
+      const theme = only ?? "both";
+      if (!["light", "dark", "both"].includes(theme)) {
+         fail(`Unknown theme "${theme}". Use light, dark, or both.`);
+      }
+      const { captureLive } = await import("./lib/live-media.mjs");
+      const { records } = await captureLive({ theme });
+      for (const record of records) {
+         console.log(
+            `  ${path.basename(record.mp4)}  ${record.durationSeconds}s  ` +
+               `${record.width}x${record.height}`
+         );
       }
       process.exit(0);
    }

@@ -49,10 +49,10 @@ function mediaPaths(story) {
    };
 }
 
-function writePoster(mp4, output, at) {
+export function writePoster(mp4, output, at) {
    execFileSync(
       "ffmpeg",
-      ["-y", "-i", mp4, "-ss", String(at), "-frames:v", "1", output],
+      ["-y", "-i", mp4, "-ss", String(at), "-frames:v", "1", "-update", "1", output],
       { stdio: ["ignore", "ignore", "pipe"] }
    );
 }
@@ -66,7 +66,7 @@ function hasBinary(command, args) {
    }
 }
 
-function requireFfmpeg() {
+export function requireFfmpeg() {
    if (!hasBinary("ffmpeg", ["-version"]) || !hasBinary("ffprobe", ["-version"])) {
       throw new Error(
          "Media capture needs ffmpeg and ffprobe. Install them with `brew install ffmpeg` " +
@@ -75,14 +75,18 @@ function requireFfmpeg() {
    }
 }
 
-function encodeMp4(webm, output, { fps, width, trimStart = 0 }) {
+export function encodeMp4(webm, output, { fps, width, trimStart = 0, trimEnd = null, speed = 1 }) {
    const args = ["-y", "-i", webm];
    // Output seeking decodes and discards, so the cut lands on the requested
    // frame instead of the preceding keyframe.
    if (trimStart > 0) args.push("-ss", String(trimStart));
+   if (trimEnd) args.push("-t", String(Math.max(0.1, trimEnd - trimStart)));
+   // A live run takes minutes; speeding the frames up keeps the clip a loop
+   // that can sit in a hero without reading as a stalled recording.
+   const pace = speed === 1 ? "" : `setpts=PTS/${speed},`;
    args.push(
       "-vf",
-      `fps=${fps},scale=${width}:-2:flags=lanczos`,
+      `${pace}fps=${fps},scale=${width}:-2:flags=lanczos`,
       "-c:v",
       "libx264",
       "-pix_fmt",
@@ -148,7 +152,7 @@ function encodeGif(mp4, output, { fps, width }) {
    return "ffmpeg";
 }
 
-function probeVideo(file) {
+export function probeVideo(file) {
    const output = execFileSync(
       "ffprobe",
       [
@@ -180,7 +184,7 @@ function probeVideo(file) {
  * Playwright does not render a cursor, which makes a clip hard to follow.
  * Stories move this dot before clicking with the helpers passed to each step.
  */
-async function installPointer(page) {
+export async function installPointer(page) {
    await page.addInitScript(() => {
       window.__docsMediaPointer = (x, y) => {
          let dot = document.getElementById("docs-media-pointer");
@@ -212,7 +216,7 @@ async function installPointer(page) {
    });
 }
 
-function makeHelpers(page) {
+export function makeHelpers(page) {
    const moveTo = async (locator) => {
       await locator.scrollIntoViewIfNeeded().catch(() => {});
       const box = await locator.boundingBox().catch(() => null);

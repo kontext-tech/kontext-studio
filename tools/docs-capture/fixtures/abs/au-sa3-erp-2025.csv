@@ -1,0 +1,341 @@
+kv_id,kv_name,state_name,erp_2025
+10102,Queanbeyan,New South Wales,69504
+10103,Snowy Mountains,New South Wales,21352
+10104,South Coast,New South Wales,78583
+10105,Goulburn - Mulwaree,New South Wales,40058
+10106,Young - Yass,New South Wales,38879
+10201,Gosford,New South Wales,182791
+10202,Wyong,New South Wales,175025
+10301,Bathurst,New South Wales,50971
+10302,Lachlan Valley,New South Wales,54318
+10303,Lithgow - Mudgee,New South Wales,48484
+10304,Orange,New South Wales,63206
+10401,Clarence Valley,New South Wales,56566
+10402,Coffs Harbour,New South Wales,95765
+10501,Bourke - Cobar - Coonamble,New South Wales,21882
+10502,Broken Hill and Far West,New South Wales,19817
+10503,Dubbo,New South Wales,76673
+10601,Lower Hunter,New South Wales,107560
+10602,Maitland,New South Wales,97111
+10603,Port Stephens,New South Wales,80297
+10604,Upper Hunter,New South Wales,31282
+10701,Dapto - Port Kembla,New South Wales,83206
+10702,Illawarra Catchment Reserve,New South Wales,5
+10703,Kiama - Shellharbour,New South Wales,106310
+10704,Wollongong,New South Wales,140948
+10801,Great Lakes,New South Wales,34161
+10802,Kempsey - Nambucca,New South Wales,53201
+10803,Lord Howe Island,New South Wales,442
+10804,Port Macquarie,New South Wales,92449
+10805,Taree - Gloucester,New South Wales,59313
+10901,Albury,New South Wales,71112
+10902,Lower Murray,New South Wales,13555
+10903,Upper Murray exc. Albury,New South Wales,45411
+11001,Armidale,New South Wales,38292
+11002,Inverell - Tenterfield,New South Wales,39666
+11003,Moree - Narrabri,New South Wales,24835
+11004,Tamworth - Gunnedah,New South Wales,88608
+11101,Lake Macquarie - East,New South Wales,130288
+11102,Lake Macquarie - West,New South Wales,91855
+11103,Newcastle,New South Wales,190216
+11201,Richmond Valley - Coastal,New South Wales,93063
+11202,Richmond Valley - Hinterland,New South Wales,71717
+11203,Tweed Valley,New South Wales,101044
+11301,Griffith - Murrumbidgee (West),New South Wales,50175
+11302,Tumut - Tumbarumba,New South Wales,14996
+11303,Wagga Wagga,New South Wales,101233
+11401,Shoalhaven,New South Wales,111404
+11402,Southern Highlands,New South Wales,53881
+11501,Baulkham Hills,New South Wales,161748
+11502,Dural - Wisemans Ferry,New South Wales,28477
+11503,Hawkesbury,New South Wales,25296
+11504,Rouse Hill - McGraths Hill,New South Wales,80146
+11601,Blacktown,New South Wales,148179
+11602,Blacktown - North,New South Wales,184728
+11603,Mount Druitt,New South Wales,119467
+11701,Botany,New South Wales,63029
+11702,Marrickville - Sydenham - Petersham,New South Wales,58057
+11703,Sydney Inner City,New South Wales,248588
+11801,Eastern Suburbs - North,New South Wales,133974
+11802,Eastern Suburbs - South,New South Wales,146475
+11901,Bankstown,New South Wales,195635
+11902,Canterbury,New South Wales,147918
+11903,Hurstville,New South Wales,140730
+11904,Kogarah - Rockdale,New South Wales,157874
+12001,Canada Bay,New South Wales,91180
+12002,Leichhardt,New South Wales,58703
+12003,Strathfield - Burwood - Ashfield,New South Wales,174414
+12101,Chatswood - Lane Cove,New South Wales,126253
+12102,Hornsby,New South Wales,91335
+12103,Ku-ring-gai,New South Wales,129228
+12104,North Sydney - Mosman,New South Wales,100496
+12201,Manly,New South Wales,45505
+12202,Pittwater,New South Wales,64840
+12203,Warringah,New South Wales,162311
+12301,Camden,New South Wales,78632
+12302,Campbelltown (NSW),New South Wales,192503
+12303,Wollondilly,New South Wales,52623
+12401,Blue Mountains,New South Wales,79132
+12402,Blue Mountains - South,New South Wales,7
+12403,Penrith,New South Wales,171995
+12404,Richmond - Windsor,New South Wales,39856
+12405,St Marys,New South Wales,59659
+12501,Auburn,New South Wales,116341
+12502,Carlingford,New South Wales,79376
+12503,Merrylands - Guildford,New South Wales,175606
+12504,Parramatta,New South Wales,164217
+12601,Pennant Hills - Epping,New South Wales,57771
+12602,Ryde - Hunters Hill,New South Wales,160835
+12701,Bringelly - Green Valley,New South Wales,179203
+12702,Fairfield,New South Wales,198586
+12703,Liverpool,New South Wales,149912
+12801,Cronulla - Miranda - Caringbah,New South Wales,125196
+12802,Sutherland - Menai - Heathcote,New South Wales,114978
+20101,Ballarat,Victoria,125189
+20102,Creswick - Daylesford - Ballan,Victoria,31707
+20103,Maryborough - Pyrenees,Victoria,27389
+20201,Bendigo,Victoria,106493
+20202,Heathcote - Castlemaine - Kyneton,Victoria,54540
+20203,Loddon - Elmore,Victoria,12736
+20301,Barwon - West,Victoria,24428
+20302,Geelong,Victoria,227294
+20303,Surf Coast - Bellarine Peninsula,Victoria,104268
+20401,Upper Goulburn Valley,Victoria,62686
+20402,Wangaratta - Benalla,Victoria,48879
+20403,Wodonga - Alpine,Victoria,78200
+20501,Baw Baw,Victoria,62878
+20502,Gippsland - East,Victoria,49816
+20503,Gippsland - South West,Victoria,75613
+20504,Latrobe Valley,Victoria,79022
+20505,Wellington,Victoria,46404
+20601,Brunswick - Coburg,Victoria,101655
+20602,Darebin - South,Victoria,56978
+20603,Essendon,Victoria,74613
+20604,Melbourne City,Victoria,194710
+20605,Port Phillip,Victoria,114206
+20606,Stonnington - West,Victoria,68973
+20607,Yarra,Victoria,102358
+20701,Boroondara,Victoria,178601
+20702,Manningham - West,Victoria,105925
+20703,Whitehorse - West,Victoria,120486
+20801,Bayside,Victoria,107164
+20802,Glen Eira,Victoria,171157
+20803,Kingston,Victoria,130201
+20804,Stonnington - East,Victoria,45816
+20901,Banyule,Victoria,132770
+20902,Darebin - North,Victoria,105518
+20903,Nillumbik - Kinglake,Victoria,68216
+20904,Whittlesea - Wallan,Victoria,290101
+21001,Keilor,Victoria,64619
+21002,Macedon Ranges,Victoria,35730
+21003,Moreland - North,Victoria,86451
+21004,Sunbury,Victoria,51978
+21005,Tullamarine - Broadmeadows,Victoria,234338
+21101,Knox,Victoria,163794
+21102,Manningham - East,Victoria,27123
+21103,Maroondah,Victoria,119768
+21104,Whitehorse - East,Victoria,65684
+21105,Yarra Ranges,Victoria,159999
+21201,Cardinia,Victoria,133598
+21202,Casey - North,Victoria,145600
+21203,Casey - South,Victoria,269329
+21204,Dandenong,Victoria,206544
+21205,Monash,Victoria,203701
+21301,Brimbank,Victoria,189452
+21302,Hobsons Bay,Victoria,92066
+21303,Maribyrnong,Victoria,94672
+21304,Melton - Bacchus Marsh,Victoria,251315
+21305,Wyndham,Victoria,352795
+21401,Frankston,Victoria,145369
+21402,Mornington Peninsula,Victoria,172217
+21501,Grampians,Victoria,59293
+21502,Mildura,Victoria,57309
+21503,Murray River - Swan Hill,Victoria,37160
+21601,Campaspe,Victoria,38046
+21602,Moira,Victoria,30866
+21603,Shepparton,Victoria,69733
+21701,Glenelg - Southern Grampians,Victoria,36401
+21703,Colac - Corangamite,Victoria,37848
+21704,Warrnambool,Victoria,54071
+30101,Capalaba,Queensland,77038
+30102,Cleveland - Stradbroke,Queensland,103758
+30103,Wynnum - Manly,Queensland,77714
+30201,Bald Hills - Everton Park,Queensland,50961
+30202,Chermside,Queensland,79963
+30203,Nundah,Queensland,47467
+30204,Sandgate,Queensland,65646
+30301,Carindale,Queensland,58612
+30302,Holland Park - Yeronga,Queensland,86785
+30303,Mt Gravatt,Queensland,87898
+30304,Nathan,Queensland,44184
+30305,Rocklea - Acacia Ridge,Queensland,79376
+30306,Sunnybank,Queensland,55581
+30401,Centenary,Queensland,33991
+30402,Kenmore - Brookfield - Moggill,Queensland,50266
+30403,Sherwood - Indooroopilly,Queensland,61850
+30404,The Gap - Enoggera,Queensland,58336
+30501,Brisbane Inner,Queensland,107618
+30502,Brisbane Inner - East,Queensland,48814
+30503,Brisbane Inner - North,Queensland,112992
+30504,Brisbane Inner - West,Queensland,66147
+30601,Cairns - North,Queensland,63376
+30602,Cairns - South,Queensland,112192
+30603,Innisfail - Cassowary Coast,Queensland,37101
+30604,Port Douglas - Daintree,Queensland,13052
+30605,Tablelands (East) - Kuranda,Queensland,45687
+30701,Darling Downs (West) - Maranoa,Queensland,45733
+30702,Darling Downs - East,Queensland,44805
+30703,Granite Belt,Queensland,43631
+30801,Central Highlands (Qld),Queensland,30568
+30803,Rockhampton,Queensland,129462
+30804,Biloela,Queensland,15144
+30805,Gladstone,Queensland,69046
+30901,Broadbeach - Burleigh,Queensland,73565
+30902,Coolangatta,Queensland,62922
+30903,Gold Coast - North,Queensland,74123
+30904,Gold Coast Hinterland,Queensland,21542
+30905,Mudgeeraba - Tallebudgera,Queensland,38492
+30906,Nerang,Queensland,74051
+30907,Ormeau - Oxenford,Queensland,183755
+30908,Robina,Queensland,58233
+30909,Southport,Queensland,69158
+30910,Surfers Paradise,Queensland,52244
+31001,Forest Lake - Oxley,Queensland,86280
+31002,Ipswich Hinterland,Queensland,75127
+31003,Ipswich Inner,Queensland,133614
+31004,Springfield - Redbank,Queensland,124349
+31101,Beaudesert,Queensland,16642
+31102,Beenleigh,Queensland,53653
+31103,Browns Plains,Queensland,115668
+31104,Jimboomba,Queensland,80552
+31105,Loganlea - Carbrook,Queensland,69513
+31106,Springwood - Kingston,Queensland,84129
+31201,Bowen Basin - North,Queensland,38460
+31202,Mackay,Queensland,129253
+31203,Whitsunday,Queensland,26100
+31301,Bribie - Beachmere,Queensland,39948
+31302,Caboolture,Queensland,94807
+31303,Caboolture Hinterland,Queensland,17022
+31304,Narangba - Burpengary,Queensland,79517
+31305,Redcliffe,Queensland,68747
+31401,The Hills District,Queensland,96323
+31402,North Lakes,Queensland,99191
+31403,Strathpine,Queensland,43445
+31501,Far North,Queensland,33934
+31502,Outback - North,Queensland,30954
+31503,Outback - South,Queensland,17675
+31601,Buderim,Queensland,63569
+31602,Caloundra,Queensland,109371
+31603,Maroochy,Queensland,68634
+31605,Noosa,Queensland,49435
+31606,Sunshine Coast Hinterland,Queensland,69179
+31607,Nambour,Queensland,55069
+31608,Noosa Hinterland,Queensland,26251
+31701,Toowoomba,Queensland,175707
+31801,Charters Towers - Ayr - Ingham,Queensland,42831
+31802,Townsville,Queensland,206266
+31901,Bundaberg,Queensland,101433
+31902,Burnett,Queensland,52835
+31903,Gympie - Cooloola,Queensland,58405
+31904,Hervey Bay,Queensland,71199
+31905,Maryborough,Queensland,51798
+40101,Adelaide City,South Australia,30173
+40102,Adelaide Hills,South Australia,87601
+40103,Burnside,South Australia,48257
+40104,Campbelltown (SA),South Australia,59211
+40105,Norwood - Payneham - St Peters,South Australia,40845
+40106,Prospect - Walkerville,South Australia,32132
+40107,Unley,South Australia,40731
+40201,Gawler - Two Wells,South Australia,42715
+40202,Playford,South Australia,116485
+40203,Port Adelaide - East,South Australia,82993
+40204,Salisbury,South Australia,149718
+40205,Tea Tree Gully,South Australia,100274
+40301,Holdfast Bay,South Australia,37690
+40302,Marion,South Australia,102980
+40303,Mitcham,South Australia,69892
+40304,Onkaparinga,South Australia,186202
+40401,Charles Sturt,South Australia,127211
+40402,Port Adelaide - West,South Australia,65723
+40403,West Torrens,South Australia,70182
+40501,Barossa,South Australia,40719
+40502,Lower North,South Australia,23321
+40503,Mid North,South Australia,27762
+40504,Yorke Peninsula,South Australia,28849
+40601,Eyre Peninsula and South West,South Australia,59399
+40602,Outback - North and East,South Australia,26526
+40701,Fleurieu - Kangaroo Island,South Australia,60395
+40702,Limestone Coast,South Australia,69717
+40703,Murray and Mallee,South Australia,74962
+50101,Augusta - Margaret River - Busselton,Western Australia,66190
+50102,Bunbury,Western Australia,118776
+50103,Manjimup,Western Australia,25996
+50201,Mandurah,Western Australia,127502
+50301,Cottesloe - Claremont,Western Australia,82064
+50302,Perth City,Western Australia,130326
+50401,Bayswater - Bassendean,Western Australia,94025
+50402,Mundaring,Western Australia,49370
+50403,Swan,Western Australia,181249
+50501,Joondalup,Western Australia,177531
+50502,Stirling,Western Australia,234302
+50503,Wanneroo,Western Australia,245259
+50601,Armadale,Western Australia,113003
+50602,Belmont - Victoria Park,Western Australia,86946
+50603,Canning,Western Australia,112984
+50604,Gosnells,Western Australia,144475
+50605,Kalamunda,Western Australia,65007
+50606,Serpentine - Jarrahdale,Western Australia,40557
+50607,South Perth,Western Australia,48776
+50701,Cockburn,Western Australia,137089
+50702,Fremantle,Western Australia,46112
+50703,Kwinana,Western Australia,57422
+50704,Melville,Western Australia,118832
+50705,Rockingham,Western Australia,159934
+50901,Albany,Western Australia,67146
+50902,Wheat Belt - North,Western Australia,62062
+50903,Wheat Belt - South,Western Australia,20409
+51001,Kimberley,Western Australia,40562
+51002,East Pilbara,Western Australia,28406
+51003,West Pilbara,Western Australia,33764
+51101,Esperance,Western Australia,16976
+51102,Gascoyne,Western Australia,10725
+51103,Goldfields,Western Australia,41107
+51104,Mid West,Western Australia,59498
+60101,Brighton,Tasmania,21026
+60102,Hobart - North East,Tasmania,61734
+60103,Hobart - North West,Tasmania,58446
+60104,Hobart - South and West,Tasmania,38081
+60105,Hobart Inner,Tasmania,55960
+60106,Sorell - Dodges Ferry,Tasmania,20003
+60201,Launceston,Tasmania,89165
+60202,Meander Valley - West Tamar,Tasmania,25572
+60203,North East,Tasmania,41656
+60301,Central Highlands (Tas.),Tasmania,12963
+60302,Huon - Bruny Island,Tasmania,23523
+60303,South East Coast,Tasmania,8041
+60401,Burnie - Ulverstone,Tasmania,51413
+60402,Devonport,Tasmania,50445
+60403,West Coast,Tasmania,18233
+70101,Darwin City,Northern Territory,31021
+70102,Darwin Suburbs,Northern Territory,60925
+70103,Litchfield,Northern Territory,24332
+70104,Palmerston,Northern Territory,43006
+70201,Alice Springs,Northern Territory,43434
+70202,Barkly,Northern Territory,6183
+70203,Daly - Tiwi - West Arnhem,Northern Territory,18716
+70204,East Arnhem,Northern Territory,14913
+70205,Katherine,Northern Territory,22026
+80101,Belconnen,Australian Capital Territory,110132
+80103,Canberra East,Australian Capital Territory,2034
+80104,Gungahlin,Australian Capital Territory,94130
+80105,North Canberra,Australian Capital Territory,68290
+80106,South Canberra,Australian Capital Territory,34483
+80107,Tuggeranong,Australian Capital Territory,90199
+80108,Weston Creek,Australian Capital Territory,25070
+80109,Woden Valley,Australian Capital Territory,41600
+80110,Molonglo,Australian Capital Territory,18064
+80111,Uriarra - Namadgi,Australian Capital Territory,628
+90101,Christmas Island,Other Territories,1889
+90102,Cocos (Keeling) Islands,Other Territories,626
+90103,Jervis Bay,Other Territories,305
+90104,Norfolk Island,Other Territories,2193

@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {
+   absSa3Table,
    catalogEntities,
    catalogFixture,
    FIXTURE_EPOCH,
@@ -73,11 +74,34 @@ function prepareFixtureData(server) {
       fs.rmSync(path.join(paths.exports, file), { force: true });
    }
 
+   const absTable = {
+      name: absSa3Table.name,
+      columns: absSa3Table.columns.map(([column, type]) => [column, type]),
+      path: path.join(toolsDir, "fixtures", absSa3Table.file)
+   };
+
    const script = [
       "import csv, json, os, sqlite3",
       "connection = sqlite3.connect(os.environ['DOCS_DB'])",
       "with open(os.environ['DOCS_SQL'], encoding='utf-8') as handle:",
       "    connection.executescript(handle.read())",
+      "table = json.loads(os.environ['DOCS_TABLE'])",
+      "columns = [column for column, _type in table['columns']]",
+      "connection.execute(f\"DROP TABLE IF EXISTS {table['name']}\")",
+      "connection.execute(",
+      "    f\"CREATE TABLE {table['name']} (\" +",
+      "    ', '.join(f'{column} {kind}' for column, kind in table['columns']) + ')'",
+      ")",
+      "with open(table['path'], newline='', encoding='utf-8') as handle:",
+      "    rows = [",
+      "        [row[column] for column in columns]",
+      "        for row in csv.DictReader(handle)",
+      "    ]",
+      "placeholders = ', '.join('?' for _ in columns)",
+      "connection.executemany(",
+      "    f\"INSERT INTO {table['name']} ({', '.join(columns)}) VALUES ({placeholders})\",",
+      "    rows,",
+      ")",
       "connection.commit()",
       "for spec in json.loads(os.environ['DOCS_EXPORTS']):",
       "    cursor = connection.execute(spec['sql'])",
@@ -96,6 +120,7 @@ function prepareFixtureData(server) {
          ...process.env,
          DOCS_SQL: path.join(toolsDir, "fixtures", catalogFixture.sqlFile),
          DOCS_DB: paths.database,
+         DOCS_TABLE: JSON.stringify(absTable),
          DOCS_EXPORT_DIR: paths.exports,
          DOCS_EXPORTS: JSON.stringify(
             seedFiles

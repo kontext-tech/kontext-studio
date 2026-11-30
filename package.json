@@ -46,7 +46,8 @@
       "generate:models": "pnpm --filter @kontext-tech/schema run generate:models",
       "refresh:api-schema": "pnpm --filter @kontext-tech/schema run refresh-api-schema",
       "version:studio": "uv run cz bump",
-      "docs:record": "node ./tools/docs-capture/run.mjs record"
+      "docs:record": "node ./tools/docs-capture/run.mjs record",
+      "docs:live": "node ./tools/docs-capture/run.mjs live"
    },
    "devDependencies": {
       "@eslint/js": "^10.0.1",
