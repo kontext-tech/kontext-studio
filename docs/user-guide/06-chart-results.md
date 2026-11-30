@@ -55,8 +55,8 @@ Territories (STE), and Local Government Areas (LGA), from the ABS ASGS Edition
    color by.
 2. In the chart editor, choose the **map** type, the admin level, the region
    id column, and the value column.
-3. Other admin levels (STE, SA4) stream on demand from our map-data release;
-   SA3 and LGA boundaries are built into the app and work offline.
+3. STE, SA3 and LGA boundaries are built into the app and work offline. SA4
+   boundaries stream on demand from our map-data release.
 
 ## Export a chart
 
