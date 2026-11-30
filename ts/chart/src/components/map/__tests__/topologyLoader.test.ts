@@ -98,14 +98,6 @@ describe("loadTopologyFeatures", () => {
                   etag: sha256(ga),
                   source_version: "2025",
                   feature_count: 2
-               },
-               "au/ste": {
-                  asset: "au-ste.topojson.gz",
-                  sha256: sha256(ga),
-                  bytes: ga.byteLength,
-                  etag: sha256(ga),
-                  source_version: "2025",
-                  feature_count: 2
                }
             }
          }
@@ -145,16 +137,16 @@ describe("loadTopologyFeatures", () => {
       const { ga, manifest } = fixture();
       const fetchMock = mockFetch({
          "/map-data/manifest.json": manifest,
-         "/map-data/au-ste.topojson.gz": ga
+         "/map-data/au-sa4.topojson.gz": ga
       });
 
-      const features = await loadTopologyFeatures("au", "ste");
+      const features = await loadTopologyFeatures("au", "sa4");
 
       expect(features).toHaveLength(2);
       const requestedUrls = fetchMock.mock.calls.map(([input]) =>
          String(input)
       );
-      expect(requestedUrls).toContain("/map-data/au-ste.topojson.gz");
+      expect(requestedUrls).toContain("/map-data/au-sa4.topojson.gz");
       expect(requestedUrls.some((url) => url.includes("api.github.com"))).toBe(
          false
       );
@@ -169,11 +161,11 @@ describe("loadTopologyFeatures", () => {
             [{ tag_name: "v0.266.0" }, { tag_name: "map-data-v3" }],
          "https://github.com/kontext-tech/kontext-studio/releases/download/map-data-v3/manifest.json":
             manifest,
-         "https://github.com/kontext-tech/kontext-studio/releases/download/map-data-v3/au-ste.topojson.gz":
+         "https://github.com/kontext-tech/kontext-studio/releases/download/map-data-v3/au-sa4.topojson.gz":
             ga
       });
 
-      const features = await loadTopologyFeatures("au", "ste");
+      const features = await loadTopologyFeatures("au", "sa4");
 
       expect(features).toHaveLength(2);
       expect(features[1].properties.kv_id).toBe("A2");
@@ -184,18 +176,18 @@ describe("loadTopologyFeatures", () => {
       const { loadTopologyFeatures } = await import("../topologyLoader");
       const { ga, manifest } = fixture();
       const tampered = { ...manifest };
-      (tampered.levels as Record<string, { sha256: string }>)["au/ste"].sha256 =
+      (tampered.levels as Record<string, { sha256: string }>)["au/sa4"].sha256 =
          "0".repeat(64);
       mockFetch({
          "https://api.github.com/repos/kontext-tech/kontext-studio/releases?per_page=100":
             [{ tag_name: "map-data-v3" }],
          "https://github.com/kontext-tech/kontext-studio/releases/download/map-data-v3/manifest.json":
             tampered,
-         "https://github.com/kontext-tech/kontext-studio/releases/download/map-data-v3/au-ste.topojson.gz":
+         "https://github.com/kontext-tech/kontext-studio/releases/download/map-data-v3/au-sa4.topojson.gz":
             ga
       });
 
-      await expect(loadTopologyFeatures("au", "ste")).rejects.toThrow(
+      await expect(loadTopologyFeatures("au", "sa4")).rejects.toThrow(
          /checksum mismatch/
       );
    });
@@ -236,15 +228,15 @@ describe("loadTopologyFeatures", () => {
             [{ tag_name: "map-data-v3" }],
          "https://github.com/kontext-tech/kontext-studio/releases/download/map-data-v3/manifest.json":
             manifest,
-         "https://github.com/kontext-tech/kontext-studio/releases/download/map-data-v3/au-ste.topojson.gz":
+         "https://github.com/kontext-tech/kontext-studio/releases/download/map-data-v3/au-sa4.topojson.gz":
             ga
       });
 
-      await loadTopologyFeatures("au", "ste");
-      await loadTopologyFeatures("au", "ste");
+      await loadTopologyFeatures("au", "sa4");
+      await loadTopologyFeatures("au", "sa4");
 
       const fetchCount = fetchMock.mock.calls.filter(([input]) =>
-         String(input).endsWith("au-ste.topojson.gz")
+         String(input).endsWith("au-sa4.topojson.gz")
       ).length;
       expect(fetchCount).toBe(1);
       delete (global as { caches?: unknown }).caches;

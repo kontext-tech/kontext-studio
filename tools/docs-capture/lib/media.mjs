@@ -50,11 +50,22 @@ function mediaPaths(story) {
 }
 
 export function writePoster(mp4, output, at) {
-   execFileSync(
-      "ffmpeg",
-      ["-y", "-i", mp4, "-ss", String(at), "-frames:v", "1", "-update", "1", output],
-      { stdio: ["ignore", "ignore", "pipe"] }
-   );
+   // Write beside the target and rename: a frame that fails to extract must
+   // not leave the previously committed poster in place looking current.
+   const temp = `${output}.${process.pid}.tmp.png`;
+   try {
+      execFileSync(
+         "ffmpeg",
+         ["-y", "-i", mp4, "-ss", String(at), "-frames:v", "1", "-update", "1", temp],
+         { stdio: ["ignore", "ignore", "pipe"] }
+      );
+      if (!fs.existsSync(temp) || fs.statSync(temp).size === 0) {
+         throw new Error(`No frame at ${at}s in ${mp4}; poster not written.`);
+      }
+      fs.renameSync(temp, output);
+   } finally {
+      fs.rmSync(temp, { force: true });
+   }
 }
 
 function hasBinary(command, args) {
@@ -76,10 +87,13 @@ export function requireFfmpeg() {
 }
 
 export function encodeMp4(webm, output, { fps, width, trimStart = 0, trimEnd = null, speed = 1 }) {
-   const args = ["-y", "-i", webm];
-   // Output seeking decodes and discards, so the cut lands on the requested
-   // frame instead of the preceding keyframe.
+   const args = ["-y"];
+   // Seek on the input: it rebases the timestamps to zero, which output seeking
+   // does not. With a speed-up the filter divides every timestamp, so an output
+   // seek that left the first frame at t=60 asked for -t 20 and handed the
+   // muxer frames that all sat past the limit: a header-only MP4 and no error.
    if (trimStart > 0) args.push("-ss", String(trimStart));
+   args.push("-i", webm);
    if (trimEnd) args.push("-t", String(Math.max(0.1, trimEnd - trimStart)));
    // A live run takes minutes; speeding the frames up keeps the clip a loop
    // that can sit in a hero without reading as a stalled recording.

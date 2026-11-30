@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = "kontext-tech/kontext-studio";
-const BUNDLED = ["au/sa3", "au/lga"];
+const BUNDLED = ["au/ste", "au/sa3", "au/lga"];
 const repoRoot = path.resolve(
    path.dirname(fileURLToPath(import.meta.url)),
    ".."

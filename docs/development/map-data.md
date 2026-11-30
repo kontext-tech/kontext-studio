@@ -34,8 +34,9 @@ touch the real download URLs.
 Map payloads never live in chart documents or the data lake; they are
 immutable, sha-keyed reference data fetched over HTTP.
 
-- **Bundled into the app** (`app/public/map-data/`): `au/sa3` and `au/lga`.
-  Synced from a published release with `scripts/sync-map-builtins.mjs`.
+- **Bundled into the app** (`app/public/map-data/`): `au/ste`, `au/sa3` and
+  `au/lga`. Synced from a published release with
+  `scripts/sync-map-builtins.mjs`.
 - **Streamed on demand**: every other level resolves through the latest
   `map-data-v<N>` GitHub release in this repo. The client verifies each
   release asset against the `sha256` in `manifest.json` before use, then

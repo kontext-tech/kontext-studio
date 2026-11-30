@@ -47,10 +47,39 @@ const VIEWPORT = { width: 1200, height: 900 };
 // Playwright records at 25 fps; keeping that rate avoids duplicating frames in
 // a clip the home page shows at full size.
 const FPS = 25;
+// The good takes reach a shaded map 15-25s after the notebook panel opens.
+const WANDER_LIMIT_SECONDS = 120;
 const COMPOSER_PLACEHOLDER = "Ask me anything about your project...";
 
 function secondsSince(start) {
    return (Date.now() - start) / 1000;
+}
+
+/**
+ * Wait until the recording reports a duration covering the planned cut.
+ *
+ * Playwright resolves `video.path()` before the browser finishes flushing its
+ * WebM. Encoded too soon, ffmpeg sees a file with no duration, seeks past
+ * every frame and writes a header-only MP4 whose poster extraction then fails
+ * with "Output file does not contain any stream". The probe is the signal that
+ * the writer is done.
+ */
+async function waitForRecording(webm, { durationSeconds, timeoutMs = 60_000 }) {
+   const deadline = Date.now() + timeoutMs;
+   let last = null;
+   while (Date.now() < deadline) {
+      try {
+         last = probeVideo(webm);
+         if (last.width && last.durationSeconds >= durationSeconds) return last;
+      } catch (error) {
+         last = { error: String(error).slice(0, 200) };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+   }
+   throw new Error(
+      `The recording never reached ${durationSeconds.toFixed(1)}s; last probe: ` +
+         `${JSON.stringify(last)}. Kept for inspection: ${webm}`
+   );
 }
 
 async function typeQuestion(page, question) {
@@ -97,11 +126,22 @@ async function openNotebookPanel(page, { startedAt, timeoutMs }) {
 
 async function waitForMap(page, { timeoutMs }) {
    await page.locator(".kontext-map-svg").first().waitFor({ timeout: timeoutMs });
+   // Any published level draws at least the states and territories; the count
+   // is only here to prove the topology finished loading, not to pin a level.
    await page.waitForFunction(
-      () => document.querySelectorAll(".kontext-map-region").length > 100,
+      () => document.querySelectorAll(".kontext-map-region").length >= 5,
       undefined,
       { timeout: 120_000 }
    );
+   // The outline draws before the rows join, and an unjoined map is a blank
+   // landmass. The legend only exists once a scale was built from real values,
+   // so waiting for it cuts the clip on a shaded map. A run that wanders
+   // instead of building the chart is not worth keeping, so this bound is
+   // short: the good takes have the legend up in about twenty seconds.
+   await page
+      .locator(".kontext-map-legend")
+      .first()
+      .waitFor({ state: "visible", timeout: 120_000 });
 }
 
 /**
@@ -109,23 +149,27 @@ async function waitForMap(page, { timeoutMs }) {
  *
  * The map appears before the coordinator stops talking, and closing the context
  * ends the stream: the run is abandoned and the assistant's message is saved as
- * it stood, which leaves the transcript short of the tool calls the clip shows.
- * The clip is already cut, so this wait costs nothing but keeps the page open.
+ * it stood, which leaves the transcript short of the calls the clip shows. The
+ * page's "Working..." indicator tracks the real turn, so it is the signal to
+ * wait on; text quiet is not, because a model pause reads the same as a handled
+ * turn. Absence has to hold for a few seconds so a gap between steps, where the
+ * indicator briefly unmounts, does not end the wait early. The clip is already
+ * cut, so this costs nothing but keeps the page open.
  */
-async function waitForTurnEnd(page, { quietMs = 15_000, timeoutMs = 240_000 } = {}) {
+async function waitForTurnEnd(page, { idleMs = 8_000, timeoutMs = 180_000 } = {}) {
+   const working = page.getByText("Working...", { exact: true });
    const deadline = Date.now() + timeoutMs;
-   let last = "";
-   let changedAt = Date.now();
+   let idleSince = null;
    while (Date.now() < deadline) {
-      const text = await page
-         .locator("main")
-         .innerText()
-         .catch(() => "");
-      if (text !== last) {
-         last = text;
-         changedAt = Date.now();
-      } else if (Date.now() - changedAt >= quietMs) {
-         return;
+      const busy = await working
+         .first()
+         .isVisible()
+         .catch(() => false);
+      if (busy) {
+         idleSince = null;
+      } else {
+         idleSince ??= Date.now();
+         if (Date.now() - idleSince >= idleMs) return;
       }
       await page.waitForTimeout(1_000);
    }
@@ -253,6 +297,16 @@ async function recordTheme({
 
    const webm = await video.path();
    if (!webm) throw new Error(`Playwright produced no video for the ${theme} take.`);
+   // A clean run reaches the map in well under a minute; a run this long spent
+   // its time on failed blocks and retries, and no speed-up makes that a hero
+   // clip. Fail before encoding so the next take starts sooner.
+   if (trimEnd - trimStart > WANDER_LIMIT_SECONDS) {
+      throw new Error(
+         `The ${theme} take wandered for ${Math.round(trimEnd - trimStart)}s before the map. ` +
+            `Recording kept for inspection: ${webm}`
+      );
+   }
+   await waitForRecording(webm, { durationSeconds: trimEnd });
 
    fs.mkdirSync(SITE_MEDIA, { recursive: true });
    const mp4 = path.join(SITE_MEDIA, `map-notebook-${theme}.mp4`);
@@ -262,9 +316,12 @@ async function recordTheme({
    const span = trimEnd - trimStart;
    const speed = Math.min(4, Math.max(1, Number((span / 28).toFixed(1))));
    encodeMp4(webm, mp4, { fps: FPS, width: VIEWPORT.width, trimStart, trimEnd, speed });
+   const info = probeVideo(mp4);
+   if (!info.width) {
+      throw new Error(`Encoding wrote no video stream for the ${theme} take: ${mp4}`);
+   }
    // The poster is the finished map, a moment before the clip ends.
    writePoster(mp4, poster, Math.max(0, span / speed - 1.2));
-   const info = probeVideo(mp4);
    if (process.env.DOCS_KEEP_MEDIA === "1") {
       console.log(`Kept recording: ${webm}`);
    } else {

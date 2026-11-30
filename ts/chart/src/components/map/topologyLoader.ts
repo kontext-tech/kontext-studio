@@ -13,6 +13,7 @@ import type { MetricRow } from "./scales";
  * levels resolve through the latest map-data-vN GitHub release.
  */
 const BUNDLED_ASSETS: Partial<Record<`${SourceCode}/${LevelCode}`, string>> = {
+   "au/ste": "/map-data/au-ste.topojson.gz",
    "au/sa3": "/map-data/au-sa3.topojson.gz",
    "au/lga": "/map-data/au-lga.topojson.gz"
 };
