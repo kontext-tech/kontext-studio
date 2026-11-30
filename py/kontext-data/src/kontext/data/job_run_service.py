@@ -144,13 +144,20 @@ class JobRunDataService(ProjectDataService):
                 # This avoids creating duplicate triggers for manual/interactive runs
                 triggered_by_type = triggered_by.type.value if triggered_by else None
                 triggered_by_id = triggered_by.id if triggered_by else None
-                trigger_stmt = select(JobTrigger).where(
-                    JobTrigger.job_id == job_id,
-                    JobTrigger.trigger_type == trigger_type.value,
-                    JobTrigger.triggered_by_type == triggered_by_type,
-                    JobTrigger.triggered_by_id == triggered_by_id,
+                trigger_stmt = (
+                    select(JobTrigger)
+                    .where(
+                        JobTrigger.job_id == job_id,
+                        JobTrigger.trigger_type == trigger_type.value,
+                        JobTrigger.triggered_by_type == triggered_by_type,
+                        JobTrigger.triggered_by_id == triggered_by_id,
+                    )
+                    .order_by(JobTrigger.created_at, JobTrigger.id)
                 )
-                trigger = session.execute(trigger_stmt).scalar_one_or_none()
+                # Two runs can create the same trigger concurrently; the first
+                # one wins and the later one reuses it instead of failing every
+                # lookup from then on.
+                trigger = session.execute(trigger_stmt).scalars().first()
 
                 if trigger is None:
                     trigger = JobTrigger(

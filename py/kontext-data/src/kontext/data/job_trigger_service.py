@@ -143,14 +143,20 @@ class JobTriggerDataService(ProjectDataService):
         """
         with self._session_scope() as session:
             # Check if a trigger already exists for this job, type, and actor
-            stmt = select(JobTrigger).where(
-                JobTrigger.job_id == job_id,
-                JobTrigger.trigger_type == trigger_type.value,
-                JobTrigger.triggered_by_type == _trigger_actor_type(triggered_by),
-                JobTrigger.triggered_by_id == _trigger_actor_id(triggered_by),
-                JobTrigger.is_deleted == False,  # noqa: E712
+            stmt = (
+                select(JobTrigger)
+                .where(
+                    JobTrigger.job_id == job_id,
+                    JobTrigger.trigger_type == trigger_type.value,
+                    JobTrigger.triggered_by_type == _trigger_actor_type(triggered_by),
+                    JobTrigger.triggered_by_id == _trigger_actor_id(triggered_by),
+                    JobTrigger.is_deleted == False,  # noqa: E712
+                )
+                .order_by(JobTrigger.created_at, JobTrigger.id)
             )
-            trigger = session.execute(stmt).scalar_one_or_none()
+            # Concurrent runs can create the same trigger twice; take the
+            # earliest rather than raising on every later lookup.
+            trigger = session.execute(stmt).scalars().first()
 
             if trigger is None:
                 # Ensure parent job belongs to this project
@@ -640,14 +646,20 @@ class JobTriggerDataService(ProjectDataService):
         """Get or create a trigger entity (for internal use)."""
         with self._session_scope() as session:
             # Check if a trigger already exists for this job, type, and actor
-            stmt = select(JobTrigger).where(
-                JobTrigger.job_id == job_id,
-                JobTrigger.trigger_type == trigger_type.value,
-                JobTrigger.triggered_by_type == _trigger_actor_type(triggered_by),
-                JobTrigger.triggered_by_id == _trigger_actor_id(triggered_by),
-                JobTrigger.is_deleted == False,  # noqa: E712
+            stmt = (
+                select(JobTrigger)
+                .where(
+                    JobTrigger.job_id == job_id,
+                    JobTrigger.trigger_type == trigger_type.value,
+                    JobTrigger.triggered_by_type == _trigger_actor_type(triggered_by),
+                    JobTrigger.triggered_by_id == _trigger_actor_id(triggered_by),
+                    JobTrigger.is_deleted == False,  # noqa: E712
+                )
+                .order_by(JobTrigger.created_at, JobTrigger.id)
             )
-            trigger = session.execute(stmt).scalar_one_or_none()
+            # Concurrent runs can create the same trigger twice; take the
+            # earliest rather than raising on every later lookup.
+            trigger = session.execute(stmt).scalars().first()
 
             if trigger is None:
                 # Ensure the parent job belongs to this project
