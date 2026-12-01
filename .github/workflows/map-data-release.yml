@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Cache raw source archives
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/raw
           key: map-data-raw-${{ hashFiles('py/kontext-map-data/manifests/sources.toml') }}
