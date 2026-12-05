@@ -9,9 +9,9 @@
       "preview": "astro preview"
    },
    "dependencies": {
-      "@astrojs/starlight": "^0.43.1",
-      "astro": "^7.4.12",
-      "astro-mermaid": "^2.2.0",
-      "mermaid": "^12.3.0"
+      "@astrojs/starlight": "^0.43.2",
+      "astro": "^7.4.14",
+      "astro-mermaid": "^2.2.1",
+      "mermaid": "^12.4.1"
    }
 }
