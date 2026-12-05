@@ -29,9 +29,6 @@
          "path": "../identity"
       },
       {
-         "path": "../app-runtime"
-      },
-      {
          "path": "../ui"
       }
    ],

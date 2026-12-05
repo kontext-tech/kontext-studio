@@ -1,4 +1,4 @@
-"""Catalog connection and search endpoints."""
+"""Catalog connection endpoints."""
 
 from __future__ import annotations
 
@@ -20,7 +20,6 @@ from kontext.schema import (
     CatalogEntitySummary,
     CatalogNamespaceSummary,
     CatalogProviderDefinition,
-    CatalogSearchItem,
     CatalogSyncStatus,
 )
 
@@ -38,8 +37,6 @@ router = APIRouter()
 
 CONNECTION_ID_QUERY = Query(default=None, alias="connectionId")
 NAMESPACE_NAME_QUERY = Query(default=None, alias="namespaceName")
-SEARCH_QUERY = Query(...)
-LIMIT_QUERY = Query(default=5, ge=1, le=50)
 
 CATALOG_READ_AUTH = create_auth_dependency(required_permissions=[ProjectPermissions.READ])
 CATALOG_WRITE_AUTH = create_auth_dependency(required_permissions=[ProjectPermissions.UPDATE])
@@ -247,20 +244,3 @@ async def refresh_catalog_entity(
         return await service.refresh_entity(entity_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-
-
-@router.get("/search", response_model=list[CatalogSearchItem])
-async def search_catalog(
-    request: Request,
-    project_id: PROJECT_ID_QUERY,
-    query: str = SEARCH_QUERY,
-    connection_id: str | None = CONNECTION_ID_QUERY,
-    limit: int = LIMIT_QUERY,
-    _: AuthContext[Any] = CATALOG_READ_AUTH,
-) -> list[CatalogSearchItem]:
-    service = await _service(project_id, request)
-    return await service.search(
-        query=query,
-        connection_id=connection_id,
-        limit=limit,
-    )

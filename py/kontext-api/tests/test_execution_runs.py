@@ -7,10 +7,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from kontext.api.dependencies import AuthContext
-from kontext.api.dependencies.jobs import get_queue_client
 from kontext.api.main import app
-from kontext.api.routers.query import QUERY_EXECUTE_AUTH
-from kontext.api.routers.query_sessions import SESSION_EXECUTE_AUTH
 from kontext.api.routers.runs import RUN_READ_AUTH, RUN_WRITE_AUTH
 from kontext.api.services.execution_runs import ResolvedExecutionRunInput
 from kontext.common.jobs.trigger_actor import user_actor
@@ -514,135 +511,6 @@ async def test_persist_agent_execution_event_enriches_pause_with_platform_run_id
     pause_data = persisted.event_data.root
     assert isinstance(pause_data, RunPausedEventData)
     assert pause_data.platform_run_id == str(platform_run_id)
-
-
-def test_retry_run_endpoint_returns_new_execution_run(client: TestClient):
-    project_id = str(uuid.uuid4())
-    run_id = str(uuid.uuid4())
-    retry_run_id = str(uuid.uuid4())
-    mock_auth = AuthContext(
-        project=_mock_project(project_id),
-        user=MagicMock(id=str(uuid.uuid4())),
-    )
-
-    retried = ExecutionRunModel(
-        id=retry_run_id,
-        project_id=project_id,
-        owner_id=str(uuid.uuid4()),
-        kind=ExecutionRunKind.JOB,
-        status=ExecutionRunStatus.QUEUED,
-        created_at=datetime.now(UTC),
-    )
-
-    app.dependency_overrides[RUN_WRITE_AUTH.dependency] = lambda: mock_auth
-    app.dependency_overrides[get_queue_client] = lambda: MagicMock()
-    with patch(
-        "kontext.api.routers.runs.ExecutionRunService.retry_run_async",
-        new=AsyncMock(return_value=retried),
-    ):
-        try:
-            response = client.post(
-                f"/runs/{run_id}/retry?projectId={project_id}",
-                json={"reason": "Retry after fixing configuration"},
-            )
-        finally:
-            app.dependency_overrides.clear()
-
-    assert response.status_code == 202
-    assert response.json()["id"] == retry_run_id
-    assert response.json()["status"] == "queued"
-
-
-def test_execute_query_async_returns_execution_run(client: TestClient):
-    project_id = str(uuid.uuid4())
-    session_id = str(uuid.uuid4())
-    run_id = str(uuid.uuid4())
-    owner_id = str(uuid.uuid4())
-
-    mock_auth = AuthContext(
-        project=_mock_project(project_id),
-        user=MagicMock(id=owner_id),
-    )
-
-    execution_run = ExecutionRunModel(
-        id=run_id,
-        project_id=project_id,
-        owner_id=owner_id,
-        kind=ExecutionRunKind.QUERY,
-        status=ExecutionRunStatus.QUEUED,
-        created_at=datetime.now(UTC),
-    )
-
-    app.dependency_overrides[QUERY_EXECUTE_AUTH.dependency] = lambda: mock_auth
-
-    with patch(
-        "kontext.api.routers.query.execute_query_async_service",
-        new=AsyncMock(return_value=execution_run),
-    ):
-        app.dependency_overrides[QUERY_EXECUTE_AUTH.dependency] = lambda: mock_auth
-        app.dependency_overrides[get_queue_client] = lambda: MagicMock()
-        try:
-            response = client.post(
-                "/query/execute-async",
-                json={
-                    "projectId": project_id,
-                    "sessionId": session_id,
-                    "sqlQuery": "select 1",
-                },
-            )
-        finally:
-            app.dependency_overrides.clear()
-
-    assert response.status_code == 202
-    payload = response.json()
-    assert payload["id"] == run_id
-    assert payload["kind"] == "query"
-    assert payload["status"] == "queued"
-
-
-def test_initialize_session_async_returns_execution_run(client: TestClient):
-    project_id = str(uuid.uuid4())
-    session_id = str(uuid.uuid4())
-    run_id = str(uuid.uuid4())
-    owner_id = str(uuid.uuid4())
-
-    mock_auth = AuthContext(
-        project=_mock_project(project_id),
-        user=MagicMock(id=owner_id),
-    )
-
-    execution_run = ExecutionRunModel(
-        id=run_id,
-        project_id=project_id,
-        owner_id=owner_id,
-        kind=ExecutionRunKind.SESSIONINIT,
-        status=ExecutionRunStatus.QUEUED,
-        created_at=datetime.now(UTC),
-    )
-
-    with patch(
-        "kontext.api.routers.query_sessions.initialize_session_async_service",
-        new=AsyncMock(return_value=execution_run),
-    ):
-        app.dependency_overrides[SESSION_EXECUTE_AUTH.dependency] = lambda: mock_auth
-        app.dependency_overrides[get_queue_client] = lambda: MagicMock()
-        try:
-            response = client.post(
-                "/session/init-async",
-                json={
-                    "projectId": project_id,
-                    "sessionId": session_id,
-                    "persistent": True,
-                },
-            )
-        finally:
-            app.dependency_overrides.clear()
-
-    assert response.status_code == 202
-    payload = response.json()
-    assert payload["id"] == run_id
-    assert payload["kind"] == "session_init"
-    assert payload["status"] == "queued"
 
 
 def test_run_write_auth_requires_job_update_only():

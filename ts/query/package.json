@@ -32,7 +32,6 @@
       "@kontext-tech/common": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/identity": "workspace:*",
-      "@kontext-tech/app-runtime": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
       "@uiw/react-codemirror": "^4.25.12",

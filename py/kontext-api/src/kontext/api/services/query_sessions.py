@@ -12,14 +12,12 @@ from kontext.query import (
     create_query_session,
     delete_query_session,
     get_query_session_resource,
-    initialize_session_async,
     initialize_session_sync,
     list_query_sessions,
     update_query_session,
 )
 from kontext.schema import (
     CreateQuerySessionRequest,
-    ExecutionRunModel,
     PaginatedListOfQuerySessionModel,
     QuerySessionModel,
     SessionInitRequest,
@@ -69,22 +67,6 @@ async def initialize_session_service(
 ) -> SessionInitResponse:
     try:
         return await initialize_session_sync(
-            request=request,
-            access_context=build_query_access_context(auth_context),
-            queue_client=queue_client,
-        )
-    except QueryServiceError as exc:
-        raise domain_error_to_http(exc) from exc
-
-
-async def initialize_session_async_service(
-    *,
-    request: SessionInitRequest,
-    auth_context: AuthContext[Any],
-    queue_client,
-) -> ExecutionRunModel:
-    try:
-        return await initialize_session_async(
             request=request,
             access_context=build_query_access_context(auth_context),
             queue_client=queue_client,

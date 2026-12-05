@@ -71,37 +71,8 @@ export {
    type UserWithRolesModel
 } from "./roles.js";
 
-// Service account schemas and types
-export {
-   CreateServiceAccountKeyRequestSchema,
-   // Service account requests
-   CreateServiceAccountRequestSchema,
-   GenerateServiceAccountTokenRequestSchema,
-   PaginatedListOfServiceAccountKeyModelSchema,
-   // Paginated lists
-   PaginatedListOfServiceAccountModelSchema,
-   RsaKeyPairModelSchema,
-   ServiceAccountAuthRequestSchema,
-   ServiceAccountKeyModelSchema,
-   // Service account models
-   ServiceAccountModelSchema,
-   // Service account responses
-   ServiceAccountTokenResponseSchema,
-   UpdateServiceAccountKeyRequestSchema,
-   UpdateServiceAccountStatusRequestSchema,
-   type CreateServiceAccountKeyRequest,
-   type CreateServiceAccountRequest,
-   type GenerateServiceAccountTokenRequest,
-   type PaginatedListOfServiceAccountKeyModel,
-   type PaginatedListOfServiceAccountModel,
-   type RsaKeyPairModel,
-   type ServiceAccountAuthRequest,
-   type ServiceAccountKeyModel,
-   type ServiceAccountModel,
-   type ServiceAccountTokenResponse,
-   type UpdateServiceAccountKeyRequest,
-   type UpdateServiceAccountStatusRequest
-} from "./service-accounts.js";
+// Service account schemas and types were removed: the API never exposed
+// service-account endpoints and no frontend consumed the models.
 
 // Authentication schemas and types
 export {

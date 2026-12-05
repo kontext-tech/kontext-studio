@@ -10,7 +10,6 @@ from kontext.auth import QuerySessionPermissions
 from kontext.common.messaging import IQueueClient
 from kontext.schema import (
     CreateQuerySessionRequest,
-    ExecutionRunModel,
     PaginatedListOfQuerySessionModel,
     ProjectFeature,
     QuerySessionModel,
@@ -33,7 +32,6 @@ from ..services.query_sessions import (
     create_query_session_service,
     delete_query_session_service,
     get_query_session_resource_service,
-    initialize_session_async_service,
     initialize_session_service,
     list_query_sessions_service,
     update_query_session_service,
@@ -129,24 +127,6 @@ async def initialize_session(
     error_message describing the outcome.
     """
     return await initialize_session_service(
-        request=request,
-        auth_context=auth_context,
-        queue_client=queue_client,
-    )
-
-
-@router.post(
-    "/init-async",
-    response_model=ExecutionRunModel,
-    status_code=202,
-    operation_id="InitializeSessionAsync",
-)
-async def initialize_session_async(
-    request: SessionInitRequest,
-    auth_context: AuthContext[Any] = SESSION_EXECUTE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
-) -> ExecutionRunModel:
-    return await initialize_session_async_service(
         request=request,
         auth_context=auth_context,
         queue_client=queue_client,

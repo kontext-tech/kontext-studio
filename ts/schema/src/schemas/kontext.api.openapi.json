@@ -709,91 +709,6 @@
         }
       }
     },
-    "/catalog/search": {
-      "get": {
-        "tags": [
-          "Catalog"
-        ],
-        "summary": "Search Catalog",
-        "operationId": "search_catalog_catalog_search_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          },
-          {
-            "name": "query",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Query"
-            }
-          },
-          {
-            "name": "connectionId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "title": "Connectionid",
-              "type": "string",
-              "nullable": true
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 50,
-              "minimum": 1,
-              "default": 5,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CatalogSearchItem"
-                  },
-                  "title": "Response Search Catalog Catalog Search Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/catalog/okf/concepts": {
       "get": {
         "tags": [
@@ -1397,52 +1312,6 @@
         ]
       }
     },
-    "/query/execute-async": {
-      "post": {
-        "tags": [
-          "Data"
-        ],
-        "summary": "Execute Query Async",
-        "operationId": "ExecuteQueryAsync",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QueryExecRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExecutionRunModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/session": {
       "post": {
         "tags": [
@@ -1603,52 +1472,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionInitResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/session/init-async": {
-      "post": {
-        "tags": [
-          "Data"
-        ],
-        "summary": "Initialize Session Async",
-        "operationId": "InitializeSessionAsync",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SessionInitRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExecutionRunModel"
                 }
               }
             }
@@ -2309,68 +2132,6 @@
         }
       }
     },
-    "/file/{fileId}/exists": {
-      "get": {
-        "tags": [
-          "Files"
-        ],
-        "summary": "Check File Exists",
-        "description": "Check if a file exists without fetching its full metadata.\n\nThe project_id query parameter is required for authorization.\nReturns True if the file exists and the user has access.",
-        "operationId": "CheckFileExists",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "fileId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Fileid"
-            }
-          },
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "boolean",
-                  "title": "Response Checkfileexists"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/file/{fileId}/notebook/blocks/{blockId}/execute-python": {
       "post": {
         "tags": [
@@ -2571,71 +2332,6 @@
             "content": {
               "application/json": {
                 "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/file/bulk": {
-      "post": {
-        "tags": [
-          "Files"
-        ],
-        "summary": "Get Files By Ids",
-        "description": "Get multiple files by their IDs.\n\nMaximum 100 file IDs can be requested at once.",
-        "operationId": "GetFilesByIds",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BulkFileIdsRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/FileModel"
-                  },
-                  "title": "Response Getfilesbyids"
-                }
               }
             }
           },
@@ -4634,76 +4330,6 @@
         }
       }
     },
-    "/runs/{runId}/retry": {
-      "post": {
-        "tags": [
-          "Runs"
-        ],
-        "summary": "Retry Run",
-        "operationId": "RetryRun",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Runid"
-            }
-          },
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExecutionRunRetryRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExecutionRunModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/ai/chat/usage": {
       "get": {
         "tags": [
@@ -6135,25 +5761,6 @@
         ],
         "title": "BoxChartType",
         "description": "Box chart rendering mode"
-      },
-      "BulkFileIdsRequest": {
-        "properties": {
-          "fileIds": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Fileids"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "fileIds"
-        ],
-        "title": "BulkFileIdsRequest"
       },
       "CatalogColumn": {
         "properties": {
@@ -10183,23 +9790,6 @@
         ],
         "title": "ExecutionRunModel",
         "description": "Public run projection used across long-running execution APIs"
-      },
-      "ExecutionRunRetryRequest": {
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 1,
-            "title": "Reason"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "reason"
-        ],
-        "title": "ExecutionRunRetryRequest",
-        "description": "Request payload for creating a retry run"
       },
       "ExecutionRunStatus": {
         "type": "string",

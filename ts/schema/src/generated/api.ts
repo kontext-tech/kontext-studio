@@ -208,23 +208,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/catalog/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Search Catalog */
-        get: operations["search_catalog_catalog_search_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/catalog/okf/concepts": {
         parameters: {
             query?: never;
@@ -401,23 +384,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/query/execute-async": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Execute Query Async */
-        post: operations["ExecuteQueryAsync"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/session": {
         parameters: {
             query?: never;
@@ -472,23 +438,6 @@ export interface paths {
          *     error_message describing the outcome.
          */
         post: operations["InitializeSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/session/init-async": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Initialize Session Async */
-        post: operations["InitializeSessionAsync"];
         delete?: never;
         options?: never;
         head?: never;
@@ -627,29 +576,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/file/{fileId}/exists": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Check File Exists
-         * @description Check if a file exists without fetching its full metadata.
-         *
-         *     The project_id query parameter is required for authorization.
-         *     Returns True if the file exists and the user has access.
-         */
-        get: operations["CheckFileExists"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/file/{fileId}/notebook/blocks/{blockId}/execute-python": {
         parameters: {
             query?: never;
@@ -713,28 +639,6 @@ export interface paths {
         get: operations["DownloadFile"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/file/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Get Files By Ids
-         * @description Get multiple files by their IDs.
-         *
-         *     Maximum 100 file IDs can be requested at once.
-         */
-        post: operations["GetFilesByIds"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1217,23 +1121,6 @@ export interface paths {
         put?: never;
         /** Cancel Run */
         post: operations["CancelRun"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/runs/{runId}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Retry Run */
-        post: operations["RetryRun"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1761,11 +1648,6 @@ export interface components {
          * @enum {string}
          */
         BoxChartType: "box" | "boxplot";
-        /** BulkFileIdsRequest */
-        BulkFileIdsRequest: {
-            /** Fileids */
-            fileIds: string[];
-        };
         /**
          * CatalogColumn
          * @description Normalized catalog column metadata
@@ -3990,14 +3872,6 @@ export interface components {
             stepKey?: string | null;
             /** Isworkflowroot */
             isWorkflowRoot?: boolean | null;
-        };
-        /**
-         * ExecutionRunRetryRequest
-         * @description Request payload for creating a retry run
-         */
-        ExecutionRunRetryRequest: {
-            /** Reason */
-            reason: string;
         };
         /**
          * ExecutionRunStatus
@@ -7912,41 +7786,6 @@ export interface operations {
             };
         };
     };
-    search_catalog_catalog_search_get: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                query: string;
-                connectionId?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogSearchItem"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     ListOkfConcepts: {
         parameters: {
             query: {
@@ -8296,39 +8135,6 @@ export interface operations {
             };
         };
     };
-    ExecuteQueryAsync: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["QueryExecRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecutionRunModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     ListQuerySessions: {
         parameters: {
             query: {
@@ -8420,39 +8226,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionInitResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    InitializeSessionAsync: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SessionInitRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecutionRunModel"];
                 };
             };
             /** @description Validation Error */
@@ -8791,40 +8564,6 @@ export interface operations {
             };
         };
     };
-    CheckFileExists: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                fileId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": boolean;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     ExecuteNotebookPythonBlock: {
         parameters: {
             query: {
@@ -8923,42 +8662,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetFilesByIds: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BulkFileIdsRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FileModel"][];
                 };
             };
             /** @description Validation Error */
@@ -9962,44 +9665,6 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecutionRunModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    RetryRun: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                runId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExecutionRunRetryRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
                 headers: {
                     [name: string]: unknown;
                 };

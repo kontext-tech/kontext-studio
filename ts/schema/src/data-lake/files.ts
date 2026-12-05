@@ -148,10 +148,6 @@ export const UpdateFileSchemaRequestSchema = z.object({
    size: z.number().int().describe("format: int64").optional().nullable()
 });
 
-export const BulkFileIdsRequestSchema = z.object({
-   fileIds: z.array(z.guid()).min(1).max(100)
-});
-
 export const ExecuteNotebookPythonRequestSchema = z.object({
    codeOverride: z.string().optional().nullable(),
    runId: z
@@ -240,7 +236,6 @@ export type PaginatedFileResponse = z.infer<typeof PaginatedFileResponseSchema>;
 export type UpdateFileSchemaRequest = z.infer<
    typeof UpdateFileSchemaRequestSchema
 >;
-export type BulkFileIdsRequest = z.infer<typeof BulkFileIdsRequestSchema>;
 export type ExecuteNotebookPythonRequest = z.infer<
    typeof ExecuteNotebookPythonRequestSchema
 >;

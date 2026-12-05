@@ -22,8 +22,6 @@
       "@kontext-tech/common": "workspace:*",
       "@kontext-tech/host-api": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
-      "@kontext-tech/ui": "workspace:*",
-      "antd": "^6.7.1",
       "react": "^19.3.1",
       "zustand": "^5.1.0"
    },

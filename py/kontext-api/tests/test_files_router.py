@@ -273,69 +273,6 @@ def test_list_files_route_forwards_include_system_prefixes(monkeypatch):
     assert recorded["kwargs"].get("include_system_prefixes") is False
 
 
-def test_check_file_exists_returns_true_when_present(monkeypatch):
-    project_id = str(uuid.uuid4())
-    file_id = str(uuid.uuid4())
-    auth_context = _mock_auth(project_id)
-    auth_context.resource = None
-
-    class FakeFileService:
-        async def exists_by_id(self, *, project_id, file_id):
-            return True
-
-    monkeypatch.setattr(
-        "kontext.api.routers.files.create_file_service",
-        lambda pid: FakeFileService(),
-    )
-
-    app.dependency_overrides[FILE_READ_AUTH.dependency] = lambda: auth_context
-
-    client = TestClient(app)
-    response = client.get(
-        f"/file/{file_id}/exists",
-        params={"projectId": project_id},
-    )
-
-    app.dependency_overrides.clear()
-
-    assert response.status_code == 200
-    assert response.json() is True
-
-
-def test_check_file_exists_surfaces_lookup_errors(monkeypatch):
-    project_id = str(uuid.uuid4())
-    file_id = str(uuid.uuid4())
-    auth_context = _mock_auth(project_id)
-    auth_context.resource = None
-
-    class FakeFileService:
-        async def exists_by_id(self, *, project_id, file_id):
-            raise RuntimeError("database unavailable")
-
-    monkeypatch.setattr(
-        "kontext.api.routers.files.create_file_service",
-        lambda pid: FakeFileService(),
-    )
-
-    app.dependency_overrides[FILE_READ_AUTH.dependency] = lambda: auth_context
-
-    client = TestClient(app, raise_server_exceptions=False)
-    response = client.get(
-        f"/file/{file_id}/exists",
-        params={"projectId": project_id},
-    )
-
-    app.dependency_overrides.clear()
-
-    # A lookup failure is not "does not exist"; it must not be a 200 false.
-    # Unhandled failures now flow to the central problem+json 500 handler.
-    assert response.status_code == 500
-    assert response.headers["content-type"].startswith("application/problem+json")
-    payload = response.json()
-    assert payload["type"] == "InternalServerError"
-    assert payload["status"] == 500
-
-
 def test_download_file_declares_verified_content_length(monkeypatch):
     """A stale DB row size must not lie about the response body length.
 

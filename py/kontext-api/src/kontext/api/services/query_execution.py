@@ -9,12 +9,10 @@ from uuid import UUID
 from kontext.file.factories import create_file_service
 from kontext.query import (
     QueryServiceError,
-    execute_query_async,
     execute_query_sync,
 )
 from kontext.schema import (
     DataRef,
-    ExecutionRunModel,
     NotebookDocument,
     QueryExecRequest,
     QueryResponse,
@@ -133,21 +131,5 @@ async def execute_query_service(
                 data_id=query_response.data_id,
             )
         return query_response
-    except QueryServiceError as exc:
-        raise domain_error_to_http(exc) from exc
-
-
-async def execute_query_async_service(
-    *,
-    request: QueryExecRequest,
-    auth_context: AuthContext[Any],
-    queue_client,
-) -> ExecutionRunModel:
-    try:
-        return await execute_query_async(
-            request=request,
-            access_context=build_query_access_context(auth_context),
-            queue_client=queue_client,
-        )
     except QueryServiceError as exc:
         raise domain_error_to_http(exc) from exc
