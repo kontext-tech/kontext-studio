@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, cast
 
 from pydantic import ConfigDict, Field
 
@@ -31,12 +31,15 @@ class CatalogProviderDefinition(SchemaModel):
     source_category: Annotated[CatalogSourceCategory | None, Field(alias="sourceCategory")] = None
     auth_types: Annotated[list[CatalogConnectionAuthType], Field(alias="authTypes")] = []
     execution_modes: Annotated[list[CatalogExecutionMode], Field(alias="executionModes")] = []
-    capabilities: Annotated[CatalogConnectionCapabilities, Field(validate_default=True)] = {
-        "supportsSync": True,
-        "supportsSearch": True,
-        "supportsQuery": False,
-        "supportsQueryPushdown": False,
-        "supportsDuckdbFederation": False,
-        "supportsMaterialization": False,
-        "supportsWrite": False,
-    }
+    capabilities: Annotated[CatalogConnectionCapabilities, Field(validate_default=True)] = cast(
+        "CatalogConnectionCapabilities",
+        {
+            "supportsSync": True,
+            "supportsSearch": True,
+            "supportsQuery": False,
+            "supportsQueryPushdown": False,
+            "supportsDuckdbFederation": False,
+            "supportsMaterialization": False,
+            "supportsWrite": False,
+        },
+    )

@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, cast
 
 from pydantic import ConfigDict, Field
 
@@ -58,15 +58,18 @@ class CatalogConnection(SchemaModel):
     config: CatalogConnectionConfig
     secret_ref: Annotated[str | None, Field(alias="secretRef", max_length=512)] = None
     secret_configured: Annotated[bool, Field(alias="secretConfigured")] = False
-    capabilities: Annotated[CatalogConnectionCapabilities, Field(validate_default=True)] = {
-        "supportsSync": True,
-        "supportsSearch": True,
-        "supportsQuery": False,
-        "supportsQueryPushdown": False,
-        "supportsDuckdbFederation": False,
-        "supportsMaterialization": False,
-        "supportsWrite": False,
-    }
+    capabilities: Annotated[CatalogConnectionCapabilities, Field(validate_default=True)] = cast(
+        "CatalogConnectionCapabilities",
+        {
+            "supportsSync": True,
+            "supportsSearch": True,
+            "supportsQuery": False,
+            "supportsQueryPushdown": False,
+            "supportsDuckdbFederation": False,
+            "supportsMaterialization": False,
+            "supportsWrite": False,
+        },
+    )
     health_status: Annotated[str | None, Field(alias="healthStatus", max_length=64)] = None
     last_validated_at: Annotated[datetime | None, Field(alias="lastValidatedAt")] = None
     validation_error: Annotated[str | None, Field(alias="validationError", max_length=4096)] = None
