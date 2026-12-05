@@ -21,7 +21,7 @@ repos:
           args: ["--maxkb=3072"] # Set the maximum file size to 3MB
 
    - repo: https://github.com/igorshubovych/markdownlint-cli
-     rev: v0.50.0
+     rev: v0.50.1
      hooks:
         - id: markdownlint
           args: ["--config", ".markdownlint.json"]
