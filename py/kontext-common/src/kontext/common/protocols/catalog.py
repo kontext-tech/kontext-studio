@@ -63,15 +63,6 @@ class ICatalogManagementServiceProtocol(Protocol):
 
     async def refresh_entity(self, entity_id: str) -> CatalogSyncStatus: ...
 
-    async def search(
-        self,
-        *,
-        query: str,
-        connection_id: str | None = None,
-        limit: int = 5,
-        engine_type: QueryEngineType = QueryEngineType.DUCKDB,
-    ) -> list[CatalogSearchItem]: ...
-
     async def ingest_file(
         self,
         file_id: UUID | str,

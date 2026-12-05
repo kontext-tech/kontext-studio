@@ -34,9 +34,6 @@
       },
       {
          "path": "../schema"
-      },
-      {
-         "path": "../ui"
       }
    ],
    "include": ["src"],

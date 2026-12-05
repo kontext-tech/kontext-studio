@@ -230,7 +230,6 @@ import {
    TableStatsModelSchema
 } from "../src/data-lake/file-models.js";
 import {
-   BulkFileIdsRequestSchema,
    CreateFileRequestSchema,
    CreateMultipleFilesResponseSchema,
    ExecuteNotebookPythonRequestSchema,
@@ -541,9 +540,6 @@ function registerDefinitions() {
    });
    z.globalRegistry.add(UpdateFileSchemaRequestSchema, {
       id: "UpdateFileSchemaRequest"
-   });
-   z.globalRegistry.add(BulkFileIdsRequestSchema, {
-      id: "BulkFileIdsRequest"
    });
    z.globalRegistry.add(ExecuteNotebookPythonRequestSchema, {
       id: "ExecuteNotebookPythonRequest"

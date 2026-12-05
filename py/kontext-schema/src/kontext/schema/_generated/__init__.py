@@ -25,11 +25,9 @@ from .attached_data_table import AttachedDataTable
 from .bar_chart_config import BarChartConfig
 from .base_tool_result import BaseToolResult
 from .block_data import BlockData
-from .bot_info import BotInfo
 from .box_chart_config import BoxChartConfig
 from .box_chart_config_legend import BoxChartConfigLegend
 from .box_chart_type import BoxChartType
-from .bulk_file_ids_request import BulkFileIdsRequest
 from .catalog_column import CatalogColumn
 from .catalog_connection import CatalogConnection
 from .catalog_connection_auth_type import CatalogConnectionAuthType
@@ -115,21 +113,17 @@ from .connect_nulls_object import ConnectNullsObject
 from .consolidate_schemas_request import ConsolidateSchemasRequest
 from .counter_type import CounterType
 from .create_chat_session_request import CreateChatSessionRequest
-from .create_event_request import CreateEventRequest
 from .create_file_request import CreateFileRequest
 from .create_job_request import CreateJobRequest
 from .create_job_run_log_request import CreateJobRunLogRequest
 from .create_job_trigger_request import CreateJobTriggerRequest
 from .create_multiple_files_response import CreateMultipleFilesResponse
-from .create_notification_request import CreateNotificationRequest
 from .create_project_model import CreateProjectModel
 from .create_project_request import CreateProjectRequest
 from .create_query_request import CreateQueryRequest
 from .create_query_session_request import CreateQuerySessionRequest
 from .create_query_session_response import CreateQuerySessionResponse
 from .create_role_request import CreateRoleRequest
-from .create_service_account_key_request import CreateServiceAccountKeyRequest
-from .create_service_account_request import CreateServiceAccountRequest
 from .create_token_request import CreateTokenRequest
 from .culture_info_model import CultureInfoModel
 from .data_column import DataColumn
@@ -150,7 +144,6 @@ from .dual_axes_chart_type import DualAxesChartType
 from .email_confirmation_result import EmailConfirmationResult
 from .enable_two_factor_request import EnableTwoFactorRequest
 from .event_data import EventData
-from .event_model import EventModel
 from .event_type import EventType
 from .execute_job_now_request import ExecuteJobNowRequest
 from .execute_job_request import ExecuteJobRequest
@@ -162,7 +155,6 @@ from .execution_run_cancel_request import ExecutionRunCancelRequest
 from .execution_run_input_request import ExecutionRunInputRequest
 from .execution_run_kind import ExecutionRunKind
 from .execution_run_model import ExecutionRunModel
-from .execution_run_retry_request import ExecutionRunRetryRequest
 from .execution_run_status import ExecutionRunStatus
 from .external_execution_requirement import ExternalExecutionRequirement
 from .file_created_event_data import FileCreatedEventData
@@ -181,7 +173,6 @@ from .file_upload_response import FileUploadResponse
 from .forgot_password_request import ForgotPasswordRequest
 from .foundation_model import FoundationModel
 from .funnel_chart_config import FunnelChartConfig
-from .generate_service_account_token_request import GenerateServiceAccountTokenRequest
 from .header_block import HeaderBlock
 from .header_block_data import HeaderBlockData
 from .health_check_request import HealthCheckRequest
@@ -279,8 +270,6 @@ from .notebook_update_metadata_action import NotebookUpdateMetadataAction
 from .notebook_update_metadata_action_payload import NotebookUpdateMetadataActionPayload
 from .notebook_upsert_block_action import NotebookUpsertBlockAction
 from .notebook_upsert_block_action_payload import NotebookUpsertBlockActionPayload
-from .notification_model import NotificationModel
-from .notification_type import NotificationType
 from .number_format import NumberFormat
 from .okf_attestation import OkfAttestation
 from .okf_concept import OkfConcept
@@ -288,18 +277,12 @@ from .okf_provenance_actor import OkfProvenanceActor
 from .okf_source import OkfSource
 from .paginated_chat_session_response import PaginatedChatSessionResponse
 from .paginated_file_response import PaginatedFileResponse
-from .paginated_list_of_event_model import PaginatedListOfEventModel
 from .paginated_list_of_execution_run_model import PaginatedListOfExecutionRunModel
 from .paginated_list_of_job_model import PaginatedListOfJobModel
 from .paginated_list_of_job_run_model import PaginatedListOfJobRunModel
-from .paginated_list_of_notification_model import PaginatedListOfNotificationModel
 from .paginated_list_of_project_model import PaginatedListOfProjectModel
 from .paginated_list_of_query_session_model import PaginatedListOfQuerySessionModel
 from .paginated_list_of_role_model import PaginatedListOfRoleModel
-from .paginated_list_of_service_account_key_model import (
-    PaginatedListOfServiceAccountKeyModel,
-)
-from .paginated_list_of_service_account_model import PaginatedListOfServiceAccountModel
 from .paginated_list_of_token_model import PaginatedListOfTokenModel
 from .paginated_list_of_user_with_project_roles_model import (
     PaginatedListOfUserWithProjectRolesModel,
@@ -355,7 +338,6 @@ from .role_claim_assignment_request import RoleClaimAssignmentRequest
 from .role_claim_model import RoleClaimModel
 from .role_metadata import RoleMetadata
 from .role_model import RoleModel
-from .rsa_key_pair_model import RsaKeyPairModel
 from .run_completed_event_data import RunCompletedEventData
 from .run_content_event_data import RunContentEventData
 from .run_event import RunEvent
@@ -369,10 +351,6 @@ from .schema_consolidation_info_model import SchemaConsolidationInfoModel
 from .schema_consolidation_result_model import SchemaConsolidationResultModel
 from .schema_info import SchemaInfo
 from .seed_chat_attachment_context_request import SeedChatAttachmentContextRequest
-from .service_account_auth_request import ServiceAccountAuthRequest
-from .service_account_key_model import ServiceAccountKeyModel
-from .service_account_model import ServiceAccountModel
-from .service_account_token_response import ServiceAccountTokenResponse
 from .session_init_request import SessionInitRequest
 from .session_init_response import SessionInitResponse
 from .setup_request import SetupRequest
@@ -434,8 +412,6 @@ from .update_project_configuration_request import UpdateProjectConfigurationRequ
 from .update_project_request import UpdateProjectRequest
 from .update_query_session_request import UpdateQuerySessionRequest
 from .update_role_request import UpdateRoleRequest
-from .update_service_account_key_request import UpdateServiceAccountKeyRequest
-from .update_service_account_status_request import UpdateServiceAccountStatusRequest
 from .update_user_credentials_request import UpdateUserCredentialsRequest
 from .update_user_profile_request import UpdateUserProfileRequest
 from .update_user_project_roles_request import UpdateUserProjectRolesRequest
@@ -480,11 +456,9 @@ __all__ = [
     "BarChartConfig",
     "BaseToolResult",
     "BlockData",
-    "BotInfo",
     "BoxChartConfig",
     "BoxChartConfigLegend",
     "BoxChartType",
-    "BulkFileIdsRequest",
     "CatalogColumn",
     "CatalogConnection",
     "CatalogConnectionAuthType",
@@ -570,21 +544,17 @@ __all__ = [
     "ConsolidateSchemasRequest",
     "CounterType",
     "CreateChatSessionRequest",
-    "CreateEventRequest",
     "CreateFileRequest",
     "CreateJobRequest",
     "CreateJobRunLogRequest",
     "CreateJobTriggerRequest",
     "CreateMultipleFilesResponse",
-    "CreateNotificationRequest",
     "CreateProjectModel",
     "CreateProjectRequest",
     "CreateQueryRequest",
     "CreateQuerySessionRequest",
     "CreateQuerySessionResponse",
     "CreateRoleRequest",
-    "CreateServiceAccountKeyRequest",
-    "CreateServiceAccountRequest",
     "CreateTokenRequest",
     "CultureInfoModel",
     "DataColumn",
@@ -605,7 +575,6 @@ __all__ = [
     "EmailConfirmationResult",
     "EnableTwoFactorRequest",
     "EventData",
-    "EventModel",
     "EventType",
     "ExecuteJobNowRequest",
     "ExecuteJobRequest",
@@ -617,7 +586,6 @@ __all__ = [
     "ExecutionRunInputRequest",
     "ExecutionRunKind",
     "ExecutionRunModel",
-    "ExecutionRunRetryRequest",
     "ExecutionRunStatus",
     "ExternalExecutionRequirement",
     "FileCreatedEventData",
@@ -636,7 +604,6 @@ __all__ = [
     "ForgotPasswordRequest",
     "FoundationModel",
     "FunnelChartConfig",
-    "GenerateServiceAccountTokenRequest",
     "HTTPValidationError",
     "HeaderBlock",
     "HeaderBlockData",
@@ -728,8 +695,6 @@ __all__ = [
     "NotebookUpdateMetadataActionPayload",
     "NotebookUpsertBlockAction",
     "NotebookUpsertBlockActionPayload",
-    "NotificationModel",
-    "NotificationType",
     "NumberFormat",
     "OkfAttestation",
     "OkfConcept",
@@ -737,16 +702,12 @@ __all__ = [
     "OkfSource",
     "PaginatedChatSessionResponse",
     "PaginatedFileResponse",
-    "PaginatedListOfEventModel",
     "PaginatedListOfExecutionRunModel",
     "PaginatedListOfJobModel",
     "PaginatedListOfJobRunModel",
-    "PaginatedListOfNotificationModel",
     "PaginatedListOfProjectModel",
     "PaginatedListOfQuerySessionModel",
     "PaginatedListOfRoleModel",
-    "PaginatedListOfServiceAccountKeyModel",
-    "PaginatedListOfServiceAccountModel",
     "PaginatedListOfTokenModel",
     "PaginatedListOfUserWithProjectRolesModel",
     "PaginatedListOfUserWithRolesModel",
@@ -800,7 +761,6 @@ __all__ = [
     "RoleClaimModel",
     "RoleMetadata",
     "RoleModel",
-    "RsaKeyPairModel",
     "RunCompletedEventData",
     "RunContentEventData",
     "RunEvent",
@@ -814,10 +774,6 @@ __all__ = [
     "SchemaConsolidationResultModel",
     "SchemaInfo",
     "SeedChatAttachmentContextRequest",
-    "ServiceAccountAuthRequest",
-    "ServiceAccountKeyModel",
-    "ServiceAccountModel",
-    "ServiceAccountTokenResponse",
     "SessionInitRequest",
     "SessionInitResponse",
     "SetupRequest",
@@ -879,8 +835,6 @@ __all__ = [
     "UpdateProjectRequest",
     "UpdateQuerySessionRequest",
     "UpdateRoleRequest",
-    "UpdateServiceAccountKeyRequest",
-    "UpdateServiceAccountStatusRequest",
     "UpdateUserCredentialsRequest",
     "UpdateUserProfileRequest",
     "UpdateUserProjectRolesRequest",

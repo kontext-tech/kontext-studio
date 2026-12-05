@@ -248,16 +248,3 @@ export const ExecutionRunCancelRequestSchema = z
 export type ExecutionRunCancelRequest = z.infer<
    typeof ExecutionRunCancelRequestSchema
 >;
-
-/**
- * Request payload for creating a retry run.
- */
-export const ExecutionRunRetryRequestSchema = z
-   .object({
-      reason: z.string().min(1).max(500)
-   })
-   .describe("Request payload for creating a retry run");
-
-export type ExecutionRunRetryRequest = z.infer<
-   typeof ExecutionRunRetryRequestSchema
->;

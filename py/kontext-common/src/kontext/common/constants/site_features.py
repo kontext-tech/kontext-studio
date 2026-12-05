@@ -17,8 +17,6 @@ from enum import StrEnum
 class SiteFeature(StrEnum):
     """Site-level feature flags advertised by the runtime profile."""
 
-    #: Real-time notification bell + inbox.
-    NOTIFICATIONS = "notifications"
     #: Subscription management (billing / notification groups).
     SUBSCRIPTIONS = "subscriptions"
     #: Password change and 2FA management in Account settings.

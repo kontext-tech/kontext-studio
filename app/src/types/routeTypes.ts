@@ -35,7 +35,7 @@ export interface RouteNavigationMetadata {
     *
     * @example
     * // Show only when the server advertises the feature:
-    * visible: ({ features }) => features.includes(SiteFeature.NOTIFICATIONS)
+    * visible: ({ features }) => features.includes(SiteFeature.LOCAL_MODE)
     */
    visible?: (ctx: RouteVisibilityContext) => boolean;
 }
@@ -76,7 +76,7 @@ export interface RouteVisibilityContext {
    /**
     * Server-advertised feature flags from SiteConfigResponse.features.
     * Check membership for all UI visibility decisions.
-    * @example features.includes(SiteFeature.NOTIFICATIONS)
+    * @example features.includes(SiteFeature.LOCAL_MODE)
     */
    features: string[];
 }

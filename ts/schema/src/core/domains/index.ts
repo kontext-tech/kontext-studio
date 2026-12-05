@@ -24,7 +24,6 @@ export * from "./events/index.js";
 export * from "./infrastructure/index.js";
 export * from "./jobs/index.js";
 export * from "./knowledge/index.js";
-export * from "./notifications/index.js";
 export * from "./pagination.js";
 export * from "./projects/index.js";
 export * from "./tokens/index.js";
@@ -33,7 +32,6 @@ export * from "./tokens/index.js";
 // - Infrastructure Domain (Phase 2.2)
 // - Projects Domain (Phase 2.3)
 // - Subscriptions Domain (Phase 2.4)
-// - Events & Notifications Domain (Phase 2.5)
 // - Tokens Domain (Phase 2.6)
 // - Shared/Base Domain (Phase 2.7)
 
@@ -49,7 +47,6 @@ import * as Identity from "./identity/index.js";
 import * as Infrastructure from "./infrastructure/index.js";
 import * as Jobs from "./jobs/index.js";
 import * as Knowledge from "./knowledge/index.js";
-import * as Notifications from "./notifications/index.js";
 import * as Pagination from "./pagination.js";
 import * as Projects from "./projects/index.js";
 import * as Tokens from "./tokens/index.js";
@@ -75,12 +72,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
       id: "UserWithProjectRolesModel",
       schema: Identity.UserWithProjectRolesModelSchema
    },
-   { id: "ServiceAccountModel", schema: Identity.ServiceAccountModelSchema },
-   {
-      id: "ServiceAccountKeyModel",
-      schema: Identity.ServiceAccountKeyModelSchema
-   },
-   { id: "RsaKeyPairModel", schema: Identity.RsaKeyPairModelSchema },
    {
       id: "ApplicationPermissionModel",
       schema: Identity.ApplicationPermissionModelSchema
@@ -146,34 +137,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
       schema: Identity.UpdateUserProjectRolesRequestSchema
    },
    {
-      id: "CreateServiceAccountRequest",
-      schema: Identity.CreateServiceAccountRequestSchema
-   },
-   {
-      id: "CreateServiceAccountKeyRequest",
-      schema: Identity.CreateServiceAccountKeyRequestSchema
-   },
-   {
-      id: "UpdateServiceAccountKeyRequest",
-      schema: Identity.UpdateServiceAccountKeyRequestSchema
-   },
-   {
-      id: "UpdateServiceAccountStatusRequest",
-      schema: Identity.UpdateServiceAccountStatusRequestSchema
-   },
-   {
-      id: "ServiceAccountAuthRequest",
-      schema: Identity.ServiceAccountAuthRequestSchema
-   },
-   {
-      id: "GenerateServiceAccountTokenRequest",
-      schema: Identity.GenerateServiceAccountTokenRequestSchema
-   },
-   {
-      id: "ServiceAccountTokenResponse",
-      schema: Identity.ServiceAccountTokenResponseSchema
-   },
-   {
       id: "PaginatedListOfUserWithRolesModel",
       schema: Identity.PaginatedListOfUserWithRolesModelSchema
    },
@@ -184,14 +147,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    {
       id: "PaginatedListOfRoleModel",
       schema: Identity.PaginatedListOfRoleModelSchema
-   },
-   {
-      id: "PaginatedListOfServiceAccountModel",
-      schema: Identity.PaginatedListOfServiceAccountModelSchema
-   },
-   {
-      id: "PaginatedListOfServiceAccountKeyModel",
-      schema: Identity.PaginatedListOfServiceAccountKeyModelSchema
    },
    { id: "SetupRequest", schema: Identity.SetupRequestSchema },
    {
@@ -374,17 +329,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    // Events
    { id: "EventType", schema: Events.EventTypeSchema },
    { id: "ChannelType", schema: Events.ChannelTypeSchema },
-   { id: "BotInfo", schema: Events.BotInfoSchema },
-   { id: "EventModel", schema: Events.EventModelSchema },
-   { id: "CreateEventRequest", schema: Events.CreateEventRequestSchema },
-
-   // Notifications
-   { id: "NotificationType", schema: Notifications.NotificationTypeSchema },
-   { id: "NotificationModel", schema: Notifications.NotificationModelSchema },
-   {
-      id: "CreateNotificationRequest",
-      schema: Notifications.CreateNotificationRequestSchema
-   },
 
    // Jobs
    { id: "JobCategory", schema: Jobs.JobCategorySchema },
@@ -447,10 +391,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
       schema: Jobs.ExecutionRunCancelRequestSchema
    },
    {
-      id: "ExecutionRunRetryRequest",
-      schema: Jobs.ExecutionRunRetryRequestSchema
-   },
-   {
       id: "UpdateJobRunStatusRequest",
       schema: Jobs.UpdateJobRunStatusRequestSchema
    },
@@ -502,11 +442,7 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    { id: "CreateTokenRequest", schema: Tokens.CreateTokenRequestSchema },
 
    // Paginated Responses (Zod-first, using explicit refs to prevent ItemsInner generation)
-   // Note: Identity-related paginated models (User, Role, ServiceAccount) are in the identity domain
-   {
-      id: "PaginatedListOfEventModel",
-      schema: Pagination.PaginatedListOfEventModelSchema
-   },
+   // Note: Identity-related paginated models (User, Role) are in the identity domain
    {
       id: "PaginatedListOfJobModel",
       schema: Pagination.PaginatedListOfJobModelSchema
@@ -518,10 +454,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    {
       id: "PaginatedListOfExecutionRunModel",
       schema: Pagination.PaginatedListOfExecutionRunModelSchema
-   },
-   {
-      id: "PaginatedListOfNotificationModel",
-      schema: Pagination.PaginatedListOfNotificationModelSchema
    },
    {
       id: "PaginatedListOfProjectModel",

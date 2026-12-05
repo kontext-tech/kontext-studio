@@ -50,7 +50,6 @@ from ..dependencies import (
     get_client_ip,
 )
 from ..validators import (
-    BulkFileIdsRequest,
     CreateFileRequest,
     UpdateFileRequest,
     UpdateFileSchemaRequest,
@@ -258,30 +257,6 @@ async def get_data_table_rows(
     _ = project_id, auth_context  # Used for authorization
     service = create_file_service(project_id)
     return await service.get_inline_data_rows(project_id, file_id, offset=offset, limit=limit)
-
-
-@router.get("/{fileId}/exists", response_model=bool, operation_id="CheckFileExists")
-async def check_file_exists(
-    file_id: Annotated[UUID, FILE_ID_PATH],
-    project_id: PROJECT_ID_QUERY,
-    auth_context: AuthContext[Any] = FILE_READ_AUTH,
-) -> bool:
-    """
-    Check if a file exists without fetching its full metadata.
-
-    The project_id query parameter is required for authorization.
-    Returns True if the file exists and the user has access.
-    """
-    _ = project_id  # Used for authorization
-    # If the auth dependency already found the resource, it exists
-    if auth_context.resource:
-        return True
-
-    # If not in auth_context, double check via service
-    # This handles cases where user has project permissions
-    # but resource wasn't pre-loaded
-    service = create_file_service(project_id)
-    return await service.exists_by_id(project_id=project_id, file_id=file_id)
 
 
 @router.post(
@@ -606,24 +581,6 @@ async def download_file(
         if "not found" in str(e).lower():
             raise HTTPException(status_code=404, detail=str(e)) from e
         raise HTTPException(status_code=500, detail=str(e)) from e
-
-
-@router.post("/bulk", response_model=list[FileModel], operation_id="GetFilesByIds")
-async def get_files_by_ids(
-    request: BulkFileIdsRequest,
-    project_id: PROJECT_ID_QUERY,
-    auth_context: AuthContext[Any] = FILE_READ_AUTH,
-) -> list[FileModel]:
-    """
-    Get multiple files by their IDs.
-
-    Maximum 100 file IDs can be requested at once.
-    """
-    _ = project_id  # Used for authorization
-    service = create_file_service(project_id)
-    file_uuids = [UUID(rid) for rid in request.file_ids]
-    # Service now returns FileModel list directly (Protocol compliant)
-    return await service.get_files_by_ids(project_id, file_uuids)
 
 
 # =============================================================================

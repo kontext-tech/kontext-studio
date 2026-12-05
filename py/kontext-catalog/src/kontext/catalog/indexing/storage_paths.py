@@ -27,8 +27,14 @@ def resolve_project_knowledge_storage_paths(
             storage_service = None
         if storage_service is not None:
             storage_config = storage_service.get_storage_config(str(project_id))
+            # Guard against non-string paths (e.g. a MagicMock leaking in from
+            # tests): lancedb.connect would otherwise happily walk attribute
+            # chains on the mock and create garbage directories in the cwd.
+            semantic_index_dir = storage_config.semantic_index_dir
+            if not isinstance(semantic_index_dir, str) or not semantic_index_dir:
+                raise ValueError("semantic_index_dir must be a non-empty string")
             return ProjectKnowledgeStoragePaths(
-                semantic_index_dir=storage_config.semantic_index_dir,
+                semantic_index_dir=semantic_index_dir,
             )
 
     project_key = str(project_id)

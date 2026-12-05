@@ -48,12 +48,6 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
       Api: 3
    },
 
-   NotificationType: {
-      Default: 0,
-      NewComment: 1,
-      Like: 2
-   },
-
    SortBy: {
       Default: 0,
       Latest: 1,

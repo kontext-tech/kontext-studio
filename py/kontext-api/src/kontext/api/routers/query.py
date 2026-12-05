@@ -2,7 +2,7 @@
 Data API endpoints for query execution.
 
 Uses queue-based job dispatch for query execution. Synchronous execution polls
-for completion; asynchronous execution returns the execution run immediately.
+for completion.
 
 TODO: Result Storage Size Limits
 Currently, query results are stored in the job run's result_data column when
@@ -21,7 +21,6 @@ from fastapi import APIRouter
 from kontext.auth import QuerySessionPermissions
 from kontext.common.messaging import IQueueClient
 from kontext.schema import (
-    ExecutionRunModel,
     ProjectFeature,
     QueryExecRequest,
     QueryResponse,
@@ -33,7 +32,6 @@ from ..dependencies import (
     create_auth_dependency,
 )
 from ..services.query_execution import (
-    execute_query_async_service,
     execute_query_service,
 )
 
@@ -68,24 +66,6 @@ async def execute_query(
     the async execution pattern (future enhancement).
     """
     return await execute_query_service(
-        request=request,
-        auth_context=auth_context,
-        queue_client=queue_client,
-    )
-
-
-@router.post(
-    "/execute-async",
-    response_model=ExecutionRunModel,
-    status_code=202,
-    operation_id="ExecuteQueryAsync",
-)
-async def execute_query_async(
-    request: QueryExecRequest,
-    auth_context: AuthContext[Any] = QUERY_EXECUTE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
-) -> ExecutionRunModel:
-    return await execute_query_async_service(
         request=request,
         auth_context=auth_context,
         queue_client=queue_client,

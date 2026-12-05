@@ -647,9 +647,6 @@ importers:
       antd:
         specifier: ^6.7.1
         version: 6.7.1(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      cronstrue:
-        specifier: ^3.41.0
-        version: 3.41.0
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
@@ -876,9 +873,6 @@ importers:
       '@codemirror/view':
         specifier: 6.43.13
         version: 6.43.13
-      '@kontext-tech/app-runtime':
-        specifier: workspace:*
-        version: link:../app-runtime
       '@kontext-tech/common':
         specifier: workspace:*
         version: link:../common
@@ -962,12 +956,6 @@ importers:
       '@kontext-tech/schema':
         specifier: workspace:*
         version: link:../schema
-      '@kontext-tech/ui':
-        specifier: workspace:*
-        version: link:../ui
-      antd:
-        specifier: ^6.7.1
-        version: 6.7.1(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -3997,10 +3985,6 @@ packages:
 
   crelt@1.0.7:
     resolution: {integrity: sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==}
-
-  cronstrue@3.41.0:
-    resolution: {integrity: sha512-1B5JJP3vsZbP4NOoz9OboFljpcc+aGg6WBQsyGr/Q0LS7ZYoSH9oimGpEglTGMS4ywwY1aYfr1So2GgfdeXj0w==}
-    hasBin: true
 
   cross-spawn@7.0.6:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
@@ -10247,8 +10231,6 @@ snapshots:
       typescript: 6.0.3
 
   crelt@1.0.7: {}
-
-  cronstrue@3.41.0: {}
 
   cross-spawn@7.0.6:
     dependencies:

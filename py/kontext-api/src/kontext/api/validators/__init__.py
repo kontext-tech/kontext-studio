@@ -7,7 +7,6 @@ for validating request data across the API.
 
 # Models without business logic validation - imported directly from kontext.schema
 from kontext.schema import (
-    BulkFileIdsRequest,
     CreateFileRequest,
     FileUploadMetadata,
     UpdateFileRequest,
@@ -20,7 +19,6 @@ __all__ = [
     "PART_NAME_PATTERN",
     # Constants
     "SQL_IDENTIFIER_PATTERN",
-    "BulkFileIdsRequest",
     # File validators
     "CreateFileRequest",
     "FileUploadMetadata",

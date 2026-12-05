@@ -1,11 +1,9 @@
 /**
- * Event data payload schemas for Data-AI API events.
+ * Event data payload schemas for project events.
  *
- * These models define the structure of the JSON data stored in Event.content.
- * They are used to serialize/deserialize event payloads for background job processing.
- *
- * Note: The EventType enum, EventViewModel, and PaginatedListOfEventViewModel are
- * generated from the .NET Core API and available via the core module export.
+ * These models define the structure of the JSON data stored in Event.content
+ * (the project-scoped event record written by the EventService) and are used
+ * to serialize/deserialize event payloads for background job triggering.
  */
 
 import { z } from "zod";

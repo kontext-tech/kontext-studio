@@ -88,11 +88,9 @@ export type SiteConfigResponse = z.infer<typeof SiteConfigResponseSchema>;
  * so new capabilities can be toggled server-side without a frontend redeploy.
  *
  * Usage:
- *   siteConfig.features.includes(SiteFeature.NOTIFICATIONS)
+ *   siteConfig.features.includes(SiteFeature.LOCAL_MODE)
  */
 export const SiteFeature = {
-   /** Real-time notification bell + inbox. */
-   NOTIFICATIONS: "notifications",
    /** Subscription management (billing / notification groups). */
    SUBSCRIPTIONS: "subscriptions",
    /** Password change and 2FA management in Account settings. */

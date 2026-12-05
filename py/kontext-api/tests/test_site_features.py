@@ -109,11 +109,11 @@ def test_env_can_disable_a_feature():
 def test_env_can_enable_a_feature():
     with patch.dict(
         os.environ,
-        {SITE_FEATURES_ENV_VAR: SiteFeature.NOTIFICATIONS.value},
+        {SITE_FEATURES_ENV_VAR: SiteFeature.MODEL_CONNECTIONS.value},
     ):
         profile = get_local_runtime_profile()
 
-        assert profile.has_feature(SiteFeature.NOTIFICATIONS)
+        assert profile.has_feature(SiteFeature.MODEL_CONNECTIONS)
 
 
 def test_disable_wins_over_enable():

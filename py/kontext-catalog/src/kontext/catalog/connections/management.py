@@ -21,9 +21,7 @@ from kontext.schema import (
     CatalogEntitySummary,
     CatalogNamespaceSummary,
     CatalogProviderDefinition,
-    CatalogSearchItem,
     CatalogSyncStatus,
-    QueryEngineType,
 )
 
 from ..indexing.catalog_index import CatalogIndexService
@@ -257,47 +255,6 @@ class CatalogManagementService:
         if detail is None:
             raise ValueError(f"Catalog entity {entity_id} not found")
         return await self.sync_connection(detail.entity.connection_id)
-
-    async def search(
-        self,
-        *,
-        query: str,
-        connection_id: str | None = None,
-        limit: int = 5,
-        engine_type: QueryEngineType = QueryEngineType.DUCKDB,
-    ) -> list[CatalogSearchItem]:
-        candidate_connections: list[CatalogConnection]
-        if connection_id:
-            connection = await self.data_service.get_connection_async(connection_id)
-            candidate_connections = [connection] if connection else []
-        else:
-            candidate_connections = [
-                connection
-                for connection in await self.list_connections()
-                if connection.enabled and connection.capabilities.supports_search
-            ]
-
-        results: list[CatalogSearchItem] = []
-        for connection in candidate_connections:
-            if connection is None:
-                continue
-            try:
-                results.extend(
-                    await self.index_service.search(
-                        query=query,
-                        engine_type=engine_type,
-                        limit=limit,
-                        catalog_connection_id=connection.id,
-                    )
-                )
-            except Exception:
-                continue
-
-        results.sort(
-            key=lambda item: item.score if item.score is not None else float("-inf"),
-            reverse=True,
-        )
-        return results[:limit]
 
     async def ingest_file(
         self,

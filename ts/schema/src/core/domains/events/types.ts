@@ -68,16 +68,3 @@ export const ChannelTypeSchema = z
 
 export type ChannelType = z.infer<typeof ChannelTypeSchema>;
 export const ChannelType = ChannelTypeSchema.enum;
-
-/**
- * Bot Info Model - tracks bot/crawler information in events
- */
-export const BotInfoSchema = z
-   .object({
-      isBot: z.boolean(),
-      botType: z.string().nullable().optional(),
-      botName: z.string().nullable().optional()
-   })
-   .describe("Bot Info model from Kontext API");
-
-export type BotInfo = z.infer<typeof BotInfoSchema>;

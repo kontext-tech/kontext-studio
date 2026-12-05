@@ -23,7 +23,6 @@ from kontext.schema import (
     CatalogEntityType,
     CatalogNamespaceSummary,
     CatalogProviderDefinition,
-    CatalogSearchItem,
     CatalogSourceKind,
     CatalogSyncStatus,
     ProjectConfiguration,
@@ -222,18 +221,6 @@ def test_catalog_routes_use_management_service(monkeypatch):
                 entity_count=1,
             )
 
-        async def search(self, query, connection_id=None, limit=5):
-            recorded["search_query"] = query
-            return [
-                CatalogSearchItem(
-                    schema_name="raw",
-                    table_name="customers",
-                    description="Customers",
-                    content="customer table",
-                    connection_id=connection_id,
-                )
-            ]
-
     class FakeCatalogSyncDispatchService:
         def __init__(self, *, project_id: str, queue_client=None) -> None:
             recorded["dispatch_project_id"] = str(project_id)
@@ -339,12 +326,6 @@ def test_catalog_routes_use_management_service(monkeypatch):
             response = client.post(f"/catalog/entities/{entity_id}/refresh?projectId={project_id}")
             assert response.status_code == 200
             assert recorded["refreshed_entity_id"] == entity_id
-
-            response = client.get(
-                f"/catalog/search?projectId={project_id}&query=customers&connectionId={connection_id}"
-            )
-            assert response.status_code == 200
-            assert recorded["search_query"] == "customers"
 
             response = client.delete(f"/catalog/connections/{connection_id}?projectId={project_id}")
             assert response.status_code == 204

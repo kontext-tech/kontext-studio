@@ -18,7 +18,6 @@ from kontext.schema import (
     ExecutionRunCancelRequest,
     ExecutionRunInputRequest,
     ExecutionRunModel,
-    ExecutionRunRetryRequest,
     PaginatedListOfExecutionRunModel,
 )
 
@@ -260,41 +259,6 @@ async def cancel_run(
             run_id=run_id,
             requested_by=auth_context.trigger_actor,
             reason=request.reason if request else None,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-
-    if not run:
-        raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
-
-    return run
-
-
-@router.post(
-    "/{runId}/retry",
-    response_model=ExecutionRunModel,
-    status_code=202,
-    operation_id="RetryRun",
-)
-async def retry_run(
-    run_id: Annotated[UUID, RUN_ID_PATH],
-    request: ExecutionRunRetryRequest,
-    project_id: PROJECT_ID_QUERY,
-    auth_context: AuthContext[ExecutionRunModel] = RUN_WRITE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
-) -> ExecutionRunModel:
-    _ = project_id
-    if not queue_client:
-        raise HTTPException(status_code=503, detail="Queue service unavailable")
-
-    service = ExecutionRunService()
-    try:
-        run = await service.retry_run_async(
-            project_id=auth_context.project_id,
-            run_id=run_id,
-            requested_by=auth_context.trigger_actor,
-            reason=request.reason,
-            queue_client=queue_client,
         )
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc

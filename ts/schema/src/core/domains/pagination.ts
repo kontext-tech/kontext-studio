@@ -6,18 +6,16 @@
  * produces proper $ref entries instead of inline object definitions, preventing the
  * generation of unnecessary ItemsInner wrapper classes in code generators.
  *
- * Note: Identity-related paginated models (User, Role, ServiceAccount) are defined in
+ * Note: Identity-related paginated models (User, Role) are defined in
  * ts/schema/src/core/domains/identity/ since they're part of the identity domain.
  */
 
 import { z } from "zod";
-import { EventModelSchema } from "./events/index.js";
 import {
    ExecutionRunModelSchema,
    JobModelSchema,
    JobRunModelSchema
 } from "./jobs/index.js";
-import { NotificationModelSchema } from "./notifications/index.js";
 import { ProjectModelSchema } from "./projects/index.js";
 import { TokenModelSchema } from "./tokens/index.js";
 
@@ -40,12 +38,6 @@ const createPaginatedSchema = <T extends z.ZodTypeAny>(
       .describe(`Paginated List Of ${name} model from Kontext API`);
 };
 
-// Notification paginated responses
-export const PaginatedListOfEventModelSchema = createPaginatedSchema(
-   z.lazy(() => EventModelSchema),
-   "Event Model"
-);
-
 // Job paginated responses
 export const PaginatedListOfJobModelSchema = createPaginatedSchema(
    z.lazy(() => JobModelSchema),
@@ -62,12 +54,6 @@ export const PaginatedListOfExecutionRunModelSchema = createPaginatedSchema(
    "Execution Run Model"
 );
 
-// Notification paginated responses
-export const PaginatedListOfNotificationModelSchema = createPaginatedSchema(
-   z.lazy(() => NotificationModelSchema),
-   "Notification Model"
-);
-
 // Project paginated responses
 export const PaginatedListOfProjectModelSchema = createPaginatedSchema(
    z.lazy(() => ProjectModelSchema),
@@ -81,9 +67,6 @@ export const PaginatedListOfTokenModelSchema = createPaginatedSchema(
 );
 
 // Type exports for TypeScript
-export type PaginatedListOfEventModel = z.infer<
-   typeof PaginatedListOfEventModelSchema
->;
 export type PaginatedListOfJobModel = z.infer<
    typeof PaginatedListOfJobModelSchema
 >;
@@ -92,9 +75,6 @@ export type PaginatedListOfJobRunModel = z.infer<
 >;
 export type PaginatedListOfExecutionRunModel = z.infer<
    typeof PaginatedListOfExecutionRunModelSchema
->;
-export type PaginatedListOfNotificationModel = z.infer<
-   typeof PaginatedListOfNotificationModelSchema
 >;
 export type PaginatedListOfProjectModel = z.infer<
    typeof PaginatedListOfProjectModelSchema
