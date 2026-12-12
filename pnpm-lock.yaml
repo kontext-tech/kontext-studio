@@ -731,8 +731,8 @@ importers:
         specifier: ^2.0.9
         version: 2.0.9
       '@editorjs/paragraph':
-        specifier: ^2.11.8
-        version: 2.11.8
+        specifier: ^3.0.0
+        version: 3.0.0
       '@editorjs/quote':
         specifier: ^2.7.6
         version: 2.7.6
@@ -1621,9 +1621,6 @@ packages:
   '@codemirror/view@6.43.13':
     resolution: {integrity: sha512-sihaFrUzAsYBQsL9J2t69y8nfMQGwcYmggAZsk+kjPbjYZMyuf2hU8tUNTZ+P+isb6XRr8JE22TZlJxBoVdH1A==}
 
-  '@codexteam/icons@0.0.4':
-    resolution: {integrity: sha512-V8N/TY2TGyas4wLrPIFq7bcow68b3gu8DfDt1+rrHPtXxcexadKauRJL6eQgfG7Z0LCrN4boLRawR4S9gjIh/Q==}
-
   '@codexteam/icons@0.0.5':
     resolution: {integrity: sha512-s6H2KXhLz2rgbMZSkRm8dsMJvyUNZsEjxobBEg9ztdrb1B2H3pEzY6iTwI4XUPJWJ3c3qRKwV4TrO3J5jUdoQA==}
 
@@ -1671,11 +1668,17 @@ packages:
   '@editorjs/delimiter@1.4.2':
     resolution: {integrity: sha512-S8q2LpeYdYkVShLp7K8c4HLthDHBevLw+sT+iO0+SH0oMvFmld9SUon3DFzMQ2gG07EOdZGRZ958+sVxyvFjZw==}
 
+  '@editorjs/dom-adapters@0.0.0':
+    resolution: {integrity: sha512-Y8/uYxwh3qeY5TbQbqMCANOQZYtCeXHPZJq2VCq7Q35ycJ/OrSm0sJ3Dcg+YH/tuAgMVKhizLFN3WsHUf8otEQ==}
+
   '@editorjs/dom@0.0.5':
     resolution: {integrity: sha512-SZ78Gwpkp3EUhjBIp0lSojeQ35V9acF8SubJsMeOH/vlOUE40GOnvvwWZnF05lO7bIB0dOHhhJy4N7IIAWxP2w==}
 
   '@editorjs/dom@1.1.0':
     resolution: {integrity: sha512-aH8OeS3DXCDG2WP6yt/uS6Z9PstrA3Re930boIilxtMdF7Ht+pKJrq3OJnd7OCMPVO/y7UOAmtHNesVx6v4K2g==}
+
+  '@editorjs/dom@1.2.0':
+    resolution: {integrity: sha512-0b7kyM6bKBNqr90JruQCghwoR7zFfXJp1Ysuj2CG8Df1lGBq2/aKGzPnJteXgFHmViykdebAVTICvQsUk9ocHQ==}
 
   '@editorjs/editorjs@2.31.7':
     resolution: {integrity: sha512-te4wI1heK3B8s0pz1asyRPEmOglfkb9ex5nvvCN5OUVDLSnohTszI+yyLI73qOIuUWxenIvJYkOuGHzh/a47Hw==}
@@ -1689,17 +1692,26 @@ packages:
   '@editorjs/helpers@1.2.2':
     resolution: {integrity: sha512-saDNARvY3xd70H4KE0eBq2hlV0Z7SpfI1/1iVqyVt5PqhlEOIR5rWJFH4c63BHTa6BfiR/+PMl1n7X/X7SlptQ==}
 
+  '@editorjs/helpers@1.2.3':
+    resolution: {integrity: sha512-8NnWyZhVqfkaDSRTOpayd8oaGkppw00XvOvUIxPB6SZFd9LKgQo31o9v6eDK4XFsbTed8LQt2xmvZFFK9wNTSg==}
+
   '@editorjs/image@2.10.3':
     resolution: {integrity: sha512-ekCsGICZOIdghF/U2T34H7CItqaWAoJDXbkRD+x8l/LIo/7Ozf7KovYm21qz+CluArgV4RurVFHqwlz+O0vfJA==}
 
   '@editorjs/list@2.0.9':
     resolution: {integrity: sha512-rUTgDSt5wygD3Dp24bNyp6vvye/Xf4UWju0ZuvWeP13Z4cu2z1Jb5JFSTEhCou72XUGuf4xVhtsd8cm/bwUS1g==}
 
-  '@editorjs/paragraph@2.11.8':
-    resolution: {integrity: sha512-673miCq5jgAKWz3RLhD44c0Ml95ihtY1y247vM7kWXGO5oZOvAc7q0PDbQjb4KRMSiR6ZaTXysrswhH08QzUrA==}
+  '@editorjs/model@0.0.0':
+    resolution: {integrity: sha512-wF5MkgN4e/UK/9YooiyGZcizK0EWRbg3bIurkIpSyhOq8LI/VEZ9438Bqsz1v0OruJFtOsvEiUMM32ubowQJlA==}
+
+  '@editorjs/paragraph@3.0.0':
+    resolution: {integrity: sha512-4uTkPNxwBVSCya/BMlvIf8H4vJ1tWQqlG5/qpuCcIWLy9Q58AajQGjrrzNvBZPFbtvl+ZFstILNskkdvRn7tKw==}
 
   '@editorjs/quote@2.7.6':
     resolution: {integrity: sha512-D01KUMSDj2r+6Z+xjDkQqI+y6URpeHCvj0+P4pah+GtkG040lWjFb2H4pgHFXuol2cbfyAoraYSw85fuPheCvw==}
+
+  '@editorjs/sdk@0.0.0':
+    resolution: {integrity: sha512-T5Cw5VrP5fVrSLIiKL4L9B2T/OFKR4mkNHAGsMoNDPL3q1GWj6r6leeR21XiU+0wrSj2qOcN7tgJqKcuH5WTUw==}
 
   '@editorjs/table@2.4.6':
     resolution: {integrity: sha512-2dtum3RGqyXHX9OoMsmz92piSrzwy+QWnpN/Kt5n0oVHFfpeJwd25xLzwPVjwMlvUYrun1VPrKio5/63SLGbuQ==}
@@ -3784,6 +3796,9 @@ packages:
 
   codex-tooltip@1.0.6:
     resolution: {integrity: sha512-3MVjBjeJFQ4jGlPuYHYV3Yj0wnl1l9ppB5zeIFJeyo8Ala3WlZYtLK5yZEoyND2fxIyVmqsZORCftDGX3vbSGQ==}
+
+  codex-tooltip@1.1.0:
+    resolution: {integrity: sha512-4AHzIapwZ979nzOPR9YYd8GU+xRAxrc5i5vV6+A6OZRRarLW2ToJZv63E/sYONeJSxUQ1Dyn+PtnVGA3OuoKhA==}
 
   collect-v8-coverage@1.0.3:
     resolution: {integrity: sha512-1L5aqIkwPfiodaMgQunkF1zRhNqifHBmtbbbxcr6yVxxBnliw4TDOW6NxpO8DJLgJ16OT+Y4ztZqP6p/FtXnAw==}
@@ -7605,8 +7620,6 @@ snapshots:
       style-mod: 4.1.5
       w3c-keyname: 2.2.8
 
-  '@codexteam/icons@0.0.4': {}
-
   '@codexteam/icons@0.0.5': {}
 
   '@codexteam/icons@0.0.6': {}
@@ -7643,6 +7656,12 @@ snapshots:
     dependencies:
       '@codexteam/icons': 0.3.3
 
+  '@editorjs/dom-adapters@0.0.0':
+    dependencies:
+      '@editorjs/dom': 1.2.0
+      '@editorjs/model': 0.0.0
+      '@editorjs/sdk': 0.0.0
+
   '@editorjs/dom@0.0.5':
     dependencies:
       '@editorjs/helpers': 0.0.4
@@ -7650,6 +7669,10 @@ snapshots:
   '@editorjs/dom@1.1.0':
     dependencies:
       '@editorjs/helpers': 1.2.2
+
+  '@editorjs/dom@1.2.0':
+    dependencies:
+      '@editorjs/helpers': 1.2.3
 
   '@editorjs/editorjs@2.31.7':
     dependencies:
@@ -7668,6 +7691,10 @@ snapshots:
     dependencies:
       codex-tooltip: 1.0.6
 
+  '@editorjs/helpers@1.2.3':
+    dependencies:
+      codex-tooltip: 1.1.0
+
   '@editorjs/image@2.10.3':
     dependencies:
       '@codexteam/icons': 0.3.3
@@ -7676,14 +7703,25 @@ snapshots:
     dependencies:
       '@codexteam/icons': 0.3.3
 
-  '@editorjs/paragraph@2.11.8':
+  '@editorjs/model@0.0.0': {}
+
+  '@editorjs/paragraph@3.0.0':
     dependencies:
-      '@codexteam/icons': 0.0.4
+      '@codexteam/icons': 0.3.3
+      '@editorjs/dom-adapters': 0.0.0
+      '@editorjs/editorjs': 2.31.7
+      '@editorjs/sdk': 0.0.0
 
   '@editorjs/quote@2.7.6':
     dependencies:
       '@codexteam/icons': 0.3.3
       '@editorjs/dom': 0.0.5
+
+  '@editorjs/sdk@0.0.0':
+    dependencies:
+      '@editorjs/editorjs': 2.31.7
+      '@editorjs/helpers': 1.2.3
+      '@editorjs/model': 0.0.0
 
   '@editorjs/table@2.4.6':
     dependencies:
@@ -9952,6 +9990,8 @@ snapshots:
   codex-notifier@1.1.2: {}
 
   codex-tooltip@1.0.6: {}
+
+  codex-tooltip@1.1.0: {}
 
   collect-v8-coverage@1.0.3: {}
 
