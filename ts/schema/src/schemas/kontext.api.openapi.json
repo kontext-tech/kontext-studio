@@ -1225,8 +1225,8 @@
                 "properties": {
                   "file": {
                     "type": "string",
-                    "title": "File",
-                    "format": "binary"
+                    "format": "binary",
+                    "title": "File"
                   }
                 },
                 "type": "object",
@@ -2405,9 +2405,9 @@
                 "properties": {
                   "file": {
                     "type": "string",
+                    "format": "binary",
                     "title": "File",
-                    "description": "File to upload",
-                    "format": "binary"
+                    "description": "File to upload"
                   }
                 },
                 "type": "object",
@@ -2590,9 +2590,9 @@
                 "properties": {
                   "file": {
                     "type": "string",
+                    "format": "binary",
                     "title": "File",
-                    "description": "File to upload",
-                    "format": "binary"
+                    "description": "File to upload"
                   }
                 },
                 "type": "object",
