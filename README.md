@@ -7,11 +7,10 @@
 
 <h1 align="center">Kontext Studio</h1>
 
-**Kontext Studio is an open-source, local-first conversational analytics
-workspace.** Chat with your data. Answers you can reproduce. A team of
-agents, powered by the model you prefer, queries your files and databases —
-then returns the SQL, charts, Python code, or notebooks behind every answer,
-ready to inspect and re-run.
+**Kontext Studio is an open-source, local-first AI analyst for sensitive data.**
+Ask questions of your data — on your machine, with the model you choose — and
+get the SQL, Python, charts, and notebooks behind every answer, ready to
+inspect and re-run.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -21,22 +20,24 @@ ready to inspect and re-run.
   </a>
 </p>
 
-<p align="center"><sub>Ask a question. The answer comes with the SQL, chart, Python code, or reproducible notebook.</sub></p>
+<p align="center"><sub>Ask a question. Keep the proof: the SQL, chart, Python code, or reproducible notebook behind the answer.</sub></p>
 
 ## What you get
 
-- **Ask, don't assemble** — a coordinator routes work to SQL, chart, notebook,
-  and Python specialists, and every tool call stays visible.
-- **Outputs you can keep** — answers become data tables, charts, and notebooks
-  that mix prose, SQL, Python, and diagrams.
+- **Ask questions, get evidence** — a coordinator routes work to SQL, chart,
+  notebook, and Python steps, and every step stays visible.
+- **Keep the proof** — answers become data tables, charts, and notebooks that
+  mix prose, SQL, Python, and diagrams.
 - **Your sources** — a managed local lakehouse plus DuckDB, SQLite, PostgreSQL,
   and MySQL connections over data you already have.
 - **Your models** — Ollama or LM Studio locally, or cloud providers such as
   OpenAI, Anthropic, Gemini, and Bedrock.
-- **Grounded context** — curated Knowledge concepts for metrics, joins, and
-  golden queries, with agent proposals you review.
-- **Local-first** — the app, API, job worker, and Python kernels run on one
-  machine; prompts go only to the model provider you configure.
+- **Grounded context** — curated definitions for metrics, joins, and golden
+  queries, with suggested definitions you review.
+- **Local workspace, explicit model data sharing** — the app, API, job worker,
+  SQL, and Python kernels run on your machine. Cloud models receive the prompt
+  and included schema, samples, query-result previews, and tool outputs; use
+  Ollama or LM Studio on your machine to keep model processing local too.
 
 ## Install
 

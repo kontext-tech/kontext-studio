@@ -22,7 +22,7 @@ export const pageGroups = [
    { id: "get-started", label: "Get started" },
    { id: "data", label: "Data" },
    { id: "notebooks", label: "Notebooks" },
-   { id: "agents", label: "Agents and models" },
+   { id: "agents", label: "Chat and models" },
    { id: "workspace", label: "Workspace settings" }
 ];
 
@@ -127,13 +127,13 @@ export const pages = [
       order: 9,
       status: "published",
       summary:
-         "Curate the business concepts agents cite, and review their proposals.",
+         "Curate the business definitions the analyst cites, and review suggested definitions.",
       routes: ["PROJECT_KNOWLEDGE", "PROJECT_KNOWLEDGE_DETAIL"],
       flow: "knowledge"
    },
    {
       slug: "10-connect-a-model-provider",
-      title: "Connect a model provider",
+      title: "Connect an AI model",
       group: "agents",
       order: 10,
       status: "published",

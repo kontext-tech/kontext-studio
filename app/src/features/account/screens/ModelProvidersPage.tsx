@@ -1,4 +1,5 @@
 import PageContainer from "@/components/layout/SeoPageContainer";
+import { useOnboardingMode } from "@/features/account/hooks/useOnboardingMode";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { RouteNames } from "@/types";
 import {
@@ -16,15 +17,14 @@ const getFoundationModelLoadError = (error?: {
    title?: string;
    messages?: string[];
 }) =>
-   error?.messages?.[0] ||
-   error?.title ||
-   "Failed to load the curated foundation model catalog.";
+   error?.messages?.[0] || error?.title || "Failed to load the model catalog.";
 
 const ModelProvidersPage = () => {
    const apiErrorHandler = useApiErrorHandler();
    const ui = useUiFeedback();
    const projectService = useService(ProjectService, apiErrorHandler);
    const panelRef = useRef<ModelProviderSettingsPanelHandle>(null);
+   const { isGuided } = useOnboardingMode();
    const loadFoundationModels = useCallback(async () => {
       const response = await projectService.getFoundationModels();
       if (!response.succeed || !response.data) {
@@ -36,8 +36,8 @@ const ModelProvidersPage = () => {
 
    return (
       <PageContainer
-         title="LLM Providers"
-         description="Configure the model providers available to your local Kontext runtime"
+         title="AI Models"
+         description="Configure the AI models available to Kontext Studio"
          routeName={RouteNames.USER_MODEL_CONNECTIONS}
          type="website"
          showBreadcrumb={false}
@@ -55,8 +55,7 @@ const ModelProvidersPage = () => {
                type="secondary"
                style={{ marginBottom: 0, maxWidth: 680 }}
             >
-               Manage the provider connections your local runtime uses for chats
-               and other AI features.
+               Manage the model connections used for chat and other AI features.
             </Typography.Paragraph>
          }
       >
@@ -67,6 +66,7 @@ const ModelProvidersPage = () => {
             ui={ui}
             showDescription={false}
             displayMode="plain"
+            advancedCollapsed={isGuided}
          />
       </PageContainer>
    );

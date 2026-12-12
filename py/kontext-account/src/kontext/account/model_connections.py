@@ -502,6 +502,10 @@ def _row_to_model_connection(row: _LocalModelConnectionDB) -> ModelConnection:
         credential_refs=credential_refs,
         model_definition=model_definition,
     )
+    # A failed live probe is sticky until the connection is edited; the other
+    # probe outcomes must not mask a structurally pending or invalid config.
+    if row.validation_state == "invalid":
+        effective_validation_state = "invalid"
     return ModelConnection(
         id=row.id,
         source_type=ModelConnectionSourceType(row.source_type),
@@ -683,6 +687,22 @@ def update_model_connection(connection_id: str, data: ModelConnection) -> ModelC
                 select(_LocalModelConnectionDB).where(_LocalModelConnectionDB.id != connection_id)
             ).scalars():
                 other.is_default = False
+        session.commit()
+        session.refresh(row)
+        return _row_to_model_connection(row)
+
+
+def record_model_connection_validation_state(
+    connection_id: str, state: str
+) -> ModelConnection | None:
+    """Persist a live probe outcome; returns None if the connection is gone."""
+    with get_sync_db_session() as session:
+        row = session.execute(
+            select(_LocalModelConnectionDB).where(_LocalModelConnectionDB.id == connection_id)
+        ).scalar_one_or_none()
+        if row is None:
+            return None
+        row.validation_state = state
         session.commit()
         session.refresh(row)
         return _row_to_model_connection(row)

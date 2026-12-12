@@ -9,6 +9,7 @@ import {
    MoreOutlined,
    PanelRightCloseOutlined,
    PanelRightOpenOutlined,
+   PrinterOutlined,
    SaveOutlined,
    SettingOutlined
 } from "@kontext-tech/icons";
@@ -1437,6 +1438,42 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       input.click();
    };
 
+   const handlePrint = useCallback(() => {
+      const preview = window.document.querySelector(".notebook-preview");
+      const chain: Element[] = [];
+      const hidden: Element[] = [];
+      for (
+         let node: Element | null = preview;
+         node && node !== window.document.body;
+         node = node.parentElement
+      ) {
+         node.classList.add("notebook-print-chain");
+         chain.push(node);
+         const parent = node.parentElement;
+         if (parent) {
+            for (const sibling of Array.from(parent.children)) {
+               if (sibling === node) {
+                  continue;
+               }
+               sibling.classList.add("notebook-print-hidden");
+               hidden.push(sibling);
+            }
+         }
+      }
+
+      window.document.body.classList.add("notebook-printing");
+      const cleanup = () => {
+         window.document.body.classList.remove("notebook-printing");
+         chain.forEach((node) => node.classList.remove("notebook-print-chain"));
+         hidden.forEach((node) =>
+            node.classList.remove("notebook-print-hidden")
+         );
+         window.removeEventListener("afterprint", cleanup);
+      };
+      window.addEventListener("afterprint", cleanup);
+      window.print();
+   }, []);
+
    const handlePreviewToggle = useCallback(async () => {
       const newPreviewMode = !effectivePreviewMode;
 
@@ -1611,6 +1648,17 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                               type="text"
                               onClick={handlePreviewToggle}
                               disabled={isEditButtonDisabled}
+                              style={{ border: "none" }}
+                           />
+                        </Tooltip>
+                     )}
+                     {effectivePreviewMode && (
+                        <Tooltip title="Print or save as PDF">
+                           <Button
+                              type="text"
+                              icon={<PrinterOutlined />}
+                              onClick={handlePrint}
+                              disabled={isEditorLoading}
                               style={{ border: "none" }}
                            />
                         </Tooltip>

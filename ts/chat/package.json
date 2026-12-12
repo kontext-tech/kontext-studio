@@ -21,6 +21,7 @@
    },
    "dependencies": {
       "@ant-design/x": "^2.10.0",
+      "@kontext-tech/account": "workspace:*",
       "@kontext-tech/common": "workspace:*",
       "@kontext-tech/file": "workspace:*",
       "@kontext-tech/icons": "workspace:*",

@@ -8,6 +8,7 @@ import type {
 } from "@kontext-tech/schema";
 import {
    Button,
+   Collapse,
    Form,
    Input,
    Modal,
@@ -21,6 +22,15 @@ import { ProjectService } from "../ProjectService";
 
 const { TextArea } = Input;
 const { Text } = Typography;
+
+const toProjectCode = (name: string) =>
+   name
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 64);
 
 export interface ProjectCreateModalProps {
    open: boolean;
@@ -45,6 +55,7 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
 }) => {
    const [form] = Form.useForm();
    const [loading, setLoading] = useState(false);
+   const [showAdvanced, setShowAdvanced] = useState(false);
    const { token } = theme.useToken();
 
    const projectService = useRef(
@@ -53,12 +64,25 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
 
    const handleSubmit = async () => {
       try {
-         const values = await form.validateFields();
+         const values = showAdvanced
+            ? await form.validateFields()
+            : await form.validateFields([
+                 "projectName",
+                 "accessLevel",
+                 "projectDescription"
+              ]);
          setLoading(true);
+
+         const projectCode = showAdvanced
+            ? values.projectCode?.trim() ||
+              toProjectCode(values.projectName) ||
+              `project-${Date.now().toString(36)}`
+            : toProjectCode(values.projectName) ||
+              `project-${Date.now().toString(36)}`;
 
          const projectData: CreateProjectRequest = {
             projectName: values.projectName.trim(),
-            projectCode: values.projectCode.trim(),
+            projectCode,
             projectDescription: values.projectDescription?.trim() || null,
             accessLevel: values.accessLevel || defaultAccessLevel
          };
@@ -83,28 +107,21 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
 
    const handleCancel = () => {
       form.resetFields();
+      setShowAdvanced(false);
       onCancel();
    };
 
    const handleAfterOpenChange = (nextOpen: boolean) => {
       if (!nextOpen) return;
 
+      setShowAdvanced(false);
       form.setFieldValue("accessLevel", defaultAccessLevel);
    };
 
    const handleProjectNameChange = (
       event: React.ChangeEvent<HTMLInputElement>
    ) => {
-      const name = event.target.value;
-      const code = name
-         .toLowerCase()
-         .replace(/[^a-z0-9\s-]/g, "")
-         .replace(/\s+/g, "-")
-         .replace(/-+/g, "-")
-         .replace(/^-|-$/g, "")
-         .slice(0, 64);
-
-      form.setFieldValue("projectCode", code);
+      form.setFieldValue("projectCode", toProjectCode(event.target.value));
    };
 
    return (
@@ -166,34 +183,6 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
                   />
                </Form.Item>
 
-               <Form.Item
-                  name="projectCode"
-                  label="Project Code"
-                  extra={
-                     <Text type="secondary" style={{ fontSize: "12px" }}>
-                        Used in URLs and must be unique. Only letters, numbers,
-                        and hyphens allowed.
-                     </Text>
-                  }
-                  rules={[
-                     {
-                        required: true,
-                        message: "Please enter project code"
-                     },
-                     {
-                        max: 64,
-                        message: "Project code cannot exceed 64 characters"
-                     },
-                     {
-                        pattern: /^[a-zA-Z0-9-]+$/,
-                        message:
-                           "Project code can only contain letters, numbers, and hyphens"
-                     }
-                  ]}
-               >
-                  <Input placeholder="project-code" maxLength={64} showCount />
-               </Form.Item>
-
                {showAccessLevel && (
                   <Form.Item
                      name="accessLevel"
@@ -240,6 +229,60 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
                      showCount
                   />
                </Form.Item>
+
+               <Collapse
+                  ghost
+                  size="small"
+                  activeKey={showAdvanced ? ["advanced"] : []}
+                  onChange={(keys) =>
+                     setShowAdvanced(keys.includes("advanced"))
+                  }
+                  items={[
+                     {
+                        key: "advanced",
+                        label: (
+                           <Text type="secondary" style={{ fontSize: "13px" }}>
+                              Advanced
+                           </Text>
+                        ),
+                        children: (
+                           <Form.Item
+                              name="projectCode"
+                              label="Project code"
+                              extra={
+                                 <Text
+                                    type="secondary"
+                                    style={{ fontSize: "12px" }}
+                                 >
+                                    Generated from the name. Used in URLs and
+                                    must be unique; letters, numbers, and
+                                    hyphens only.
+                                 </Text>
+                              }
+                              rules={[
+                                 {
+                                    max: 64,
+                                    message:
+                                       "Project code cannot exceed 64 characters"
+                                 },
+                                 {
+                                    pattern: /^[a-zA-Z0-9-]+$/,
+                                    message:
+                                       "Project code can only contain letters, numbers, and hyphens"
+                                 }
+                              ]}
+                              style={{ marginBottom: 0 }}
+                           >
+                              <Input
+                                 placeholder="project-code"
+                                 maxLength={64}
+                                 showCount
+                              />
+                           </Form.Item>
+                        )
+                     }
+                  ]}
+               />
             </Form>
          </div>
       </Modal>

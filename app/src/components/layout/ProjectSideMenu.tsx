@@ -1,4 +1,5 @@
 import { usePermissionContext } from "@/context/AppPermissionContext";
+import { useOnboardingMode } from "@/features/account/hooks/useOnboardingMode";
 import { useRoute } from "@/hooks/useRoute";
 import { getProjectMenuItems } from "@/utils/menuUtils";
 import { useChatSessionStore } from "@kontext-tech/chat";
@@ -29,6 +30,7 @@ const ProjectSideMenuContent = ({
    const { chatSessionId } = useParams();
    const { currentRoute } = useRoute();
    const { hasRoutePermission } = usePermissionContext();
+   const { mode } = useOnboardingMode();
 
    const recentSessions = useChatSessionStore((state) => state.recentSessions);
    const totalSessions = useChatSessionStore((state) => state.totalSessions);
@@ -59,7 +61,8 @@ const ProjectSideMenuContent = ({
          routingContext,
          recentSessions,
          totalSessions,
-         collapsed
+         collapsed,
+         mode
       );
    }, [
       project,
@@ -67,7 +70,8 @@ const ProjectSideMenuContent = ({
       navigate,
       recentSessions,
       totalSessions,
-      collapsed
+      collapsed,
+      mode
    ]);
 
    // Determine active keys

@@ -82,5 +82,4 @@ class PythonSessionRunner(Protocol):
         timeout_seconds: int = 300,
         stdout_limit_bytes: int | None = None,
         stderr_limit_bytes: int | None = None,
-        ephemeral: bool = False,
     ) -> PythonRunnerResult: ...

@@ -1,10 +1,13 @@
+import { useProjectDataSummary } from "@/features/projects/hooks/useProjectDataSummary";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { usePythonEnvironment } from "@/hooks/usePythonEnvironment";
 import { useDataService, useService } from "@kontext-tech/app-runtime/hooks";
 import { ChatService, ModelProviderService } from "@kontext-tech/chat";
+import { useFileService } from "@kontext-tech/file";
 import {
    SiteFeature,
    type ChatSessionModel,
+   type FileFormatType,
    type ModelConnection,
    type ProjectModel
 } from "@kontext-tech/schema";
@@ -20,11 +23,18 @@ export interface RecentChat {
 }
 
 export interface ReadinessItem {
-   key: "model" | "python";
+   key: "model" | "data" | "artifact" | "python";
    state: ReadinessState;
    title: string;
    detail: string;
+   optional?: boolean;
 }
+
+const ARTIFACT_FILE_TYPES: FileFormatType[] = [
+   "Chart",
+   "DataTable",
+   "Notebook"
+];
 
 const sessionTimestamp = (session: ChatSessionModel) =>
    new Date(session.dateModified ?? session.dateCreated).getTime();
@@ -96,8 +106,10 @@ export function useRecentChats(projects: ProjectModel[], limit = 4) {
 /**
  * Setup state for the local workspace. Only checks the pieces the running
  * profile exposes; anything unavailable in this deployment is omitted.
+ *
+ * Data and first-output checks follow the most recently touched project.
  */
-export function useWorkspaceReadiness() {
+export function useWorkspaceReadiness(projects: ProjectModel[] = []) {
    const apiErrorHandler = useApiErrorHandler();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
    const features = siteConfig?.features ?? [];
@@ -111,6 +123,17 @@ export function useWorkspaceReadiness() {
       ModelProviderService,
       apiErrorHandler
    );
+   const fileService = useFileService(apiErrorHandler);
+
+   const latestProject = useMemo(
+      () =>
+         [...projects].sort(
+            (a, b) => projectTimestamp(b) - projectTimestamp(a)
+         )[0],
+      [projects]
+   );
+   const projectId = latestProject?.id;
+   const dataSummary = useProjectDataSummary(projectId);
 
    const modelsQuery = useQuery<ModelConnection[]>({
       queryKey: ["home", "model-connections"],
@@ -125,6 +148,28 @@ export function useWorkspaceReadiness() {
       }
    });
 
+   const artifactsQuery = useQuery<number>({
+      queryKey: ["home", "readiness", "artifacts", projectId],
+      enabled: Boolean(projectId),
+      staleTime: 30_000,
+      queryFn: async () => {
+         if (!projectId) {
+            throw new Error("No project to check");
+         }
+         const response = await fileService.getPaginatedFiles(
+            projectId,
+            1,
+            1,
+            undefined,
+            ARTIFACT_FILE_TYPES
+         );
+         if (!response.succeed || !response.data) {
+            throw new Error("Failed to load project outputs");
+         }
+         return response.data.totalCount;
+      }
+   });
+
    const python = usePythonEnvironment({ enabled: hasPythonEnvironment });
 
    const model: ReadinessItem | null = hasModelConnections
@@ -133,7 +178,7 @@ export function useWorkspaceReadiness() {
               return {
                  key: "model",
                  state: "loading",
-                 title: "Model provider",
+                 title: "AI model",
                  detail: "Checking connections..."
               };
            }
@@ -142,13 +187,15 @@ export function useWorkspaceReadiness() {
               return {
                  key: "model",
                  state: "unknown",
-                 title: "Model provider",
+                 title: "AI model",
                  detail: "Status unavailable"
               };
            }
 
            const enabled = (modelsQuery.data ?? []).filter(
-              (connection) => connection.enabled !== false
+              (connection) =>
+                 connection.enabled !== false &&
+                 connection.validationState === "valid"
            );
            const preferred =
               enabled.find((connection) => connection.isDefault) ?? enabled[0];
@@ -156,10 +203,102 @@ export function useWorkspaceReadiness() {
            return {
               key: "model",
               state: preferred ? "ready" : "missing",
-              title: "Model provider",
+              title: "AI model",
               detail: preferred
                  ? preferred.displayName
-                 : "Connect a model to start chatting"
+                 : "Connect an AI model to start chatting"
+           };
+        })()
+      : null;
+
+   const dataItem: ReadinessItem = (() => {
+      if (!projectId) {
+         return {
+            key: "data",
+            state: "missing",
+            title: "Data",
+            detail: "Create a project, then add a file or connect a database"
+         };
+      }
+
+      if (dataSummary.isLoading) {
+         return {
+            key: "data",
+            state: "loading",
+            title: "Data",
+            detail: "Checking the latest project..."
+         };
+      }
+
+      if (dataSummary.isError) {
+         return {
+            key: "data",
+            state: "unknown",
+            title: "Data",
+            detail: "Status unavailable"
+         };
+      }
+
+      if (dataSummary.fileCount > 0) {
+         return {
+            key: "data",
+            state: "ready",
+            title: "Data",
+            detail: `${dataSummary.fileCount} ${
+               dataSummary.fileCount === 1 ? "file" : "files"
+            } in ${latestProject?.projectName}`
+         };
+      }
+
+      if (dataSummary.externalSourceCount > 0) {
+         return {
+            key: "data",
+            state: "ready",
+            title: "Data",
+            detail: `${dataSummary.externalSourceCount} external ${
+               dataSummary.externalSourceCount === 1 ? "source" : "sources"
+            } connected`
+         };
+      }
+
+      return {
+         key: "data",
+         state: "missing",
+         title: "Data",
+         detail: "Add a file or connect a database"
+      };
+   })();
+
+   const artifactItem: ReadinessItem | null = projectId
+      ? (() => {
+           if (artifactsQuery.isLoading) {
+              return {
+                 key: "artifact",
+                 state: "loading",
+                 title: "First output",
+                 detail: "Checking saved results..."
+              };
+           }
+
+           if (artifactsQuery.isError) {
+              return {
+                 key: "artifact",
+                 state: "unknown",
+                 title: "First output",
+                 detail: "Status unavailable"
+              };
+           }
+
+           const count = artifactsQuery.data ?? 0;
+
+           return {
+              key: "artifact",
+              state: count > 0 ? "ready" : "missing",
+              title: "First output",
+              detail:
+                 count > 0
+                    ? `${count} saved ${count === 1 ? "result" : "results"}`
+                    : "Ask a question and keep the chart, table, or notebook"
            };
         })()
       : null;
@@ -170,8 +309,9 @@ export function useWorkspaceReadiness() {
               return {
                  key: "python",
                  state: "loading",
-                 title: "Python runtime",
-                 detail: "Checking environment..."
+                 title: "Analysis tools",
+                 detail: "Checking environment...",
+                 optional: true
               };
            }
 
@@ -179,8 +319,9 @@ export function useWorkspaceReadiness() {
               return {
                  key: "python",
                  state: "unknown",
-                 title: "Python runtime",
-                 detail: "Status unavailable"
+                 title: "Analysis tools",
+                 detail: "Status unavailable",
+                 optional: true
               };
            }
 
@@ -190,22 +331,27 @@ export function useWorkspaceReadiness() {
            return {
               key: "python",
               state: ready ? "ready" : "missing",
-              title: "Python runtime",
+              title: "Analysis tools",
               detail: ready
                  ? `Python ${python.environment.pythonVersion}`
-                 : "Not prepared yet — required for Python blocks"
+                 : "Optional — prepare before running Python blocks",
+              optional: true
            };
         })()
       : null;
 
-   const items = [model, pythonItem].filter(
+   const items = [model, dataItem, artifactItem, pythonItem].filter(
       (item): item is ReadinessItem => item !== null
    );
 
    return {
       items,
-      needsSetup: items.some((item) => item.state === "missing"),
+      latestProject: latestProject ?? null,
+      needsSetup: items.some(
+         (item) => item.state === "missing" && !item.optional
+      ),
       modelLabel: model?.state === "ready" ? model.detail : undefined,
+      dataLabel: dataItem.state === "ready" ? dataItem.detail : undefined,
       pythonLabel: pythonItem?.state === "ready" ? pythonItem.detail : undefined
    };
 }

@@ -1,5 +1,6 @@
 import { extractChartDataRows } from "@kontext-tech/common";
 import { SaveOutlined } from "@kontext-tech/icons";
+import { QueryRerunButton } from "@kontext-tech/query";
 import QueryResultsView from "@kontext-tech/query/query-results";
 import type {
    ChartDocument,
@@ -24,6 +25,8 @@ export interface ChartDocumentViewProps {
    canEdit?: boolean;
    onSave?: (updatedChart: ChartDocument) => Promise<boolean>;
    isSaving?: boolean;
+   /** Project ID, needed to re-run the chart's saved query. */
+   projectId?: string;
 }
 
 const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
@@ -34,7 +37,8 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
    readonly = false,
    canEdit = false,
    onSave,
-   isSaving = false
+   isSaving = false,
+   projectId
 }) => {
    const { isDarkMode } = useTheme();
    const [isEditing, setIsEditing] = useState(false);
@@ -121,6 +125,15 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
                   marginRight: 16,
                   marginBottom: 0
                }}
+               tabBarExtraContent={
+                  <QueryRerunButton
+                     projectId={projectId}
+                     sql={chart.dataRef?.code}
+                     sessionId={chart.metadata?.querySessionId}
+                     baselineRowCount={chart.dataSummary?.rowCount}
+                     title={chart.name}
+                  />
+               }
                style={{ height: "100%" }}
                items={[
                   {

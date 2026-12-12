@@ -2,6 +2,7 @@
 
 from kontext.common.contracts import ResolvedModelConfig
 
+from .connection_test import ModelConnectionTestResult, test_model_connection
 from .model_connection_store import (
     ModelConnectionStore,
     register_local_model_store,
@@ -13,6 +14,7 @@ from .model_selection import (
 )
 from .provider_definitions import (
     get_connection_adapter_type,
+    get_default_endpoint_base_url,
     get_default_provider_model_name,
     infer_model_connection_validation_state,
     list_model_provider_definitions,
@@ -27,8 +29,10 @@ from .service import LanguageModelService
 __all__ = [
     "LanguageModelService",
     "ModelConnectionStore",
+    "ModelConnectionTestResult",
     "ResolvedModelConfig",
     "get_connection_adapter_type",
+    "get_default_endpoint_base_url",
     "get_default_provider_model_name",
     "infer_model_connection_validation_state",
     "list_model_provider_definitions",
@@ -41,4 +45,5 @@ __all__ = [
     "resolve_runtime_credentials",
     "split_provider_prefix",
     "strip_known_provider_prefix",
+    "test_model_connection",
 ]

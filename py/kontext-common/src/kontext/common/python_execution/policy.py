@@ -24,22 +24,37 @@ MANAGED_VENV_PACKAGES = (
     "numpy==2.2.5",
     "pandas==2.2.3",
     "pyarrow==19.0.1",
-    "scipy==1.15.3",
-    "statsmodels==0.14.4",
-    "patsy==1.0.1",
     "duckdb==1.3.2",
     "pytz==2025.2",
     "matplotlib==3.10.1",
+)
+
+# Statistical modelling is opt-in: these stay importable so a cell that needs
+# them reaches the interpreter, but they are not installed by the default
+# venv. Until the user installs one through the managed-package endpoint the
+# import fails with ``ModuleNotFoundError``, which the UI turns into a
+# one-click install. Keep the pins here rather than in ``MANAGED_VENV_PACKAGES``
+# so the lockstep test continues to describe what the venv actually ships.
+OPTIONAL_VENV_PACKAGES = (
+    "scipy==1.15.3",
+    "statsmodels==0.14.4",
+    "patsy==1.0.1",
 )
 
 # PyPI distribution names that differ from their top-level import name. Public
 # so prompt builders can present pin-faithful display names.
 DISTRIBUTION_TO_IMPORT_NAME: dict[str, str] = {}
 
-MANAGED_VENV_MODULES = frozenset(
-    DISTRIBUTION_TO_IMPORT_NAME.get(spec.split("==", 1)[0], spec.split("==", 1)[0])
-    for spec in MANAGED_VENV_PACKAGES
-)
+
+def _import_names(packages: Iterable[str]) -> frozenset[str]:
+    return frozenset(
+        DISTRIBUTION_TO_IMPORT_NAME.get(spec.split("==", 1)[0], spec.split("==", 1)[0])
+        for spec in packages
+    )
+
+
+MANAGED_VENV_MODULES = _import_names(MANAGED_VENV_PACKAGES)
+OPTIONAL_VENV_MODULES = _import_names(OPTIONAL_VENV_PACKAGES)
 
 # Curated stdlib: execution-free utilities safe to import in submitted cells.
 _SAFE_STDLIB_MODULES = frozenset(
@@ -86,7 +101,9 @@ _SAFE_STDLIB_MODULES = frozenset(
 # accepted for cells that do it explicitly.
 _PLATFORM_MODULES = frozenset({"kontext"})
 
-WHITELISTED_MODULES = MANAGED_VENV_MODULES | _SAFE_STDLIB_MODULES | _PLATFORM_MODULES
+WHITELISTED_MODULES = (
+    MANAGED_VENV_MODULES | OPTIONAL_VENV_MODULES | _SAFE_STDLIB_MODULES | _PLATFORM_MODULES
+)
 
 # Import names of distributions a user installed into the managed venv *after*
 # bootstrapping (the ``/account/python-environment/install`` endpoint). Pure
@@ -209,6 +226,13 @@ _SANDBOX_ESCAPE_DUNDERS = frozenset(
 )
 
 
+def _unlisted_module_message(module: str) -> str:
+    return (
+        f"Module '{module}' is not in the whitelist. Install it from "
+        "Python Environment → Managed Packages if the analysis needs it."
+    )
+
+
 def _collect_missing_common_alias_issues(code: str) -> list[str]:
     try:
         root_table = symtable.symtable(code, "<submitted-python>", "exec")
@@ -284,9 +308,7 @@ def validate_python_code(code: str, *, shared_namespace: bool = False) -> tuple[
                     hint = _BLACKLIST_HINTS.get(base_module)
                     issues.append(message if hint is None else f"{message} — {hint}")
                 elif base_module not in effective_whitelist:
-                    issues.append(
-                        f"Module '{alias.name}' is not in the whitelist. Contact support if you need this library."
-                    )
+                    issues.append(_unlisted_module_message(alias.name))
 
         elif isinstance(node, ast.ImportFrom):
             if node.module:
@@ -296,9 +318,7 @@ def validate_python_code(code: str, *, shared_namespace: bool = False) -> tuple[
                     hint = _BLACKLIST_HINTS.get(base_module)
                     issues.append(message if hint is None else f"{message} — {hint}")
                 elif base_module not in effective_whitelist:
-                    issues.append(
-                        f"Module '{node.module}' is not in the whitelist. Contact support if you need this library."
-                    )
+                    issues.append(_unlisted_module_message(node.module))
 
         elif isinstance(node, ast.Call):
             if isinstance(node.func, ast.Name) and node.func.id in BLACKLISTED_BUILTINS:

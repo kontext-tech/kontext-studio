@@ -14,9 +14,11 @@ directory you choose (by default `.kontext/`).
 
 Kontext Studio contacts an external service only when you configure or use one:
 
-- **Model providers** receive the prompts, context, and tool results needed to
-  answer your request. Their handling is governed by their own terms and privacy
-  policies.
+- **Model providers** receive the prompts, conversation context, schema and
+  attachment metadata, query-result previews, code, and tool results needed to
+  answer your request. These payloads can contain data rows from your sources.
+  Their handling is governed by the provider or endpoint operator's own terms
+  and privacy policies.
 - **Package and model catalogs** are shipped with the application; no catalog
   telemetry is collected.
 - **Update and installation** traffic goes to PyPI or GitHub only when you run

@@ -96,6 +96,7 @@ import {
    PlayCircle,
    Plus,
    PlusSquare,
+   Printer,
    RefreshCw,
    Reply,
    Save,
@@ -261,6 +262,7 @@ export const EyeInvisibleOutlined = createLucideIcon(EyeOff);
 export const EyeOutlined = createLucideIcon(Eye);
 export const ImportOutlined = createLucideIcon(Import);
 export const PlayCircleOutlined = createLucideIcon(PlayCircle);
+export const PrinterOutlined = createLucideIcon(Printer);
 export const PlusOutlined = createLucideIcon(Plus);
 export const ReloadOutlined = createLucideIcon(RefreshCw);
 export const SaveOutlined = createLucideIcon(Save);

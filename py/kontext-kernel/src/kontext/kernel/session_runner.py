@@ -62,7 +62,6 @@ class SessionRunner:
         timeout_seconds: int = _DEFAULT_TIMEOUT_SECONDS,
         stdout_limit_bytes: int | None = None,
         stderr_limit_bytes: int | None = None,
-        ephemeral: bool = False,
     ) -> PythonRunnerResult:
         # A session kernel that already exists may have aliases (and any other
         # bindings) from earlier cells, so the "alias used but not defined"
@@ -95,9 +94,3 @@ class SessionRunner:
             with contextlib.suppress(Exception):
                 await self._manager.interrupt(session_id)
             raise
-        finally:
-            # Run-scoped (non-session) executions must not leave a kernel or
-            # workspace behind, since nothing will ever reuse or reconcile them.
-            if ephemeral:
-                with contextlib.suppress(Exception):
-                    await self._manager.close_session(session_id)

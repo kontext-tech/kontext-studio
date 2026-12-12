@@ -261,7 +261,8 @@ Kernel lifecycle details:
 - The parent sends a `hello` handshake carrying the connection key before the
   kernel serves any request; the connection file is written `0600`.
 - Session kernels are keyed by chat/query/notebook id; a run with no session
-  scope is ephemeral and is torn down after it finishes.
+  scope executes on the one-shot backend so its per-request memory and
+  workspace limits apply.
 - Kernels are evicted after an idle timeout, on LRU overflow, when their
   session is deleted (supervisor reconciliation), and on worker shutdown; the
   kernel workspace directory is removed on every teardown path.

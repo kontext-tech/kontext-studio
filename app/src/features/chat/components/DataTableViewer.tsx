@@ -84,7 +84,7 @@ const DataTableViewerContent: React.FC<{
       );
    }
 
-   return <DataTablePreview data={inlineData} compact />;
+   return <DataTablePreview data={inlineData} compact projectId={project.id} />;
 };
 
 /**

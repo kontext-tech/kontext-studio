@@ -63,3 +63,10 @@ export const isReasoningSegment = (
    typeof segment === "object" &&
    segment !== null &&
    (segment as { segmentType: string }).segmentType === "reasoning";
+
+export const isObjectSegment = (
+   segment: ChatMessageSegment
+): segment is ChatObjectSegment & { segmentType: "object" } =>
+   typeof segment === "object" &&
+   segment !== null &&
+   (segment as { segmentType: string }).segmentType === "object";

@@ -23,6 +23,7 @@ from kontext.common.python_execution.policy import (
     DISTRIBUTION_TO_IMPORT_NAME,
     MANAGED_VENV_MODULES,
     MANAGED_VENV_PACKAGES,
+    OPTIONAL_VENV_MODULES,
 )
 from kontext.kernel.contracts import DEFAULT_RUNTIME_PROFILE
 from kontext.runtime.python_environment import (
@@ -32,6 +33,7 @@ from kontext.runtime.python_environment import (
     _parse_package_spec,
     _python_executable_path,
     _runtime_packages_for_profile,
+    _validate_user_package_specs,
     default_runtime_packages,
     ensure_managed_python_environment,
     install_user_python_packages,
@@ -138,6 +140,28 @@ def test_default_runtime_packages_ignores_the_deployment_override(
 
     assert "numpy==2.2.5" in packages
     assert "numpy==1.0" not in packages
+
+
+def test_optional_statistics_are_installable_without_shipping(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """scipy/statsmodels/patsy stay whitelisted yet are user installs, not defaults."""
+    monkeypatch.delenv("KONTEXT_PYTHON_RUNTIME_PACKAGES", raising=False)
+
+    shipped = {
+        _parse_package_spec(spec)[0]
+        for spec in _runtime_packages_for_profile(DEFAULT_RUNTIME_PROFILE)
+    }
+
+    assert {"scipy", "statsmodels", "patsy"}.isdisjoint(shipped)
+    assert python_policy.whitelisted_modules() >= OPTIONAL_VENV_MODULES
+
+    accepted = _validate_user_package_specs(
+        ["scipy", "statsmodels==0.14.4", "patsy"],
+        runtime_profile=DEFAULT_RUNTIME_PROFILE,
+    )
+
+    assert accepted == ["scipy", "statsmodels==0.14.4", "patsy"]
 
 
 def test_managed_venv_interpreter_can_run_pip(tmp_path: Path) -> None:

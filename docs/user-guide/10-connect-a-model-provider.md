@@ -1,12 +1,26 @@
-# Connect a model provider
+# Connect an AI model
 
-Chats and agents need a language model. A **model provider** is one connection
-to a provider: the model it should use, where the endpoint lives, and the
-credentials that authorize it. A local runtime starts with the curated model
-catalog but no connections, so the first chat asks you to add one.
+Chat needs a model. An **AI model** connection pairs a provider with the model
+to use, where the endpoint lives, and the credentials that authorize it. A
+local workspace starts with the curated model catalog but no connections, so
+the first chat asks you to add one.
 
-Providers are user-level, not project-level. A connection you add is available to
-every project you can open.
+Model connections are user-level, not project-level. A connection you add is
+available to every project you can open.
+
+## What a model receives
+
+The workspace, SQL queries, and Python execution stay on your machine. A model
+with a local endpoint also processes prompts locally. A cloud or other external
+endpoint receives the prompt and the context needed to answer it, which can
+include table and column names, attachment metadata, code, tool results, and
+query-result previews containing data rows. The provider or endpoint operator's
+terms govern its handling of those payloads.
+
+The connection card and chat model picker mark each model **Local** or
+**External** from its resolved endpoint. Check the endpoint when self-hosting:
+choosing Ollama, LM Studio, or OpenAI-compatible does not by itself prove that
+the server is on your machine.
 
 ## Supported providers
 
@@ -32,7 +46,7 @@ can tell two connections to the same provider apart.
 
 ## Add or edit a provider
 
-Open **LLM Providers** from **Home** and select **Add Provider**. Choose
+Open **AI Models** from **Home** and select **Add Provider**. Choose
 the provider type, pick or type the model, give the connection a name, then fill
 in the endpoint or credentials that provider requires. **Enabled** makes the
 connection usable; **Default Provider** makes it the first choice for new chats.
@@ -40,9 +54,9 @@ connection usable; **Default Provider** makes it the first choice for new chats.
 same form for a saved connection, and missing required fields are reported in
 place instead of saving a partial connection.
 
-<!-- docs:capture 10-connect-a-model-provider hash=f4237c4300ef -->
-1. **LLM Providers** groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.
-   ![LLM Providers groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.](assets/10-connect-a-model-provider/model-providers.png)
+<!-- docs:capture 10-connect-a-model-provider hash=8812c441ed44 -->
+1. **AI Models** groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.
+   ![AI Models groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.](assets/10-connect-a-model-provider/model-providers.png)
 2. **Add Provider** chooses a provider type, a curated model, a display name, and the credentials or endpoint it needs. **Add Provider** in the dialog validates the connection before it becomes available.
    ![Add Provider chooses a provider type, a curated model, a display name, and the credentials or endpoint it needs. Add Provider in the dialog validates the connection before it becomes available.](assets/10-connect-a-model-provider/add-provider.png)
 3. **Edit** reopens a saved connection with its model, endpoint, and availability. Stored credentials are not shown; leave the field blank to keep them.
@@ -58,6 +72,8 @@ the model, the provider type, the runtime model name, which credentials are
 configured, and a readiness state:
 
 - **Ready** means the last validation succeeded.
+- **Pending** means a required field is missing or a validation check is still
+  running.
 - **Needs attention** means validation failed; open **Edit** and check the
   credentials or endpoint.
 - **Unknown** means the connection has not been validated yet.

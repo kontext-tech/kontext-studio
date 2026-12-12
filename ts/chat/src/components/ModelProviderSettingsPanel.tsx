@@ -20,6 +20,7 @@ import {
    Button,
    Card,
    Col,
+   Collapse,
    Empty,
    Flex,
    Form,
@@ -50,6 +51,7 @@ import {
    getDefaultEndpointBaseUrl,
    getEffectiveConfigFields,
    getEffectiveCredentialFields,
+   getModelProcessingMeta,
    getProviderDefinition,
    getProviderFormCopy,
    getProviderLabel,
@@ -68,6 +70,8 @@ export interface ModelProviderSettingsPanelProps {
    ui?: UiFeedback;
    showDescription?: boolean;
    displayMode?: "card" | "plain";
+   /** Guided mode: tuck endpoint, region, and other provider settings away. */
+   advancedCollapsed?: boolean;
 }
 
 export interface ModelProviderSettingsPanelHandle {
@@ -110,7 +114,8 @@ export const ModelProviderSettingsPanel = forwardRef<
       loadFoundationModels,
       ui,
       showDescription = true,
-      displayMode = "card"
+      displayMode = "card",
+      advancedCollapsed = false
    },
    ref
 ) {
@@ -123,6 +128,13 @@ export const ModelProviderSettingsPanel = forwardRef<
    const [editingConnection, setEditingConnection] =
       useState<ModelConnection | null>(null);
    const [isEditorOpen, setIsEditorOpen] = useState(false);
+   const [advancedOpen, setAdvancedOpen] = useState(false);
+   const [testingConnectionId, setTestingConnectionId] = useState<
+      string | null
+   >(null);
+   const [validationMessages, setValidationMessages] = useState<
+      Record<string, string>
+   >({});
    const [activeConnectionKind, setActiveConnectionKind] = useState<string>("");
    const { token } = theme.useToken();
    const [foundationModels, setFoundationModels] = useState<FoundationModel[]>(
@@ -133,6 +145,10 @@ export const ModelProviderSettingsPanel = forwardRef<
    >(null);
    const watchedConnectionKind = Form.useWatch("connectionKind", form);
    const watchedCanonicalModelId = Form.useWatch("canonicalModelId", form);
+   const watchedEndpointBaseUrl = Form.useWatch(
+      ["providerConfig", "endpointBaseUrl"],
+      form
+   );
    const selectedProviderDefinition = useMemo(
       () =>
          getProviderDefinition(
@@ -140,6 +156,11 @@ export const ModelProviderSettingsPanel = forwardRef<
             watchedConnectionKind ?? null
          ),
       [providerDefinitions, watchedConnectionKind]
+   );
+   const modelProcessingMeta = getModelProcessingMeta(
+      watchedConnectionKind,
+      watchedEndpointBaseUrl ||
+         selectedProviderDefinition?.defaultEndpointBaseUrl
    );
    const effectiveConfigFields = useMemo(
       () => getEffectiveConfigFields(selectedProviderDefinition),
@@ -294,6 +315,7 @@ export const ModelProviderSettingsPanel = forwardRef<
 
    const resetEditorState = useCallback(() => {
       setEditingConnection(null);
+      setAdvancedOpen(false);
       form.resetFields();
       setIsEditorOpen(false);
    }, [form]);
@@ -327,6 +349,7 @@ export const ModelProviderSettingsPanel = forwardRef<
             isDefault: connection?.isDefault ?? false
          });
          setEditingConnection(connection ?? null);
+         setAdvancedOpen(false);
          setIsEditorOpen(true);
       },
       [form, providerDefinitions]
@@ -393,6 +416,46 @@ export const ModelProviderSettingsPanel = forwardRef<
       ui?.error(
          getRequestErrorMessage("Failed to remove provider", result.error)
       );
+   };
+
+   const handleTestConnection = async (connection: ModelConnection) => {
+      if (!connection.id) {
+         return;
+      }
+
+      setTestingConnectionId(connection.id);
+      try {
+         const result = await modelProviderService.validateModelProvider(
+            connection.id
+         );
+
+         if (result.succeed && result.data) {
+            const { status, message } = result.data;
+            setConnections((previousConnections) =>
+               previousConnections.map((item) =>
+                  item.id === connection.id
+                     ? { ...item, validationState: status }
+                     : item
+               )
+            );
+            if (message) {
+               setValidationMessages((messages) => ({
+                  ...messages,
+                  [connection.id as string]: message
+               }));
+            }
+            return;
+         }
+
+         ui?.error(
+            getRequestErrorMessage(
+               "Could not test the connection",
+               result.error
+            )
+         );
+      } finally {
+         setTestingConnectionId(null);
+      }
    };
 
    const handleConnectionKindChange = (connectionKind: string) => {
@@ -548,6 +611,9 @@ export const ModelProviderSettingsPanel = forwardRef<
             getRequestErrorMessage("Failed to add provider", result.error)
          );
       } catch (error) {
+         // Provider fields live inside the collapsed "Advanced settings" panel
+         // in guided mode, so reveal them when validation fails.
+         setAdvancedOpen(true);
          console.error("Validation failed", error);
       }
    };
@@ -593,6 +659,111 @@ export const ModelProviderSettingsPanel = forwardRef<
                   definition !== null
             ),
       [providerDefinitions]
+   );
+
+   const providerSettingsFields = (
+      <Row gutter={token.marginMD}>
+         {showEndpointField && (
+            <Col span={12}>
+               <Form.Item
+                  name={["providerConfig", "endpointBaseUrl"]}
+                  label="Base URL"
+                  rules={[
+                     {
+                        required:
+                           effectiveConfigFields.required.has(
+                              "endpointBaseUrl"
+                           ),
+                        message: "Base URL is required"
+                     },
+                     {
+                        type: "url",
+                        message: "Invalid URL"
+                     }
+                  ]}
+               >
+                  <Input
+                     placeholder={
+                        providerCopy.endpointPlaceholder ||
+                        getDefaultEndpointBaseUrl(selectedProviderDefinition) ||
+                        "https://api.example.com/v1"
+                     }
+                  />
+               </Form.Item>
+            </Col>
+         )}
+
+         {showRegionField && (
+            <Col span={12}>
+               <Form.Item
+                  name={["providerConfig", "region"]}
+                  label="AWS Region"
+                  rules={[
+                     {
+                        required: effectiveConfigFields.required.has("region"),
+                        message: "AWS region is required"
+                     }
+                  ]}
+               >
+                  <Input placeholder="ap-southeast-2" />
+               </Form.Item>
+            </Col>
+         )}
+
+         {showProjectIdField && (
+            <Col span={12}>
+               <Form.Item
+                  name={["providerConfig", "projectId"]}
+                  label="Google Cloud Project ID"
+                  rules={[
+                     {
+                        required:
+                           effectiveConfigFields.required.has("projectId"),
+                        message: "Project ID is required"
+                     }
+                  ]}
+               >
+                  <Input placeholder="my-gcp-project" />
+               </Form.Item>
+            </Col>
+         )}
+
+         {showLocationField && (
+            <Col span={12}>
+               <Form.Item
+                  name={["providerConfig", "location"]}
+                  label="Google Cloud Location"
+                  rules={[
+                     {
+                        required:
+                           effectiveConfigFields.required.has("location"),
+                        message: "Location is required"
+                     }
+                  ]}
+               >
+                  <Input placeholder="us-central1" />
+               </Form.Item>
+            </Col>
+         )}
+
+         {showApiVersionField && (
+            <Col span={12}>
+               <Form.Item
+                  name={["providerConfig", "apiVersion"]}
+                  label="Azure API Version"
+                  rules={[
+                     {
+                        required:
+                           effectiveConfigFields.required.has("apiVersion"),
+                        message: "API version is required"
+                     }
+                  ]}
+               >
+                  <Input placeholder="2024-10-21" />
+               </Form.Item>
+            </Col>
+         )}
+      </Row>
    );
 
    const connectionListContent =
@@ -703,6 +874,17 @@ export const ModelProviderSettingsPanel = forwardRef<
                );
                const configuredCredentialLabels =
                   getConfiguredCredentialLabels(connection);
+               const connectionProcessingMeta = getModelProcessingMeta(
+                  connection.connectionKind,
+                  connection.providerConfig?.endpointBaseUrl ||
+                     connection.endpointBaseUrl ||
+                     getDefaultEndpointBaseUrl(
+                        getProviderDefinition(
+                           providerDefinitions,
+                           connection.connectionKind
+                        )
+                     )
+               );
 
                return (
                   <Card
@@ -738,6 +920,16 @@ export const ModelProviderSettingsPanel = forwardRef<
                               </Tag>
                               <Tag color={validationMeta.color}>
                                  {validationMeta.label}
+                              </Tag>
+                              <Tag
+                                 color={
+                                    connectionProcessingMeta.label === "Local"
+                                       ? "success"
+                                       : "warning"
+                                 }
+                                 title={connectionProcessingMeta.description}
+                              >
+                                 {connectionProcessingMeta.label}
                               </Tag>
                            </Space>
 
@@ -775,9 +967,32 @@ export const ModelProviderSettingsPanel = forwardRef<
                                  {connection.providerConfig.endpointBaseUrl}
                               </Text>
                            )}
+
+                           {connection.id &&
+                              validationMessages[connection.id] && (
+                                 <Text
+                                    type="secondary"
+                                    style={{ fontSize: 12 }}
+                                 >
+                                    {validationMessages[connection.id]}
+                                 </Text>
+                              )}
                         </Space>
 
                         <Space size={token.sizeXXS}>
+                           <Button
+                              type="link"
+                              size="small"
+                              loading={testingConnectionId === connection.id}
+                              disabled={
+                                 !connection.id || testingConnectionId !== null
+                              }
+                              onClick={() =>
+                                 void handleTestConnection(connection)
+                              }
+                           >
+                              Test connection
+                           </Button>
                            <Button
                               type="link"
                               size="small"
@@ -877,6 +1092,16 @@ export const ModelProviderSettingsPanel = forwardRef<
                   {providerCopy.basicsDescription}
                </Paragraph>
 
+               <Alert
+                  type={
+                     modelProcessingMeta.label === "Local" ? "success" : "info"
+                  }
+                  showIcon
+                  message={`${modelProcessingMeta.label} model endpoint`}
+                  description={modelProcessingMeta.description}
+                  style={{ marginBottom: token.marginMD }}
+               />
+
                <Row gutter={token.marginLG}>
                   <Col xs={24} lg={14}>
                      <Space
@@ -965,133 +1190,42 @@ export const ModelProviderSettingsPanel = forwardRef<
                            </Form.Item>
                         )}
 
-                        {showAdvancedSettings && (
-                           <>
-                              <Text strong>Provider settings</Text>
-                              <Row gutter={token.marginMD}>
-                                 {showEndpointField && (
-                                    <Col span={12}>
-                                       <Form.Item
-                                          name={[
-                                             "providerConfig",
-                                             "endpointBaseUrl"
-                                          ]}
-                                          label="Base URL"
-                                          rules={[
-                                             {
-                                                required:
-                                                   effectiveConfigFields.required.has(
-                                                      "endpointBaseUrl"
-                                                   ),
-                                                message: "Base URL is required"
-                                             },
-                                             {
-                                                type: "url",
-                                                message: "Invalid URL"
-                                             }
-                                          ]}
-                                       >
-                                          <Input
-                                             placeholder={
-                                                providerCopy.endpointPlaceholder ||
-                                                getDefaultEndpointBaseUrl(
-                                                   selectedProviderDefinition
-                                                ) ||
-                                                "https://api.example.com/v1"
-                                             }
-                                          />
-                                       </Form.Item>
-                                    </Col>
-                                 )}
-
-                                 {showRegionField && (
-                                    <Col span={12}>
-                                       <Form.Item
-                                          name={["providerConfig", "region"]}
-                                          label="AWS Region"
-                                          rules={[
-                                             {
-                                                required:
-                                                   effectiveConfigFields.required.has(
-                                                      "region"
-                                                   ),
-                                                message:
-                                                   "AWS region is required"
-                                             }
-                                          ]}
-                                       >
-                                          <Input placeholder="ap-southeast-2" />
-                                       </Form.Item>
-                                    </Col>
-                                 )}
-
-                                 {showProjectIdField && (
-                                    <Col span={12}>
-                                       <Form.Item
-                                          name={["providerConfig", "projectId"]}
-                                          label="Google Cloud Project ID"
-                                          rules={[
-                                             {
-                                                required:
-                                                   effectiveConfigFields.required.has(
-                                                      "projectId"
-                                                   ),
-                                                message:
-                                                   "Project ID is required"
-                                             }
-                                          ]}
-                                       >
-                                          <Input placeholder="my-gcp-project" />
-                                       </Form.Item>
-                                    </Col>
-                                 )}
-
-                                 {showLocationField && (
-                                    <Col span={12}>
-                                       <Form.Item
-                                          name={["providerConfig", "location"]}
-                                          label="Google Cloud Location"
-                                          rules={[
-                                             {
-                                                required:
-                                                   effectiveConfigFields.required.has(
-                                                      "location"
-                                                   ),
-                                                message: "Location is required"
-                                             }
-                                          ]}
-                                       >
-                                          <Input placeholder="us-central1" />
-                                       </Form.Item>
-                                    </Col>
-                                 )}
-
-                                 {showApiVersionField && (
-                                    <Col span={12}>
-                                       <Form.Item
-                                          name={[
-                                             "providerConfig",
-                                             "apiVersion"
-                                          ]}
-                                          label="Azure API Version"
-                                          rules={[
-                                             {
-                                                required:
-                                                   effectiveConfigFields.required.has(
-                                                      "apiVersion"
-                                                   ),
-                                                message:
-                                                   "API version is required"
-                                             }
-                                          ]}
-                                       >
-                                          <Input placeholder="2024-10-21" />
-                                       </Form.Item>
-                                    </Col>
-                                 )}
-                              </Row>
-                           </>
-                        )}
+                        {showAdvancedSettings &&
+                           (advancedCollapsed ? (
+                              <Collapse
+                                 ghost
+                                 size="small"
+                                 activeKey={
+                                    advancedOpen ? ["provider-settings"] : []
+                                 }
+                                 onChange={(keys) =>
+                                    setAdvancedOpen(keys.length > 0)
+                                 }
+                                 items={[
+                                    {
+                                       key: "provider-settings",
+                                       label: (
+                                          <Text
+                                             type="secondary"
+                                             style={{ fontSize: 13 }}
+                                          >
+                                             Advanced settings
+                                          </Text>
+                                       ),
+                                       // Keep required fields mounted so
+                                       // form.validateFields() still checks
+                                       // them while the panel is collapsed.
+                                       forceRender: true,
+                                       children: providerSettingsFields
+                                    }
+                                 ]}
+                              />
+                           ) : (
+                              <>
+                                 <Text strong>Provider settings</Text>
+                                 {providerSettingsFields}
+                              </>
+                           ))}
                      </Space>
                   </Col>
 

@@ -156,7 +156,7 @@ export const ROUTE_CONFIG: {
       pathPattern: "/llm-providers",
       name: RouteNames.USER_MODEL_CONNECTIONS,
       key: "llm-providers",
-      label: "LLM Providers",
+      label: "AI Models",
       icon: "SettingOutlined",
       parentKey: "home",
       layout: UserLayout,

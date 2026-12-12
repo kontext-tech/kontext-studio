@@ -1,12 +1,15 @@
 import type { InlineData } from "@kontext-tech/schema";
-import { ProvenanceInfo } from "@kontext-tech/ui";
-import { Empty, Tabs } from "antd";
+import { GeneratedByTag, ProvenanceInfo } from "@kontext-tech/ui";
+import { Empty, Flex, Tabs } from "antd";
 import React from "react";
+import QueryRerunButton from "./QueryRerunButton";
 import QueryResultsTable from "./QueryResultsTable";
 
 export interface DataTablePreviewProps {
    data: InlineData;
    compact?: boolean;
+   /** Project ID, needed to re-run the saved query from the metadata tab. */
+   projectId?: string;
 }
 
 /**
@@ -18,7 +21,8 @@ export interface DataTablePreviewProps {
  */
 const DataTablePreview: React.FC<DataTablePreviewProps> = ({
    data,
-   compact = false
+   compact = false,
+   projectId
 }) => {
    const table = data.table;
    const metadata = data.metadata;
@@ -27,6 +31,20 @@ const DataTablePreview: React.FC<DataTablePreviewProps> = ({
       Object.values(metadata).some(
          (value) => value !== null && value !== undefined && value !== ""
       );
+
+   const generatedBy = metadata?.createdByType
+      ? { type: metadata.createdByType, id: metadata.createdById ?? null }
+      : null;
+
+   const rerunAction = (
+      <QueryRerunButton
+         projectId={projectId}
+         sql={metadata?.sql}
+         sessionId={metadata?.querySessionId}
+         baselineRowCount={metadata?.rowCount ?? table?.rowCount}
+         title={data.title}
+      />
+   );
 
    const tableNode = table ? (
       <QueryResultsTable result={table} compact={compact} />
@@ -53,6 +71,15 @@ const DataTablePreview: React.FC<DataTablePreviewProps> = ({
          <Tabs
             defaultActiveKey="data"
             size="small"
+            tabBarExtraContent={
+               <Flex align="center" gap={4}>
+                  <GeneratedByTag
+                     origin={metadata?.origin}
+                     createdBy={generatedBy}
+                  />
+                  {rerunAction}
+               </Flex>
+            }
             items={[
                {
                   key: "data",

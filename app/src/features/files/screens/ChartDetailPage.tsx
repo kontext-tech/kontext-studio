@@ -150,6 +150,7 @@ const ChartDetailPageContent = ({
                      canEdit={canEdit}
                      onSave={handleSave}
                      isSaving={isSaving}
+                     projectId={project.id}
                   />
                </div>
             </div>

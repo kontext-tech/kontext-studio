@@ -30,7 +30,7 @@ import {
    UploadOutlined
 } from "@kontext-tech/icons";
 import { FileFormatType, type FileModel } from "@kontext-tech/schema";
-import { FileIcon } from "@kontext-tech/ui";
+import { FileIcon, GeneratedByTag } from "@kontext-tech/ui";
 import {
    Breadcrumb,
    Dropdown,
@@ -385,12 +385,20 @@ const FileListPageContent = ({
          key: "name",
          render: (name: string, record: FileModel) => {
             return (
-               <span
-                  style={{ cursor: "pointer", fontWeight: 500 }}
-                  onClick={() => handleViewDetails(record)}
-               >
-                  {isFolderEntry(record) ? `${name}/` : name}
-               </span>
+               <Flex align="center" wrap>
+                  <span
+                     style={{ cursor: "pointer", fontWeight: 500 }}
+                     onClick={() => handleViewDetails(record)}
+                  >
+                     {isFolderEntry(record) ? `${name}/` : name}
+                  </span>
+                  {!isFolderEntry(record) && (
+                     <GeneratedByTag
+                        origin={record.provenance?.origin}
+                        createdBy={record.provenance?.createdBy}
+                     />
+                  )}
+               </Flex>
             );
          }
       },

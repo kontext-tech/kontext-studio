@@ -162,7 +162,7 @@ class ExecutePythonScriptJob(BasePythonJob[ExecutePythonScriptParams]):
             parameters=parameters,
             data_payloads=data_payloads,
             host_bridge=host_bridge,
-            session_id=_script_session_id(parameters, context),
+            session_id=_script_session_id(parameters),
             backend=backend,
         )
 
@@ -214,12 +214,12 @@ def _has_python_sql_query_context(parameters: ExecutePythonScriptParams) -> bool
 
 def _script_session_id(
     parameters: ExecutePythonScriptParams,
-    context: JobContext,
-) -> str:
-    """Key session-scoped Python by chat/query session, else the job run.
+) -> str | None:
+    """Key session-scoped Python by chat/query session, else no session.
 
-    Chat scripts share a namespace across calls in the same chat session; a run
-    with no session scope gets a unique id so it never shares state by accident.
+    Chat scripts share a namespace across calls in the same chat session. A
+    bare run (no chat or query session) has nothing to reuse a namespace with,
+    so it returns ``None`` and executes on the one-shot backend.
     """
     from kontext.common.python_execution.kernel_identity import (
         chat_session_kernel_id,
@@ -230,7 +230,7 @@ def _script_session_id(
         return chat_session_kernel_id(parameters.chat_session_id)
     if parameters.query_session_id:
         return query_session_kernel_id(parameters.query_session_id)
-    return f"run:{context.job_run_id}"
+    return None
 
 
 async def _run_python_script(
@@ -239,16 +239,18 @@ async def _run_python_script(
     parameters: ExecutePythonScriptParams,
     data_payloads: dict[str, str],
     host_bridge: PythonRunnerHostBridge | None,
-    session_id: str,
+    session_id: str | None,
     backend: PythonRunnerBackend,
 ) -> PythonRunnerResult:
-    """Run a session-scoped script in a session kernel when one is available.
+    """Run a session-scoped script in a session kernel when it has a session.
 
-    The supervisor installs a :class:`SessionKernelManager`; when absent, fall
-    back to the single-use runner backend.
+    Named chat/query sessions reuse their kernel so consecutive calls share a
+    namespace. A bare run goes to the single-use backend, which applies the
+    per-request memory and workspace limits that session kernels fix at
+    creation.
     """
     session_runner = context.get_runtime_provider().create_python_session_runner()
-    if session_runner is not None:
+    if session_id is not None and session_runner is not None:
         return await session_runner.run(
             session_id=session_id,
             code=parameters.code,
@@ -257,8 +259,6 @@ async def _run_python_script(
             timeout_seconds=parameters.timeout_seconds,
             stdout_limit_bytes=parameters.stdout_limit_bytes,
             stderr_limit_bytes=parameters.stderr_limit_bytes,
-            # Chat/query sessions are reusable; a bare run id is not.
-            ephemeral=not (parameters.chat_session_id or parameters.query_session_id),
         )
 
     return await backend.run(

@@ -12,6 +12,7 @@ import {
    ArrowRightOutlined,
    CheckCircleOutlined,
    CodeOutlined,
+   DatabaseOutlined,
    ExclamationCircleOutlined,
    MessageOutlined,
    PlusOutlined,
@@ -33,6 +34,7 @@ import {
    Flex,
    Modal,
    Pagination,
+   Segmented,
    Select,
    Skeleton,
    Space,
@@ -49,6 +51,10 @@ import {
    useWorkspaceReadiness,
    type ReadinessItem
 } from "../hooks/useHomeData";
+import {
+   useOnboardingMode,
+   type OnboardingMode
+} from "../hooks/useOnboardingMode";
 
 dayjs.extend(relativeTime);
 
@@ -61,6 +67,7 @@ const HomePage = () => {
    const { message } = useUiApp();
    const {
       getGeneralRoutePath,
+      getProjectCatalogsPath,
       getProjectChatPath,
       getProjectChatSessionDetailPath,
       getProjectHomePath,
@@ -75,6 +82,7 @@ const HomePage = () => {
       siteConfig?.features?.includes(SiteFeature.LOCAL_MODE) ?? false;
    const [showCreateModal, setShowCreateModal] = useState(false);
    const [showDemoModal, setShowDemoModal] = useState(false);
+   const { mode, setMode, isGuided } = useOnboardingMode();
 
    const {
       projects,
@@ -101,10 +109,27 @@ const HomePage = () => {
    const { recentChats } = useRecentChats(projects);
    const {
       items: readinessItems,
+      latestProject,
       needsSetup,
       modelLabel,
+      dataLabel,
       pythonLabel
-   } = useWorkspaceReadiness();
+   } = useWorkspaceReadiness(projects);
+
+   // Optional tooling stays visible but comes last, and guided mode drops the
+   // row once it is ready so the checklist only lists what needs attention.
+   const visibleReadinessItems = useMemo(() => {
+      const ordered = [...readinessItems].sort(
+         (a, b) => Number(Boolean(a.optional)) - Number(Boolean(b.optional))
+      );
+      return isGuided
+         ? ordered.filter((item) => !item.optional || item.state !== "ready")
+         : ordered;
+   }, [isGuided, readinessItems]);
+
+   const hasOptionalSetup = visibleReadinessItems.some(
+      (item) => item.optional && item.state !== "ready"
+   );
 
    const homeStyle = useMemo(
       () =>
@@ -190,19 +215,45 @@ const HomePage = () => {
    }`;
    const showRoleFilter = totalCount > 0;
 
-   const setupActions: Record<string, { label: string; path: string }> = {
+   const readinessActions: Record<
+      ReadinessItem["key"],
+      { label: string; run: () => void }
+   > = {
       model: {
-         label: "Connect a model",
-         path: getGeneralRoutePath(RouteNames.USER_MODEL_CONNECTIONS)
+         label: "Connect",
+         run: () =>
+            navigate(getGeneralRoutePath(RouteNames.USER_MODEL_CONNECTIONS))
       },
+      data: latestProject
+         ? {
+              label: "Add data",
+              run: () => navigate(getProjectCatalogsPath(latestProject))
+           }
+         : {
+              label: "Create project",
+              run: () => setShowCreateModal(true)
+           },
+      artifact: latestProject
+         ? {
+              label: "Ask a question",
+              run: () => navigate(getProjectChatPath(latestProject))
+           }
+         : {
+              label: "Create project",
+              run: () => setShowCreateModal(true)
+           },
       python: {
-         label: "Prepare runtime",
-         path: getGeneralRoutePath(RouteNames.USER_PYTHON_ENVIRONMENT)
+         label: "Prepare",
+         run: () =>
+            navigate(getGeneralRoutePath(RouteNames.USER_PYTHON_ENVIRONMENT))
       }
    };
 
+   const modelNeedsSetup =
+      readinessItems.find((item) => item.key === "model")?.state === "missing";
+
    const renderReadinessItem = (item: ReadinessItem) => {
-      const action = setupActions[item.key];
+      const action = readinessActions[item.key];
       const isReady = item.state === "ready";
 
       return (
@@ -217,15 +268,14 @@ const HomePage = () => {
                )}
             </span>
             <div className="home-setup__copy">
-               <Text strong>{item.title}</Text>
+               <Text strong>
+                  {item.title}
+                  {item.optional ? " (optional)" : ""}
+               </Text>
                <Text type="secondary">{item.detail}</Text>
             </div>
-            {!isReady && action && item.state === "missing" && (
-               <Button
-                  size="small"
-                  type="link"
-                  onClick={() => navigate(action.path)}
-               >
+            {!isReady && item.state === "missing" && (
+               <Button size="small" type="link" onClick={action.run}>
                   {action.label}
                </Button>
             )}
@@ -252,7 +302,8 @@ const HomePage = () => {
                )}
             </h1>
             <p className="home-subtitle">
-               Ask your data, build notebooks, and keep the answers that matter.
+               Ask your data. Keep the proof — the SQL, charts, Python, and
+               notebooks behind every answer.
             </p>
             <div className="home-hero__status">
                {!hasActiveFilters && (
@@ -264,7 +315,13 @@ const HomePage = () => {
                      {modelLabel}
                   </span>
                )}
-               {pythonLabel && (
+               {dataLabel && (
+                  <span className="home-status-chip">
+                     <DatabaseOutlined />
+                     {dataLabel}
+                  </span>
+               )}
+               {pythonLabel && !isGuided && (
                   <span className="home-status-chip">
                      <CodeOutlined />
                      {pythonLabel}
@@ -272,7 +329,17 @@ const HomePage = () => {
                )}
             </div>
          </div>
-         <Flex className="home-hero__actions" gap="small" wrap>
+         <Flex className="home-hero__actions" gap="small" wrap align="center">
+            <Segmented
+               size="small"
+               value={mode}
+               onChange={(value) => setMode(value as OnboardingMode)}
+               options={[
+                  { label: "Guided", value: "guided" },
+                  { label: "Expert", value: "expert" }
+               ]}
+               aria-label="Interface mode"
+            />
             <Button
                type="primary"
                icon={<PlusOutlined />}
@@ -286,18 +353,18 @@ const HomePage = () => {
    );
 
    const renderSetup = () =>
-      needsSetup && readinessItems.length > 0 ? (
+      (needsSetup || hasOptionalSetup) && visibleReadinessItems.length > 0 ? (
          <section className="home-setup" aria-label="Workspace setup">
             <div className="home-setup__intro">
                <span className="home-setup__badge">Setup</span>
                <Text strong>Finish setting up your workspace</Text>
                <Text type="secondary">
-                  Complete these steps so chats and Python blocks are ready to
-                  run.
+                  Finish these steps to reach your first answer. Analysis tools
+                  are optional.
                </Text>
             </div>
             <div className="home-setup__items">
-               {readinessItems.map(renderReadinessItem)}
+               {visibleReadinessItems.map(renderReadinessItem)}
             </div>
          </section>
       ) : null;
@@ -434,16 +501,28 @@ const HomePage = () => {
                         Create Project
                      </Button>
                   )}
+                  {modelNeedsSetup && (
+                     <Button
+                        onClick={() =>
+                           navigate(
+                              getGeneralRoutePath(
+                                 RouteNames.USER_MODEL_CONNECTIONS
+                              )
+                           )
+                        }
+                     >
+                        Connect an AI model
+                     </Button>
+                  )}
                   <Button onClick={() => setShowDemoModal(true)}>
                      Watch the 2-minute demo
                   </Button>
                </Space>
                {!hasActiveFilters && (
-                  <div className="home-empty__steps">
-                     <span>1. Create a project</span>
-                     <span>2. Connect a data source</span>
-                     <span>3. Ask a question</span>
-                  </div>
+                  <p className="home-empty__copy">
+                     A project holds your data, files, chats, and results. You
+                     can connect a model now or when you first chat.
+                  </p>
                )}
             </div>
          ) : (

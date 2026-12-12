@@ -20,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
+    "httpx>=0.27.0",
     "kontext-common",
     "kontext-schema",
 ]

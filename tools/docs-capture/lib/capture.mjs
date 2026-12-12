@@ -173,7 +173,7 @@ function writeGuideIndex() {
    const lines = [
       "# Kontext Studio user guide",
       "",
-      "Kontext Studio is a local-first, open-source conversational analytics workspace.",
+      "Kontext Studio is an open-source, local-first AI analyst for sensitive data.",
       "Connect your files and databases, bring your own model, and chat with your",
       "data — every answer comes with the SQL, charts, Python code, or notebooks",
       "behind it, ready to inspect and re-run on your machine.",

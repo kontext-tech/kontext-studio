@@ -8,8 +8,8 @@ reconciling deletions:
 * ``query:<uuid>`` — a query session
 * ``<uuid>``       — a notebook file id (no namespace)
 
-Run-scoped executions use any unique id that no session will reuse; they are
-marked ephemeral and torn down by the runner, so their form does not matter.
+Only named sessions get a kernel id. A bare run has no kernel to reuse and
+executes on the one-shot backend instead.
 
 Keep construction and parsing together: the supervisor's liveness check parses
 these ids, so the format must have a single source of truth.
