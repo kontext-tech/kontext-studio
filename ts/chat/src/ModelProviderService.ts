@@ -2,6 +2,7 @@ import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
 import type {
    ModelConnection,
+   ModelConnectionValidationResult,
    ModelProviderDefinition
 } from "@kontext-tech/schema";
 
@@ -62,6 +63,18 @@ export class ModelProviderService extends HttpApiService {
                headers: { "Content-Type": "application/json" },
                body: JSON.stringify(provider)
             }
+         );
+         return result;
+      });
+   }
+
+   async validateModelProvider(
+      id: string
+   ): Promise<ApiResult<ModelConnectionValidationResult>> {
+      return this.wrap(async () => {
+         const result = await this.requestJson<ModelConnectionValidationResult>(
+            `/model-connections/${id}/validate`,
+            { method: "POST" }
          );
          return result;
       });

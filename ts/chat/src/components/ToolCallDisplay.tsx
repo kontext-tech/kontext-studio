@@ -7,11 +7,14 @@ import {
 } from "@kontext-tech/icons";
 import type { DescriptionsProps } from "antd";
 import type { ChatMessageSegment, ChatToolCallSegment } from "../types/chat";
+import { useInstallMissingPythonPackage } from "../hooks/useInstallMissingPythonPackage";
+import { findMissingPythonModule } from "../utils/pythonMissingModule";
 import { getToolDisplayName, isDelegationTool } from "../utils/toolNameUtils";
+import { summarizeToolCall } from "../utils/toolResultEvidence";
 import MarkdownRenderer, {
    type MarkdownImageBlobResolver
 } from "./MarkdownRenderer";
-import { Button, Descriptions, Typography, theme } from "antd";
+import { Alert, Button, Descriptions, Typography, theme } from "antd";
 import React, { useState } from "react";
 
 interface ToolCallDisplayProps {
@@ -141,9 +144,20 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
    resolveImageBlob
 }) => {
    const { token } = useToken();
+   const { install, installingModule } = useInstallMissingPythonPackage();
    const isDelegation = isDelegationTool(toolCall.toolName);
    const argumentRows = getToolArgumentRows(toolCall.toolArgs);
    const hasArguments = argumentRows.length > 0;
+   const resultText =
+      toolCall.result == null
+         ? null
+         : typeof toolCall.result === "string"
+           ? toolCall.result
+           : JSON.stringify(toolCall.result);
+   const missingModule =
+      toolCall.status === "started"
+         ? null
+         : findMissingPythonModule(toolCall.toolCallError, resultText);
    const nestedSegments = allSegments.filter(
       (segment) => segment.parentId === toolCall.toolCallId
    );
@@ -211,6 +225,10 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
       textOverflow: "ellipsis",
       whiteSpace: "nowrap"
    } as const;
+
+   // Plain-language outcome ("Queried orders · 1,234 rows") beside the raw tool
+   // name; the structured payload stays behind the expand toggle.
+   const summary = summarizeToolCall(toolCall);
 
    const descriptionItems: DescriptionsProps["items"] = [
       hasArguments && {
@@ -316,19 +334,42 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
                }}
             >
                {getStatusIcon(toolCall)}
-               <Text
-                  strong
-                  title={displayTitle}
+               <div
                   style={{
-                     fontSize: token.fontSizeSM,
-                     minWidth: 0,
-                     overflow: "hidden",
-                     textOverflow: "ellipsis",
-                     whiteSpace: "nowrap"
+                     display: "flex",
+                     flexDirection: "column",
+                     minWidth: 0
                   }}
                >
-                  {displayTitle}
-               </Text>
+                  <Text
+                     strong
+                     title={displayTitle}
+                     style={{
+                        fontSize: token.fontSizeSM,
+                        minWidth: 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap"
+                     }}
+                  >
+                     {displayTitle}
+                  </Text>
+                  {summary && summary !== displayTitle && (
+                     <Text
+                        type="secondary"
+                        title={summary}
+                        style={{
+                           fontSize: token.fontSizeSM - 2,
+                           minWidth: 0,
+                           overflow: "hidden",
+                           textOverflow: "ellipsis",
+                           whiteSpace: "nowrap"
+                        }}
+                     >
+                        {summary}
+                     </Text>
+                  )}
+               </div>
             </div>
             {(hasArguments || toolCall.result || hasNested) && (
                <Button
@@ -349,6 +390,25 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
                />
             )}
          </div>
+         {missingModule && (
+            <Alert
+               type="warning"
+               showIcon
+               style={{ marginTop: token.marginXXS }}
+               message={`This run needs the optional package “${missingModule}”.`}
+               description="It is not installed in the managed Python environment. Install it, then re-run the step."
+               action={
+                  <Button
+                     size="small"
+                     type="primary"
+                     loading={installingModule === missingModule}
+                     onClick={() => void install(missingModule)}
+                  >
+                     Install {missingModule}
+                  </Button>
+               }
+            />
+         )}
          {expanded && (
             <div
                style={{

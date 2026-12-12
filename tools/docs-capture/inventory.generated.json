@@ -1,6 +1,6 @@
 {
   "generatedFrom": "app/src/routing/routes.ts",
-  "sourceHash": "59181a523965f508694b7901d45d382483ec5fa01ccb06d13dab661dfdad77e7",
+  "sourceHash": "2ccdb062106eef39c9592fa03d6c9cf1551da1137314dcdeee275cef392fc41c",
   "routeCount": 23,
   "routes": [
     {
@@ -84,7 +84,7 @@
     {
       "name": "USER_MODEL_CONNECTIONS",
       "pathPattern": "/llm-providers",
-      "label": "LLM Providers",
+      "label": "AI Models",
       "layout": "UserLayout",
       "public": false,
       "hidden": false,

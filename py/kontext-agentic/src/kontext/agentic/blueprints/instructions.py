@@ -8,6 +8,7 @@ from textwrap import dedent
 from kontext.common.python_execution.policy import (
     DISTRIBUTION_TO_IMPORT_NAME,
     MANAGED_VENV_PACKAGES,
+    OPTIONAL_VENV_PACKAGES,
 )
 
 
@@ -120,9 +121,16 @@ def managed_python_environment_line() -> str:
         f" {spec.split('==', 1)[1]}"
         for spec in MANAGED_VENV_PACKAGES
     )
+    optional_names = ", ".join(
+        DISTRIBUTION_TO_IMPORT_NAME.get(spec.split("==", 1)[0], spec.split("==", 1)[0])
+        for spec in OPTIONAL_VENV_PACKAGES
+    )
     python_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     return (
         f"Managed Python environment: CPython {python_version} with {import_name_version}. "
+        f"Statistical packages ({optional_names}) are opt-in and not installed by default; "
+        "if such an import raises ModuleNotFoundError, ask the user to install it from "
+        "Python Environment → Managed Packages. "
         "Report versions from this line, or capture them in-cell with `platform.python_version()` "
         "and package dunder reads (e.g. `pandas.__version__`); `sys` and `importlib` imports "
         "stay sandbox-blocked, so never spend rounds trying them."

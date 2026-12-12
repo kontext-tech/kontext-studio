@@ -227,6 +227,10 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    },
    { id: "FoundationModel", schema: Infrastructure.FoundationModelSchema },
    { id: "ModelConnection", schema: Infrastructure.ModelConnectionSchema },
+   {
+      id: "ModelConnectionValidationResult",
+      schema: Infrastructure.ModelConnectionValidationResultSchema
+   },
    { id: "ModelCatalogEntry", schema: Infrastructure.ModelCatalogEntrySchema },
    { id: "CultureInfoModel", schema: Infrastructure.CultureInfoModelSchema },
    {

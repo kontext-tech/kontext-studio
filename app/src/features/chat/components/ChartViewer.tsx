@@ -105,6 +105,7 @@ const ChartViewerContent: React.FC<{
          canEdit={canEdit}
          onSave={handleSave}
          isSaving={isSaving}
+         projectId={projectId}
       />
    );
 };

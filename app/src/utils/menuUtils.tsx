@@ -1,3 +1,4 @@
+import type { OnboardingMode } from "@/features/account/hooks/useOnboardingMode";
 import { getRouteConfig, routeRegistry } from "@/routing";
 import { RouteNames, type RoutingContextInfo } from "@/types";
 import type { RouteVisibilityContext } from "@/types/routeTypes";
@@ -86,7 +87,8 @@ export const getProjectMenuItems = (
    context?: RoutingContextInfo,
    recentChatSessions: ChatSessionModel[] = [],
    _totalChatSessions: number = 0,
-   collapsed: boolean = false
+   collapsed: boolean = false,
+   _onboardingMode: OnboardingMode = "expert"
 ): ProjectMenuResult => {
    if (!project) {
       return { topItems: [], middleItems: [] };
@@ -217,14 +219,16 @@ export const getProjectMenuItems = (
       } as MenuItem);
    }
 
-   // 4. Workspace surfaces (Middle), grouped by intent
+   // 4. Workspace surfaces (Middle), grouped by intent. Jobs stay listed in
+   // both modes; this menu is the only navigation into the run history.
+   const workspaceRoutes = [
+      RouteNames.PROJECT_FILES,
+      RouteNames.PROJECT_CATALOGS,
+      RouteNames.PROJECT_KNOWLEDGE,
+      RouteNames.PROJECT_JOBS
+   ];
    middleItems.push(
-      ...buildGroup("group-workspace", "Workspace", [
-         RouteNames.PROJECT_FILES,
-         RouteNames.PROJECT_CATALOGS,
-         RouteNames.PROJECT_KNOWLEDGE,
-         RouteNames.PROJECT_JOBS
-      ])
+      ...buildGroup("group-workspace", "Workspace", workspaceRoutes)
    );
 
    // 5. Settings (Middle, flat, after the work surfaces)
@@ -251,7 +255,8 @@ export const getProjectMenuItems = (
  */
 export const getUserMenuItems = (
    navigate: (path: string) => void,
-   siteConfig?: SiteConfigResponse | null
+   siteConfig?: SiteConfigResponse | null,
+   onboardingMode: OnboardingMode = "expert"
 ): MenuItem[] => {
    // Build visibility context from server-advertised features.
    const visibilityCtx: RouteVisibilityContext = {
@@ -288,13 +293,19 @@ export const getUserMenuItems = (
    );
    if (modelConnectionsMenuItem) settingsItems.push(modelConnectionsMenuItem);
 
-   const pythonEnvironmentMenuItem = getMenuItem(
-      RouteNames.USER_PYTHON_ENVIRONMENT,
-      {},
-      navigate,
-      visibilityCtx
-   );
-   if (pythonEnvironmentMenuItem) settingsItems.push(pythonEnvironmentMenuItem);
+   // Analysis tools are optional, so guided mode keeps them out of the menu
+   // until the user asks for them (the setup checklist links there directly).
+   if (onboardingMode === "expert") {
+      const pythonEnvironmentMenuItem = getMenuItem(
+         RouteNames.USER_PYTHON_ENVIRONMENT,
+         {},
+         navigate,
+         visibilityCtx
+      );
+      if (pythonEnvironmentMenuItem) {
+         settingsItems.push(pythonEnvironmentMenuItem);
+      }
+   }
 
    // Join non-empty sections with dividers (no leading/trailing dividers)
    const sections = [workspaceItems, settingsItems].filter(

@@ -25,6 +25,7 @@
       "declarationMap": true,
       "sourceMap": true,
       "paths": {
+         "@kontext-tech/account": ["../account/src/index.ts"],
          "@kontext-tech/common": ["../common/src/index.ts"],
          "@kontext-tech/common/*": ["../common/src/*"],
          "@kontext-tech/identity": ["../identity/src/index.ts"],
@@ -39,6 +40,9 @@
       }
    },
    "references": [
+      {
+         "path": "../account"
+      },
       {
          "path": "../common"
       },

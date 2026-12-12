@@ -677,3 +677,44 @@
       margin: 0 -16px 16px -16px;
    }
 }
+
+/* Print / Save as PDF from preview mode */
+@media print {
+   body.notebook-printing,
+   body.notebook-printing #root {
+      height: auto !important;
+      overflow: visible !important;
+   }
+
+   /* Everything outside the preview's ancestor chain is removed from the
+      printed flow; hiding with `visibility` alone would keep the app's
+      fixed-height layout and clip notebooks longer than one screen. */
+   body.notebook-printing .notebook-print-hidden {
+      display: none !important;
+   }
+
+   body.notebook-printing .notebook-print-chain {
+      position: static !important;
+      height: auto !important;
+      max-height: none !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+   }
+
+   body.notebook-printing .notebook-preview {
+      width: 100%;
+      padding: 0;
+      background: #fff;
+      color: #000;
+   }
+
+   body.notebook-printing .notebook-preview__block {
+      break-inside: avoid;
+      page-break-inside: avoid;
+   }
+
+   body.notebook-printing .notebook-preview button,
+   body.notebook-printing .notebook-preview .ant-btn {
+      display: none !important;
+   }
+}

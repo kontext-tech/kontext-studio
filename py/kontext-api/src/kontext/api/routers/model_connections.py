@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import uuid4
 
@@ -12,14 +13,19 @@ from kontext.account import (
     UserProfile,
     create_model_connection,
     delete_model_connection,
+    get_model_connection,
     list_model_connections,
+    record_model_connection_validation_state,
+    resolve_model_connection_credentials,
     update_model_connection,
 )
 from kontext.common import SiteFeature
+from kontext.llm import test_model_connection
 from kontext.schema import (
     ModelAvailability,
     ModelCatalogEntry,
     ModelConnection,
+    ModelConnectionValidationResult,
     ModelProviderDefinition,
 )
 
@@ -128,6 +134,33 @@ def edit_model_connection(
     if result is None:
         raise HTTPException(status_code=404, detail="Model connection not found.")
     return result
+
+
+@router.post(
+    "/model-connections/{connectionId}/validate",
+    response_model=ModelConnectionValidationResult,
+)
+async def validate_model_connection(
+    connection_id: Annotated[str, CONNECTION_ID_PATH],
+    current_user: UserProfile = _CURRENT_USER_DEP,
+) -> ModelConnectionValidationResult:
+    """Probe a model connection with the stored credentials."""
+    _ = current_user
+    connection = get_model_connection(connection_id)
+    if connection is None:
+        raise HTTPException(status_code=404, detail="Model connection not found.")
+
+    credentials = resolve_model_connection_credentials(connection_id)
+    result = await test_model_connection(connection, credentials)
+    record_model_connection_validation_state(
+        connection_id, getattr(result.status, "value", result.status)
+    )
+    return ModelConnectionValidationResult(
+        connection_id=connection_id,
+        status=result.status,
+        validated_at=datetime.now(UTC),
+        message=result.message,
+    )
 
 
 @router.delete("/model-connections/{connectionId}", status_code=204)

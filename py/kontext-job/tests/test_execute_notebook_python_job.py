@@ -85,6 +85,7 @@ async def test_script_job_surfaces_runner_validation_failure() -> None:
     params = ExecutePythonScriptParams(
         code="import subprocess\nprint('unsafe')",
         data_sources={},
+        chat_session_id="11111111-1111-1111-1111-111111111111",
     )
 
     result = await ExecutePythonScriptJob().execute_job(
@@ -292,6 +293,7 @@ async def test_script_job_lifts_saved_tables_into_payload() -> None:
     params = ExecutePythonScriptParams(
         code="kontext.save_table(df, 'Saved')",
         data_sources={},
+        chat_session_id="11111111-1111-1111-1111-111111111111",
     )
     result = await ExecutePythonScriptJob().execute_job(context, params)
 

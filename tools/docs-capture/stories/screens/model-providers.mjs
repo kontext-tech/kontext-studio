@@ -14,7 +14,7 @@ export default {
       {
          id: "model-providers",
          caption:
-            "**LLM Providers** groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.",
+            "**AI Models** groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.",
          before: async (page) => {
             await page.getByRole("tab", { name: /Ollama Cloud/ }).click();
             await page

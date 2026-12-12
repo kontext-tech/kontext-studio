@@ -35,8 +35,8 @@ const ChatWelcome = ({
 
    const defaultDescription = showGetStarted ? (
       <span>
-         Start a conversation to explore your project data, create insights and
-         notebooks. New to Kontext?{" "}
+         Ask a question about your data. Every answer keeps the SQL, code, and
+         results behind it so you can inspect or re-run them. New to Kontext?{" "}
          {docsHref ? (
             <Typography.Link href={docsHref} target="_blank">
                Learn how to get started
@@ -46,7 +46,7 @@ const ChatWelcome = ({
          )}
       </span>
    ) : (
-      "Start a conversation to explore your project data, create insights and notebooks."
+      "Ask a question about your data. Every answer keeps the SQL, code, and results behind it so you can inspect or re-run them."
    );
 
    return (
@@ -74,12 +74,18 @@ const ChatWelcome = ({
                title={
                   title || (
                      <span>
-                        {" "}
-                        Hello,{" "}
-                        <span className="gradient-text" style={gradientStyle}>
-                           {displayName}
-                        </span>
-                        !
+                        Ask your data
+                        {displayName && displayName !== "there" ? (
+                           <>
+                              ,{" "}
+                              <span
+                                 className="gradient-text"
+                                 style={gradientStyle}
+                              >
+                                 {displayName}
+                              </span>
+                           </>
+                        ) : null}
                      </span>
                   )
                }

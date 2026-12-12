@@ -16,6 +16,8 @@ export { default as ChatSessionList } from "./components/ChatSessionList";
 export type { ChatSessionListProps } from "./components/ChatSessionList";
 export { default as ChatWelcome } from "./components/ChatWelcome";
 export type { ChatWelcomeProps } from "./components/ChatWelcome";
+export { default as EvidenceStrip } from "./components/EvidenceStrip";
+export type { EvidenceStripProps } from "./components/EvidenceStrip";
 export { default as MarkdownRenderer } from "./components/MarkdownRenderer";
 export type {
    MarkdownImageBlobResolver,
@@ -23,6 +25,8 @@ export type {
 } from "./components/MarkdownRenderer";
 export { default as MessageSegmentsDisplay } from "./components/MessageSegmentsDisplay";
 export type { MessageSegmentsDisplayProps } from "./components/MessageSegmentsDisplay";
+export { default as ObjectSegmentDisplay } from "./components/ObjectSegmentDisplay";
+export type { ObjectSegmentDisplayProps } from "./components/ObjectSegmentDisplay";
 export { ModelProviderSettingsPanel } from "./components/ModelProviderSettingsPanel";
 export type {
    ModelProviderSettingsPanelHandle,

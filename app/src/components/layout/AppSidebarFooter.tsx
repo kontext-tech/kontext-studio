@@ -98,7 +98,7 @@ const AppSidebarFooter = ({ collapsed }: AppSidebarFooterProps) => {
                  {
                     key: "llm-providers",
                     icon: <QuestionCircleOutlined />,
-                    label: "LLM Providers",
+                    label: "AI Models",
                     onClick: () =>
                        navigate(
                           getGeneralRoutePath(RouteNames.USER_MODEL_CONNECTIONS)

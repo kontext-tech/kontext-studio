@@ -44,7 +44,7 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
    const { currentProject } = useProject();
    const apiErrorHandler = useApiErrorHandler();
    const navigate = useNavigate();
-   const { getRoutePath } = useRoute();
+   const { getRoutePath, getGeneralRoutePath } = useRoute();
 
    if (!currentProject) {
       return null;
@@ -65,6 +65,8 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
       composerHeaderContent,
       composerContent,
       isBusy,
+      onConfigureModel: () =>
+         navigate(getGeneralRoutePath(RouteNames.USER_MODEL_CONNECTIONS)),
       errorHandler: apiErrorHandler,
       navigationAdapter: {
          onSessionCreated: async ({

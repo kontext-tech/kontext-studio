@@ -6,6 +6,7 @@ import type {
 } from "@kontext-tech/schema";
 import {
    filterFoundationModelsForProvider,
+   getModelProcessingMeta,
    pruneCredentialRefs,
    pruneProviderConfig
 } from "../modelProviderFormConfig";
@@ -124,5 +125,47 @@ describe("modelProviderFormConfig", () => {
          projectId: "my-project",
          location: "us-central1"
       });
+   });
+});
+
+describe("getModelProcessingMeta", () => {
+   it("treats the default Ollama and LM Studio endpoints as local", () => {
+      expect(getModelProcessingMeta("ollama").label).toBe("Local");
+      expect(
+         getModelProcessingMeta("lm_studio", "http://localhost:1234/v1").label
+      ).toBe("Local");
+   });
+
+   it("does not assume a self-hosted provider is local", () => {
+      expect(
+         getModelProcessingMeta("ollama", "https://models.example.com/v1").label
+      ).toBe("External");
+   });
+
+   it("uses the resolved endpoint for OpenAI-compatible connections", () => {
+      expect(
+         getModelProcessingMeta("openai_compatible", "http://127.0.0.1:8000/v1")
+            .label
+      ).toBe("Local");
+      expect(
+         getModelProcessingMeta(
+            "openai_compatible",
+            "https://gateway.example.com/v1"
+         ).label
+      ).toBe("External");
+   });
+
+   it("keeps dedicated cloud providers external", () => {
+      expect(getModelProcessingMeta("openai").label).toBe("External");
+      expect(getModelProcessingMeta("ollama_cloud").label).toBe("External");
+   });
+
+   it("fails closed for missing or invalid custom endpoints", () => {
+      expect(getModelProcessingMeta("openai_compatible").label).toBe(
+         "External"
+      );
+      expect(getModelProcessingMeta("ollama", "not a URL").label).toBe(
+         "External"
+      );
    });
 });

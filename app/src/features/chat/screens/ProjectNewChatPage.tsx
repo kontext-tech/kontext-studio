@@ -8,6 +8,7 @@ import {
 } from "@/features/chat/hooks/useChatAttachmentPreparation";
 import { useCatalogScope } from "@/features/chat/hooks/useCatalogScope";
 import { useCatalogSyncPolling } from "@/features/projects/hooks/useCatalogSyncPolling";
+import { useProjectDataSummary } from "@/features/projects/hooks/useProjectDataSummary";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
@@ -19,12 +20,11 @@ import {
    useFoundationModels
 } from "@kontext-tech/chat";
 import { DatabaseOutlined, PlusOutlined } from "@kontext-tech/icons";
-import { useUser } from "@kontext-tech/identity";
 import { useProject } from "@kontext-tech/project";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import { Alert, Button, Flex, Layout, theme, Typography } from "antd";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 
 const { Content } = Layout;
@@ -36,16 +36,15 @@ interface ProjectNewChatContentProps {
 
 const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
    const { token } = useToken();
-   const { user } = useUser();
-   const { getRoutePath } = useRoute();
+   const { getRoutePath, getProjectCatalogsPath } = useRoute();
    const navigate = useNavigate();
    const apiErrorHandler = useApiErrorHandler();
 
    const [isScopeCustomizationOpen, setIsScopeCustomizationOpen] =
       useState(false);
    const [isPinTableOpen, setIsPinTableOpen] = useState(false);
+   const [isPromptSubmitting, setIsPromptSubmitting] = useState(false);
 
-   const displayName = user?.firstName || "there";
    const gradientStyle = {
       ["--gradient-start"]: token.colorPrimary,
       ["--gradient-end"]: token.colorInfo
@@ -203,6 +202,50 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
       await sendMessage(message);
    };
 
+   const dataSummary = useProjectDataSummary(project.id);
+   const canAsk = modelCatalog.length > 0;
+
+   const suggestedQuestions = useMemo(() => {
+      const entityName =
+         selectedEntity?.displayName || selectedEntity?.entityName;
+      const connectionName = selectedConnection?.displayName;
+
+      if (entityName) {
+         return [
+            `Summarize ${entityName}: what it contains and how many rows.`,
+            `Profile ${entityName}: row count, nulls, and key columns.`,
+            `Show the first 10 rows of ${entityName}.`
+         ];
+      }
+
+      if (connectionName) {
+         return [
+            `What tables are available in ${connectionName}?`,
+            `Profile the largest table in ${connectionName}: row count, nulls, and key columns.`,
+            `Which columns in ${connectionName} look like dates, categories, and measures?`
+         ];
+      }
+
+      return [
+         "What data do I have? List the tables and what each one contains.",
+         "Which table is the best starting point for analysis?",
+         "Profile my data: row counts, key columns, and gaps."
+      ];
+   }, [selectedConnection?.displayName, selectedEntity]);
+
+   const handleSuggestedQuestion = async (question: string) => {
+      if (!canAsk || isPromptSubmitting) {
+         return;
+      }
+
+      setIsPromptSubmitting(true);
+      try {
+         await handleSendMessage(question);
+      } finally {
+         setIsPromptSubmitting(false);
+      }
+   };
+
    const isInitialCatalogLoad = isCatalogLoading && connections.length === 0;
    const scopeSummaryParts = [
       selectedConnection?.displayName,
@@ -229,6 +272,50 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
          description={preparationNotice.description}
       />
    ) : null;
+
+   const showSuggestions = !isInitialCatalogLoad && !dataSummary.isLoading;
+   const suggestionsBlock = !showSuggestions ? null : !dataSummary.isError &&
+     !dataSummary.hasData ? (
+      <Alert
+         type="info"
+         showIcon
+         style={{ maxWidth: 720, margin: "20px auto 0" }}
+         message="This project has no data yet"
+         description="Add a file or connect a database, then ask your first question."
+         action={
+            <Button
+               size="small"
+               onClick={() => navigate(getProjectCatalogsPath(project))}
+            >
+               Add data
+            </Button>
+         }
+      />
+   ) : (
+      <Flex vertical gap={8} style={{ maxWidth: 720, margin: "20px auto 0" }}>
+         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {canAsk
+               ? "Try one of these to get started"
+               : "Connect an AI model to ask these questions"}
+         </Typography.Text>
+         {suggestedQuestions.map((question) => (
+            <Button
+               key={question}
+               block
+               disabled={!canAsk || isPromptSubmitting}
+               onClick={() => void handleSuggestedQuestion(question)}
+               style={{
+                  height: "auto",
+                  padding: "10px 14px",
+                  textAlign: "left",
+                  whiteSpace: "normal"
+               }}
+            >
+               {question}
+            </Button>
+         ))}
+      </Flex>
+   );
 
    return (
       <>
@@ -294,12 +381,12 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                               }}
                            >
                               <Typography.Title level={2}>
-                                 Hello,{" "}
+                                 Ask{" "}
                                  <span
                                     className="gradient-text"
                                     style={gradientStyle}
                                  >
-                                    {displayName}
+                                    your data
                                  </span>
                               </Typography.Title>
                               <Typography.Paragraph
@@ -309,11 +396,13 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                     fontSize: 15
                                  }}
                               >
-                                 Start with a prompt, attach files to ask
-                                 questions about them, or pick a connected
-                                 source.
+                                 Every answer keeps the SQL, Python, chart, or
+                                 notebook behind it — inspect it, re-run it, or
+                                 open it in a notebook.
                               </Typography.Paragraph>
                            </div>
+
+                           {suggestionsBlock}
 
                            {catalogError && (
                               <Alert

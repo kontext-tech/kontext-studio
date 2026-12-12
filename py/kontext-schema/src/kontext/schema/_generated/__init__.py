@@ -235,6 +235,7 @@ from .model_connection_credential_refs import ModelConnectionCredentialRefs
 from .model_connection_kind import ModelConnectionKind
 from .model_connection_provider_config import ModelConnectionProviderConfig
 from .model_connection_source_type import ModelConnectionSourceType
+from .model_connection_validation_result import ModelConnectionValidationResult
 from .model_credential_ref_field import ModelCredentialRefField
 from .model_provider_config_field import ModelProviderConfigField
 from .model_provider_definition import ModelProviderDefinition
@@ -666,6 +667,7 @@ __all__ = [
     "ModelConnectionKind",
     "ModelConnectionProviderConfig",
     "ModelConnectionSourceType",
+    "ModelConnectionValidationResult",
     "ModelCredentialRefField",
     "ModelProviderConfigField",
     "ModelProviderDefinition",

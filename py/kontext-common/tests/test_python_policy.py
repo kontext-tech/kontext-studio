@@ -84,6 +84,28 @@ def test_unwhitelisted_import_is_still_rejected_in_shared_namespace() -> None:
     assert any("not in the whitelist" in issue for issue in issues)
 
 
+def test_unlisted_module_message_points_at_managed_packages() -> None:
+    """A rejected import must name the surface where the user can install it."""
+    is_valid, issues = validate_python_code("import sympy")
+
+    assert not is_valid
+    assert any("Managed Packages" in issue for issue in issues)
+
+
+def test_optional_statistics_are_whitelisted_but_not_shipped() -> None:
+    """Opt-in packages pass validation so a missing install surfaces as ImportError."""
+    optional = {"scipy", "statsmodels", "patsy"}
+
+    assert optional <= python_policy.OPTIONAL_VENV_MODULES
+    assert optional.isdisjoint(python_policy.MANAGED_VENV_MODULES)
+    assert optional <= python_policy.WHITELISTED_MODULES
+
+    for module in sorted(optional):
+        is_valid, issues = validate_python_code(f"import {module}")
+
+        assert is_valid, issues
+
+
 @pytest.mark.parametrize(
     "module",
     [

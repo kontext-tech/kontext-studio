@@ -186,6 +186,19 @@ export const ModelConnectionSchema = z
 
 export type ModelConnection = z.infer<typeof ModelConnectionSchema>;
 
+export const ModelConnectionValidationResultSchema = z
+   .object({
+      connectionId: z.guid(),
+      status: z.lazy(() => ModelValidationStateSchema),
+      validatedAt: z.iso.datetime({ offset: true }),
+      message: z.string().max(2048).nullable().optional()
+   })
+   .describe("Model connection validation result");
+
+export type ModelConnectionValidationResult = z.infer<
+   typeof ModelConnectionValidationResultSchema
+>;
+
 export const ModelCatalogEntrySchema = z
    .object({
       selectionId: z.guid(),

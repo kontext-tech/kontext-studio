@@ -3,6 +3,8 @@ export type { AccessLevelTagProps } from "./AccessLevelTag";
 export { default as DebouncedSearch } from "./DebouncedSearch";
 export type { DebouncedSearchProps } from "./DebouncedSearch";
 export * from "./FileIcon";
+export { default as GeneratedByTag } from "./GeneratedByTag";
+export type { GeneratedByTagProps } from "./GeneratedByTag";
 export { default as LanguageSelect } from "./LanguageSelect";
 export { default as LoadingSpinner } from "./LoadingSpinner";
 export { default as PageContainer } from "./PageContainer";

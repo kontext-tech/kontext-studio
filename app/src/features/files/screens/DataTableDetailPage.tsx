@@ -157,7 +157,10 @@ const DataTableDetailPage = () => {
                   {isDataLoading && !table ? (
                      <LoadingSpinner />
                   ) : inlineData ? (
-                     <DataTablePreview data={inlineData} />
+                     <DataTablePreview
+                        data={inlineData}
+                        projectId={currentProject.id}
+                     />
                   ) : (
                      <Empty description="No compatible data found in this file." />
                   )}

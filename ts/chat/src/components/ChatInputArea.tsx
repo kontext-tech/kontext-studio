@@ -16,6 +16,7 @@ import {
 } from "../hooks/usePythonExecutionApprovalModal";
 import { useChat } from "../useChat";
 import { useChatSessionStore } from "../stores/chatSessionStore";
+import { getModelProcessingMeta } from "./modelProviderFormConfig";
 
 const { useToken } = theme;
 
@@ -64,6 +65,7 @@ export interface ChatInputAreaProps {
    statusBanner?: ChatInputAreaSlot;
    composerHeaderContent?: ChatInputAreaSlot;
    composerContent?: ChatInputAreaSlot;
+   onConfigureModel?: () => void;
    isBusy?: boolean;
    errorHandler?: Parameters<typeof useChat>[1] extends infer T
       ? T extends { errorHandler?: infer H }
@@ -89,6 +91,7 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
    statusBanner,
    composerHeaderContent,
    composerContent,
+   onConfigureModel,
    isBusy = false,
    errorHandler
 }) => {
@@ -251,20 +254,32 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
       [navigateHistory]
    );
 
-   const modelMenuItems = foundationModels.map((foundationModel) => ({
-      key: foundationModel.selectionId,
-      label: (
-         <Flex vertical>
-            <Typography.Text strong>
-               {foundationModel.displayName}
-            </Typography.Text>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-               {foundationModel.connectionKind}
-            </Typography.Text>
-         </Flex>
-      ),
-      disabled: !!chatSession
-   }));
+   const modelMenuItems = foundationModels.map((foundationModel) => {
+      const processingMeta = getModelProcessingMeta(
+         foundationModel.connectionKind,
+         foundationModel.providerConfig?.endpointBaseUrl ??
+            foundationModel.endpointBaseUrl
+      );
+
+      return {
+         key: foundationModel.selectionId,
+         label: (
+            <Flex vertical>
+               <Typography.Text strong>
+                  {foundationModel.displayName}
+               </Typography.Text>
+               <Typography.Text
+                  type="secondary"
+                  style={{ fontSize: 12 }}
+                  title={processingMeta.description}
+               >
+                  {foundationModel.connectionKind} · {processingMeta.label}
+               </Typography.Text>
+            </Flex>
+         ),
+         disabled: !!chatSession
+      };
+   });
 
    const selectedModelId =
       chatSession?.modelSelectionId ||
@@ -274,6 +289,13 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
    const selectedModel = foundationModels.find(
       (item) => item.selectionId === selectedModelId
    );
+   const selectedModelProcessingMeta = selectedModel
+      ? getModelProcessingMeta(
+           selectedModel.connectionKind,
+           selectedModel.providerConfig?.endpointBaseUrl ??
+              selectedModel.endpointBaseUrl
+        )
+      : undefined;
    const hasAvailableModels = foundationModels.length > 0;
    const metadataButtonStyle = {
       color: token.colorTextSecondary,
@@ -344,8 +366,8 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
          <Sender
             placeholder={
                !hasAvailableModels
-                  ? "Configure a model provider to start chatting."
-                  : "Ask me anything about your project..."
+                  ? "Connect an AI model to start chatting."
+                  : "Ask a question about your data…"
             }
             value={inputValue}
             onChange={setInputValue}
@@ -402,6 +424,7 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
                               size="small"
                               type="text"
                               style={metadataButtonStyle}
+                              title={selectedModelProcessingMeta?.description}
                               icon={
                                  <RobotOutlined style={{ flex: "0 0 auto" }} />
                               }
@@ -417,6 +440,7 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
                            type="text"
                            disabled
                            style={metadataButtonStyle}
+                           title={selectedModelProcessingMeta?.description}
                            icon={<RobotOutlined style={{ flex: "0 0 auto" }} />}
                         >
                            <span style={metadataLabelStyle}>
@@ -472,18 +496,26 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
             )}
          />
          {!hasAvailableModels && (
-            <Typography.Text
-               type="secondary"
-               style={{
-                  fontSize: "12px",
-                  display: "block",
-                  textAlign: "center",
-                  marginTop: "8px"
-               }}
+            <Flex
+               align="center"
+               justify="center"
+               gap={8}
+               wrap="wrap"
+               style={{ marginTop: "8px" }}
             >
-               No AI model is available for this project yet. Add a model
-               connection to start chatting.
-            </Typography.Text>
+               <Typography.Text type="secondary" style={{ fontSize: "12px" }}>
+                  No AI model is available yet. Connect one to start chatting.
+               </Typography.Text>
+               {onConfigureModel && (
+                  <Button
+                     size="small"
+                     type="primary"
+                     onClick={onConfigureModel}
+                  >
+                     Connect a model
+                  </Button>
+               )}
+            </Flex>
          )}
          {showWarning && (
             <Typography.Text

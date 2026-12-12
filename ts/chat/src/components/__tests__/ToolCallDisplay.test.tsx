@@ -32,6 +32,13 @@ jest.mock("@kontext-tech/icons", () => {
    };
 });
 
+jest.mock("../../hooks/useInstallMissingPythonPackage", () => ({
+   useInstallMissingPythonPackage: () => ({
+      install: () => Promise.resolve(),
+      installingModule: null
+   })
+}));
+
 jest.mock("../MarkdownRenderer", () => {
    const React = jest.requireActual<typeof import("react")>("react");
 
@@ -101,6 +108,69 @@ describe("ToolCallDisplay", () => {
          textOverflow: "ellipsis",
          whiteSpace: "nowrap"
       });
+   });
+
+   it("shows a plain-language summary and keeps the raw result collapsed", () => {
+      const toolCall = makeToolCall({
+         toolName: "execute_sql",
+         result: JSON.stringify({
+            type: "sql_execution",
+            success: true,
+            message: "Query completed",
+            dataRef: {
+               tableName: "orders",
+               code: "select region from orders"
+            },
+            preview: {
+               title: "Result",
+               table: { rowCount: 3, rows: [] }
+            }
+         })
+      });
+
+      render(<ToolCallDisplay toolCall={toolCall} allSegments={[toolCall]} />);
+
+      expect(screen.getByText("Queried orders · 3 rows")).toBeInTheDocument();
+      expect(screen.queryByText(/Query completed/)).toBeNull();
+
+      fireEvent.click(screen.getByRole("button"));
+
+      expect(screen.getByText(/Query completed/)).toBeInTheDocument();
+   });
+
+   it("offers to install a missing optional Python package", () => {
+      const toolCall = makeToolCall({
+         status: "error",
+         result: JSON.stringify({
+            type: "python_execution",
+            success: false,
+            error: "ModuleNotFoundError: No module named 'statsmodels'"
+         })
+      });
+
+      render(<ToolCallDisplay toolCall={toolCall} allSegments={[toolCall]} />);
+
+      expect(
+         screen.getByText("This run needs the optional package “statsmodels”.")
+      ).toBeInTheDocument();
+      expect(
+         screen.getByRole("button", { name: "Install statsmodels" })
+      ).toBeInTheDocument();
+   });
+
+   it("does not offer an install for ordinary failures", () => {
+      const toolCall = makeToolCall({
+         status: "error",
+         result: JSON.stringify({
+            type: "python_execution",
+            success: false,
+            error: "ZeroDivisionError: division by zero"
+         })
+      });
+
+      render(<ToolCallDisplay toolCall={toolCall} allSegments={[toolCall]} />);
+
+      expect(screen.queryByText(/optional package/)).toBeNull();
    });
 
    it("auto-expands delegation calls and shows flattened delegation arguments", () => {

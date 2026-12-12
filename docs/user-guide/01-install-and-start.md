@@ -28,6 +28,11 @@ python -c "import sys; print(sys.version)"
 `uv tool install` selects a supported interpreter for you, so it needs no
 version argument.
 
+You also need an AI model: a local runtime such as Ollama or LM Studio, or an
+API key for a cloud provider. Kontext starts with no model connection and asks
+you to add one the first time you chat. See
+[Connect an AI model](10-connect-a-model-provider.md).
+
 ## Install
 
 ### With uv (recommended)
@@ -110,11 +115,11 @@ as the app, for example <http://localhost:8000/setup>.
    ![Kontext opens your workspace with one project and the local profile you created.](assets/01-install-and-start/landing.png)
 <!-- /docs:capture -->
 
-## Connect a model provider
+## Connect an AI model
 
-Kontext Studio does not bundle a model. After signing in, open **LLM Providers** and
-add a local or cloud provider, then choose the default model for your work. See
-[Connect a model provider](10-connect-a-model-provider.md) for the supported
+Kontext Studio does not bundle a model. After signing in, open **AI Models** and
+add a local or cloud connection, then choose the default model for your work. See
+[Connect an AI model](10-connect-a-model-provider.md) for the supported
 providers and settings.
 
 ## CLI commands

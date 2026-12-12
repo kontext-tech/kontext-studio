@@ -1,3 +1,4 @@
+import { useOnboardingMode } from "@/features/account/hooks/useOnboardingMode";
 import { getUserMenuItems } from "@/utils/menuUtils";
 import { useSiteConfigStore } from "@kontext-tech/site";
 import { Flex } from "antd";
@@ -16,11 +17,12 @@ const UserSideMenu: React.FC<UserSideMenuProps> = ({
 }) => {
    const navigate = useNavigate();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
+   const { mode } = useOnboardingMode();
 
    // Get menu items using the utility
    const menuItems = useMemo(
-      () => getUserMenuItems(navigate, siteConfig),
-      [navigate, siteConfig]
+      () => getUserMenuItems(navigate, siteConfig, mode),
+      [navigate, siteConfig, mode]
    );
 
    return (

@@ -1,7 +1,7 @@
 import { Think } from "@ant-design/x";
 import { LoadingOutlined, SparklesOutlined } from "@kontext-tech/icons";
 import { Alert, Flex, theme } from "antd";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useChatSessionStore } from "../stores/chatSessionStore";
 import type {
    ChatMessageRole,
@@ -10,13 +10,17 @@ import type {
 } from "../types/chat";
 import {
    isChatErrorSegment,
+   isObjectSegment,
    isReasoningSegment,
    isTextSegment,
    isToolCallSegment
 } from "../types/chat";
+import { collectMessageEvidence } from "../utils/toolResultEvidence";
+import EvidenceStrip from "./EvidenceStrip";
 import MarkdownRenderer, {
    type MarkdownImageBlobResolver
 } from "./MarkdownRenderer";
+import ObjectSegmentDisplay from "./ObjectSegmentDisplay";
 import ToolCallDisplay from "./ToolCallDisplay";
 
 export interface MessageSegmentsDisplayProps {
@@ -41,6 +45,29 @@ const MessageSegmentsDisplay: React.FC<MessageSegmentsDisplayProps> = ({
    const { token } = theme.useToken();
    const thinkingScrollRef = useRef<HTMLDivElement>(null);
    const isLoading = useChatSessionStore((state) => state.isLoading);
+   const setActiveArtifact = useChatSessionStore(
+      (state) => state.setActiveArtifact
+   );
+   const setSidebarOpen = useChatSessionStore((state) => state.setSidebarOpen);
+   const artifacts = useChatSessionStore((state) => state.artifacts);
+
+   const availableArtifactIds = useMemo(
+      () => new Set(artifacts.map((artifact) => artifact.artifactId)),
+      [artifacts]
+   );
+
+   const openArtifact = (artifactId: string) => {
+      setActiveArtifact(artifactId);
+      setSidebarOpen(true);
+   };
+
+   const evidenceItems = useMemo(
+      () =>
+         !nested && messageType === "assistant"
+            ? collectMessageEvidence(segments)
+            : [],
+      [nested, messageType, segments]
+   );
 
    const visibleSegments = nested
       ? segments
@@ -149,6 +176,14 @@ const MessageSegmentsDisplay: React.FC<MessageSegmentsDisplayProps> = ({
                )}
             />
          );
+      } else if (isObjectSegment(segment)) {
+         renderSegments.push(
+            <ObjectSegmentDisplay
+               key={`object-${segment.cid ?? index}`}
+               segment={segment}
+               onOpenArtifact={openArtifact}
+            />
+         );
       } else if (isChatErrorSegment(segment)) {
          renderSegments.push(
             <div key={`error-${index}`} style={{ marginTop: 8 }}>
@@ -169,6 +204,11 @@ const MessageSegmentsDisplay: React.FC<MessageSegmentsDisplayProps> = ({
       <>
          {thinkingElement}
          {renderSegments}
+         <EvidenceStrip
+            items={evidenceItems}
+            availableArtifactIds={availableArtifactIds}
+            onOpenArtifact={openArtifact}
+         />
          {shouldShowWorking && (
             <Flex justify="start" style={{ marginTop: 8 }} gap="small">
                <LoadingOutlined spin style={{ color: token.colorPrimary }} />

@@ -185,11 +185,11 @@ function writeHomePage() {
 
    const body = `---
 title: Home
-description: "Kontext is a local-first conversational analytics workspace. Chat with your data on the model you prefer and get the SQL, charts, Python code, or notebooks behind each answer — reproducible, ready to re-run."
+description: "Kontext Studio is an open-source, local-first AI analyst for sensitive data. Ask questions and inspect or re-run the SQL, Python, charts, and notebooks behind every answer."
 ${banner}template: splash
 hero:
   title: Kontext Studio Docs
-  tagline: Chat with your data. Answers you can reproduce.
+  tagline: Open-source, local-first AI analysis for sensitive data. Ask your data. Keep the proof.
   actions:
     - text: ${primaryAction.text}
       link: ${primaryAction.link}
@@ -286,8 +286,8 @@ hero:
         <span class="home-feature-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 7.6 7 10 4-2.4 7-5.6 7-10V6l-7-3Z"/><path d="m9.5 12 1.8 1.8 3.4-3.6"/></svg>
         </span>
-        <strong>Local-first and your models</strong>
-        <span>Run the app, API, worker, and kernels on your machine; bring Ollama, LM Studio, or a cloud provider.</span>
+        <strong>Local workspace and your models</strong>
+        <span>Run the app, API, SQL, and Python kernels on your machine. Local models keep model processing local; cloud providers receive the prompt and included data context.</span>
       </a>
     </div>
   </section>
@@ -311,6 +311,7 @@ hero:
   <nav class="home-links" aria-label="Documentation">
     <a class="home-link" href="user-guide/">User guide <span aria-hidden="true">→</span></a>
     <a class="home-link" href="develop/">Developer guide <span aria-hidden="true">→</span></a>
+    <a class="home-link" href="https://kontext.tech/">Studio product overview <span aria-hidden="true">→</span></a>
   </nav>
 
 </div>

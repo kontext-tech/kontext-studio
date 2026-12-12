@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import os
 from contextlib import contextmanager
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
 from kontext.api.main import create_app
 from kontext.data.database import get_engine, get_session_factory
+from kontext.llm import ModelConnectionTestResult
+from kontext.schema import ModelValidationState
 
 TEST_LAUNCH_TOKEN = "test-launch-token"
 
@@ -233,3 +235,90 @@ def test_create_model_connection_accepts_deepseek_provider(tmp_path):
     assert created["connectionKind"] == "deepseek"
     assert created["adapterType"] == "openai_compatible"
     assert created["validationState"] == "valid"
+
+
+def test_validate_model_connection_returns_probe_result(tmp_path):
+    with _local_client(tmp_path) as (client, headers):
+        create_response = client.post(
+            "/model-connections",
+            headers=headers,
+            json={
+                "sourceType": "user_managed",
+                "adapterType": "openai_native",
+                "connectionKind": "openai",
+                "canonicalModelId": "openai/gpt-4o-mini",
+                "displayName": "OpenAI GPT-4o Mini",
+                "credentialRefs": {"apiKeyRef": "sk-test-key"},
+                "enabled": True,
+                "isDefault": False,
+                "validationState": "unknown",
+            },
+        )
+        connection_id = create_response.json()["id"]
+
+        with patch(
+            "kontext.api.routers.model_connections.test_model_connection",
+            new=AsyncMock(
+                return_value=ModelConnectionTestResult(
+                    status=ModelValidationState.VALID,
+                    message="Connection verified.",
+                )
+            ),
+        ) as probe:
+            response = client.post(f"/model-connections/{connection_id}/validate", headers=headers)
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["connectionId"] == connection_id
+    assert payload["status"] == "valid"
+    assert payload["message"] == "Connection verified."
+    assert payload["validatedAt"]
+    probe.assert_awaited_once()
+
+
+def test_validate_model_connection_persists_invalid_result(tmp_path):
+    with _local_client(tmp_path) as (client, headers):
+        create_response = client.post(
+            "/model-connections",
+            headers=headers,
+            json={
+                "sourceType": "user_managed",
+                "adapterType": "openai_native",
+                "connectionKind": "openai",
+                "canonicalModelId": "openai/gpt-4o-mini",
+                "displayName": "OpenAI GPT-4o Mini",
+                "credentialRefs": {"apiKeyRef": "sk-wrong-key"},
+                "enabled": True,
+                "isDefault": False,
+                "validationState": "unknown",
+            },
+        )
+        connection_id = create_response.json()["id"]
+
+        with patch(
+            "kontext.api.routers.model_connections.test_model_connection",
+            new=AsyncMock(
+                return_value=ModelConnectionTestResult(
+                    status=ModelValidationState.INVALID,
+                    message="The provider rejected the credentials.",
+                )
+            ),
+        ):
+            response = client.post(f"/model-connections/{connection_id}/validate", headers=headers)
+
+        connections_response = client.get("/model-connections", headers=headers)
+        catalog_response = client.get("/models/catalog", headers=headers)
+
+    assert response.status_code == 200
+    assert connections_response.json()[0]["validationState"] == "invalid"
+    assert catalog_response.json() == []
+
+
+def test_validate_unknown_model_connection_returns_404(tmp_path):
+    with _local_client(tmp_path) as (client, headers):
+        response = client.post(
+            "/model-connections/00000000-0000-0000-0000-000000000000/validate",
+            headers=headers,
+        )
+
+    assert response.status_code == 404

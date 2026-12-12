@@ -2532,6 +2532,35 @@
     "additionalProperties": false,
     "description": "Executable model connection"
    },
+   "ModelConnectionValidationResult": {
+    "type": "object",
+    "properties": {
+     "connectionId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ModelValidationState"
+     },
+     "validatedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "message": {
+      "nullable": true,
+      "type": "string",
+      "maxLength": 2048
+     }
+    },
+    "required": [
+     "connectionId",
+     "status",
+     "validatedAt"
+    ],
+    "additionalProperties": false,
+    "description": "Model connection validation result"
+   },
    "ModelCatalogEntry": {
     "type": "object",
     "properties": {

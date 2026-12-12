@@ -1,6 +1,6 @@
 # Kontext Studio user guide
 
-Kontext Studio is a local-first, open-source conversational analytics workspace.
+Kontext Studio is an open-source, local-first AI analyst for sensitive data.
 Connect your files and databases, bring your own model, and chat with your
 data — every answer comes with the SQL, charts, Python code, or notebooks
 behind it, ready to inspect and re-run on your machine.
@@ -12,8 +12,8 @@ jump to the page for the task you are doing.
 ## Get started
 
 - [Install and start Kontext Studio](01-install-and-start.md) — Install the released wheel, start the local server, and replace the placeholder profile.
-- [Use the desktop app](16-desktop-app.md) — Download the app with its bundled runtime, install it, and keep it updated.
 - [Open or create a project](02-create-a-project.md) — Projects hold data sources, files, chats, and settings.
+- [Use the desktop app](16-desktop-app.md) — Download, install, and update the desktop app with a bundled Python runtime.
 
 ## Data
 
@@ -26,11 +26,11 @@ jump to the page for the task you are doing.
 - [Chart query results](06-chart-results.md) — Every chart type, with the data and configuration saved in the document.
 - [Python and data frames](07-python-and-data-frames.md) — Run Python blocks and load SQL results with kontext.load_data, without re-querying.
 
-## Agents and models
+## Chat and models
 
 - [Chat with an agent](08-chat-with-an-agent.md) — Start a conversation and revisit previous sessions.
-- [Ground an agent in knowledge](09-ground-an-agent-in-knowledge.md) — Curate the business concepts agents cite, and review their proposals.
-- [Connect a model provider](10-connect-a-model-provider.md) — Add a local or cloud model and choose the default.
+- [Ground an agent in knowledge](09-ground-an-agent-in-knowledge.md) — Curate the business definitions the analyst cites, and review suggested definitions.
+- [Connect an AI model](10-connect-a-model-provider.md) — Add a local or cloud model and choose the default.
 
 ## Workspace settings
 
