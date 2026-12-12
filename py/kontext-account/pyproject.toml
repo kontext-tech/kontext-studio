@@ -25,7 +25,7 @@ dependencies = [
     "kontext-llm",
     "kontext-schema",
     "pydantic>=2.14.4,<3.0.0",
-    "sqlalchemy>=2.1.6",
+    "sqlalchemy>=2.1.10",
 ]
 
 [project.urls]
