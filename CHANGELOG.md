@@ -1,3 +1,25 @@
+## ts-packages-v0.267.0 (2026-12-12)
+
+### Feat
+
+- guide setup and surface the evidence behind answers (#95)
+- **app**: drop the home hero image (#85)
+- **docs-capture**: end the map hero on a palette switch (#80)
+- **map**: chart the docs hero at state level (#78)
+- **docs-capture**: record the map hero from a live agent run (#77)
+- add Australia-only choropleth map chart type (#72)
+
+### Fix
+
+- **data**: reuse one trigger when concurrent runs create duplicates (#79)
+- **map-data**: re-pin the republished LGA 2025 boundary archive (#75)
+
+## ts-packages-v0.265.1 (2026-11-21)
+
+### Refactor
+
+- remove orphaned project events read API (#61)
+
 ## ts-packages-v0.266.0 (2026-11-29)
 
 ### Feat
