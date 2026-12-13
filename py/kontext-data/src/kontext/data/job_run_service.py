@@ -1,7 +1,7 @@
 """Job run data service for CRUD operations on job runs.
 
-Aligned with .NET JobDataService pattern - returns view models from kontext-schema.
-Uses sync SQLAlchemy sessions with asyncio.to_thread() wrappers for async interface.
+Returns view models from kontext-schema. Uses sync SQLAlchemy sessions with
+asyncio.to_thread() wrappers for the async interface.
 """
 
 import asyncio
@@ -120,7 +120,7 @@ class JobRunDataService(ProjectDataService):
         Returns:
             The created JobRunModel.
         """
-        # Set execution_id if null (use timestamp format) to match .NET behavior
+        # Set execution_id if null (use timestamp format)
         if not execution_id:
             execution_id = utc_now().strftime("%Y%m%d%H%M%S%f")[:-3]
 
@@ -138,7 +138,6 @@ class JobRunDataService(ProjectDataService):
                 raise ValueError("Job not found for this project")
 
             # If no trigger_id is provided, find or create a trigger for this run
-            # matching .NET JobDataService.CreateJobRunAsync behavior
             if trigger_id is None:
                 # Check if a trigger already exists for this job, type, and actor
                 # This avoids creating duplicate triggers for manual/interactive runs
@@ -1479,7 +1478,7 @@ class JobRunDataService(ProjectDataService):
         Returns:
             The created JobRun entity.
         """
-        # Set execution_id if null (use timestamp format) to match .NET behavior
+        # Set execution_id if null (use timestamp format)
         if not execution_id:
             execution_id = utc_now().strftime("%Y%m%d%H%M%S%f")[:-3]
 

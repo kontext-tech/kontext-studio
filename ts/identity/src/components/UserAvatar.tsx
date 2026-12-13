@@ -1,8 +1,5 @@
 import { getUserDisplayName } from "../utils/userUtils";
-import type {
-   UserWithProjectRolesModel,
-   UserWithRolesModel
-} from "@kontext-tech/schema";
+import type { UserWithRolesModel } from "@kontext-tech/schema";
 import { Avatar, Space, Tooltip, Typography } from "antd";
 import React, { useMemo } from "react";
 
@@ -47,10 +44,8 @@ function getInitials(
    return first + last || "?";
 }
 
-type UserType = UserWithRolesModel | UserWithProjectRolesModel;
-
 export interface UserAvatarProps {
-   user?: UserType;
+   user?: UserWithRolesModel;
    size?: number | "large" | "small" | "default";
    showName?: boolean;
    namePosition?: "right" | "bottom";

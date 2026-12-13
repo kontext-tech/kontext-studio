@@ -18,7 +18,6 @@
          "import": "./dist/generated/api.js",
          "default": "./dist/generated/api.js"
       },
-      "./specs/core": "./src/schemas/kontext.api.core.openapi.json",
       "./specs/api": "./src/schemas/kontext.api.openapi.json"
    },
    "files": [

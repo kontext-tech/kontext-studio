@@ -3,12 +3,8 @@ export * from "./types.js";
 
 /**
  * Core Domain: Base / Shared Models
- *
- * These are C# ViewModels that may not be part of the current Core OpenAPI surface,
- * but are included for eventual replacement of C# models with generated Kontext.Schemas.
  */
 
-// Source: backend/Kontext.Data/ViewModels/IBaseViewModel.cs
 export const BaseModelSchema = z
    .object({
       id: z.guid()
@@ -17,49 +13,11 @@ export const BaseModelSchema = z
 
 export type BaseModel = z.infer<typeof BaseModelSchema>;
 
-export const SortBySchema = z
-   .enum([
-      "Default",
-      "Latest",
-      "Creation",
-      "Views",
-      "Likes",
-      "Modified",
-      "Name",
-      "Title",
-      "Rating",
-      "Popularity"
-   ])
-   .describe("Sorting order for various data services");
-
-export const SortBy = SortBySchema.enum;
-export type SortBy = z.infer<typeof SortBySchema>;
-
-/**
- * Core Domain: Config
- *
- * Source: backend/Kontext.Data/ViewModels/Config/ConfigViewModel.cs
- */
-export const ConfigModelSchema = z
-   .object({
-      siteName: z.string(),
-      appUrl: z.string(),
-      siteUrl: z.string(),
-      cookieUrl: z.string(),
-      privacyUrl: z.string(),
-      termsUrl: z.string(),
-      contactUrl: z.string()
-   })
-   .describe("Config Model");
-
-export type ConfigModel = z.infer<typeof ConfigModelSchema>;
-
 /**
  * Core Domain: Site Config Response
  *
  * Lightweight site configuration returned by the /config endpoint.
- * Contains feature flags and display settings — distinct from the
- * full ConfigModel which carries internal service URLs.
+ * Contains feature flags and display settings.
  */
 export const SiteConfigResponseSchema = z
    .object({
@@ -91,14 +49,6 @@ export type SiteConfigResponse = z.infer<typeof SiteConfigResponseSchema>;
  *   siteConfig.features.includes(SiteFeature.LOCAL_MODE)
  */
 export const SiteFeature = {
-   /** Subscription management (billing / notification groups). */
-   SUBSCRIPTIONS: "subscriptions",
-   /** Password change and 2FA management in Account settings. */
-   USER_AUTH_MANAGEMENT: "user-auth-management",
-   /** Require CAPTCHA on login, register, and forgot-password forms. */
-   CAPTCHA: "captcha",
-   /** Registration requires a valid invitation code (Step 1 of the wizard). */
-   INVITATION_REQUIRED: "invitation-required",
    /** App is running in local (self-hosted / offline) mode. */
    LOCAL_MODE: "local-mode",
    /** Executable AI model connection management is available. */

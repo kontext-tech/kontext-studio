@@ -24,7 +24,7 @@ class UpdateUserProfileRequest(SchemaModel):
             alias="firstName",
             max_length=100,
             min_length=1,
-            pattern="^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{0,}$",
+            pattern="^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{1,}$",
         ),
     ]
     last_name: Annotated[

@@ -8,8 +8,6 @@ from .access_token_response import AccessTokenResponse
 from .add_job_run_log_request import AddJobRunLogRequest
 from .agent_session_state import AgentSessionState
 from .aggregate_method import AggregateMethod
-from .application_permission_model import ApplicationPermissionModel
-from .application_role_claim_model import ApplicationRoleClaimModel
 from .area_chart_config import AreaChartConfig
 from .artifact_action import ArtifactAction
 from .artifact_action_type import ArtifactActionType
@@ -107,7 +105,6 @@ from .column_chart_config import ColumnChartConfig
 from .column_data_type import ColumnDataType
 from .column_model import ColumnModel
 from .column_stats_model import ColumnStatsModel
-from .config_model import ConfigModel
 from .connect_nulls import ConnectNulls
 from .connect_nulls_object import ConnectNullsObject
 from .consolidate_schemas_request import ConsolidateSchemasRequest
@@ -118,13 +115,10 @@ from .create_job_request import CreateJobRequest
 from .create_job_run_log_request import CreateJobRunLogRequest
 from .create_job_trigger_request import CreateJobTriggerRequest
 from .create_multiple_files_response import CreateMultipleFilesResponse
-from .create_project_model import CreateProjectModel
 from .create_project_request import CreateProjectRequest
 from .create_query_request import CreateQueryRequest
 from .create_query_session_request import CreateQuerySessionRequest
 from .create_query_session_response import CreateQuerySessionResponse
-from .create_role_request import CreateRoleRequest
-from .create_token_request import CreateTokenRequest
 from .culture_info_model import CultureInfoModel
 from .data_column import DataColumn
 from .data_lake_column import DataLakeColumn
@@ -141,8 +135,6 @@ from .discovery_result import DiscoveryResult
 from .document_search_item import DocumentSearchItem
 from .dual_axes_chart_config import DualAxesChartConfig
 from .dual_axes_chart_type import DualAxesChartType
-from .email_confirmation_result import EmailConfirmationResult
-from .enable_two_factor_request import EnableTwoFactorRequest
 from .event_data import EventData
 from .event_type import EventType
 from .execute_job_now_request import ExecuteJobNowRequest
@@ -170,7 +162,6 @@ from .file_stats_model import FileStatsModel
 from .file_type_configuration import FileTypeConfiguration
 from .file_upload_metadata import FileUploadMetadata
 from .file_upload_response import FileUploadResponse
-from .forgot_password_request import ForgotPasswordRequest
 from .foundation_model import FoundationModel
 from .funnel_chart_config import FunnelChartConfig
 from .header_block import HeaderBlock
@@ -222,7 +213,6 @@ from .list_item import ListItem
 from .list_item_meta import ListItemMeta
 from .list_style import ListStyle
 from .log_level import LogLevel
-from .login_request import LoginRequest
 from .map_chart_config import MapChartConfig
 from .mark_types import MarkTypes
 from .mermaid_block import MermaidBlock
@@ -283,15 +273,8 @@ from .paginated_list_of_job_model import PaginatedListOfJobModel
 from .paginated_list_of_job_run_model import PaginatedListOfJobRunModel
 from .paginated_list_of_project_model import PaginatedListOfProjectModel
 from .paginated_list_of_query_session_model import PaginatedListOfQuerySessionModel
-from .paginated_list_of_role_model import PaginatedListOfRoleModel
-from .paginated_list_of_token_model import PaginatedListOfTokenModel
-from .paginated_list_of_user_with_project_roles_model import (
-    PaginatedListOfUserWithProjectRolesModel,
-)
-from .paginated_list_of_user_with_roles_model import PaginatedListOfUserWithRolesModel
 from .paragraph_block import ParagraphBlock
 from .paragraph_block_data import ParagraphBlockData
-from .permission_claim_model import PermissionClaimModel
 from .pie_chart_config import PieChartConfig
 from .ping_request import PingRequest
 from .ping_response import PingResponse
@@ -330,15 +313,8 @@ from .quote_block_data import QuoteBlockData
 from .radar_chart_config import RadarChartConfig
 from .radar_coordinate_type import RadarCoordinateType
 from .reasoning_event_data import ReasoningEventData
-from .refresh_request import RefreshRequest
-from .resend_confirmation_email_request import ResendConfirmationEmailRequest
 from .reset_all_failed_jobs_request import ResetAllFailedJobsRequest
 from .reset_job_runs_request import ResetJobRunsRequest
-from .reset_password_request import ResetPasswordRequest
-from .role_claim_assignment_request import RoleClaimAssignmentRequest
-from .role_claim_model import RoleClaimModel
-from .role_metadata import RoleMetadata
-from .role_model import RoleModel
 from .run_completed_event_data import RunCompletedEventData
 from .run_content_event_data import RunContentEventData
 from .run_event import RunEvent
@@ -361,7 +337,6 @@ from .simple_file_event_data import SimpleFileEventData
 from .simple_file_model import SimpleFileModel
 from .simple_run_event import SimpleRunEvent
 from .site_config_response import SiteConfigResponse
-from .sort_by import SortBy
 from .source_code import SourceCode
 from .sql_block import SqlBlock
 from .sql_block_data import SqlBlockData
@@ -380,8 +355,6 @@ from .table_block_data import TableBlockData
 from .table_discovery_model import TableDiscoveryModel
 from .table_schema_model import TableSchemaModel
 from .table_stats_model import TableStatsModel
-from .token_model import TokenModel
-from .token_purpose import TokenPurpose
 from .token_usage_daily_stats_model import TokenUsageDailyStatsModel
 from .token_usage_stats_model import TokenUsageStatsModel
 from .tool_call import ToolCall
@@ -394,7 +367,6 @@ from .tool_call_status import ToolCallStatus
 from .tool_execution import ToolExecution
 from .trigger_actor_model import TriggerActorModel
 from .trigger_actor_type import TriggerActorType
-from .two_factor_response import TwoFactorResponse
 from .type_promotion_info_model import TypePromotionInfoModel
 from .unified_job_parameter_model import UnifiedJobParameterModel
 from .unified_job_type_model import UnifiedJobTypeModel
@@ -412,24 +384,13 @@ from .update_job_trigger_request import UpdateJobTriggerRequest
 from .update_project_configuration_request import UpdateProjectConfigurationRequest
 from .update_project_request import UpdateProjectRequest
 from .update_query_session_request import UpdateQuerySessionRequest
-from .update_role_request import UpdateRoleRequest
-from .update_user_credentials_request import UpdateUserCredentialsRequest
 from .update_user_profile_request import UpdateUserProfileRequest
-from .update_user_project_roles_request import UpdateUserProjectRolesRequest
-from .update_user_request import UpdateUserRequest
 from .upload_file_body import UploadFileBody
 from .upload_multiple_files_body import UploadMultipleFilesBody
 from .user_details_model import UserDetailsModel
-from .user_details_with_email_model import UserDetailsWithEmailModel
-from .user_metadata import UserMetadata
-from .user_model import UserModel
 from .user_nav_model import UserNavModel
-from .user_registration_request import UserRegistrationRequest
-from .user_role_assignment_request import UserRoleAssignmentRequest
 from .user_type import UserType
-from .user_with_project_roles_model import UserWithProjectRolesModel
 from .user_with_roles_model import UserWithRolesModel
-from .validate_token_request import ValidateTokenRequest
 from .validation_error import ValidationError
 from .validation_error_loc_inner import ValidationErrorLocInner
 from .validation_error_response import ValidationErrorResponse
@@ -440,8 +401,6 @@ __all__ = [
     "AddJobRunLogRequest",
     "AgentSessionState",
     "AggregateMethod",
-    "ApplicationPermissionModel",
-    "ApplicationRoleClaimModel",
     "AreaChartConfig",
     "ArtifactAction",
     "ArtifactActionType",
@@ -539,7 +498,6 @@ __all__ = [
     "ColumnDataType",
     "ColumnModel",
     "ColumnStatsModel",
-    "ConfigModel",
     "ConnectNulls",
     "ConnectNullsObject",
     "ConsolidateSchemasRequest",
@@ -550,13 +508,10 @@ __all__ = [
     "CreateJobRunLogRequest",
     "CreateJobTriggerRequest",
     "CreateMultipleFilesResponse",
-    "CreateProjectModel",
     "CreateProjectRequest",
     "CreateQueryRequest",
     "CreateQuerySessionRequest",
     "CreateQuerySessionResponse",
-    "CreateRoleRequest",
-    "CreateTokenRequest",
     "CultureInfoModel",
     "DataColumn",
     "DataLakeColumn",
@@ -573,8 +528,6 @@ __all__ = [
     "DocumentSearchItem",
     "DualAxesChartConfig",
     "DualAxesChartType",
-    "EmailConfirmationResult",
-    "EnableTwoFactorRequest",
     "EventData",
     "EventType",
     "ExecuteJobNowRequest",
@@ -602,7 +555,6 @@ __all__ = [
     "FileTypeConfiguration",
     "FileUploadMetadata",
     "FileUploadResponse",
-    "ForgotPasswordRequest",
     "FoundationModel",
     "FunnelChartConfig",
     "HTTPValidationError",
@@ -654,7 +606,6 @@ __all__ = [
     "ListItemMeta",
     "ListStyle",
     "LogLevel",
-    "LoginRequest",
     "MapChartConfig",
     "MarkTypes",
     "MermaidBlock",
@@ -709,13 +660,8 @@ __all__ = [
     "PaginatedListOfJobRunModel",
     "PaginatedListOfProjectModel",
     "PaginatedListOfQuerySessionModel",
-    "PaginatedListOfRoleModel",
-    "PaginatedListOfTokenModel",
-    "PaginatedListOfUserWithProjectRolesModel",
-    "PaginatedListOfUserWithRolesModel",
     "ParagraphBlock",
     "ParagraphBlockData",
-    "PermissionClaimModel",
     "PieChartConfig",
     "PingRequest",
     "PingResponse",
@@ -754,15 +700,8 @@ __all__ = [
     "RadarChartConfig",
     "RadarCoordinateType",
     "ReasoningEventData",
-    "RefreshRequest",
-    "ResendConfirmationEmailRequest",
     "ResetAllFailedJobsRequest",
     "ResetJobRunsRequest",
-    "ResetPasswordRequest",
-    "RoleClaimAssignmentRequest",
-    "RoleClaimModel",
-    "RoleMetadata",
-    "RoleModel",
     "RunCompletedEventData",
     "RunContentEventData",
     "RunEvent",
@@ -785,7 +724,6 @@ __all__ = [
     "SimpleFileModel",
     "SimpleRunEvent",
     "SiteConfigResponse",
-    "SortBy",
     "SourceCode",
     "SqlBlock",
     "SqlBlockData",
@@ -804,8 +742,6 @@ __all__ = [
     "TableDiscoveryModel",
     "TableSchemaModel",
     "TableStatsModel",
-    "TokenModel",
-    "TokenPurpose",
     "TokenUsageDailyStatsModel",
     "TokenUsageStatsModel",
     "ToolCall",
@@ -818,7 +754,6 @@ __all__ = [
     "ToolExecution",
     "TriggerActorModel",
     "TriggerActorType",
-    "TwoFactorResponse",
     "TypePromotionInfoModel",
     "UnifiedJobParameterModel",
     "UnifiedJobTypeModel",
@@ -836,24 +771,13 @@ __all__ = [
     "UpdateProjectConfigurationRequest",
     "UpdateProjectRequest",
     "UpdateQuerySessionRequest",
-    "UpdateRoleRequest",
-    "UpdateUserCredentialsRequest",
     "UpdateUserProfileRequest",
-    "UpdateUserProjectRolesRequest",
-    "UpdateUserRequest",
     "UploadFileBody",
     "UploadMultipleFilesBody",
     "UserDetailsModel",
-    "UserDetailsWithEmailModel",
-    "UserMetadata",
-    "UserModel",
     "UserNavModel",
-    "UserRegistrationRequest",
-    "UserRoleAssignmentRequest",
     "UserType",
-    "UserWithProjectRolesModel",
     "UserWithRolesModel",
-    "ValidateTokenRequest",
     "ValidationError",
     "ValidationErrorLocInner",
     "ValidationErrorResponse",

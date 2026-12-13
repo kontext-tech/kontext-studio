@@ -4,11 +4,7 @@ const fs = require("fs");
 const path = require("path");
 
 const schemaDir = path.resolve(__dirname, "../src/schemas");
-const specs = [
-   "kontext.models.openapi.json",
-   "kontext.api.core.openapi.json",
-   "kontext.api.openapi.json"
-];
+const specs = ["kontext.models.openapi.json", "kontext.api.openapi.json"];
 
 function readSpec(fileName) {
    const filePath = path.join(schemaDir, fileName);

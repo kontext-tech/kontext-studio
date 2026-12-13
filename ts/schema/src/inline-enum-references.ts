@@ -2,9 +2,9 @@
  * Explicit enum reference rules for inline literal/discriminator properties.
  *
  * The exporter turns a single-value inline enum into a `$ref` to the canonical
- * enum component so generated clients get a named type (and the C# defaults
- * and Python enum members stay stable). These rules pick the target when more
- * than one enum can legally contain the same wire value.
+ * enum component so generated clients get a named type (and the Python enum
+ * members stay stable). These rules pick the target when more than one enum
+ * can legally contain the same wire value.
  */
 
 export type InlineEnumReferenceContext = {

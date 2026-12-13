@@ -17,14 +17,6 @@ from enum import StrEnum
 class SiteFeature(StrEnum):
     """Site-level feature flags advertised by the runtime profile."""
 
-    #: Subscription management (billing / notification groups).
-    SUBSCRIPTIONS = "subscriptions"
-    #: Password change and 2FA management in Account settings.
-    USER_AUTH_MANAGEMENT = "user-auth-management"
-    #: Require CAPTCHA on login, register, and forgot-password forms.
-    CAPTCHA = "captcha"
-    #: Registration requires a valid invitation code.
-    INVITATION_REQUIRED = "invitation-required"
     #: App is running in local (self-hosted / offline) mode.
     LOCAL_MODE = "local-mode"
     #: Executable AI model connection management is available.

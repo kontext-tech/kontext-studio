@@ -5,7 +5,7 @@ using a single project database with project_id partitioning.
 
 Architecture:
     - One project database shared by all projects
-    - All tables include a required `project_id` column (tenant key)
+    - All tables include a required `project_id` column (project scope key)
     - Migrations run once at startup with advisory locking
 
 Backends:

@@ -32,15 +32,12 @@ logger = logging.getLogger(__name__)
 
 
 # =============================================================================
-# Event-to-Job Converters (following .NET EventJobParameterConverter pattern)
+# Event-to-Job Converters
 # =============================================================================
 
 
 class EventJobConverter(ABC):
-    """
-    Abstract base class for converting project events to job parameters.
-    Following the same pattern as .NET EventJobParameterConverter.
-    """
+    """Abstract base class for converting project events to job parameters."""
 
     @property
     @abstractmethod
@@ -91,7 +88,7 @@ class LakehouseCleanupJobConverter(EventJobConverter):
 # Event-to-Job Mappings Configuration
 # =============================================================================
 
-# Maps event types to their job converters (same pattern as .NET EventToJobMappings)
+# Maps event types to their job converters.
 EVENT_TO_JOB_MAPPINGS: dict[EventType, list[EventJobConverter]] = {
     EventType.DELETEFILE: [LakehouseCleanupJobConverter()],
 }

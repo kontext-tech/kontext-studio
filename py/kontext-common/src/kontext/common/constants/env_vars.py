@@ -10,15 +10,6 @@ to ensure consistency and make maintenance easier.
 class AuthEnvVars:
     """Environment variables for authentication"""
 
-    # Token Authentication (Bearer tokens)
-    ACCESS_TOKEN = "KONTEXT_ACCESS_TOKEN"
-    REFRESH_TOKEN = "KONTEXT_REFRESH_TOKEN"
-
-    # Interactive Authentication
-    AUTH_CALLBACK_PORT = "KONTEXT_AUTH_CALLBACK_PORT"
-    AUTH_TIMEOUT_SECONDS = "KONTEXT_AUTH_TIMEOUT_SECONDS"
-    AUTH_AUTO_OPEN_BROWSER = "KONTEXT_AUTH_AUTO_OPEN_BROWSER"
-
     # JWT Configuration (for distributed validation)
     JWT_SECRET_KEY = "JWT_SECRET_KEY"
     JWT_ISSUER = "JWT_ISSUER"
@@ -35,7 +26,6 @@ class ApiEnvVars:
     """Environment variables for API configuration"""
 
     # API URLs
-    API_URL = "KONTEXT_API_URL"
     INTERNAL_API_URL = "INTERNAL_KONTEXT_API_URL"
     PUBLIC_API_URL = "PUBLIC_KONTEXT_API_URL"
 
@@ -161,15 +151,6 @@ class ModelEnvVars:
     AGENT_FRAMEWORK_LOGGERS = "KONTEXT_AGENT_FRAMEWORK_LOGGERS"
 
 
-# Interactive Authentication Default Values
-class InteractiveAuthDefaults:
-    """Default values for interactive authentication"""
-
-    CALLBACK_PORT = 8080
-    TIMEOUT_SECONDS = 300
-    AUTO_OPEN_BROWSER = True
-
-
 # Job run lease Environment Variables
 class JobLeaseEnvVars:
     """Environment variables for job-run claim leases and reclaim.
@@ -194,18 +175,11 @@ class PythonExecutionEnvVars:
 
 # All environment variables (for validation and documentation)
 ALL_ENV_VARS = {
-    # Authentication
-    AuthEnvVars.ACCESS_TOKEN: "Access token for bearer token authentication",
-    AuthEnvVars.REFRESH_TOKEN: "Refresh token for token renewal",
-    AuthEnvVars.AUTH_CALLBACK_PORT: "Port for interactive auth callback server",
-    AuthEnvVars.AUTH_TIMEOUT_SECONDS: "Timeout for interactive authentication",
-    AuthEnvVars.AUTH_AUTO_OPEN_BROWSER: ("Whether to auto-open browser for interactive auth"),
     # JWT Configuration
     AuthEnvVars.JWT_SECRET_KEY: "Secret key for JWT token signing and validation",
     AuthEnvVars.JWT_ISSUER: "Expected JWT issuer (default: kontext-api)",
     AuthEnvVars.JWT_AUDIENCE: "Expected JWT audience (default: kontext-platform)",
     # API Configuration
-    ApiEnvVars.API_URL: "Kontext API base URL",
     ApiEnvVars.INTERNAL_API_URL: "Internal Kontext API URL (server-to-server)",
     ApiEnvVars.PUBLIC_API_URL: "Public Kontext API URL (client-facing)",
     ApiEnvVars.APP_URL: "Kontext app URL",

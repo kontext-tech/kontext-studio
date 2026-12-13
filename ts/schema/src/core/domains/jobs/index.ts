@@ -16,15 +16,7 @@ export * from "./execution";
 export * from "./types.js";
 
 /**
- * Core Domain: Jobs (C#-only models not currently in Core OpenAPI)
- *
- * Sources:
- * - backend/Kontext.Data/ViewModels/Jobs/JobViewModels.cs
- * - backend/Kontext.Data/ViewModels/Jobs/JobRunViewModels.cs
- * - backend/Kontext.Data/ViewModels/Jobs/JobRegistrationViewModels.cs
- * - backend/Kontext.Data/ViewModels/Jobs/ScheduledJobConfiguration.cs
- * - backend/Kontext.Data/ViewModels/Jobs/UnifiedJobTypesViewModel.cs
- * - backend/Kontext.Data/ViewModels/Jobs/JobResetViewModels.cs
+ * Core Domain: Jobs
  */
 
 export const JobResetResponseSchema = z

@@ -3,13 +3,10 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import Field, RootModel
 
 
-class JobExecutionRuntime(StrEnum):
-    """
-    Job Execution Runtime enum
-    """
-
-    DOTNET = "DotNet"
-    PYTHON = "Python"
+class JobExecutionRuntime(RootModel[Literal["Python"]]):
+    root: Annotated[Literal["Python"], Field(description="Job Execution Runtime enum")]

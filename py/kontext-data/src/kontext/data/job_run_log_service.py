@@ -1,7 +1,7 @@
 """Job run log data service for CRUD operations on job run logs.
 
-Aligned with .NET JobDataService pattern - returns view models from kontext-schema.
-Uses sync SQLAlchemy sessions with asyncio.to_thread() wrappers for async interface.
+Returns view models from kontext-schema. Uses sync SQLAlchemy sessions with
+asyncio.to_thread() wrappers for the async interface.
 """
 
 import asyncio

@@ -105,21 +105,14 @@ export function parseApiErrorPayload({
          title: title || "Validation Error",
          status,
          messages,
-         isCaptchaError: "CAPTCHA_INVALID" in body.errors,
          isAuthError
       };
    }
 
    if (isRecord(body) && ("detail" in body || "type" in body)) {
       const problemDetails = body;
-      let isCaptchaError = false;
-      let isTwoFactorRequired = false;
 
-      if (problemDetails["type"] === ProblemTypes.RequiresTwoFactor) {
-         isTwoFactorRequired = true;
-      } else if (
-         problemDetails["type"] === ProblemTypes.UnsupportedTokenVersion
-      ) {
+      if (problemDetails["type"] === ProblemTypes.UnsupportedTokenVersion) {
          return {
             title: "Re-authentication required",
             status: (problemDetails["status"] as number) || status,
@@ -127,30 +120,9 @@ export function parseApiErrorPayload({
                (problemDetails["detail"] as string) ||
                   "Your session is no longer valid. Please sign in again."
             ],
-            isTwoFactorRequired,
-            isCaptchaError,
             isAuthError: true,
             isReauthRequired: true
          };
-      } else if (problemDetails["type"] === ProblemTypes.AccountNotActivated) {
-         return {
-            title: "Account Not Activated",
-            status: (problemDetails["status"] as number) || status,
-            messages: [
-               (problemDetails["detail"] as string) ||
-                  "Your account is not activated. Please check your email and confirm your account."
-            ],
-            isAccountNotActivated: true,
-            isTwoFactorRequired,
-            isCaptchaError,
-            isAuthError: true
-         };
-      } else if (
-         problemDetails["type"] === ProblemTypes.InvalidCaptcha ||
-         problemDetails["type"] === ProblemTypes.MissingCaptcha ||
-         problemDetails["type"] === ProblemTypes.InvalidCaptchaContext
-      ) {
-         isCaptchaError = true;
       }
 
       const messages = isFastApiValidationDetail(problemDetails["detail"])
@@ -165,8 +137,6 @@ export function parseApiErrorPayload({
          title: (problemDetails["title"] as string) || "Error",
          status: (problemDetails["status"] as number) || status,
          messages,
-         isTwoFactorRequired,
-         isCaptchaError,
          isAuthError:
             problemDetails["status"] === 401 ||
             problemDetails["status"] === 403 ||

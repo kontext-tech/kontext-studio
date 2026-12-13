@@ -1,8 +1,4 @@
-"""Entity to Model converters for job-related models.
-
-Provides conversion utilities similar to .NET Mapster mappings
-to align Python data services with .NET backend patterns.
-"""
+"""Entity to model converters for job-related models."""
 
 import contextlib
 from datetime import datetime

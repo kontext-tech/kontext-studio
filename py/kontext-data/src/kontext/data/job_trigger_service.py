@@ -1,7 +1,7 @@
 """Job trigger data service for CRUD operations on job triggers.
 
-Aligned with .NET JobDataService pattern - returns view models from kontext-schema.
-Uses sync SQLAlchemy sessions with asyncio.to_thread() for async compatibility.
+Returns view models from kontext-schema. Uses sync SQLAlchemy sessions with
+asyncio.to_thread() for async compatibility.
 """
 
 import asyncio

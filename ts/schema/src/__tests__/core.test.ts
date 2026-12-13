@@ -10,7 +10,7 @@ describe("Core API Schemas", () => {
          // Test that major schemas are exported
          expect(CoreAPI.AccessLevelSchema).toBeDefined();
          expect(CoreAPI.ProjectModelSchema).toBeDefined();
-         expect(CoreAPI.RoleModelSchema).toBeDefined();
+         expect(CoreAPI.UserWithRolesModelSchema).toBeDefined();
       });
    });
 

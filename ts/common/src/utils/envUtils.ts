@@ -176,8 +176,3 @@ export const getApiBasePath = (): string => {
  * The base path for API requests
  */
 export const API_BASE_PATH = getApiBasePath();
-
-/**
- * The path for CAPTCHA requests
- */
-export const CAPTCHA_PATH = `${API_BASE_PATH}/captcha`;

@@ -11,10 +11,8 @@ export const JobCategorySchema = z
       "SystemMaintenance",
       "Import",
       "Export",
-      "Notification",
       "Cleanup",
       "Analytics",
-      "Security",
       "Maintenance",
       "Processing",
       "DataProcessing"
@@ -28,7 +26,7 @@ export const JobCategory = JobCategorySchema.enum;
  * Job Execution Runtime enum
  */
 export const JobExecutionRuntimeSchema = z
-   .enum(["DotNet", "Python"])
+   .enum(["Python"])
    .describe("Job Execution Runtime enum");
 
 export type JobExecutionRuntime = z.infer<typeof JobExecutionRuntimeSchema>;

@@ -5,7 +5,7 @@ import {
    HttpApiService
 } from "@kontext-tech/common";
 import { HostClient, type HostAuthBootstrap } from "@kontext-tech/host-api";
-import type { AccessTokenResponse, LoginRequest } from "@kontext-tech/schema";
+import type { AccessTokenResponse } from "@kontext-tech/schema";
 
 export class AuthService extends HttpApiService {
    constructor(
@@ -14,30 +14,6 @@ export class AuthService extends HttpApiService {
       customBasePath?: string
    ) {
       super(authContext, errorHandler, customBasePath);
-   }
-
-   async login(
-      loginRequest: LoginRequest,
-      captchaCode?: string,
-      captchaHash?: string
-   ): Promise<ApiResult<AccessTokenResponse | null>> {
-      void loginRequest;
-      void captchaCode;
-      void captchaHash;
-
-      try {
-         const bootstrap = await this.createHostClient().bootstrap();
-         if (!bootstrap.accessToken) {
-            return ApiResult.failure({
-               title: "Login failed",
-               status: 400,
-               messages: ["Host did not return an access token."]
-            });
-         }
-         return ApiResult.success(bootstrap.accessToken);
-      } catch (error) {
-         return ApiResult.failure(await this.handleApiError(error));
-      }
    }
 
    async bootstrap(): Promise<ApiResult<AccessTokenResponse | null>> {

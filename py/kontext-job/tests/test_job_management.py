@@ -1,5 +1,5 @@
 from kontext.jobs.job_management import get_job_type_service
-from kontext.schema import JobCategory, JobExecutionRuntime
+from kontext.schema import JobCategory
 
 
 def test_get_job_type_service_returns_synthetic_workflow_root_metadata():
@@ -8,6 +8,6 @@ def test_get_job_type_service_returns_synthetic_workflow_root_metadata():
     assert metadata.type == "python.workflow.chat_upload_preparation.Root"
     assert metadata.name == "Chat Upload Preparation Workflow Root"
     assert metadata.category == JobCategory.PROCESSING
-    assert metadata.runtime == JobExecutionRuntime.PYTHON
+    assert metadata.runtime.root == "Python"
     assert metadata.is_system_job is True
     assert metadata.parameters == []
