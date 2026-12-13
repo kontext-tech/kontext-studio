@@ -76,7 +76,6 @@ ignore = [
     "S101", # use of assert in tests is expected
 ]
 "__init__.py" = ["F401"]  # re-exporting symbols is the point of __init__.py
-"py/kontext-auth/src/kontext/auth/authentication/interactive_auth.py" = ["N802"]  # do_GET is a required http.server handler name
 
 [lint.isort]
 known-first-party = ["kontext"]

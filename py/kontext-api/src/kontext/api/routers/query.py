@@ -9,7 +9,7 @@ Currently, query results are stored in the job run's result_data column when
 store_result_as_resource is False (default). This may exceed database column
 size limits for large result sets. Future improvements:
 1. Implement automatic threshold-based storage (e.g., >500KB → resource file)
-2. Add configurable size limits per project/tenant
+2. Add configurable size limits per project
 3. Consider compression for result data
 """
 
@@ -41,7 +41,7 @@ router = APIRouter()
 
 
 # Module-level dependency singletons to satisfy linters
-# Uses permission-based authorization matching .NET backend
+# Uses permission-based authorization
 QUERY_EXECUTE_AUTH = create_auth_dependency(
     required_features=[ProjectFeature.DATALAKE],
     required_permissions=[QuerySessionPermissions.EXECUTE],

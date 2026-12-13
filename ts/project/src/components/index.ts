@@ -18,4 +18,3 @@ export type {
    ProjectSelectorPanelProps,
    ProjectSelectorTriggerProps
 } from "./ProjectSelectorPanel";
-export * from "./project-users";

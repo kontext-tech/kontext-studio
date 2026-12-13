@@ -17,9 +17,6 @@ export interface ApiErrorResult {
    status: number;
    messages: string[];
    error?: unknown;
-   isCaptchaError?: boolean;
-   isTwoFactorRequired?: boolean;
-   isAccountNotActivated?: boolean;
    isAuthError?: boolean;
    isReauthRequired?: boolean;
 }

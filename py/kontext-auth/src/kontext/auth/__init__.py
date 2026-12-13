@@ -5,14 +5,11 @@ from .authentication import (
     AuthenticationError,
     AuthManager,
     AuthService,
-    InteractiveAuth,
-    InteractiveAuthConfig,
     JwtClaims,
     JwtValidationError,
     JwtValidator,
     TokenAuth,
     TokenAuthConfig,
-    create_interactive_auth_manager,
     create_token_auth_manager,
 )
 from .constants import JwtConstants, SystemRoles
@@ -31,8 +28,6 @@ __all__ = [
     "AuthenticationError",
     "ChatSessionPermissions",
     "FilePermissions",
-    "InteractiveAuth",
-    "InteractiveAuthConfig",
     "JobPermissions",
     "JwtClaims",
     "JwtConstants",
@@ -43,6 +38,5 @@ __all__ = [
     "SystemRoles",
     "TokenAuth",
     "TokenAuthConfig",
-    "create_interactive_auth_manager",
     "create_token_auth_manager",
 ]

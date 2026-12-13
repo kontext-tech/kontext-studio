@@ -9,8 +9,6 @@ export * from "./types.js";
 
 /**
  * Core Domain: Projects
- *
- * Source: backend/Kontext.Data/ViewModels/ProjectViewModels.cs
  */
 
 export const CreateProjectRequestSchema = z
@@ -26,12 +24,6 @@ export const CreateProjectRequestSchema = z
    .describe("Create Project Request");
 
 export type CreateProjectRequest = z.infer<typeof CreateProjectRequestSchema>;
-
-export const CreateProjectModelSchema = CreateProjectRequestSchema.extend({
-   configuration: z.lazy(() => ProjectConfigurationSchema)
-}).describe("Create Project Model");
-
-export type CreateProjectModel = z.infer<typeof CreateProjectModelSchema>;
 
 export const UpdateProjectRequestSchema = BaseModelSchema.extend({
    projectName: z.string().max(1024),

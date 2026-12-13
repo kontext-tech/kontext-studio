@@ -4,7 +4,6 @@ import type {
 } from "@kontext-tech/common/types";
 import { ApiResult } from "@kontext-tech/common/types";
 import { HttpApiService } from "@kontext-tech/common/services";
-import { API_BASE_PATH } from "@kontext-tech/common/utils";
 import { HostClient } from "@kontext-tech/host-api";
 import type { UserWithRolesModel } from "@kontext-tech/schema";
 
@@ -32,10 +31,6 @@ export class IdentityService extends HttpApiService {
       } catch (error) {
          return ApiResult.failure(await this.handleApiError(error));
       }
-   }
-
-   getUserAvatarUrl(userId: string, version: string): string {
-      return `${API_BASE_PATH}/account/avatar/${userId}?v=${version}`;
    }
 
    private createHostClient(): HostClient {

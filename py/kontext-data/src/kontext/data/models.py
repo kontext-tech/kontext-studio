@@ -485,8 +485,7 @@ class ProjectFile(Base):
     Represents an uploaded file or link associated with a project.
 
     Table: files
-    Schema: Matches .NET Kontext.Data.Models.ProjectFile
-    Note: owner_id is nullable for ProjectFile
+    Note: owner_id is nullable for project files.
     """
 
     __tablename__ = "files"
@@ -504,8 +503,7 @@ class ProjectFile(Base):
     uri: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     file_type: Mapped[str] = mapped_column(String(32), nullable=False, default="Default")
     content_type: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    size: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)  # long in .NET
-
+    size: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     # Project association (IProjectEntity - nullable for ProjectFile)
     project_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
 
@@ -518,8 +516,7 @@ class ProjectFile(Base):
 
     # Cached counts for quick UI access
     column_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    row_count: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # long in .NET
-
+    row_count: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # Timestamps for schema/stats updates
     last_schema_update: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -528,7 +525,7 @@ class ProjectFile(Base):
         DateTime(timezone=True), nullable=True
     )
 
-    # Audit fields (matching .NET OwnerNullableAuditableEntity - owner_id is nullable)
+    # Audit fields (owner_id is nullable)
     owner_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     date_created: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     date_modified: Mapped[datetime | None] = mapped_column(
@@ -551,10 +548,9 @@ class Event(Base):
     Table: events
     Purpose: Records project-scoped events for audit trail and job scheduling.
 
-    Schema: Core fields match .NET Kontext.Data.Models.Event<TKey> structure for
-    consistency with shared frontend components.
-    Additional fields (is_processed, date_processed, processing_error) support
-    event-driven job scheduling in project databases.
+    Core fields are shared with the frontend event models. Additional fields
+    (is_processed, date_processed, processing_error) support event-driven job
+    scheduling in project databases.
 
     Note: This is stored in each project's SQLite database.
     """
@@ -565,7 +561,7 @@ class Event(Base):
     # Primary key (UUID stored as string for SQLite compatibility)
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
 
-    # Event details - aligned with .NET Event model
+    # Event details
     title: Mapped[str | None] = mapped_column(String(256), nullable=True)
     content: Mapped[str | None] = mapped_column(String(2560), nullable=True)
 
@@ -591,7 +587,6 @@ class Event(Base):
     )
 
     # Processing status (for event-driven job scheduling)
-    # These fields are specific to project-level events and not in .NET Event model
     is_processed: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     date_processed: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     processing_error: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -609,8 +604,7 @@ class Job(Base):
     Table: jobs
     Purpose: Defines scheduled or event-triggered jobs for a project.
 
-    Note: These are project-specific Python jobs managed via the the API.
-    Host-platform C# jobs remain outside the local project database.
+    Note: These are project-specific Python jobs managed via the API.
     """
 
     __tablename__ = "jobs"

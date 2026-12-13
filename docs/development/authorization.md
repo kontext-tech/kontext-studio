@@ -42,8 +42,8 @@ live in [`kontext.auth.permissions`](../../py/kontext-auth/src/kontext/auth/perm
 | Query sessions | `querysessions.create`, `querysessions.read`, `querysessions.update`, `querysessions.delete`, `querysessions.execute` |
 | Chat sessions | `chatsessions.create`, `chatsessions.read`, `chatsessions.update`, `chatsessions.delete` |
 
-Files use `resources.*` rather than `files.*` for compatibility with existing
-tokens and the former .NET API claims.
+Files use `resources.*` rather than `files.*`; the claim names are part of the
+public API contract and stay stable across deployments.
 
 ## Project roles
 

@@ -50,7 +50,7 @@ async def get_query_session_resource(
 router = APIRouter()
 
 # Module-level dependency singletons to satisfy linters
-# Uses permission-based authorization matching .NET backend
+# Uses permission-based authorization
 SESSION_CREATE_AUTH = create_auth_dependency(
     required_features=[ProjectFeature.DATALAKE],
     required_permissions=[QuerySessionPermissions.CREATE],

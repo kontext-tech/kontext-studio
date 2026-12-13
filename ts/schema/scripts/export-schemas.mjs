@@ -1156,7 +1156,6 @@ function main() {
    }
 
    // Reuse numeric value mappings from the single source of truth
-   // Source: backend/Kontext.Data/Primitives.cs
    // Imported from: ts/schema/src/enumMappings.ts
    const allEnumNumericMappings = EnumNumericMappings;
 
@@ -1166,7 +1165,8 @@ function main() {
          const mapping = EnumNumericMappings[enumName] || {};
 
          // Note: We keep type: string to ensure Python/JS compatibility as string enums
-         // but we provide x-enumValues and x-enum-varnames for C# and Python identifiers.
+         // but we provide x-enumValues and x-enum-varnames for numeric values and
+         // generator-safe identifiers.
          schema["x-enumValues"] = schema.enum.map((enumValue, index) => {
             // Find numeric value - try exact match or case-insensitive match
             let numericValue = mapping[enumValue];
@@ -1180,9 +1180,9 @@ function main() {
                }
             }
 
-            // PascalCase the name for C# identifiers
-            // Handle snake_case like tool_call -> ToolCall, hyphen-case like lower-roman -> LowerRoman
-            // and special characters like slashes or dots in mime-types.
+            // PascalCase identifier: snake_case like tool_call -> ToolCall,
+            // hyphen-case like lower-roman -> LowerRoman, and special characters
+            // like slashes or dots in mime-types.
             const pascalName = enumValue
                .split(/[^a-zA-Z0-9]+/)
                .filter((part) => part.length > 0)
@@ -1254,57 +1254,30 @@ function main() {
          if (finalDefault !== undefined) {
             resultObj.default = finalDefault;
 
-            // If it's an enum, we might want to provide a specific C# default
             const enumInfo = filteredSchemas[enumKey];
-            if (enumInfo) {
-               if (enumInfo["x-enumValues"]) {
-                  const match = enumInfo["x-enumValues"].find(
-                     (v) => v.wireValue === finalDefault
-                  );
-                  if (match) {
-                     resultObj["x-csharp-default"] = `${enumKey}.${match.name}`;
+            const hasMatchingValue =
+               enumInfo &&
+               (enumInfo["x-enumValues"]?.some(
+                  (v) => v.wireValue === finalDefault
+               ) ||
+                  (Array.isArray(enumInfo.enum) &&
+                     enumInfo.enum.includes(finalDefault)));
 
-                     // Automatically treat single-value enum matches as discriminators
-                     // If the original property was a single-choice enum (literal), mark it as such
-                     if (
-                        Array.isArray(propValue.enum) &&
-                        propValue.enum.length === 1
-                     ) {
-                        // We use internal set for C# to allow internal mapping/serialization logic
-                        // while preventing external changes.
-                        resultObj["x-csharp-internal-set"] = true;
-
-                        // Keep the discriminator value in the schema itself so
-                        // generators emit a literal type without vendor extensions.
-                        resultObj.enum = [propValue.enum[0]];
-                     }
-                  }
-               } else if (Array.isArray(enumInfo.enum)) {
-                  // Fallback: use PascalCase of the wire value
-                  const match = enumInfo.enum.find((v) => v === finalDefault);
-                  if (match) {
-                     const pascalName =
-                        match.charAt(0).toUpperCase() + match.slice(1);
-                     resultObj["x-csharp-default"] = `${enumKey}.${pascalName}`;
-
-                     if (
-                        Array.isArray(propValue.enum) &&
-                        propValue.enum.length === 1
-                     ) {
-                        resultObj["x-csharp-internal-set"] = true;
-                        resultObj.enum = [propValue.enum[0]];
-                     }
-                  }
-               }
+            // Keep the discriminator value in the schema itself so generators
+            // emit a literal type without vendor extensions.
+            if (
+               hasMatchingValue &&
+               Array.isArray(propValue.enum) &&
+               propValue.enum.length === 1
+            ) {
+               resultObj.enum = [propValue.enum[0]];
             }
          }
 
          const needsAllOfWrapper =
             resultObj.nullable === true ||
             resultObj.description !== undefined ||
-            resultObj.default !== undefined ||
-            resultObj["x-csharp-default"] !== undefined ||
-            resultObj["x-csharp-internal-set"] !== undefined;
+            resultObj.default !== undefined;
 
          if (needsAllOfWrapper) {
             resultObj.allOf = [
@@ -1324,7 +1297,6 @@ function main() {
    }
 
    // Cleanup patterns: strip leading/trailing slashes if they exist (Zod literals)
-   // Also add x-csharp-pattern to control which fields get RegularExpression attributes in .NET
    for (const schema of Object.values(filteredSchemas)) {
       if (schema.properties) {
          const propKeys = Object.keys(schema.properties);
@@ -1334,15 +1306,6 @@ function main() {
             if (prop.pattern) {
                if (prop.pattern.startsWith("/") && prop.pattern.endsWith("/")) {
                   prop.pattern = prop.pattern.slice(1, -1);
-               }
-
-               // For C#, we only want patterns that aren't handling native types like Guid/DateTime
-               if (
-                  prop.format !== "uuid" &&
-                  prop.format !== "date-time" &&
-                  prop.format !== "email"
-               ) {
-                  prop["x-csharp-pattern"] = prop.pattern;
                }
             }
 
@@ -1362,38 +1325,6 @@ function main() {
                }
 
                if (!prop.description) delete prop.description;
-            }
-
-            // Flag specific formats for C# validation attributes
-            if (prop.format === "email") {
-               prop["x-csharp-email"] = true;
-            } else if (prop.format === "tel") {
-               prop["x-csharp-phone"] = true;
-            } else if (prop.format === "password") {
-               prop["x-csharp-password"] = true;
-            }
-
-            // Handle DateTime defaults for C# (cannot use string literals)
-            if (prop.format === "date-time" && prop.default) {
-               prop["x-csharp-default"] = "DateTimeOffset.UtcNow";
-            }
-
-            // Handle collection defaults for C# and Python
-            if (prop.default !== undefined) {
-               if (
-                  prop.type === "array" &&
-                  Array.isArray(prop.default) &&
-                  prop.default.length === 0
-               ) {
-                  prop["x-csharp-default"] = "new()";
-               } else if (
-                  prop.type === "object" &&
-                  typeof prop.default === "object" &&
-                  prop.default !== null &&
-                  Object.keys(prop.default).length === 0
-               ) {
-                  prop["x-csharp-default"] = "new()";
-               }
             }
 
             // Remove numeric range constraints as they're not required for generated models
@@ -1431,10 +1362,7 @@ function main() {
                return true;
             }
 
-            return (
-               prop.default === undefined &&
-               prop["x-csharp-default"] === undefined
-            );
+            return prop.default === undefined;
          });
 
          if (schema.required.length === 0) {

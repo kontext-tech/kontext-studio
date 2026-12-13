@@ -1,10 +1,8 @@
 """
 Data lake constants for Kontext.
 
-This file contains constants that are synchronized with the main platform constants.
-Keep these in sync with:
-- C#: backend/Kontext.Job/Constants/DataLakeConstants.cs
-- TypeScript: ts/common/src/constants/dataLakeConstants.ts
+File format support is derived from the shared ``FileFormatType`` enum
+(``ts/schema/src/core/domains/base/types.ts``).
 """
 
 from kontext.schema import FileFormatType
@@ -15,7 +13,6 @@ class DataLakeConstants:
 
     # File format types that support data profiling and should be
     # included in raw lakehouse namespaces.
-    # NOTE: Keep this synchronized with DataLakeConstants.cs and dataLakeConstants.ts
     SUPPORTED_DATA_FILE_TYPES = [
         FileFormatType.CSV,
         FileFormatType.TSV,

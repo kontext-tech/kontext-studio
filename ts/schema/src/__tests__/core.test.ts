@@ -10,7 +10,7 @@ describe("Core API Schemas", () => {
          // Test that major schemas are exported
          expect(CoreAPI.AccessLevelSchema).toBeDefined();
          expect(CoreAPI.ProjectModelSchema).toBeDefined();
-         expect(CoreAPI.RoleModelSchema).toBeDefined();
+         expect(CoreAPI.UserWithRolesModelSchema).toBeDefined();
       });
 
       it("should provide proper TypeScript types", () => {
@@ -121,17 +121,13 @@ describe("Core API Schemas", () => {
          expect(result.success).toBe(true);
       });
 
-      it("should validate role schema", () => {
-         const validRole = {
+      it("should validate user-with-roles schema", () => {
+         const validUser = {
             id: "123e4567-e89b-12d3-a456-426614174000",
-            name: "Test Role",
-            isSystemRole: false,
-            isProjectScopedRole: true,
-            isSelected: false,
-            claims: []
+            firstName: "Test"
          };
 
-         const result = CoreAPI.RoleModelSchema.safeParse(validRole);
+         const result = CoreAPI.UserWithRolesModelSchema.safeParse(validUser);
          expect(result.success).toBe(true);
       });
    });

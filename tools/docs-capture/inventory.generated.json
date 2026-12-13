@@ -1,7 +1,7 @@
 {
   "generatedFrom": "app/src/routing/routes.ts",
-  "sourceHash": "2ccdb062106eef39c9592fa03d6c9cf1551da1137314dcdeee275cef392fc41c",
-  "routeCount": 23,
+  "sourceHash": "b89fa5a99af900706df8204ac5a8bfedd8e098f0686ab072b830c31d3e6fcbc0",
+  "routeCount": 22,
   "routes": [
     {
       "name": "LOGIN",
@@ -20,19 +20,6 @@
       "name": "LOCAL_SETUP",
       "pathPattern": "/setup",
       "label": "Local Setup",
-      "layout": "AuthLayout",
-      "public": true,
-      "hidden": false,
-      "sidebar": false,
-      "adminOnly": false,
-      "permissions": [],
-      "features": [],
-      "dynamic": false
-    },
-    {
-      "name": "CLIENT_LOGIN",
-      "pathPattern": "/client-login",
-      "label": "Client Authentication",
       "layout": "AuthLayout",
       "public": true,
       "hidden": false,

@@ -171,7 +171,7 @@ def job[TParams: BaseJobParams](
             name=name,
             description=description,
             category=category,
-            runtime=JobExecutionRuntime.PYTHON,
+            runtime=JobExecutionRuntime("Python"),
             parameters=params_model_to_job_params(params_model),
             required_permissions=required_permissions,
             is_system_job=is_system_job,

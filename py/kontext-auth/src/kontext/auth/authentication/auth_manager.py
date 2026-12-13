@@ -1,16 +1,12 @@
 """Authentication Manager with simplified naming."""
 
-import logging
 import os
 from collections.abc import Mapping
 
-from kontext.common.constants import ApiEnvVars, AuthEnvVars
+from kontext.common.constants import ApiEnvVars
 
 from .base_auth import AuthBase, AuthenticationError
-from .interactive_auth import InteractiveAuth, InteractiveAuthConfig
 from .token_auth import TokenAuth, TokenAuthConfig
-
-logger = logging.getLogger(__name__)
 
 
 class AuthManager:
@@ -38,34 +34,6 @@ class AuthManager:
         return os.getenv(
             ApiEnvVars.INTERNAL_API_URL,
             os.getenv(ApiEnvVars.PUBLIC_API_URL, ApiEnvVars.DEFAULT_API_URL),
-        )
-
-    @classmethod
-    def from_environment(cls) -> "AuthManager":
-        """
-        Create AuthManager by detecting authentication method from environment variables.
-
-        Uses a bearer access token from the environment when present. Local-first
-        deployments mint their own tokens and do not use a hosted service account.
-
-        Returns:
-            AuthManager configured with the appropriate auth implementation
-        """
-        access_token = os.getenv(AuthEnvVars.ACCESS_TOKEN)
-        refresh_token = os.getenv(AuthEnvVars.REFRESH_TOKEN)
-
-        if access_token:
-            logger.info(f"Detected bearer token in {AuthEnvVars.ACCESS_TOKEN}")
-            config = TokenAuthConfig.from_tokens(
-                access_token=access_token,
-                refresh_token=refresh_token,
-                api_base_url=cls._get_api_url(),
-            )
-            return cls(TokenAuth(config))
-
-        raise AuthenticationError(
-            f"No authentication configured. Set {AuthEnvVars.ACCESS_TOKEN} or use "
-            "one of the interactive/token AuthManager factories."
         )
 
     @classmethod
@@ -145,10 +113,4 @@ class AuthManager:
 def create_token_auth_manager(config: TokenAuthConfig) -> AuthManager:
     """Create AuthManager with token authentication"""
     auth = TokenAuth(config)
-    return AuthManager(auth)
-
-
-def create_interactive_auth_manager(config: InteractiveAuthConfig) -> AuthManager:
-    """Create AuthManager with interactive authentication"""
-    auth = InteractiveAuth(config)
     return AuthManager(auth)

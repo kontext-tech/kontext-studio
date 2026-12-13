@@ -27,7 +27,6 @@ example with copy-paste values; this page is the reference.
 | `KONTEXT_ALLOWED_HOSTS` | Widens the local Host allowlist (DNS-rebinding defense) | Keep the default loopback set. Add only hostnames this machine actually serves. |
 | `CORS_ALLOWED_ORIGINS` | Widens cross-origin access with credentials | Keep an explicit allowlist; avoid `*` on a credentialed deployment. |
 | `JWT_SECRET_KEY`, `KONTEXT_JWT_SECRET_KEY` | Signs and validates local tokens | Local mode generates `~/.kontext/local.key`. Set only to share a key with automation; use a strong random value. |
-| `KONTEXT_ACCESS_TOKEN`, `KONTEXT_REFRESH_TOKEN` | CLI/interactive-auth credentials supplied through the environment | Treat as secrets; prefer interactive login. |
 | `KONTEXT_INTERNAL_API_URL`, `INTERNAL_KONTEXT_API_URL` | Server-to-server target for auth flows | Point only at a trusted API; credentials are sent there. |
 | `KONTEXT_LOCAL_CONSOLE_AUTO_AUTH` | Skips the first-run setup prompt for the seeded profile | Test/automation only. Leave unset in normal use. |
 | `KONTEXT_ALLOWED_PATHS` | Extends filesystem access outside managed storage | List only directories that must be reachable; the managed storage path is always allowed. |
@@ -56,7 +55,6 @@ example with copy-paste values; this page is the reference.
 | `CORS_ALLOWED_ORIGINS` | Profile default | Comma-separated origins. Empty or `*` falls back to the local/production default list; credentials cannot be combined with `*`. |
 | `KONTEXT_DIST_DIR` | Bundled `app/dist` | Launcher-managed React build served by the local server. |
 | `KONTEXT_LAKE_PATH` | `.kontext` | Local lake root; `kontext serve --lake-path` overrides it. |
-| `KONTEXT_API_URL` | `http://localhost:8101` | API base URL used by interactive authentication. |
 | `KONTEXT_LOCAL_MODE` | `true` in the local composition | Internal deployment-profile switch. The frontend reads the same name from `window.ENV` for early local-auth decisions. |
 | `KONTEXT_LOCAL_LAUNCH_TOKEN` | Per-run random | Launcher-managed credential. Persisted to `~/.kontext/runtime/launch.token` and `launch-<port>.token`. |
 | `KONTEXT_ALLOWED_HOSTS` | Loopback plus local interfaces | Comma-separated Host allowlist. `kontext serve` adds this machine's addresses for wildcard binds. |
@@ -82,11 +80,6 @@ example with copy-paste values; this page is the reference.
 | `INTERNAL_KONTEXT_API_URL` | Empty | Legacy alias for `KONTEXT_INTERNAL_API_URL`. |
 | `KONTEXT_PLATFORM_LOGIN_URL` | `/login` | Hosted-mode login redirect; unused locally. |
 | `KONTEXT_PLATFORM_LOGOUT_URL` | `/logout` | Hosted-mode logout redirect; unused locally. |
-| `KONTEXT_ACCESS_TOKEN` | Unset | Bearer token input for CLI/interactive auth. |
-| `KONTEXT_REFRESH_TOKEN` | Unset | Refresh token input for CLI/interactive auth. |
-| `KONTEXT_AUTH_CALLBACK_PORT` | `8080` | Interactive-auth callback port. |
-| `KONTEXT_AUTH_TIMEOUT_SECONDS` | `300` | Interactive-auth timeout. |
-| `KONTEXT_AUTH_AUTO_OPEN_BROWSER` | `true` | Whether interactive auth opens a browser. |
 
 ## Storage and paths
 
@@ -160,7 +153,7 @@ AWS SDK variables used by Bedrock) are documented with the provider matrix in
 | --- | --- | --- |
 | `PUBLIC_KONTEXT_API_URL` | `http://localhost:8101` | Client API base. The local server injects `window.location.origin`. |
 | `PUBLIC_KONTEXT_DATA_API_URL` | `http://localhost:8000` | Data API base for notebook/chart helpers. |
-| `PUBLIC_KONTEXT_URL` | `https://kontext.tech` | Hosted platform URL shown in console links. |
+| `PUBLIC_KONTEXT_URL` | `https://kontext.tech` | Public Kontext site used for Help, About, and Contact links. |
 | `PUBLIC_KONTEXT_APP_URL` | `/` | App URL; the dev server uses `http://localhost:8002`. |
 | `PUBLIC_KONTEXT_DOCS_URL` | `https://docs.kontext.tech` | Help → Docs link. |
 | `PUBLIC_KONTEXT_UPDATES_PROJECT_ID` | Built-in UUID | Project used for Kontext update messages. |

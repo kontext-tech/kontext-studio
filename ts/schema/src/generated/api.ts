@@ -4477,13 +4477,13 @@ export interface components {
          * @description Job Category enum
          * @enum {string}
          */
-        JobCategory: "General" | "DataManagement" | "ContentManagement" | "SystemMaintenance" | "Import" | "Export" | "Notification" | "Cleanup" | "Analytics" | "Security" | "Maintenance" | "Processing" | "DataProcessing";
+        JobCategory: "General" | "DataManagement" | "ContentManagement" | "SystemMaintenance" | "Import" | "Export" | "Cleanup" | "Analytics" | "Maintenance" | "Processing" | "DataProcessing";
         /**
          * JobExecutionRuntime
          * @description Job Execution Runtime enum
-         * @enum {string}
+         * @constant
          */
-        JobExecutionRuntime: "DotNet" | "Python";
+        JobExecutionRuntime: "Python";
         /**
          * JobModel
          * @description Job Model

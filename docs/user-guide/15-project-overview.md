@@ -26,7 +26,7 @@ creation date, the project's maximum file size and total storage allocation, the
 allowed file types, and the enabled features. The project code is fixed because
 it appears in every project URL.
 
-To edit the project name or description, or to review access settings, open
+To edit the project name or description, open
 [Project settings](13-project-settings.md).
 
 ## Resources and help

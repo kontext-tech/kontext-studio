@@ -2,31 +2,9 @@ import type { SystemRole } from "../constants/systemRoles";
 import { SYSTEM_ROLES } from "../constants/systemRoles";
 
 /**
- * Predefined groups of system roles for common access patterns
- */
-export const CommonSystemRoleGroups = {
-   // Basic groups
-   ADMINISTRATORS: [SYSTEM_ROLES.ADMINISTRATOR]
-};
-
-/**
  * Utility functions for working with system roles
  */
 export const SystemRoleUtils = {
-   /**
-    * Get display name for a system role
-    * @param role The system role
-    * @returns A user-friendly display name for the role
-    */
-   getDisplayName: (role: SystemRole): string => {
-      switch (role) {
-         case SYSTEM_ROLES.ADMINISTRATOR:
-            return "Administrator";
-         default:
-            return role;
-      }
-   },
-
    /**
     * Check if user has administrator privileges
     * @param userRoles The user's roles

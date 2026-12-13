@@ -1,8 +1,7 @@
 """Event data service for CRUD operations on project events.
 
 This service manages Event entities in project-scoped SQLite databases.
-The Event model is aligned with the .NET Kontext.Data.Models.Event<TKey>
-structure for consistency with shared frontend components.
+The model is shared with the frontend event components.
 
 Uses sync SQLAlchemy sessions with asyncio.to_thread() wrappers to provide
 async interface while avoiding issues with SQLite and async operations.
@@ -25,8 +24,8 @@ class EventDataService(ProjectDataService):
     """Service for managing Event entities in project databases.
 
     This service provides CRUD operations for project-scoped events stored
-    in SQLite databases. The Event model matches the .NET Event<TKey> structure,
-    enabling shared frontend components between project events.
+    in SQLite databases. The Event model is shared with the frontend event
+    components.
 
     Uses sync SQLAlchemy Session internally with asyncio.to_thread() wrappers
     to provide async interface while maintaining compatibility with SQLite.

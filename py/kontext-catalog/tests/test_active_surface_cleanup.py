@@ -143,53 +143,7 @@ def test_catalog_event_surface_uses_catalog_entity_events() -> None:
                 "EventType.DeleteDatasetObject",
             ],
         },
-        repo_root / "backend/Kontext.Events/Services/IEventActivityService.cs": {
-            "required": [],
-            "banned": [
-                "RecordCatalogEntityCreatedAsync",
-                "RecordCatalogEntityUpdatedAsync",
-                "RecordCatalogEntityDeletedAsync",
-                "RecordDatasetObjectCreationAsync",
-                "RecordDatasetObjectUpdateAsync",
-                "RecordDatasetObjectDeletionAsync",
-            ],
-        },
-        repo_root / "backend/Kontext.Events/Services/EventActivityService.cs": {
-            "required": [],
-            "banned": [
-                "RecordCatalogEntityCreated",
-                "RecordCatalogEntityUpdated",
-                "RecordCatalogEntityDeleted",
-                "EventType.CreateCatalogEntity",
-                "EventType.UpdateCatalogEntity",
-                "EventType.DeleteCatalogEntity",
-                "CatalogEntityCreatedEventData",
-                "CatalogEntityUpdatedEventData",
-                "CatalogEntityDeletedEventData",
-                "EventType.CreateDatasetObject",
-                "EventType.UpdateDatasetObject",
-                "EventType.DeleteDatasetObject",
-                "DatasetObjectCreationEventData",
-                "DatasetObjectUpdateEventData",
-                "DatasetObjectDeletionEventData",
-            ],
-        },
-        repo_root / "backend/Kontext.Schema/_generated/EventType.cs": {
-            "required": [
-                "CreateCatalogEntity",
-                "UpdateCatalogEntity",
-                "DeleteCatalogEntity",
-            ],
-            "banned": [
-                "CreateDataset",
-                "UpdateDataset",
-                "DeleteDataset",
-                "CreateDatasetObject",
-                "UpdateDatasetObject",
-                "DeleteDatasetObject",
-            ],
-        },
-        repo_root / "py/kontext-schema/src/kontext/schema/event_type.py": {
+        repo_root / "py/kontext-schema/src/kontext/schema/_generated/event_type.py": {
             "required": [
                 "CREATECATALOGENTITY",
                 "UPDATECATALOGENTITY",
@@ -214,5 +168,3 @@ def test_catalog_event_surface_uses_catalog_entity_events() -> None:
             assert term in source, f"{term} missing from {path.relative_to(repo_root)}"
         for term in expectations["banned"]:
             assert term not in source, f"{term} still present in {path.relative_to(repo_root)}"
-
-    assert not (repo_root / "backend/Kontext.Events/Data/DatasetObjectEventData.cs").exists()

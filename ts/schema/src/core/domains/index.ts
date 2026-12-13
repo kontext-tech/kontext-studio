@@ -12,13 +12,13 @@ export type CoreDomainSchemaRegistration = {
  * Core Domains: Central Exports
  *
  * Re-exports all domain schemas from the Zod-first authored schemas.
- * This is the single source of truth for all platform schemas.
+ * This is the single source of truth for the shared core schemas.
  */
 
 // Identity Domain (Phase 2.1) ✅
 export * from "./identity/index.js";
 
-// Additional C# ViewModels (not necessarily in Core OpenAPI) ✅
+// Shared base and platform-facing models
 export * from "./base/index.js";
 export * from "./events/index.js";
 export * from "./infrastructure/index.js";
@@ -26,14 +26,6 @@ export * from "./jobs/index.js";
 export * from "./knowledge/index.js";
 export * from "./pagination.js";
 export * from "./projects/index.js";
-export * from "./tokens/index.js";
-
-// Future domains will be added here:
-// - Infrastructure Domain (Phase 2.2)
-// - Projects Domain (Phase 2.3)
-// - Subscriptions Domain (Phase 2.4)
-// - Tokens Domain (Phase 2.6)
-// - Shared/Base Domain (Phase 2.7)
 
 /**
  * Domain Export Mapping
@@ -49,105 +41,24 @@ import * as Jobs from "./jobs/index.js";
 import * as Knowledge from "./knowledge/index.js";
 import * as Pagination from "./pagination.js";
 import * as Projects from "./projects/index.js";
-import * as Tokens from "./tokens/index.js";
 
 /**
  * Complete Core Domain Registry
  *
  * All hand-authored Zod-first schemas organized by domain.
- * This is the single source of truth for platform schemas.
+ * This is the single source of truth for the shared core schemas.
  */
 export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    // Identity Domain
    { id: "UserType", schema: Identity.UserTypeSchema },
    { id: "UserDetailsModel", schema: Identity.UserDetailsModelSchema },
    { id: "UserNavModel", schema: Identity.UserNavModelSchema },
-   { id: "UserModel", schema: Identity.UserModelSchema },
-   {
-      id: "UserDetailsWithEmailModel",
-      schema: Identity.UserDetailsWithEmailModelSchema
-   },
    { id: "UserWithRolesModel", schema: Identity.UserWithRolesModelSchema },
-   {
-      id: "UserWithProjectRolesModel",
-      schema: Identity.UserWithProjectRolesModelSchema
-   },
-   {
-      id: "ApplicationPermissionModel",
-      schema: Identity.ApplicationPermissionModelSchema
-   },
-   {
-      id: "ApplicationRoleClaimModel",
-      schema: Identity.ApplicationRoleClaimModelSchema
-   },
-   { id: "PermissionClaimModel", schema: Identity.PermissionClaimModelSchema },
-   { id: "RoleClaimModel", schema: Identity.RoleClaimModelSchema },
-   { id: "RoleModel", schema: Identity.RoleModelSchema },
-   {
-      id: "UserRegistrationRequest",
-      schema: Identity.UserRegistrationRequestSchema
-   },
    {
       id: "UpdateUserProfileRequest",
       schema: Identity.UpdateUserProfileRequestSchema
    },
-   {
-      id: "UpdateUserCredentialsRequest",
-      schema: Identity.UpdateUserCredentialsRequestSchema
-   },
-   {
-      id: "UpdateUserRequest",
-      schema: Identity.UpdateUserRequestSchema
-   },
-   { id: "UserMetadata", schema: Identity.UserMetadataSchema },
-   { id: "RoleMetadata", schema: Identity.RoleMetadataSchema },
-   { id: "LoginRequest", schema: Identity.LoginRequestSchema },
-   { id: "RefreshRequest", schema: Identity.RefreshRequestSchema },
-   {
-      id: "ForgotPasswordRequest",
-      schema: Identity.ForgotPasswordRequestSchema
-   },
-   { id: "ResetPasswordRequest", schema: Identity.ResetPasswordRequestSchema },
-   {
-      id: "ResendConfirmationEmailRequest",
-      schema: Identity.ResendConfirmationEmailRequestSchema
-   },
-   {
-      id: "EnableTwoFactorRequest",
-      schema: Identity.EnableTwoFactorRequestSchema
-   },
    { id: "AccessTokenResponse", schema: Identity.AccessTokenResponseSchema },
-   { id: "TwoFactorResponse", schema: Identity.TwoFactorResponseSchema },
-   {
-      id: "EmailConfirmationResult",
-      schema: Identity.EmailConfirmationResultSchema
-   },
-   { id: "CreateRoleRequest", schema: Identity.CreateRoleRequestSchema },
-   { id: "UpdateRoleRequest", schema: Identity.UpdateRoleRequestSchema },
-   {
-      id: "UserRoleAssignmentRequest",
-      schema: Identity.UserRoleAssignmentRequestSchema
-   },
-   {
-      id: "RoleClaimAssignmentRequest",
-      schema: Identity.RoleClaimAssignmentRequestSchema
-   },
-   {
-      id: "UpdateUserProjectRolesRequest",
-      schema: Identity.UpdateUserProjectRolesRequestSchema
-   },
-   {
-      id: "PaginatedListOfUserWithRolesModel",
-      schema: Identity.PaginatedListOfUserWithRolesModelSchema
-   },
-   {
-      id: "PaginatedListOfUserWithProjectRolesModel",
-      schema: Identity.PaginatedListOfUserWithProjectRolesModelSchema
-   },
-   {
-      id: "PaginatedListOfRoleModel",
-      schema: Identity.PaginatedListOfRoleModelSchema
-   },
    { id: "SetupRequest", schema: Identity.SetupRequestSchema },
    {
       id: "SetupStatusResponse",
@@ -157,7 +68,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    { id: "AccessLevel", schema: Projects.AccessLevelSchema },
    { id: "ProjectFeature", schema: Projects.ProjectFeatureSchema },
    { id: "CreateProjectRequest", schema: Projects.CreateProjectRequestSchema },
-   { id: "CreateProjectModel", schema: Projects.CreateProjectModelSchema },
    { id: "UpdateProjectRequest", schema: Projects.UpdateProjectRequestSchema },
    { id: "ProjectNavModel", schema: Projects.ProjectNavModelSchema },
    { id: "ProjectModel", schema: Projects.ProjectModelSchema },
@@ -308,8 +218,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
 
    // Base / Shared
    { id: "BaseModel", schema: Base.BaseModelSchema },
-   { id: "SortBy", schema: Base.SortBySchema },
-   { id: "ConfigModel", schema: Base.ConfigModelSchema },
    { id: "SiteConfigResponse", schema: Base.SiteConfigResponseSchema },
    { id: "PythonPackageSource", schema: Base.PythonPackageSourceSchema },
    {
@@ -439,14 +347,7 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    { id: "JobParameterModel", schema: Jobs.JobParameterModelSchema },
    { id: "JobRegistrationModel", schema: Jobs.JobRegistrationModelSchema },
 
-   // Tokens
-   { id: "TokenPurpose", schema: Tokens.TokenPurposeSchema },
-   { id: "TokenModel", schema: Tokens.TokenModelSchema },
-   { id: "ValidateTokenRequest", schema: Tokens.ValidateTokenRequestSchema },
-   { id: "CreateTokenRequest", schema: Tokens.CreateTokenRequestSchema },
-
    // Paginated Responses (Zod-first, using explicit refs to prevent ItemsInner generation)
-   // Note: Identity-related paginated models (User, Role) are in the identity domain
    {
       id: "PaginatedListOfJobModel",
       schema: Pagination.PaginatedListOfJobModelSchema
@@ -462,9 +363,5 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    {
       id: "PaginatedListOfProjectModel",
       schema: Pagination.PaginatedListOfProjectModelSchema
-   },
-   {
-      id: "PaginatedListOfTokenModel",
-      schema: Pagination.PaginatedListOfTokenModelSchema
    }
 ];

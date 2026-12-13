@@ -47,9 +47,8 @@ import { NotebookDocumentSchema, NotebookBlockSchema, SqlBlockSchema } from "@ko
 import type { NotebookDocument, ChartConfig, DataTable, ProjectModel } from "@kontext-tech/schema";
 ```
 
-The committed OpenAPI specs are also exported as subpaths:
+The committed OpenAPI spec is also exported as a subpath:
 
-- `@kontext-tech/schema/specs/core` → `kontext.api.core.openapi.json`
 - `@kontext-tech/schema/specs/api` → `kontext.api.openapi.json`
 
 ## Scripts
@@ -101,8 +100,7 @@ pnpm run check:generator-smoke  # validates generated types/models
 ├── scripts/                  # export, model-gen, and contract-check tooling
 └── src/schemas/              # committed generated OpenAPI specs
     ├── kontext.models.openapi.json
-    ├── kontext.api.openapi.json
-    └── kontext.api.core.openapi.json
+    └── kontext.api.openapi.json
 ```
 
 ## Dependencies

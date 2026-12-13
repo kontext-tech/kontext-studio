@@ -11,15 +11,9 @@ class ProblemTypes(StrEnum):
     Problem Types enum
     """
 
-    REQUIRESTWOFACTOR = "RequiresTwoFactor"
-    INVALIDCREDENTIALS = "InvalidCredentials"
     RESOURCENOTFOUND = "ResourceNotFound"
     UNAUTHORIZED = "Unauthorized"
-    ACCOUNTNOTACTIVATED = "AccountNotActivated"
     VALIDATIONFAILED = "ValidationFailed"
     TIMEOUT = "Timeout"
     UNEXPECTEDERROR = "UnexpectedError"
-    INVALIDCAPTCHA = "InvalidCaptcha"
-    MISSINGCAPTCHA = "MissingCaptcha"
-    INVALIDCAPTCHACONTEXT = "InvalidCaptchaContext"
     UNSUPPORTEDTOKENVERSION = "UnsupportedTokenVersion"

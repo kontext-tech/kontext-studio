@@ -90,7 +90,6 @@ export type LayoutRouteConfig = SharedLayoutRouteConfig<RouteConfig>;
 export enum RouteNames {
    LOGIN = "LOGIN",
    LOCAL_SETUP = "LOCAL_SETUP",
-   CLIENT_LOGIN = "CLIENT_LOGIN",
    HOME = "HOME",
    PROJECTS = "PROJECTS",
    ACCOUNT_SETTINGS = "ACCOUNT_SETTINGS",
