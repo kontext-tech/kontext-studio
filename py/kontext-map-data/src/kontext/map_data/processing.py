@@ -144,7 +144,8 @@ def _extract_features(
     transformer = _build_transformer(shapefile_path)
     features: list[ProcessedFeature] = []
 
-    with shapefile.Reader(str(shapefile_path)) as reader:
+    reader = shapefile.Reader(str(shapefile_path))
+    with reader:
         for shape_record in reader.iterShapeRecords():
             shape = shape_record.shape
             record_value = shape_record.record

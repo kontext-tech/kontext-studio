@@ -26,9 +26,12 @@ def _write_polygon_shapefile(
     polygons: list[list[list[list[float]]]],
 ) -> None:
     base_path.parent.mkdir(parents=True, exist_ok=True)
-    with shapefile.Writer(str(base_path), shapeType=shapefile.POLYGON) as writer:
+    writer = shapefile.Writer(str(base_path), shapeType=shapefile.POLYGON)
+    with writer:
         for name, field_type, size in fields:
-            writer.field(name, cast(Any, field_type), size=cast(Any, size))
+            # Writer.field is @functools.wraps'ed around DbfWriter.field, which
+            # typeshed flattens into a callable whose first parameter is `self`.
+            cast(Any, writer).field(name, field_type, size)
         for record, polygon in zip(records, polygons, strict=True):
             writer.poly(cast(Any, polygon))
             writer.record(*[record[name] for name, _, _ in fields])
