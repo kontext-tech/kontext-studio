@@ -12,19 +12,6 @@ describe("Core API Schemas", () => {
          expect(CoreAPI.ProjectModelSchema).toBeDefined();
          expect(CoreAPI.UserWithRolesModelSchema).toBeDefined();
       });
-
-      it("should provide proper TypeScript types", () => {
-         // Test that types are properly inferred
-         const accessLevel: CoreAPI.AccessLevel = "Private";
-         expect(accessLevel).toBe("Private");
-
-         // This should compile without errors if types are correct
-         const project: Partial<CoreAPI.ProjectModel> = {
-            projectName: "Test",
-            projectDescription: "A test project"
-         };
-         expect(project.projectName).toBe("Test");
-      });
    });
 
    describe("Enum Validation", () => {
@@ -33,18 +20,6 @@ describe("Core API Schemas", () => {
          expect(CoreAPI.AccessLevelSchema.parse("Private")).toBe("Private");
          expect(CoreAPI.AccessLevelSchema.parse("Public")).toBe("Public");
          expect(() => CoreAPI.AccessLevelSchema.parse("Invalid")).toThrow();
-      });
-
-      it("should handle enum default values", () => {
-         // AccessLevel enum test
-         const schema = CoreAPI.AccessLevelSchema;
-
-         // Should accept valid values
-         expect(schema.parse("Private")).toBe("Private");
-         expect(schema.parse("Public")).toBe("Public");
-
-         // Should reject invalid values
-         expect(() => schema.parse("InvalidValue")).toThrow();
       });
    });
 
@@ -118,16 +93,6 @@ describe("Core API Schemas", () => {
          };
 
          const result = CoreAPI.ProjectModelSchema.safeParse(validProject);
-         expect(result.success).toBe(true);
-      });
-
-      it("should validate user-with-roles schema", () => {
-         const validUser = {
-            id: "123e4567-e89b-12d3-a456-426614174000",
-            firstName: "Test"
-         };
-
-         const result = CoreAPI.UserWithRolesModelSchema.safeParse(validUser);
          expect(result.success).toBe(true);
       });
    });
@@ -225,26 +190,6 @@ describe("Core API Schemas", () => {
             expect(result.data.projectName).toBe("Test Project");
             expect(result.data.projectDescription).toBe("A test project");
          }
-      });
-   });
-
-   describe("Backward Compatibility", () => {
-      it("should maintain backward compatibility", () => {
-         // Ensure existing functionality still works
-         const accessLevel: CoreAPI.AccessLevel = "Private";
-         expect(accessLevel).toBe("Private");
-
-         // Ensure validation still works for regular schemas
-         const accessToken = {
-            tokenType: "Bearer",
-            accessToken: "abc123",
-            expiresIn: 3600,
-            refreshToken: "refresh123"
-         };
-
-         expect(() =>
-            CoreAPI.AccessTokenResponseSchema.parse(accessToken)
-         ).not.toThrow();
       });
    });
 

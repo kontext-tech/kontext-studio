@@ -39,8 +39,11 @@ def test_top_level_unknown_keys_are_pruned() -> None:
 
 
 def test_camel_case_aliases_are_honored() -> None:
-    result = model_validate_stored(_Container, {"name": "a", "nested": {"value": 2}})
-    assert result.nested.value == 2
+    result = model_validate_stored(
+        _Container,
+        {"name": "a", "nested": {"value": 2}, "byKey": {"k": {"value": 3}}},
+    )
+    assert result.by_key["k"].value == 3
 
 
 def test_unknown_keys_pruned_recursively_in_nested_models() -> None:

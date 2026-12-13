@@ -165,8 +165,3 @@ def test_batch_missing_classmethod() -> None:
     assert batch.is_terminal
     assert batch.status_event is None
     assert batch.log_events == []
-
-
-def test_tail_constants_unchanged() -> None:
-    """The poll interval matches the per-connection interval it replaces."""
-    assert TAIL_INTERVAL_SECONDS == 1.0

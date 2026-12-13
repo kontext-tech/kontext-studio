@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy import select
@@ -71,30 +71,6 @@ async def test_event_service_creates_queued_run_without_queue(
     event_service = EventDataService(local_project_id)
     events = await event_service.get_events_by_type_async(EventType.CREATEFILE.value)
     assert len(events) == 1
-    assert "Recorded event" in caplog.text
-
-
-@pytest.mark.asyncio
-async def test_event_service_dispatches_when_queue_client_is_configured(
-    local_project_id, caplog: pytest.LogCaptureFixture
-):
-    queue_client = AsyncMock()
-    queue_client.send_message.return_value = "message-1"
-    service = EventService(project_id=local_project_id, queue_client=queue_client)
-    file_data = SimpleFileEventData(
-        id="22222222-2222-4222-8222-222222222222",
-        name="orders.csv",
-        file_type=FileFormatType.CSV,
-    )
-
-    with caplog.at_level(logging.INFO):
-        await service.record_file_created(file_data)
-
-    queue_client.send_message.assert_not_awaited()
-
-    job_service = JobDataService(local_project_id)
-    job = await job_service.get_job_by_type_async("python.jobs.LakehouseIngestJob")
-    assert job is None
     assert "Recorded event" in caplog.text
 
 

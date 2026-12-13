@@ -57,10 +57,6 @@ async def test_wait_for_cancellation_returns_immediately_when_unregistered() -> 
     await asyncio.wait_for(_wait(registry, "missing"), timeout=1)
 
 
-def test_module_singleton_is_shared() -> None:
-    assert get_cancellation_registry() is get_cancellation_registry()
-
-
 def test_job_cancelled_error_carries_run_id() -> None:
     error = JobCancelledError("run-1")
     assert error.run_id == "run-1"

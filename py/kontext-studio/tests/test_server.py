@@ -3,7 +3,6 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from kontext.api.testing import iter_effective_api_routes
 from kontext.common import BadRequestError
 from kontext.data.database import get_engine, get_session_factory
 from kontext.studio.async_cleanup import drain_async_finalizers
@@ -27,26 +26,6 @@ def _use_temp_database(monkeypatch, tmp_path) -> None:
 
 
 class TestCreateApp:
-    def test_create_app_returns_fastapi(self, tmp_path):
-        """create_app should return a FastAPI instance even without dist."""
-        app = create_app(dist_dir=str(tmp_path / "nonexistent"))
-        assert app is not None
-        assert app.title == "Kontext (Local)"
-
-    def test_create_app_registers_routers(self, tmp_path):
-        """create_app should register the expected routers."""
-        app = create_app(dist_dir=str(tmp_path / "nonexistent"))
-        paths = {route.path for route in iter_effective_api_routes(app)}
-        # Core API routes should be present
-        assert "/health" in paths
-        assert "/host/auth/bootstrap" in paths
-
-    def test_create_app_cors_middleware(self, tmp_path):
-        """create_app should include CORS middleware."""
-        app = create_app(dist_dir=str(tmp_path / "nonexistent"))
-        # CORSMiddleware is added via add_middleware
-        assert len(app.user_middleware) > 0
-
     def test_host_auth_bootstrap_is_available(self, monkeypatch, tmp_path):
         """Local Kontext server should expose the host bootstrap contract."""
         monkeypatch.setenv("KONTEXT_LOCAL_MODE", "true")

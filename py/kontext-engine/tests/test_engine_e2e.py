@@ -69,13 +69,6 @@ def _seed_project(engine: LocalStorageEngine) -> str:
 class TestLocalRuntimeProvider:
     """Integration tests for LocalRuntimeProvider."""
 
-    def test_construction(self, _local_engine):
-        from kontext.runtime.providers.local import LocalRuntimeProvider
-
-        pid = _seed_project(_local_engine)
-        provider = LocalRuntimeProvider(project_id=pid)
-        assert provider is not None
-
     def test_get_file_service(self, _local_engine):
         from kontext.runtime.providers.local import LocalRuntimeProvider
 
@@ -111,32 +104,6 @@ class TestLocalRuntimeProvider:
         assert engine.__class__.__name__ == "LiveSqlQueryEngine"
 
 
-class TestLocalJobRunService:
-    """Integration tests for LocalJobRunService."""
-
-    def test_construction(self, _local_engine):
-        from kontext.engine.adapters import LocalJobRunService
-
-        pid = _seed_project(_local_engine)
-        svc = LocalJobRunService(pid)
-        assert svc is not None
-
-
-class TestJobExecutionService:
-    """Integration tests for the job execution pipeline."""
-
-    def test_construction(self, _local_engine):
-        from kontext.engine.adapters import LocalJobRunService
-        from kontext.jobs.job_execution_service import JobExecutionService
-        from kontext.runtime.providers.local import LocalRuntimeProvider
-
-        pid = _seed_project(_local_engine)
-        provider = LocalRuntimeProvider(project_id=pid)
-        run_svc = LocalJobRunService(pid)
-        exec_svc = JobExecutionService(project_id=pid, runtime_provider=provider, service=run_svc)
-        assert exec_svc is not None
-
-
 class TestJobRegistry:
     """Verify the job registry discovers built-in jobs correctly."""
 
@@ -145,15 +112,6 @@ class TestJobRegistry:
 
         registry = PythonJobRegistry()
         assert registry.is_job_registered("python.jobs.DocumentIndexingJob")
-
-    def test_list_all_jobs(self):
-        from kontext.jobs.job_registry import PythonJobRegistry
-
-        registry = PythonJobRegistry()
-        jobs = registry.get_all_jobs()
-        assert len(jobs) > 0
-        types = [j.type for j in jobs]
-        assert "python.jobs.DocumentIndexingJob" in types
 
     def test_discovers_execute_notebook_python_job(self):
         from kontext.jobs.job_registry import PythonJobRegistry

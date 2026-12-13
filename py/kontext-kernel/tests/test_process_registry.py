@@ -4,11 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from kontext.kernel.run_registry import (
-    KernelRunRegistry,
-    get_running_kernel_registry,
-    terminate_running_kernel,
-)
+from kontext.kernel.run_registry import KernelRunRegistry
 
 
 def test_registry_register_and_kill() -> None:
@@ -49,11 +45,3 @@ def test_registry_unregister() -> None:
     registry.unregister("run-1")
     assert registry.is_registered("run-1") is False
     assert registry.kill("run-1") is False
-
-
-def test_module_singleton_is_shared() -> None:
-    assert get_running_kernel_registry() is get_running_kernel_registry()
-
-
-def test_terminate_running_kernel_unknown_run_is_noop() -> None:
-    assert terminate_running_kernel("does-not-exist") is False

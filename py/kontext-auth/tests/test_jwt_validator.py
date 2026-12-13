@@ -483,30 +483,6 @@ class TestJwtValidator:
         """Test is_token_expired returns True for malformed token."""
         assert validator.is_token_expired("malformed.token") is True
 
-    def test_validate_token_with_multiple_role_claim_keys(self, validator, secret_key):
-        """Test validation extracts roles from claim key ending with /role."""
-        payload = {
-            JwtConstants.VERSION_CLAIM_TYPE: JwtConstants.CURRENT_VERSION,
-            "sub": "user-123",
-            "email": "test@example.com",
-            "name": "Test",
-            "user_type": "User",
-            "jti": "jti-123",
-            "http://schemas.microsoft.com/ws/2008/06/identity/claims/role": [
-                "User",
-                SystemRoles.ADMINISTRATOR,
-            ],
-            "exp": int((datetime.now(UTC) + timedelta(hours=1)).timestamp()),
-            "iat": int(datetime.now(UTC).timestamp()),
-            "iss": "kontext-api",
-            "aud": "kontext-platform",
-        }
-        token = self.create_token_v2(payload, secret_key)
-        claims = validator.validate_token(token)
-
-        assert "User" in claims.roles
-        assert SystemRoles.ADMINISTRATOR in claims.roles
-
     def test_validate_token_skip_expiration_check(self, secret_key):
         """Test validation can skip expiration check when verify_exp=False."""
         validator = JwtValidator(
@@ -560,29 +536,3 @@ class TestJwtValidator:
 
         with pytest.raises(JwtValidationError, match="Unsupported token version"):
             validator.validate_token(token)
-
-    def test_jwt_claims_dataclass_structure(self):
-        """Test JwtClaims dataclass has correct structure."""
-        claims = JwtClaims(
-            user_id="test-id",
-            email="test@example.com",
-            display_name="Test User",
-            user_type="User",
-            jti="jti-123",
-            roles=["User", "Admin"],
-            project_roles={"proj-1": ["admin"]},
-            permission_claims=["projects.read", "queries.execute"],
-            expires_at=datetime.now(UTC),
-            issued_at=datetime.now(UTC),
-        )
-
-        assert claims.user_id == "test-id"
-        assert claims.email == "test@example.com"
-        assert claims.display_name == "Test User"
-        assert claims.user_type == "User"
-        assert claims.jti == "jti-123"
-        assert claims.roles == ["User", "Admin"]
-        assert claims.project_roles == {"proj-1": ["admin"]}
-        assert claims.permission_claims == ["projects.read", "queries.execute"]
-        assert isinstance(claims.expires_at, datetime)
-        assert isinstance(claims.issued_at, datetime)

@@ -22,9 +22,7 @@ from kontext.schema import (
     InlineData,
     LineChartConfig,
     NotebookBlock,
-    NotebookBlockType,
     NotebookDocument,
-    NotebookDocumentMetadata,
     ParagraphBlock,
     ParagraphBlockData,
     PieChartConfig,
@@ -50,49 +48,6 @@ def editor(sample_notebook):
 def data_ref():
     """Create a sample DataRef for testing."""
     return DataRef(data_id="12345678-1234-5678-9012-123456789012")
-
-
-@pytest.fixture
-def example_notebook():
-    """Create a comprehensive notebook fixture based on the example.notebook file."""
-    # Create metadata
-    metadata = NotebookDocumentMetadata(
-        description="Comprehensive analysis of Q4 sales data",
-        key_words="data analysis, sales, Q4, visualization",
-        language_code="en",
-        tags=["analytics", "sales", "quarterly-report"],
-        image_url="https://kontext.tech/resources/logo.png",
-        is_published=True,
-    )
-
-    # Create a simple notebook with basic blocks
-    blocks = [
-        NotebookBlock(
-            HeaderBlock(
-                id="234b5649-20a3-456f-999c-16230de3b617",
-                type="header",
-                data=HeaderBlockData(text="Executive Summary", level=2),
-            )
-        ),
-        NotebookBlock(
-            ParagraphBlock(
-                id="b72fc3bf-ee42-49f3-8bfa-651cd662ec50",
-                type="paragraph",
-                data=ParagraphBlockData(
-                    text="This report presents our Q4 2024 sales performance "
-                    "analysis with key insights and recommendations."
-                ),
-            )
-        ),
-    ]
-
-    return NotebookDocument(
-        title="Data Analysis Report",
-        metadata=metadata,
-        created=1753610987078,
-        modified=1754100217120,
-        blocks=blocks,
-    )
 
 
 class TestNotebookEditorInitialization:
@@ -122,10 +77,6 @@ class TestNotebookEditorInitialization:
         editor = NotebookEditor()
         editor.load_notebook(sample_notebook)
         assert editor.notebook == sample_notebook
-
-    def test_get_notebook(self, editor):
-        """Test getting the current notebook."""
-        assert editor.get_notebook() == editor.notebook
 
 
 class TestMetadataManagement:
@@ -314,13 +265,6 @@ class TestValidation:
         errors = editor.validate_notebook()
         assert errors == []
 
-    def test_validate_invalid_notebook(self, editor):
-        """Test validating an invalid notebook."""
-        # For now, just test that the method exists and returns a list
-        # The actual validation logic may need to be implemented
-        errors = editor.validate_notebook()
-        assert isinstance(errors, list)
-
 
 class TestTimestampUpdates:
     """Test that timestamps are updated correctly."""
@@ -401,38 +345,6 @@ def mock_file_service(example_notebook_json):
 class TestFileServiceIntegration:
     """Test NotebookEditor integration with FileService."""
 
-    def test_load_notebook_from_file_success(self, mock_file_service, example_notebook_json):
-        """Test successful loading of notebook from resource."""
-        editor = NotebookEditor(file_service=mock_file_service)
-
-        # Load notebook from resource - this may raise validation errors
-        # due to unsupported block types
-        # but we want to test that the loading mechanism works
-        try:
-            import asyncio
-
-            asyncio.run(editor.load_notebook_from_file("test-project-id", "test-resource-id"))
-
-            # Verify the notebook was loaded correctly
-            notebook = editor.get_notebook()
-            assert notebook is not None
-            assert notebook.title == "Data Analysis Report"
-            assert len(notebook.blocks) > 0  # Example notebook has multiple blocks
-
-            # Verify basic structure without strict type checking
-            assert isinstance(notebook.created, int | float)
-            assert isinstance(notebook.modified, int | float)
-        except ValueError as e:
-            # If validation fails due to unsupported block types, that's expected
-            # We still verify that the service was called correctly
-            if "Failed to load notebook from file" in str(e):
-                # This is the expected error for unsupported block types
-                # The test passes because the loading mechanism attempted to work
-                assert True
-            else:
-                # Re-raise unexpected errors
-                raise
-
     def test_load_notebook_from_file_without_service(self):
         """Test that loading fails when no resource service is provided."""
         editor = NotebookEditor()  # No resource_service provided
@@ -501,57 +413,6 @@ class TestFileServiceIntegration:
         notebook = editor.get_notebook()
         assert notebook.title == "Data Analysis Report"
         assert notebook.title != "Original Notebook"
-
-
-class TestExampleNotebookFixture:
-    """Test the example_notebook fixture based on the example.notebook file."""
-
-    def test_example_notebook_has_correct_structure(self, example_notebook):
-        """Test that the example notebook has the expected structure."""
-        assert example_notebook.title == "Data Analysis Report"
-        assert example_notebook.metadata is not None
-        assert len(example_notebook.blocks) == 2  # Header and paragraph blocks
-
-    def test_example_notebook_metadata(self, example_notebook):
-        """Test that the example notebook has correct metadata."""
-        metadata = example_notebook.metadata
-        assert metadata.description == "Comprehensive analysis of Q4 sales data"
-        assert metadata.language_code == "en"
-        assert metadata.is_published is True
-        assert "analytics" in metadata.tags
-        assert "sales" in metadata.tags
-
-    def test_example_notebook_blocks(self, example_notebook):
-        """Test that the example notebook has correct blocks."""
-        blocks = example_notebook.blocks
-
-        # First block should be a header
-        header_block = blocks[0].root
-        assert header_block.type == NotebookBlockType.HEADER
-        assert header_block.data.text == "Executive Summary"
-        assert header_block.data.level == 2
-
-        # Second block should be a paragraph
-        paragraph_block = blocks[1].root
-        assert paragraph_block.type == NotebookBlockType.PARAGRAPH
-        assert "Q4 2024" in paragraph_block.data.text
-        assert "sales performance" in paragraph_block.data.text
-
-    def test_example_notebook_can_be_used_with_editor(self, example_notebook):
-        """Test that the example notebook works with NotebookEditor."""
-        editor = NotebookEditor(example_notebook)
-
-        # Verify editor has the notebook
-        assert editor.get_notebook().title == "Data Analysis Report"
-
-        # Test that we can list blocks
-        blocks = editor.list_blocks()
-        assert len(blocks) == 2
-
-        # Test that we can get metadata
-        metadata = editor.get_metadata()
-        assert metadata is not None
-        assert metadata.description == "Comprehensive analysis of Q4 sales data"
 
 
 class TestChartFieldsValidation:

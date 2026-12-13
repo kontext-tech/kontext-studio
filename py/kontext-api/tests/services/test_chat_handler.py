@@ -35,65 +35,6 @@ from kontext.schema import (
 )
 
 
-class MockEventStream:
-    """Simple async iterator for streaming test events."""
-
-    def __init__(self, events, error: Exception | None = None):
-        self._events = iter(events)
-        self._error = error
-        self._error_raised = False
-
-    def __aiter__(self):
-        return self
-
-    async def __anext__(self):
-        if self._error and not self._error_raised:
-            self._error_raised = True
-            raise self._error
-
-        try:
-            return next(self._events)
-        except StopIteration:
-            raise StopAsyncIteration from None
-
-
-class TestChatHandler:
-    """Test cases for ChatHandler class."""
-
-    @pytest.fixture
-    def chat_handler(self):
-        """ChatHandler instance for testing."""
-        return ChatHandler()
-
-    @pytest.fixture
-    def mock_agent(self):
-        """Mock agentic system."""
-
-        class DummyAgent(SimpleNamespace):
-            def bind_current_execution_run_id(self, current_execution_run_id: str | None) -> None:
-                self.current_execution_run_id = current_execution_run_id
-
-        return DummyAgent()
-
-    @pytest.fixture
-    def sample_events(self):
-        """Sample neutral run events for testing."""
-        return [
-            SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="Hello "),
-            SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="world!"),
-            SimpleRunEvent(event_type=RunEvent.RUNCOMPLETED, content="Stream complete"),
-        ]
-
-    @pytest.fixture
-    def mock_request(self):
-        """Mock transport context."""
-        project_id = str(uuid.uuid4())
-        return {
-            "project_id": project_id,
-            "headers": {"Authorization": "Bearer mock-token"},
-        }
-
-
 class TestStreamAgentResponse:
     """Test cases for stream_agent_response method."""
 

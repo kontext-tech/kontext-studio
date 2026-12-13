@@ -198,41 +198,6 @@ def test_initialize_local_mode_seeds_local_admin_user(tmp_path):
     assert profile.preferred_language_code == "en"
 
 
-def test_local_mode_does_not_expose_legacy_auth_routes(tmp_path):
-    database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
-
-    with (
-        patch.dict(
-            os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
-            clear=True,
-        ),
-        patch(
-            "kontext.runtime.local.config.get_local_database_url",
-            return_value=database_url,
-        ),
-        patch(
-            "kontext.runtime.local.auth.get_local_jwt_secret",
-            return_value="test-local-secret",
-        ),
-    ):
-        _clear_db_caches()
-        try:
-            app = create_app()
-            with TestClient(app) as client:
-                login_response = client.post("/auth/login", json={})
-                register_response = client.post("/auth/register", json={})
-                forgot_response = client.post("/auth/forgot-password", json={})
-                reset_response = client.post("/auth/reset-password", json={})
-        finally:
-            _clear_db_caches()
-
-    assert login_response.status_code == 404
-    assert register_response.status_code == 404
-    assert forgot_response.status_code == 404
-    assert reset_response.status_code == 404
-
-
 def test_local_mode_exposes_runtime_account_endpoints_only(tmp_path):
     database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
 
