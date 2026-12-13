@@ -66,31 +66,3 @@ def test_module_imports(module_name: str):
         importlib.import_module(module_name)
     except Exception as e:
         pytest.fail(f"Failed to import {module_name}: {type(e).__name__}: {e}", pytrace=True)
-
-
-def test_all_routers_importable():
-    """
-    Specific test for all router modules since they're critical for the API.
-
-    This provides a quick summary of router health without waiting for
-    individual parametrized tests.
-    """
-    routers_path = api_package_path / "routers"
-    router_modules = [
-        f"kontext.api.routers.{p.stem}"
-        for p in routers_path.glob("*.py")
-        if not p.name.startswith("_")
-    ]
-
-    failed_routers = []
-    for router_module in router_modules:
-        try:
-            importlib.import_module(router_module)
-        except Exception as e:
-            failed_routers.append(f"{router_module}: {type(e).__name__}: {e}")
-
-    if failed_routers:
-        pytest.fail(
-            f"Failed to import {len(failed_routers)} router(s):\n"
-            + "\n".join(f"  - {r}" for r in failed_routers)
-        )

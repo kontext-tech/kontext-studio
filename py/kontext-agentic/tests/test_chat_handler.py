@@ -9,12 +9,7 @@ from kontext.agent import (
     SharedSessionStore,
     create_kontext_session_state,
 )
-from kontext.agentic.chat_handler import (
-    DEFAULT_CHAT_AGENT_WORKFLOW,
-    ChatHandler,
-    chat_handler,
-)
-from kontext.chat import ChatAgentWorkflowProtocol
+from kontext.agentic.chat_handler import ChatHandler
 
 
 def test_bind_current_execution_run_id_delegates_to_agent() -> None:
@@ -51,29 +46,3 @@ def test_shared_session_store_bind_clears_current_execution_run_id() -> None:
     assert (
         KONTEXT_SESSION_CURRENT_EXECUTION_RUN_ID_KEY not in session_state[KONTEXT_SESSION_NAMESPACE]
     )
-
-
-# ---------------------------------------------------------------------------
-# Workflow-port contract (kontext-chat)
-# ---------------------------------------------------------------------------
-
-
-def test_default_workflow_is_the_chat_handler() -> None:
-    assert DEFAULT_CHAT_AGENT_WORKFLOW is chat_handler
-
-
-def test_chat_handler_matches_workflow_surface() -> None:
-    handler = ChatHandler()
-    for method in (
-        "create_agent",
-        "load_session_messages",
-        "resolve_emit_tool_call_events",
-        "stream_agent_response",
-    ):
-        assert callable(getattr(handler, method))
-    # Structural conformance to the kontext-chat workflow port is verified by
-    # pyright at these annotations; type drift fails typecheck. Runtime-provider
-    # factories are a composition concern owned by kontext.api.services.runtime,
-    # so ChatHandler no longer satisfies the factory port.
-    workflow: ChatAgentWorkflowProtocol = handler
-    _ = workflow

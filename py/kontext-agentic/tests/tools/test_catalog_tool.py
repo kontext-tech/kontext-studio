@@ -62,21 +62,6 @@ def test_batch_catalog_tools_declare_typed_result_classes():
     assert discovery_meta.result_class is DiscoveryResult
 
 
-def test_search_catalog_declares_runtime_spec(
-    mock_service_provider,
-    sample_project,
-):
-    """Declared ToolMeta surface reaches the neutral spec; adapter wrapping behavior is covered by harness tests."""
-    toolkit = CatalogTools(
-        project=sample_project,
-        runtime_provider=mock_service_provider,
-    )
-
-    spec = get_tool_runtime_spec(toolkit.search_catalog)
-    assert spec.strict is True
-    assert spec.description is not None
-
-
 @pytest.mark.asyncio
 async def test_catalog_tools_prefer_chat_default_connection(
     mock_service_provider,

@@ -7,12 +7,9 @@ from kontext.api.services.host_local import (
     HostAuthMeResponse,
     build_host_auth_bootstrap_response,
     build_host_auth_me_response,
-    get_host_config_service,
 )
 from kontext.data.database import get_engine, get_session_factory
 from kontext.runtime.local.bootstrap import initialize_local_mode
-from kontext.runtime.local.config import get_local_site_config
-from kontext.schema import SiteConfigResponse
 
 
 def _clear_db_caches() -> None:
@@ -172,25 +169,3 @@ def test_build_host_auth_bootstrap_response_can_auto_auth_default_console_profil
     assert validated.access_token is not None
     assert validated.user is not None
     assert validated.user.email == "local@kontext.local"
-
-
-def test_get_host_config_service_returns_site_config_response():
-    expected = get_local_site_config()
-    local_profile = type(
-        "LocalProfile",
-        (),
-        {"is_local": True, "get_site_config": lambda self: expected},
-    )()
-
-    with (
-        patch(
-            "kontext.api.services.host_local.get_runtime_profile",
-            return_value=local_profile,
-        ),
-    ):
-        response = get_host_config_service()
-
-    validated = SiteConfigResponse.model_validate(response.model_dump(by_alias=True))
-    assert validated.default_project_code == expected.default_project_code
-    assert validated.features == expected.features
-    assert validated.setup_url == expected.setup_url

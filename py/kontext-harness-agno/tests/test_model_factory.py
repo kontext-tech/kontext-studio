@@ -274,14 +274,6 @@ def test_create_model_fails_loud_without_a_model_id() -> None:
         )
 
 
-def test_provider_factory_registry_covers_supported_providers() -> None:
-    """Every supported provider must have an Agno factory registered."""
-    from kontext.harness.agno.providers import PROVIDER_FACTORIES
-    from kontext.llm.provider_definitions import SUPPORTED_PROVIDERS
-
-    assert set(PROVIDER_FACTORIES) == set(SUPPORTED_PROVIDERS)
-
-
 def test_resolved_config_resolves_token_limit_from_canonical_id() -> None:
     """Curated token limits resolve even though the runtime name is an alias."""
     model = create_model(

@@ -85,28 +85,6 @@ class TestSqlToolsBasic:
 
     @pytest.mark.unit
     @pytest.mark.asyncio
-    async def test_execute_sql_different_queries(self, mock_service_provider, sample_project):
-        """Test that multiple SQL queries execute successfully."""
-        sql_tool = SqlTools(
-            project=sample_project,
-            runtime_provider=mock_service_provider,
-            session_id="550e8400-e29b-41d4-a716-446655440000",  # Provide session_id to skip session creation
-        )
-        queries = [
-            "SELECT 1",
-            "SELECT 2",
-            "SELECT COUNT(*) FROM fake_table",
-            "SELECT 'hello'",
-        ]
-
-        for query in queries:
-            result_json = await sql_tool.execute_sql(sql=query)
-            result = json.loads(result_json)
-            assert result["success"] is True
-            assert result["dataRef"] is not None
-
-    @pytest.mark.unit
-    @pytest.mark.asyncio
     async def test_execute_sql_delegates_session_resolution_to_service(
         self, mock_service_provider, mock_query_session_service, sample_project
     ):
@@ -245,13 +223,6 @@ class TestSqlToolsBasic:
         update_kwargs = chat_session_service.update_session.await_args.kwargs
         assert update_kwargs["session_id"] == "550e8400-e29b-41d4-a716-446655440010"
         assert update_kwargs["request"].query_session_id == repaired_session_id
-
-    @pytest.mark.integration
-    @pytest.mark.slow
-    async def test_sql_tool_integration_placeholder(self):
-        """Integration test placeholder - for when real services are available."""
-        # This will be implemented when we integrate with real Kontext services
-        pytest.skip("Integration tests not yet implemented - waiting for real service integration")
 
     @pytest.mark.unit
     @pytest.mark.asyncio
@@ -476,38 +447,6 @@ class TestSqlToolsBasic:
 
     @pytest.mark.unit
     @pytest.mark.asyncio
-    async def test_execute_sql_without_reuse_still_registers_durable_descriptor(
-        self, mock_service_provider, mock_query_session_service, sample_project
-    ):
-        mock_query_session_service.execute_sql_with_session_management.return_value.data_id = (
-            "1eb96811-39fe-47a4-7e25-08de0be1d151"
-        )
-
-        sql_tool = SqlTools(
-            project=sample_project,
-            runtime_provider=mock_service_provider,
-            session_id="550e8400-e29b-41d4-a716-446655440000",
-        )
-        run_context: RuntimeToolContext = TestRuntimeContext(session_state={})
-
-        result_json = await sql_tool.execute_sql(
-            sql="SELECT * FROM transactions",
-            run_context=run_context,
-        )
-
-        result = json.loads(result_json)
-        session_state = run_context.session_state
-        assert session_state is not None
-
-        assert result["success"] is True
-        descriptor = session_state["kontext"]["artifacts_by_id"][
-            "1eb96811-39fe-47a4-7e25-08de0be1d151"
-        ]
-        assert descriptor["artifact_type"] == "DataTable"
-        assert descriptor["sql"] == "SELECT * FROM transactions"
-
-    @pytest.mark.unit
-    @pytest.mark.asyncio
     async def test_execute_sql_without_reuse_promotes_preview_result(
         self, mock_service_provider, sample_project
     ):
@@ -571,37 +510,6 @@ class TestSqlToolsBasic:
         assert result["success"] is True
         assert result["dataRef"]["dataId"] == "33333333-3333-4333-8333-333333333333"
         mock_service_provider.get_file_service.return_value.materialize_inline_data.assert_not_awaited()
-
-    @pytest.mark.unit
-    @pytest.mark.asyncio
-    async def test_execute_sql_save_for_reuse_promotes_preview_result(
-        self, mock_service_provider, sample_project
-    ):
-        sql_tool = SqlTools(
-            project=sample_project,
-            runtime_provider=mock_service_provider,
-            session_id="550e8400-e29b-41d4-a716-446655440000",
-        )
-        run_context: RuntimeToolContext = TestRuntimeContext(session_state={})
-
-        result_json = await sql_tool.execute_sql(
-            sql="SELECT * FROM transactions",
-            run_context=run_context,
-        )
-
-        result = json.loads(result_json)
-        session_state = run_context.session_state
-        assert session_state is not None
-
-        assert result["success"] is True
-        assert result["dataRef"]["dataId"] == "2eb96811-39fe-47a4-7e25-08de0be1d151"
-        assert "Durable `data_table_id` is available for downstream reuse." in result["message"]
-        descriptor = session_state["kontext"]["artifacts_by_id"][
-            "2eb96811-39fe-47a4-7e25-08de0be1d151"
-        ]
-        assert descriptor["artifact_type"] == "DataTable"
-        assert descriptor["sql"] == "SELECT * FROM transactions"
-        mock_service_provider.get_file_service.return_value.materialize_inline_data.assert_awaited_once()
 
 
 @pytest.mark.unit

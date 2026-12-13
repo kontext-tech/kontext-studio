@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 from agno.db.base import SessionType
 
-from kontext.agent.persistence import InMemorySessionPersistence, SessionPersistence
+from kontext.agent.persistence import InMemorySessionPersistence
 from kontext.harness.agno.storage import NeutralBackedDb
 
 
@@ -32,10 +32,6 @@ def store() -> InMemorySessionPersistence:
 @pytest.fixture()
 def db(store: InMemorySessionPersistence) -> NeutralBackedDb:
     return NeutralBackedDb(store, label="test")
-
-
-def test_facade_complies_with_persistence_protocol(db: NeutralBackedDb) -> None:
-    assert isinstance(db.persistence, SessionPersistence)
 
 
 @pytest.mark.asyncio

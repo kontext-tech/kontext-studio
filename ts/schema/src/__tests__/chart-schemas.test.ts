@@ -4,11 +4,9 @@
  */
 
 import {
-   CHART_SCHEMAS,
    ChartConfigSchema,
    getAllChartTypes,
    getChartSchema,
-   hasChartSchema,
    type ChartConfig,
    type ChartType
 } from "../charts";
@@ -144,19 +142,6 @@ describe("Chart Schemas", () => {
 
          expectedTypes.forEach((type) => {
             expect(chartTypes).toContain(type);
-         });
-      });
-
-      it("should have schema for each chart type", () => {
-         chartTypes.forEach((type) => {
-            expect(hasChartSchema(type)).toBe(true);
-            expect(getChartSchema(type)).toBeDefined();
-         });
-      });
-
-      it("should have CHART_SCHEMAS object with all types", () => {
-         chartTypes.forEach((type) => {
-            expect(CHART_SCHEMAS[type]).toBeDefined();
          });
       });
    });

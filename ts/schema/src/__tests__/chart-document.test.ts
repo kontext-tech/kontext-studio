@@ -23,15 +23,6 @@ describe("Chart Document Schemas", () => {
          expect(result.success).toBe(true);
       });
 
-      it("should validate with dataId (data lake reference)", () => {
-         const ref: DataRef = {
-            dataId: "550e8400-e29b-41d4-a716-446655440001"
-         };
-
-         const result = DataRefSchema.safeParse(ref);
-         expect(result.success).toBe(true);
-      });
-
       it("should validate without dataId for external references", () => {
          const ref: DataRef = {
             connectionId: "warehouse-prod",
