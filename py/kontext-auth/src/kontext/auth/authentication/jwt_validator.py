@@ -1,9 +1,8 @@
 """
 JWT token validation and claims extraction.
 
-This module provides distributed JWT validation without requiring API calls
-to the .NET backend. It uses PyJWT to decode and validate JWT tokens using
-the shared secret key.
+This module validates JWTs locally with the shared secret key, so services can
+authenticate requests without an API round trip.
 """
 
 import logging
@@ -51,9 +50,6 @@ class JwtValidationError(Exception):
 class JwtValidator:
     """
     Validates JWT tokens and extracts claims without calling the API.
-
-    This allows the Python services to validate authentication independently,
-    improving performance and reducing coupling to the .NET API.
     """
 
     def __init__(
@@ -67,7 +63,7 @@ class JwtValidator:
         Initialize the JWT validator.
 
         Args:
-            secret_key: The JWT signing secret key (must match .NET configuration)
+            secret_key: The JWT signing secret key used by the token issuer
             issuer: Expected token issuer (default: "kontext-api")
             audience: Expected token audience (default: "kontext-platform")
             verify_exp: Whether to verify token expiration (default: True)
@@ -106,8 +102,7 @@ class JwtValidator:
         if not secret_key:
             raise ValueError("JWT_SECRET_KEY environment variable is required for JWT validation")
 
-        # Allow customization of issuer/audience via settings (with defaults)
-        # Defaults match the .NET backend configuration
+        # Issuer and audience are configurable through settings.
         return cls(
             secret_key=secret_key,
             issuer=config.jwt_issuer,

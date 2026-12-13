@@ -1,7 +1,7 @@
 /**
  * File schemas for Data-AI API
  * Defines file (project file) structures.
- * FileFormatTypeSchema (file format enum) and AccessLevelSchema imported from core for .NET API consistency.
+ * FileFormatTypeSchema (file format enum) and AccessLevelSchema are imported from the shared core schemas.
  *
  * Note: FileFormatTypeSchema describes file formats (CSV, Markdown, etc.)
  * while this module's schemas describe the File entity (formerly Resource entity).

@@ -1324,7 +1324,6 @@ function main() {
    }
 
    // Cleanup patterns: strip leading/trailing slashes if they exist (Zod literals)
-   // Also add x-csharp-pattern to control which fields get RegularExpression attributes in .NET
    for (const schema of Object.values(filteredSchemas)) {
       if (schema.properties) {
          const propKeys = Object.keys(schema.properties);
@@ -1334,15 +1333,6 @@ function main() {
             if (prop.pattern) {
                if (prop.pattern.startsWith("/") && prop.pattern.endsWith("/")) {
                   prop.pattern = prop.pattern.slice(1, -1);
-               }
-
-               // For C#, we only want patterns that aren't handling native types like Guid/DateTime
-               if (
-                  prop.format !== "uuid" &&
-                  prop.format !== "date-time" &&
-                  prop.format !== "email"
-               ) {
-                  prop["x-csharp-pattern"] = prop.pattern;
                }
             }
 

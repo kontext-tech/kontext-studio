@@ -7,8 +7,8 @@ All permission claim values are lowercase strings shared with the API contract.
 class FilePermissions:
     """File permission claim values.
 
-    Note: The actual claim values use 'resources.*' for backward
-    compatibility with existing tokens and .NET API claims.
+    The claim values use the ``resources.*`` namespace because that name is
+    part of the public API contract.
     """
 
     CREATE = "resources.create"

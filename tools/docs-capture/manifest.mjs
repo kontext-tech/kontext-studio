@@ -11,8 +11,7 @@
 export const EXCLUSION_REASONS = [
    "admin-only",
    "internal-redirect",
-   "not-found",
-   "third-party"
+   "not-found"
 ];
 
 export const manifest = {
@@ -71,6 +70,5 @@ export const manifest = {
    PROJECT_JOBS: { kind: "documented", page: "14-jobs" },
 
    PROJECTS: { kind: "excluded", reason: "internal-redirect" },
-   CLIENT_LOGIN: { kind: "excluded", reason: "third-party" },
    NOT_FOUND: { kind: "excluded", reason: "not-found" }
 };

@@ -217,22 +217,19 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 100,
-      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{1,}$",
-      "x-csharp-pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{1,}$"
+      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{1,}$"
      },
      "lastName": {
       "nullable": true,
       "type": "string",
       "maxLength": 100,
-      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{0,}$",
-      "x-csharp-pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{0,}$"
+      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{0,}$"
      },
      "preferredLanguageCode": {
       "nullable": true,
       "type": "string",
       "maxLength": 16,
-      "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z]{2,8})*$",
-      "x-csharp-pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z]{2,8})*$"
+      "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z]{2,8})*$"
      }
     },
     "required": [
@@ -386,8 +383,7 @@
      "projectCode": {
       "type": "string",
       "maxLength": 64,
-      "pattern": "^[a-zA-Z0-9-]+$",
-      "x-csharp-pattern": "^[a-zA-Z0-9-]+$"
+      "pattern": "^[a-zA-Z0-9-]+$"
      },
      "projectDescription": {
       "nullable": true,
@@ -416,8 +412,7 @@
      "projectCode": {
       "type": "string",
       "maxLength": 64,
-      "pattern": "^[a-zA-Z0-9-]+$",
-      "x-csharp-pattern": "^[a-zA-Z0-9-]+$"
+      "pattern": "^[a-zA-Z0-9-]+$"
      },
      "projectDescription": {
       "nullable": true,
@@ -4242,8 +4237,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 255,
-      "pattern": "^[a-zA-Z0-9\\s\\-_.]+$",
-      "x-csharp-pattern": "^[a-zA-Z0-9\\s\\-_.]+$"
+      "pattern": "^[a-zA-Z0-9\\s\\-_.]+$"
      },
      "description": {
       "nullable": true,
@@ -4254,8 +4248,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 500,
-      "pattern": "^[a-zA-Z0-9.\\-_]+$",
-      "x-csharp-pattern": "^[a-zA-Z0-9.\\-_]+$"
+      "pattern": "^[a-zA-Z0-9.\\-_]+$"
      },
      "schedule": {
       "nullable": true,
@@ -4307,15 +4300,13 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 255,
-      "pattern": "^[a-zA-Z0-9\\s\\-_.]+$",
-      "x-csharp-pattern": "^[a-zA-Z0-9\\s\\-_.]+$"
+      "pattern": "^[a-zA-Z0-9\\s\\-_.]+$"
      },
      "type": {
       "type": "string",
       "minLength": 1,
       "maxLength": 500,
-      "pattern": "^[a-zA-Z0-9.\\-_]+$",
-      "x-csharp-pattern": "^[a-zA-Z0-9.\\-_]+$"
+      "pattern": "^[a-zA-Z0-9.\\-_]+$"
      },
      "description": {
       "nullable": true,
@@ -5054,8 +5045,7 @@
       "nullable": true,
       "type": "string",
       "maxLength": 50,
-      "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
-      "x-csharp-pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+      "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
      },
      "sortDescending": {
       "type": "boolean"
@@ -17149,8 +17139,7 @@
      "alias": {
       "description": "Notebook-scoped alias for this block's result table, loadable from Python blocks via kontext.load_data(alias). Free-form snake_case name or auto-assigned df_N; bound only when saved with results and unique within the notebook.",
       "type": "string",
-      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
-      "x-csharp-pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
      },
      "code": {
       "type": "string",
