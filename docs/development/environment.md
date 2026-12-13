@@ -55,7 +55,6 @@ example with copy-paste values; this page is the reference.
 | `CORS_ALLOWED_ORIGINS` | Profile default | Comma-separated origins. Empty or `*` falls back to the local/production default list; credentials cannot be combined with `*`. |
 | `KONTEXT_DIST_DIR` | Bundled `app/dist` | Launcher-managed React build served by the local server. |
 | `KONTEXT_LAKE_PATH` | `.kontext` | Local lake root; `kontext serve --lake-path` overrides it. |
-| `KONTEXT_API_URL` | `http://localhost:8101` | API base URL used by interactive authentication. |
 | `KONTEXT_LOCAL_MODE` | `true` in the local composition | Internal deployment-profile switch. The frontend reads the same name from `window.ENV` for early local-auth decisions. |
 | `KONTEXT_LOCAL_LAUNCH_TOKEN` | Per-run random | Launcher-managed credential. Persisted to `~/.kontext/runtime/launch.token` and `launch-<port>.token`. |
 | `KONTEXT_ALLOWED_HOSTS` | Loopback plus local interfaces | Comma-separated Host allowlist. `kontext serve` adds this machine's addresses for wildcard binds. |

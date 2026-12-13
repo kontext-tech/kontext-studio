@@ -172,16 +172,14 @@
       "type": "array",
       "items": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "permissionClaims": {
       "default": [],
       "type": "array",
       "items": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "projectRoles": {
       "default": {},
@@ -191,8 +189,7 @@
        "items": {
         "type": "string"
        }
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "dateRegister": {
       "nullable": true,
@@ -281,8 +278,7 @@
       "minLength": 3,
       "maxLength": 256,
       "format": "email",
-      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-      "x-csharp-email": true
+      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
      }
     },
     "required": [
@@ -401,39 +397,6 @@
     ],
     "additionalProperties": false,
     "description": "Create Project Request"
-   },
-   "CreateProjectModel": {
-    "type": "object",
-    "properties": {
-     "projectName": {
-      "type": "string",
-      "maxLength": 1024
-     },
-     "projectCode": {
-      "type": "string",
-      "maxLength": 64,
-      "pattern": "^[a-zA-Z0-9-]+$"
-     },
-     "projectDescription": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 2048
-     },
-     "accessLevel": {
-      "$ref": "#/components/schemas/AccessLevel"
-     },
-     "configuration": {
-      "$ref": "#/components/schemas/ProjectConfiguration"
-     }
-    },
-    "required": [
-     "projectName",
-     "projectCode",
-     "accessLevel",
-     "configuration"
-    ],
-    "additionalProperties": false,
-    "description": "Create Project Model"
    },
    "UpdateProjectRequest": {
     "type": "object",
@@ -646,8 +609,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ProjectFeature"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "isAvailableForAllProjects": {
       "nullable": true,
@@ -681,8 +643,7 @@
       "type": "array",
       "items": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "status": {
       "type": "string"
@@ -704,8 +665,7 @@
      "metadata": {
       "default": {},
       "type": "object",
-      "additionalProperties": true,
-      "x-csharp-default": "new()"
+      "additionalProperties": true
      }
     },
     "required": [
@@ -727,8 +687,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/OkfProvenanceActor"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "stale_after": {
       "type": "string",
@@ -739,8 +698,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/OkfSource"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "runtime": {
       "type": "string"
@@ -751,8 +709,7 @@
       "items": {
        "type": "object",
        "additionalProperties": {}
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "computation": {
       "type": "string"
@@ -1261,32 +1218,28 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ModelProviderConfigField"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "optionalConfigFields": {
       "default": [],
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ModelProviderConfigField"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "requiredCredentialFields": {
       "default": [],
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ModelCredentialRefField"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "optionalCredentialFields": {
       "default": [],
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ModelCredentialRefField"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "supportsCustomEndpoint": {
       "default": false,
@@ -1434,8 +1387,7 @@
       "type": "array",
       "items": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "maxTokens": {
       "nullable": true,
@@ -1450,16 +1402,14 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ModelConnectionKind"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "providerModelAliases": {
       "default": {},
       "type": "object",
       "additionalProperties": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -2133,8 +2083,7 @@
      "options": {
       "default": {},
       "type": "object",
-      "additionalProperties": true,
-      "x-csharp-default": "new()"
+      "additionalProperties": true
      }
     },
     "required": [
@@ -2461,8 +2410,7 @@
      "metadata": {
       "default": {},
       "type": "object",
-      "additionalProperties": true,
-      "x-csharp-default": "new()"
+      "additionalProperties": true
      }
     },
     "required": [
@@ -2524,8 +2472,7 @@
      "metadata": {
       "default": {},
       "type": "object",
-      "additionalProperties": true,
-      "x-csharp-default": "new()"
+      "additionalProperties": true
      }
     },
     "required": [
@@ -2551,8 +2498,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/CatalogColumn"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -2660,16 +2606,14 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/CatalogConnectionAuthType"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "executionModes": {
       "default": [],
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/CatalogExecutionMode"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "capabilities": {
       "default": {
@@ -2714,133 +2658,6 @@
     "additionalProperties": false,
     "description": "Base Model"
    },
-   "SortBy": {
-    "type": "string",
-    "enum": [
-     "Default",
-     "Latest",
-     "Creation",
-     "Views",
-     "Likes",
-     "Modified",
-     "Name",
-     "Title",
-     "Rating",
-     "Popularity"
-    ],
-    "x-enumValues": [
-     {
-      "name": "Default",
-      "pythonName": "DEFAULT",
-      "value": 0,
-      "wireValue": "Default"
-     },
-     {
-      "name": "Latest",
-      "pythonName": "LATEST",
-      "value": 1,
-      "wireValue": "Latest"
-     },
-     {
-      "name": "Creation",
-      "pythonName": "CREATION",
-      "value": 2,
-      "wireValue": "Creation"
-     },
-     {
-      "name": "Views",
-      "pythonName": "VIEWS",
-      "value": 3,
-      "wireValue": "Views"
-     },
-     {
-      "name": "Likes",
-      "pythonName": "LIKES",
-      "value": 4,
-      "wireValue": "Likes"
-     },
-     {
-      "name": "Modified",
-      "pythonName": "MODIFIED",
-      "value": 5,
-      "wireValue": "Modified"
-     },
-     {
-      "name": "Name",
-      "pythonName": "NAME",
-      "value": 6,
-      "wireValue": "Name"
-     },
-     {
-      "name": "Title",
-      "pythonName": "TITLE",
-      "value": 7,
-      "wireValue": "Title"
-     },
-     {
-      "name": "Rating",
-      "pythonName": "RATING",
-      "value": 8,
-      "wireValue": "Rating"
-     },
-     {
-      "name": "Popularity",
-      "pythonName": "POPULARITY",
-      "value": 9,
-      "wireValue": "Popularity"
-     }
-    ],
-    "x-enum-varnames": [
-     "DEFAULT",
-     "LATEST",
-     "CREATION",
-     "VIEWS",
-     "LIKES",
-     "MODIFIED",
-     "NAME",
-     "TITLE",
-     "RATING",
-     "POPULARITY"
-    ],
-    "description": "Sorting order for various data services"
-   },
-   "ConfigModel": {
-    "type": "object",
-    "properties": {
-     "siteName": {
-      "type": "string"
-     },
-     "appUrl": {
-      "type": "string"
-     },
-     "siteUrl": {
-      "type": "string"
-     },
-     "cookieUrl": {
-      "type": "string"
-     },
-     "privacyUrl": {
-      "type": "string"
-     },
-     "termsUrl": {
-      "type": "string"
-     },
-     "contactUrl": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "siteName",
-     "appUrl",
-     "siteUrl",
-     "cookieUrl",
-     "privacyUrl",
-     "termsUrl",
-     "contactUrl"
-    ],
-    "additionalProperties": false,
-    "description": "Config Model"
-   },
    "SiteConfigResponse": {
     "type": "object",
     "properties": {
@@ -2862,8 +2679,7 @@
       "type": "array",
       "items": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "setupUrl": {
       "nullable": true,
@@ -2959,8 +2775,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/PythonEnvironmentPackage"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -5541,8 +5356,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/UnifiedJobParameterModel"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "isSystemJob": {
       "type": "boolean"
@@ -5552,8 +5366,7 @@
       "type": "array",
       "items": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "icon": {
       "nullable": true,
@@ -5581,8 +5394,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/UnifiedJobTypeModel"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -5678,8 +5490,7 @@
       "type": "array",
       "items": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "iconName": {
       "type": "string"
@@ -5693,8 +5504,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/JobParameterModel"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -5719,8 +5529,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/JobModel"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "totalCount": {
       "type": "integer"
@@ -5752,8 +5561,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/JobRunModel"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "totalCount": {
       "type": "integer"
@@ -5785,8 +5593,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ExecutionRunModel"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "totalCount": {
       "type": "integer"
@@ -5818,8 +5625,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ProjectModel"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "totalCount": {
       "type": "integer"
@@ -6400,8 +6206,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/QuerySessionModel"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "totalCount": {
       "type": "integer"
@@ -6618,8 +6423,7 @@
      "metadata": {
       "default": {},
       "type": "object",
-      "additionalProperties": true,
-      "x-csharp-default": "new()"
+      "additionalProperties": true
      },
      "updatedAt": {
       "nullable": true,
@@ -6694,8 +6498,6 @@
     "properties": {
      "type": {
       "default": "catalog_search",
-      "x-csharp-default": "ToolCallResultType.CatalogSearch",
-      "x-csharp-internal-set": true,
       "enum": [
        "catalog_search"
       ],
@@ -6724,8 +6526,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/CatalogSearchItem"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -6742,8 +6543,6 @@
     "properties": {
      "type": {
       "default": "knowledge_search",
-      "x-csharp-default": "ToolCallResultType.KnowledgeSearch",
-      "x-csharp-internal-set": true,
       "enum": [
        "knowledge_search"
       ],
@@ -6772,8 +6571,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/OkfConcept"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -6790,8 +6588,6 @@
     "properties": {
      "type": {
       "default": "knowledge_proposal",
-      "x-csharp-default": "ToolCallResultType.KnowledgeProposal",
-      "x-csharp-internal-set": true,
       "enum": [
        "knowledge_proposal"
       ],
@@ -7174,8 +6970,7 @@
       "type": "object",
       "additionalProperties": {
        "$ref": "#/components/schemas/SharedArtifactDescriptor"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "dataIdentityIndex": {
       "default": {},
@@ -7183,8 +6978,7 @@
       "type": "object",
       "additionalProperties": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "artifactAliases": {
       "default": {},
@@ -7192,8 +6986,7 @@
       "type": "object",
       "additionalProperties": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "attachedDataSources": {
       "default": [],
@@ -7201,8 +6994,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/AttachedDataSource"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -9746,8 +9538,7 @@
       "default": {},
       "description": "Job-specific parameters",
       "type": "object",
-      "additionalProperties": true,
-      "x-csharp-default": "new()"
+      "additionalProperties": true
      },
      "createdAt": {
       "type": "string",
@@ -10265,8 +10056,6 @@
     "properties": {
      "actionType": {
       "default": "openDataTable",
-      "x-csharp-default": "ArtifactActionType.OpenDataTable",
-      "x-csharp-internal-set": true,
       "enum": [
        "openDataTable"
       ],
@@ -10424,8 +10213,6 @@
     "properties": {
      "type": {
       "default": "sql_execution",
-      "x-csharp-default": "ToolCallResultType.SqlExecution",
-      "x-csharp-internal-set": true,
       "enum": [
        "sql_execution"
       ],
@@ -10500,8 +10287,6 @@
     "properties": {
      "type": {
       "default": "sql_validation",
-      "x-csharp-default": "ToolCallResultType.SqlValidation",
-      "x-csharp-internal-set": true,
       "enum": [
        "sql_validation"
       ],
@@ -10538,8 +10323,6 @@
     "properties": {
      "type": {
       "default": "python_validation",
-      "x-csharp-default": "ToolCallResultType.PythonValidation",
-      "x-csharp-internal-set": true,
       "enum": [
        "python_validation"
       ],
@@ -10688,8 +10471,6 @@
     "properties": {
      "type": {
       "default": "python_execution",
-      "x-csharp-default": "ToolCallResultType.PythonExecution",
-      "x-csharp-internal-set": true,
       "enum": [
        "python_execution"
       ],
@@ -10742,8 +10523,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/CodeExecutionOutput"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "actions": {
       "nullable": true,
@@ -10784,8 +10564,6 @@
     "properties": {
      "type": {
       "default": "catalog_listing",
-      "x-csharp-default": "ToolCallResultType.CatalogListing",
-      "x-csharp-internal-set": true,
       "enum": [
        "catalog_listing"
       ],
@@ -10836,8 +10614,6 @@
     "properties": {
      "type": {
       "default": "catalog_entity_stats",
-      "x-csharp-default": "ToolCallResultType.CatalogEntityStats",
-      "x-csharp-internal-set": true,
       "enum": [
        "catalog_entity_stats"
       ],
@@ -10881,8 +10657,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ColumnStatsModel"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "statsCount": {
       "default": 0,
@@ -10904,8 +10679,6 @@
     "properties": {
      "type": {
       "default": "project_retrieval",
-      "x-csharp-default": "ToolCallResultType.ProjectRetrieval",
-      "x-csharp-internal-set": true,
       "enum": [
        "project_retrieval"
       ],
@@ -10950,8 +10723,6 @@
     "properties": {
      "type": {
       "default": "chart_mutation",
-      "x-csharp-default": "ToolCallResultType.ChartMutation",
-      "x-csharp-internal-set": true,
       "enum": [
        "chart_mutation"
       ],
@@ -11023,8 +10794,6 @@
     "properties": {
      "type": {
       "default": "notebook_info",
-      "x-csharp-default": "ToolCallResultType.NotebookInfo",
-      "x-csharp-internal-set": true,
       "enum": [
        "notebook_info"
       ],
@@ -11073,8 +10842,6 @@
     "properties": {
      "type": {
       "default": "notebook_list",
-      "x-csharp-default": "ToolCallResultType.NotebookList",
-      "x-csharp-internal-set": true,
       "enum": [
        "notebook_list"
       ],
@@ -11102,8 +10869,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/FileModel"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -11120,8 +10886,6 @@
     "properties": {
      "type": {
       "default": "notebook_mutation",
-      "x-csharp-default": "ToolCallResultType.NotebookMutation",
-      "x-csharp-internal-set": true,
       "enum": [
        "notebook_mutation"
       ],
@@ -11173,8 +10937,6 @@
     "properties": {
      "type": {
       "default": "notebook_block_mutation",
-      "x-csharp-default": "ToolCallResultType.NotebookBlockMutation",
-      "x-csharp-internal-set": true,
       "enum": [
        "notebook_block_mutation"
       ],
@@ -11238,8 +11000,6 @@
     "properties": {
      "type": {
       "default": "notebook_block_list",
-      "x-csharp-default": "ToolCallResultType.NotebookBlockList",
-      "x-csharp-internal-set": true,
       "enum": [
        "notebook_block_list"
       ],
@@ -11274,8 +11034,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/NotebookBlock"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -11294,8 +11053,6 @@
     "properties": {
      "type": {
       "default": "notebook_multi_block_mutation",
-      "x-csharp-default": "ToolCallResultType.NotebookMultiBlockMutation",
-      "x-csharp-internal-set": true,
       "enum": [
        "notebook_multi_block_mutation"
       ],
@@ -11330,8 +11087,7 @@
       "type": "array",
       "items": {
        "type": "string"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "actions": {
       "nullable": true,
@@ -11357,8 +11113,6 @@
     "properties": {
      "type": {
       "default": "notebook_data_list",
-      "x-csharp-default": "ToolCallResultType.NotebookDataList",
-      "x-csharp-internal-set": true,
       "enum": [
        "notebook_data_list"
       ],
@@ -11393,8 +11147,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/InlineData"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -11413,8 +11166,6 @@
     "properties": {
      "type": {
       "default": "sql_execution_batch",
-      "x-csharp-default": "ToolCallResultType.SqlExecutionBatch",
-      "x-csharp-internal-set": true,
       "enum": [
        "sql_execution_batch"
       ],
@@ -11443,8 +11194,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/SqlExecutionResult"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "resultsCount": {
       "default": 0,
@@ -11476,8 +11226,6 @@
     "properties": {
      "type": {
       "default": "sql_validation_batch",
-      "x-csharp-default": "ToolCallResultType.SqlValidationBatch",
-      "x-csharp-internal-set": true,
       "enum": [
        "sql_validation_batch"
       ],
@@ -11506,8 +11254,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/SqlValidationResult"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "resultsCount": {
       "default": 0,
@@ -11534,8 +11281,6 @@
     "properties": {
      "type": {
       "default": "catalog_entity_stats_batch",
-      "x-csharp-default": "ToolCallResultType.CatalogEntityStatsBatch",
-      "x-csharp-internal-set": true,
       "enum": [
        "catalog_entity_stats_batch"
       ],
@@ -11568,8 +11313,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/CatalogEntityStatsResult"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "entitiesCount": {
       "default": 0,
@@ -11596,8 +11340,6 @@
     "properties": {
      "type": {
       "default": "chart_batch",
-      "x-csharp-default": "ToolCallResultType.ChartBatch",
-      "x-csharp-internal-set": true,
       "enum": [
        "chart_batch"
       ],
@@ -11626,8 +11368,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ChartResult"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "chartsCount": {
       "default": 0,
@@ -11654,8 +11395,6 @@
     "properties": {
      "type": {
       "default": "notebook_batch",
-      "x-csharp-default": "ToolCallResultType.NotebookBatch",
-      "x-csharp-internal-set": true,
       "enum": [
        "notebook_batch"
       ],
@@ -11684,8 +11423,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/NotebookResult"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "notebooksCount": {
       "default": 0,
@@ -11712,8 +11450,6 @@
     "properties": {
      "type": {
       "default": "notebook_block_batch",
-      "x-csharp-default": "ToolCallResultType.NotebookBlockBatch",
-      "x-csharp-internal-set": true,
       "enum": [
        "notebook_block_batch"
       ],
@@ -11742,8 +11478,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/NotebookBlockResult"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "blocksCount": {
       "default": 0,
@@ -11792,8 +11527,6 @@
     "properties": {
      "type": {
       "default": "discovery",
-      "x-csharp-default": "ToolCallResultType.Discovery",
-      "x-csharp-internal-set": true,
       "enum": [
        "discovery"
       ],
@@ -11825,8 +11558,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/CatalogSearchItem"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "concepts": {
       "default": [],
@@ -11834,8 +11566,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/OkfConcept"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "documents": {
       "default": [],
@@ -11843,8 +11574,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/DocumentSearchItem"
-      },
-      "x-csharp-default": "new()"
+      }
      },
      "errors": {
       "description": "Sources that could not be searched, keyed by source name",
@@ -12002,8 +11732,6 @@
     "properties": {
      "actionType": {
       "default": "upsertBlock",
-      "x-csharp-default": "ArtifactActionType.UpsertBlock",
-      "x-csharp-internal-set": true,
       "enum": [
        "upsertBlock"
       ],
@@ -12062,8 +11790,6 @@
     "properties": {
      "actionType": {
       "default": "patchBlockContent",
-      "x-csharp-default": "ArtifactActionType.PatchBlockContent",
-      "x-csharp-internal-set": true,
       "enum": [
        "patchBlockContent"
       ],
@@ -12121,8 +11847,6 @@
     "properties": {
      "actionType": {
       "default": "setBlockOutput",
-      "x-csharp-default": "ArtifactActionType.SetBlockOutput",
-      "x-csharp-internal-set": true,
       "enum": [
        "setBlockOutput"
       ],
@@ -12194,8 +11918,6 @@
     "properties": {
      "actionType": {
       "default": "removeBlock",
-      "x-csharp-default": "ArtifactActionType.RemoveBlock",
-      "x-csharp-internal-set": true,
       "enum": [
        "removeBlock"
       ],
@@ -12238,8 +11960,6 @@
     "properties": {
      "actionType": {
       "default": "updateMetadata",
-      "x-csharp-default": "ArtifactActionType.UpdateMetadata",
-      "x-csharp-internal-set": true,
       "enum": [
        "updateMetadata"
       ],
@@ -12285,8 +12005,6 @@
     "properties": {
      "actionType": {
       "default": "updateChartConfig",
-      "x-csharp-default": "ArtifactActionType.UpdateChartConfig",
-      "x-csharp-internal-set": true,
       "enum": [
        "updateChartConfig"
       ],
@@ -12336,8 +12054,6 @@
     "properties": {
      "actionType": {
       "default": "setChartData",
-      "x-csharp-default": "ArtifactActionType.SetChartData",
-      "x-csharp-internal-set": true,
       "enum": [
        "setChartData"
       ],
@@ -13019,8 +12735,6 @@
      "segmentType": {
       "description": "Segment type discriminator",
       "default": "text",
-      "x-csharp-default": "ChatMessageSegmentType.Text",
-      "x-csharp-internal-set": true,
       "enum": [
        "text"
       ],
@@ -13057,8 +12771,6 @@
      "segmentType": {
       "description": "Segment type discriminator",
       "default": "reasoning",
-      "x-csharp-default": "ChatMessageSegmentType.Reasoning",
-      "x-csharp-internal-set": true,
       "enum": [
        "reasoning"
       ],
@@ -13139,8 +12851,6 @@
      "segmentType": {
       "description": "Segment type discriminator",
       "default": "tool_call",
-      "x-csharp-default": "ChatMessageSegmentType.ToolCall",
-      "x-csharp-internal-set": true,
       "enum": [
        "tool_call"
       ],
@@ -13173,8 +12883,6 @@
      "segmentType": {
       "description": "Segment type discriminator",
       "default": "error",
-      "x-csharp-default": "ChatMessageSegmentType.Error",
-      "x-csharp-internal-set": true,
       "enum": [
        "error"
       ],
@@ -13211,8 +12919,6 @@
      "segmentType": {
       "description": "Segment type discriminator",
       "default": "object",
-      "x-csharp-default": "ChatMessageSegmentType.Object",
-      "x-csharp-internal-set": true,
       "enum": [
        "object"
       ],
@@ -14632,8 +14338,6 @@
     "properties": {
      "chartType": {
       "default": "line",
-      "x-csharp-default": "ChartType.Line",
-      "x-csharp-internal-set": true,
       "enum": [
        "line"
       ],
@@ -14710,8 +14414,6 @@
     "properties": {
      "chartType": {
       "default": "bar",
-      "x-csharp-default": "ChartType.Bar",
-      "x-csharp-internal-set": true,
       "enum": [
        "bar"
       ],
@@ -14791,8 +14493,6 @@
     "properties": {
      "chartType": {
       "default": "column",
-      "x-csharp-default": "ChartType.Column",
-      "x-csharp-internal-set": true,
       "enum": [
        "column"
       ],
@@ -14872,8 +14572,6 @@
     "properties": {
      "chartType": {
       "default": "area",
-      "x-csharp-default": "ChartType.Area",
-      "x-csharp-internal-set": true,
       "enum": [
        "area"
       ],
@@ -14950,8 +14648,6 @@
     "properties": {
      "chartType": {
       "default": "pie",
-      "x-csharp-default": "ChartType.Pie",
-      "x-csharp-internal-set": true,
       "enum": [
        "pie"
       ],
@@ -15020,8 +14716,6 @@
     "properties": {
      "chartType": {
       "default": "scatter",
-      "x-csharp-default": "ChartType.Scatter",
-      "x-csharp-internal-set": true,
       "enum": [
        "scatter"
       ],
@@ -15091,8 +14785,6 @@
     "properties": {
      "chartType": {
       "default": "dualAxes",
-      "x-csharp-default": "ChartType.DualAxes",
-      "x-csharp-internal-set": true,
       "enum": [
        "dualAxes"
       ],
@@ -15210,8 +14902,6 @@
     "properties": {
      "chartType": {
       "default": "funnel",
-      "x-csharp-default": "ChartType.Funnel",
-      "x-csharp-internal-set": true,
       "enum": [
        "funnel"
       ],
@@ -15285,8 +14975,6 @@
     "properties": {
      "chartType": {
       "default": "heatmap",
-      "x-csharp-default": "ChartType.Heatmap",
-      "x-csharp-internal-set": true,
       "enum": [
        "heatmap"
       ],
@@ -15363,8 +15051,6 @@
     "properties": {
      "chartType": {
       "default": "histogram",
-      "x-csharp-default": "ChartType.Histogram",
-      "x-csharp-internal-set": true,
       "enum": [
        "histogram"
       ],
@@ -15448,8 +15134,6 @@
     "properties": {
      "chartType": {
       "default": "box",
-      "x-csharp-default": "ChartType.Box",
-      "x-csharp-internal-set": true,
       "enum": [
        "box"
       ],
@@ -15531,8 +15215,6 @@
     "properties": {
      "chartType": {
       "default": "radar",
-      "x-csharp-default": "ChartType.Radar",
-      "x-csharp-internal-set": true,
       "enum": [
        "radar"
       ],
@@ -15626,8 +15308,6 @@
     "properties": {
      "chartType": {
       "default": "stock",
-      "x-csharp-default": "ChartType.Stock",
-      "x-csharp-internal-set": true,
       "enum": [
        "stock"
       ],
@@ -15709,8 +15389,6 @@
     "properties": {
      "chartType": {
       "default": "map",
-      "x-csharp-default": "ChartType.Map",
-      "x-csharp-internal-set": true,
       "enum": [
        "map"
       ],
@@ -16153,8 +15831,7 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ListItem"
-      },
-      "x-csharp-default": "new()"
+      }
      }
     },
     "required": [
@@ -16700,8 +16377,6 @@
     "properties": {
      "type": {
       "default": "text",
-      "x-csharp-default": "CodeExecutionOutputType.Text",
-      "x-csharp-internal-set": true,
       "enum": [
        "text"
       ],
@@ -16733,8 +16408,6 @@
     "properties": {
      "type": {
       "default": "image",
-      "x-csharp-default": "CodeExecutionOutputType.Image",
-      "x-csharp-internal-set": true,
       "enum": [
        "image"
       ],
@@ -16766,8 +16439,6 @@
     "properties": {
      "type": {
       "default": "image_ref",
-      "x-csharp-default": "CodeExecutionOutputType.ImageRef",
-      "x-csharp-internal-set": true,
       "enum": [
        "image_ref"
       ],
@@ -16807,8 +16478,6 @@
     "properties": {
      "type": {
       "default": "json",
-      "x-csharp-default": "CodeExecutionOutputType.Json",
-      "x-csharp-internal-set": true,
       "enum": [
        "json"
       ],
@@ -16840,8 +16509,6 @@
     "properties": {
      "type": {
       "default": "resource",
-      "x-csharp-default": "CodeExecutionOutputType.Resource",
-      "x-csharp-internal-set": true,
       "enum": [
        "resource"
       ],
@@ -17258,8 +16925,6 @@
     "properties": {
      "type": {
       "default": "paragraph",
-      "x-csharp-default": "NotebookBlockType.Paragraph",
-      "x-csharp-internal-set": true,
       "enum": [
        "paragraph"
       ],
@@ -17292,8 +16957,6 @@
     "properties": {
      "type": {
       "default": "header",
-      "x-csharp-default": "NotebookBlockType.Header",
-      "x-csharp-internal-set": true,
       "enum": [
        "header"
       ],
@@ -17326,8 +16989,6 @@
     "properties": {
      "type": {
       "default": "list",
-      "x-csharp-default": "NotebookBlockType.List",
-      "x-csharp-internal-set": true,
       "enum": [
        "list"
       ],
@@ -17360,8 +17021,6 @@
     "properties": {
      "type": {
       "default": "code",
-      "x-csharp-default": "NotebookBlockType.Code",
-      "x-csharp-internal-set": true,
       "enum": [
        "code"
       ],
@@ -17394,8 +17053,6 @@
     "properties": {
      "type": {
       "default": "quote",
-      "x-csharp-default": "NotebookBlockType.Quote",
-      "x-csharp-internal-set": true,
       "enum": [
        "quote"
       ],
@@ -17428,8 +17085,6 @@
     "properties": {
      "type": {
       "default": "table",
-      "x-csharp-default": "NotebookBlockType.Table",
-      "x-csharp-internal-set": true,
       "enum": [
        "table"
       ],
@@ -17462,8 +17117,6 @@
     "properties": {
      "type": {
       "default": "delimiter",
-      "x-csharp-default": "NotebookBlockType.Delimiter",
-      "x-csharp-internal-set": true,
       "enum": [
        "delimiter"
       ],
@@ -17496,8 +17149,6 @@
     "properties": {
      "type": {
       "default": "image",
-      "x-csharp-default": "NotebookBlockType.Image",
-      "x-csharp-internal-set": true,
       "enum": [
        "image"
       ],
@@ -17530,8 +17181,6 @@
     "properties": {
      "type": {
       "default": "imagePicker",
-      "x-csharp-default": "NotebookBlockType.ImagePicker",
-      "x-csharp-internal-set": true,
       "enum": [
        "imagePicker"
       ],
@@ -17564,8 +17213,6 @@
     "properties": {
      "type": {
       "default": "sql",
-      "x-csharp-default": "NotebookBlockType.Sql",
-      "x-csharp-internal-set": true,
       "enum": [
        "sql"
       ],
@@ -17598,8 +17245,6 @@
     "properties": {
      "type": {
       "default": "mermaid",
-      "x-csharp-default": "NotebookBlockType.Mermaid",
-      "x-csharp-internal-set": true,
       "enum": [
        "mermaid"
       ],
@@ -17632,8 +17277,6 @@
     "properties": {
      "type": {
       "default": "chart",
-      "x-csharp-default": "NotebookBlockType.Chart",
-      "x-csharp-internal-set": true,
       "enum": [
        "chart"
       ],

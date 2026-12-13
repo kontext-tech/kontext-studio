@@ -1,6 +1,5 @@
 """
-Shared validation constants for job types and parameters
-These constants match the C# JobValidationConstants to ensure consistency
+Shared validation constants for job types and parameters.
 """
 
 import re

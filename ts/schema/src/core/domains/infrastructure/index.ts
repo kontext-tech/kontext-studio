@@ -8,8 +8,6 @@ import {
 
 /**
  * Core Domain: Infrastructure
- *
- * Source: backend/Kontext.Data/ViewModels/FoundationModel.cs
  */
 
 export const FoundationModelSchema = z

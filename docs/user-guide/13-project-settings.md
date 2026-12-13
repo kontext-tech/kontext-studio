@@ -6,16 +6,13 @@ this page covers the settings that apply to the project you are already in.
 
 ## Edit project details
 
-Open **Settings** in the project sidebar. The **General** tab edits the project
-name and description. **Save Changes** updates the project wherever it appears.
-In local mode, the local profile is the only member, so the change applies to
-the whole workspace.
+Open **Settings** in the project sidebar. The form edits the project name and
+description. **Save Changes** updates the project wherever it appears.
 
 The project code is fixed when the project is created because it appears in every
-project URL. In local mode there is no **Access & Permissions** tab: the local
-profile owns every project, so there are no other members to invite.
+project URL.
 
-<!-- docs:capture 13-project-settings hash=d179e858a5c8 -->
-1. **Project Settings** edits the project name and description. In local mode the Access & Permissions tab is hidden because the local profile owns every project.
-   ![Project Settings edits the project name and description. In local mode the Access & Permissions tab is hidden because the local profile owns every project.](assets/13-project-settings/project-settings.png)
+<!-- docs:capture 13-project-settings hash=191084a90ec8 -->
+1. **Project Settings** edits the project name and description.
+   ![Project Settings edits the project name and description.](assets/13-project-settings/project-settings.png)
 <!-- /docs:capture -->

@@ -26,7 +26,6 @@ class ApiEnvVars:
     """Environment variables for API configuration"""
 
     # API URLs
-    API_URL = "KONTEXT_API_URL"
     INTERNAL_API_URL = "INTERNAL_KONTEXT_API_URL"
     PUBLIC_API_URL = "PUBLIC_KONTEXT_API_URL"
 
@@ -181,7 +180,6 @@ ALL_ENV_VARS = {
     AuthEnvVars.JWT_ISSUER: "Expected JWT issuer (default: kontext-api)",
     AuthEnvVars.JWT_AUDIENCE: "Expected JWT audience (default: kontext-platform)",
     # API Configuration
-    ApiEnvVars.API_URL: "Kontext API base URL",
     ApiEnvVars.INTERNAL_API_URL: "Internal Kontext API URL (server-to-server)",
     ApiEnvVars.PUBLIC_API_URL: "Public Kontext API URL (client-facing)",
     ApiEnvVars.APP_URL: "Kontext app URL",

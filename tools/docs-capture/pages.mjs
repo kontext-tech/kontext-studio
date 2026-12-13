@@ -168,7 +168,7 @@ export const pages = [
       group: "workspace",
       order: 13,
       status: "published",
-      summary: "Edit the project name and description, and understand local access.",
+      summary: "Edit the project name and description.",
       routes: ["PROJECT_SETTINGS"],
       flow: "account-settings"
    },

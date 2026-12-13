@@ -105,7 +105,6 @@ from .column_chart_config import ColumnChartConfig
 from .column_data_type import ColumnDataType
 from .column_model import ColumnModel
 from .column_stats_model import ColumnStatsModel
-from .config_model import ConfigModel
 from .connect_nulls import ConnectNulls
 from .connect_nulls_object import ConnectNullsObject
 from .consolidate_schemas_request import ConsolidateSchemasRequest
@@ -116,7 +115,6 @@ from .create_job_request import CreateJobRequest
 from .create_job_run_log_request import CreateJobRunLogRequest
 from .create_job_trigger_request import CreateJobTriggerRequest
 from .create_multiple_files_response import CreateMultipleFilesResponse
-from .create_project_model import CreateProjectModel
 from .create_project_request import CreateProjectRequest
 from .create_query_request import CreateQueryRequest
 from .create_query_session_request import CreateQuerySessionRequest
@@ -339,7 +337,6 @@ from .simple_file_event_data import SimpleFileEventData
 from .simple_file_model import SimpleFileModel
 from .simple_run_event import SimpleRunEvent
 from .site_config_response import SiteConfigResponse
-from .sort_by import SortBy
 from .source_code import SourceCode
 from .sql_block import SqlBlock
 from .sql_block_data import SqlBlockData
@@ -501,7 +498,6 @@ __all__ = [
     "ColumnDataType",
     "ColumnModel",
     "ColumnStatsModel",
-    "ConfigModel",
     "ConnectNulls",
     "ConnectNullsObject",
     "ConsolidateSchemasRequest",
@@ -512,7 +508,6 @@ __all__ = [
     "CreateJobRunLogRequest",
     "CreateJobTriggerRequest",
     "CreateMultipleFilesResponse",
-    "CreateProjectModel",
     "CreateProjectRequest",
     "CreateQueryRequest",
     "CreateQuerySessionRequest",
@@ -729,7 +724,6 @@ __all__ = [
     "SimpleFileModel",
     "SimpleRunEvent",
     "SiteConfigResponse",
-    "SortBy",
     "SourceCode",
     "SqlBlock",
     "SqlBlockData",

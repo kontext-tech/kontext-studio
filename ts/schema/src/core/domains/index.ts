@@ -18,7 +18,7 @@ export type CoreDomainSchemaRegistration = {
 // Identity Domain (Phase 2.1) ✅
 export * from "./identity/index.js";
 
-// Additional C# ViewModels (not necessarily in Core OpenAPI) ✅
+// Shared base and platform-facing models
 export * from "./base/index.js";
 export * from "./events/index.js";
 export * from "./infrastructure/index.js";
@@ -68,7 +68,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    { id: "AccessLevel", schema: Projects.AccessLevelSchema },
    { id: "ProjectFeature", schema: Projects.ProjectFeatureSchema },
    { id: "CreateProjectRequest", schema: Projects.CreateProjectRequestSchema },
-   { id: "CreateProjectModel", schema: Projects.CreateProjectModelSchema },
    { id: "UpdateProjectRequest", schema: Projects.UpdateProjectRequestSchema },
    { id: "ProjectNavModel", schema: Projects.ProjectNavModelSchema },
    { id: "ProjectModel", schema: Projects.ProjectModelSchema },
@@ -219,8 +218,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
 
    // Base / Shared
    { id: "BaseModel", schema: Base.BaseModelSchema },
-   { id: "SortBy", schema: Base.SortBySchema },
-   { id: "ConfigModel", schema: Base.ConfigModelSchema },
    { id: "SiteConfigResponse", schema: Base.SiteConfigResponseSchema },
    { id: "PythonPackageSource", schema: Base.PythonPackageSourceSchema },
    {

@@ -3,12 +3,8 @@ export * from "./types.js";
 
 /**
  * Core Domain: Base / Shared Models
- *
- * These are C# ViewModels that may not be part of the current Core OpenAPI surface,
- * but are included for eventual replacement of C# models with generated Kontext.Schemas.
  */
 
-// Source: backend/Kontext.Data/ViewModels/IBaseViewModel.cs
 export const BaseModelSchema = z
    .object({
       id: z.guid()
@@ -17,49 +13,11 @@ export const BaseModelSchema = z
 
 export type BaseModel = z.infer<typeof BaseModelSchema>;
 
-export const SortBySchema = z
-   .enum([
-      "Default",
-      "Latest",
-      "Creation",
-      "Views",
-      "Likes",
-      "Modified",
-      "Name",
-      "Title",
-      "Rating",
-      "Popularity"
-   ])
-   .describe("Sorting order for various data services");
-
-export const SortBy = SortBySchema.enum;
-export type SortBy = z.infer<typeof SortBySchema>;
-
-/**
- * Core Domain: Config
- *
- * Source: backend/Kontext.Data/ViewModels/Config/ConfigViewModel.cs
- */
-export const ConfigModelSchema = z
-   .object({
-      siteName: z.string(),
-      appUrl: z.string(),
-      siteUrl: z.string(),
-      cookieUrl: z.string(),
-      privacyUrl: z.string(),
-      termsUrl: z.string(),
-      contactUrl: z.string()
-   })
-   .describe("Config Model");
-
-export type ConfigModel = z.infer<typeof ConfigModelSchema>;
-
 /**
  * Core Domain: Site Config Response
  *
  * Lightweight site configuration returned by the /config endpoint.
- * Contains feature flags and display settings — distinct from the
- * full ConfigModel which carries internal service URLs.
+ * Contains feature flags and display settings.
  */
 export const SiteConfigResponseSchema = z
    .object({

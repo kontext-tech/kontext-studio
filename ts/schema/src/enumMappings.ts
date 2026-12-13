@@ -1,9 +1,9 @@
 /**
  * Enum Numeric Value Mappings
- * Source of truth: backend/Kontext.Data/Primitives.cs
  *
- * Maps all enum names to their actual database numeric values.
- * Important: These numbers must match the database storage format.
+ * Maps all enum names to their numeric values, emitted into the generated
+ * OpenAPI spec as `x-enumValues`. Important: once a value has been persisted or
+ * crossed the wire, its number must not change.
  *
  * Note: Some enums like JobParameterType, JobCategory, JobExecutionRuntime,
  * and TokenPurpose use sequential values starting from 0.
@@ -46,19 +46,6 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
       Web: 1,
       Mobile: 2,
       Api: 3
-   },
-
-   SortBy: {
-      Default: 0,
-      Latest: 1,
-      Creation: 2,
-      Views: 3,
-      Likes: 4,
-      Modified: 5,
-      Name: 6,
-      Title: 7,
-      Rating: 8,
-      Popularity: 9
    },
 
    JobRunSortBy: {
@@ -145,7 +132,7 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
       Python: 1
    },
 
-   // AI & Chat enums (not in Kontext.Data yet, but use 0-based convention)
+   // AI & Chat enums (0-based)
    ToolCallStatus: {
       started: 0,
       completed: 1,

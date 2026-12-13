@@ -604,8 +604,7 @@ class Job(Base):
     Table: jobs
     Purpose: Defines scheduled or event-triggered jobs for a project.
 
-    Note: These are project-specific Python jobs managed via the the API.
-    Host-platform C# jobs remain outside the local project database.
+    Note: These are project-specific Python jobs managed via the API.
     """
 
     __tablename__ = "jobs"

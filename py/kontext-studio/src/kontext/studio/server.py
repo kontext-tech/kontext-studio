@@ -150,9 +150,6 @@ def create_app(dist_dir: str | Path | None = None) -> FastAPI:
                 'window.ENV.KONTEXT_LOCAL_MODE="true";'
                 # Point all API calls to this same server
                 "window.ENV.PUBLIC_KONTEXT_API_URL=window.location.origin;"
-                # Both key names are set: PUBLIC_KONTEXT_DA_API_URL (legacy)
-                # and PUBLIC_KONTEXT_DATA_API_URL (envUtils.ts canonical key)
-                "window.ENV.PUBLIC_KONTEXT_DA_API_URL=window.location.origin;"
                 "window.ENV.PUBLIC_KONTEXT_DATA_API_URL=window.location.origin;"
                 # The app's own links (logo, app navigation) must stay on this
                 # origin; the build-time value points at the dev server port.
