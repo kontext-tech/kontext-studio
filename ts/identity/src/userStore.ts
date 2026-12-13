@@ -6,7 +6,6 @@ import type { ApiErrorResult } from "@kontext-tech/common/types";
 import { isLocalMode } from "@kontext-tech/common/utils";
 import type {
    AccessTokenResponse,
-   LoginRequest,
    UserWithRolesModel
 } from "@kontext-tech/schema";
 import { create } from "zustand";
@@ -45,29 +44,15 @@ function getAuthService(
    });
 }
 
-export interface PendingLoginRequest {
-   request: LoginRequest;
-   captchaCode?: string;
-   captchaHash?: string | null;
-}
-
 export interface UserState {
    user: UserWithRolesModel | null;
    tokens: AccessTokenResponse | null;
    isLoading: boolean;
-   pendingLoginRequest: PendingLoginRequest | null;
    isAuthenticated: boolean;
-   login: (
-      loginRequest: LoginRequest,
-      captchaCode?: string,
-      captchaHash?: string | null,
-      errorCallback?: (errorResult: ApiErrorResult) => Promise<void>
-   ) => Promise<boolean>;
    refreshTokens: () => Promise<boolean>;
    logoff: () => Promise<void>;
    clearStore: () => void;
    updateUser: (updatedUser: UserWithRolesModel) => void;
-   setPendingLoginRequest: (pendingRequest: PendingLoginRequest | null) => void;
    getUserRolesForProject: (projectId: string) => string[];
    hasProjectRole: (projectId: string, role: string) => boolean;
    hasAnyProjectRole: (projectId: string, roles: string[]) => boolean;
@@ -95,7 +80,6 @@ export const useUserStore = create<UserState>()(
          user: null,
          tokens: null,
          isLoading: true,
-         pendingLoginRequest: null,
          isAuthenticated: false,
 
          setUser: (user) => {
@@ -127,17 +111,13 @@ export const useUserStore = create<UserState>()(
             set(newState);
          },
 
-         setPendingLoginRequest: (pendingRequest) =>
-            set({ pendingLoginRequest: pendingRequest }),
-
          clearStore: () => {
             setAuthAccessToken(undefined);
             set({
                user: null,
                tokens: null,
                isLoading: false,
-               isAuthenticated: false,
-               pendingLoginRequest: null
+               isAuthenticated: false
             });
             logger.debug("[UserStore] Store cleared completely");
          },
@@ -224,47 +204,6 @@ export const useUserStore = create<UserState>()(
 
             get().setTokens(result.data);
             return get().fetchUser(errorHandler);
-         },
-
-         login: async (
-            loginRequest,
-            captchaCode,
-            captchaHash,
-            errorCallback
-         ) => {
-            const state = get();
-            set({ isLoading: true });
-
-            const result = await getAuthService(
-               state.tokens?.accessToken,
-               errorCallback
-            ).login(loginRequest, captchaCode, captchaHash || undefined);
-
-            if (result.succeed) {
-               get().setTokens(result.data!);
-               set({ isLoading: false });
-               return get().fetchUser();
-            }
-
-            if (result.error?.isTwoFactorRequired) {
-               set({
-                  pendingLoginRequest: {
-                     request: loginRequest,
-                     captchaCode,
-                     captchaHash
-                  },
-                  isLoading: false
-               });
-               return false;
-            }
-
-            set({
-               tokens: null,
-               user: null,
-               isLoading: false,
-               isAuthenticated: false
-            });
-            return false;
          },
 
          refreshTokens: async () => {

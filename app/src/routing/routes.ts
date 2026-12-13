@@ -14,9 +14,6 @@ import { RouteRegistry } from "./RouteRegistry";
 
 // Lazy load components using direct imports
 const LoginPage = lazy(() => import("../features/auth/screens/LoginPage"));
-const ClientAuthenticationPage = lazy(
-   () => import("../features/auth/screens/ClientAuthenticationPage")
-);
 const LocalSetupPage = lazy(
    () => import("../features/auth/screens/LocalSetupPage")
 );
@@ -103,15 +100,6 @@ export const ROUTE_CONFIG: {
       element: () => withSuspense(LocalSetupPage),
       isPublic: true,
       visible: ({ features }) => features.includes(SiteFeature.LOCAL_MODE)
-   },
-   [RouteNames.CLIENT_LOGIN]: {
-      path: "/client-login",
-      pathPattern: "/client-login",
-      name: RouteNames.CLIENT_LOGIN,
-      label: "Client Authentication",
-      layout: AuthLayout,
-      element: () => withSuspense(ClientAuthenticationPage),
-      isPublic: true
    },
    [RouteNames.HOME]: {
       path: "/",
@@ -440,12 +428,7 @@ export const routeRegistry = new RouteRegistry(ROUTE_CONFIG);
 
 export const getLayoutRouteConfig = (
    contextInfo?: RoutingContextInfo
-): LayoutRouteConfig[] =>
-   routeRegistry.getLayoutRouteConfig(
-      contextInfo,
-      (routeName) =>
-         !(routeName === RouteNames.CLIENT_LOGIN && import.meta.env.PROD)
-   );
+): LayoutRouteConfig[] => routeRegistry.getLayoutRouteConfig(contextInfo);
 
 export const getRouteKey = (
    routeConfig: RouteConfig,

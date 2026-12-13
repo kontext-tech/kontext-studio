@@ -21,7 +21,6 @@ export { default as PermissionSearch } from "./components/PermissionSearch";
 export type { PermissionSearchProps } from "./components/PermissionSearch";
 export { default as PermissionSelect } from "./components/PermissionSelect";
 export type { PermissionSelectProps } from "./components/PermissionSelect";
-export { default as ProtectedRoute } from "./components/ProtectedRoute";
 export { default as ProjectRoleTag } from "./components/ProjectRoleTag";
 export type { ProjectRoleTagProps } from "./components/ProjectRoleTag";
 export { default as ProjectRoleTags } from "./components/ProjectRoleTags";

@@ -1,16 +1,13 @@
 # OpenAPI specifications
 
-Kontext tracks three OpenAPI documents under `ts/schema/src/schemas/`:
+Kontext tracks two OpenAPI documents under `ts/schema/src/schemas/`:
 
 | Spec | Source | Refresh |
 | --- | --- | --- |
 | `kontext.models.openapi.json` | Zod-first schemas under `ts/schema/src` | `pnpm --filter @kontext-tech/schema refresh-schemas` |
 | `kontext.api.openapi.json` | The FastAPI Data & AI app, imported offline | `pnpm run refresh:api-schema` |
-| `kontext.api.core.openapi.json` | Frozen snapshot of the retired hosted platform contract | Not regenerated |
 
-All three are committed. `kontext.models` and `kontext.api` feed model and
-client generation; `kontext.api.core` is retained only for consumers of the old
-core contract.
+Both are committed and feed model and client generation.
 
 ## Refresh the API spec
 

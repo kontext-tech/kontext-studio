@@ -62,10 +62,10 @@ authority. If the gate fails, run the commands locally and commit the output.
 
 ## Composition decisions
 
-1. **Models-only schemas are kept.** The hub is generated from the shared
-   OpenAPI source, not endpoint usage. Models without a current local consumer
-   are contract surface for hosted endpoints, and pruning them would make the
-   generator inputs drift from the published spec.
+1. **Models-only schemas are kept only while they have a consumer.** The hub is
+   generated from the Zod source, not endpoint usage. Schemas that no local
+   endpoint, screen, or Python model consumes are removed so the contract tracks
+   the local-first product rather than the retired hosted platform.
 2. **Types live in `ts/schema`.** They are a single committed file compiled with
    the package, so there is no separate generated package or `prepare` build
    step. `ts/common` imports the `paths` type through
@@ -78,8 +78,8 @@ authority. If the gate fails, run the commands locally and commit the output.
 ## External consumers
 
 This repository generates TypeScript types and Python models only. Other
-languages can generate clients from the committed specs, which
-`@kontext-tech/schema` exports as `./specs/api` and `./specs/core`.
+languages can generate clients from the committed API spec, which
+`@kontext-tech/schema` exports as `./specs/api`.
 
 ## Related documentation
 

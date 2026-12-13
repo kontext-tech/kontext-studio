@@ -117,122 +117,6 @@
     "additionalProperties": false,
     "description": "User Nav Model - User navigation/list view"
    },
-   "UserModel": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "firstName": {
-      "type": "string",
-      "maxLength": 100
-     },
-     "lastName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 100
-     },
-     "email": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 256
-     },
-     "isEnabled": {
-      "type": "boolean"
-     },
-     "isDeleted": {
-      "type": "boolean"
-     },
-     "lockoutEnabled": {
-      "type": "boolean"
-     },
-     "lockoutEnd": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     },
-     "isLockedOut": {
-      "type": "boolean"
-     },
-     "preferredLanguageCode": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 16
-     },
-     "emailConfirmed": {
-      "type": "boolean"
-     },
-     "userType": {
-      "$ref": "#/components/schemas/UserType"
-     },
-     "userName": {
-      "type": "string",
-      "maxLength": 256
-     },
-     "roles": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/RoleModel"
-      },
-      "x-csharp-default": "new()"
-     },
-     "dateRegister": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     }
-    },
-    "required": [
-     "id",
-     "firstName",
-     "userName",
-     "roles"
-    ],
-    "additionalProperties": false,
-    "description": "User Model - Full user information"
-   },
-   "UserDetailsWithEmailModel": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "firstName": {
-      "type": "string",
-      "maxLength": 100
-     },
-     "lastName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 100
-     },
-     "email": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 256
-     },
-     "preferredLanguageCode": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 16
-     },
-     "isEnabled": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "id",
-     "firstName",
-     "isEnabled"
-    ],
-    "additionalProperties": false,
-    "description": "User Details With Email Model"
-   },
    "UserWithRolesModel": {
     "type": "object",
     "properties": {
@@ -326,260 +210,6 @@
     "additionalProperties": false,
     "description": "User With Roles Model"
    },
-   "UserWithProjectRolesModel": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "firstName": {
-      "type": "string",
-      "maxLength": 100
-     },
-     "lastName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 100
-     },
-     "projectRoles": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "x-csharp-default": "new()"
-     }
-    },
-    "required": [
-     "id",
-     "firstName",
-     "projectRoles"
-    ],
-    "additionalProperties": false,
-    "description": "User With Project Roles Model"
-   },
-   "ApplicationPermissionModel": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string"
-     },
-     "value": {
-      "type": "string"
-     },
-     "groupName": {
-      "nullable": true,
-      "type": "string"
-     },
-     "description": {
-      "nullable": true,
-      "type": "string"
-     },
-     "isSelected": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "name",
-     "value",
-     "isSelected"
-    ],
-    "additionalProperties": false,
-    "description": "Application Permission Model"
-   },
-   "ApplicationRoleClaimModel": {
-    "type": "object",
-    "properties": {
-     "claimType": {
-      "type": "string"
-     },
-     "claimValue": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "claimType",
-     "claimValue"
-    ],
-    "additionalProperties": false,
-    "description": "Application Role Claim Model"
-   },
-   "PermissionClaimModel": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string"
-     },
-     "value": {
-      "type": "string"
-     },
-     "groupName": {
-      "nullable": true,
-      "type": "string"
-     },
-     "description": {
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "value"
-    ],
-    "additionalProperties": false,
-    "description": "Permission Claim Model"
-   },
-   "RoleClaimModel": {
-    "type": "object",
-    "properties": {
-     "claimType": {
-      "type": "string"
-     },
-     "claimValue": {
-      "type": "string"
-     },
-     "name": {
-      "nullable": true,
-      "type": "string"
-     },
-     "groupName": {
-      "nullable": true,
-      "type": "string"
-     },
-     "description": {
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "claimType",
-     "claimValue"
-    ],
-    "additionalProperties": false,
-    "description": "Role Claim Model"
-   },
-   "RoleModel": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "name": {
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 200
-     },
-     "description": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 500
-     },
-     "isSystemRole": {
-      "type": "boolean"
-     },
-     "projectId": {
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "isProjectScopedRole": {
-      "type": "boolean"
-     },
-     "claims": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/ApplicationRoleClaimModel"
-      },
-      "x-csharp-default": "new()"
-     },
-     "isSelected": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "id",
-     "name",
-     "isSystemRole",
-     "isProjectScopedRole",
-     "claims",
-     "isSelected"
-    ],
-    "additionalProperties": false,
-    "description": "Role Model"
-   },
-   "UserRegistrationRequest": {
-    "type": "object",
-    "properties": {
-     "email": {
-      "type": "string",
-      "maxLength": 256,
-      "format": "email",
-      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-      "x-csharp-email": true
-     },
-     "invitationCode": {
-      "type": "string",
-      "maxLength": 64
-     },
-     "password": {
-      "type": "string",
-      "minLength": 6,
-      "maxLength": 100,
-      "format": "password",
-      "x-csharp-password": true
-     },
-     "confirmPassword": {
-      "type": "string",
-      "minLength": 6,
-      "format": "password",
-      "x-csharp-password": true
-     },
-     "agreeWithPrivacyPolicy": {
-      "type": "boolean"
-     },
-     "firstName": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 100,
-      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{1,}$",
-      "x-csharp-pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{1,}$"
-     },
-     "lastName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 100,
-      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{0,}$",
-      "x-csharp-pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{0,}$"
-     },
-     "subscribe": {
-      "type": "boolean"
-     },
-     "preferredLanguageCode": {
-      "type": "string",
-      "maxLength": 16,
-      "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z]{2,8})*$",
-      "x-csharp-pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z]{2,8})*$"
-     }
-    },
-    "required": [
-     "email",
-     "invitationCode",
-     "password",
-     "confirmPassword",
-     "agreeWithPrivacyPolicy",
-     "firstName",
-     "subscribe",
-     "preferredLanguageCode"
-    ],
-    "additionalProperties": false,
-    "description": "User Registration Request"
-   },
    "UpdateUserProfileRequest": {
     "type": "object",
     "properties": {
@@ -587,8 +217,8 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 100,
-      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{0,}$",
-      "x-csharp-pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{0,}$"
+      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{1,}$",
+      "x-csharp-pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{1,}$"
      },
      "lastName": {
       "nullable": true,
@@ -610,309 +240,6 @@
     ],
     "additionalProperties": false,
     "description": "Update User Profile Request"
-   },
-   "UpdateUserCredentialsRequest": {
-    "type": "object",
-    "properties": {
-     "newEmail": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 256,
-      "format": "email",
-      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-      "x-csharp-email": true
-     },
-     "newPassword": {
-      "nullable": true,
-      "type": "string",
-      "minLength": 8,
-      "maxLength": 100,
-      "pattern": "^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*(),.?\"\"{}|<>])",
-      "x-csharp-pattern": "^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*(),.?\"\"{}|<>])",
-      "format": "password",
-      "x-csharp-password": true
-     },
-     "oldPassword": {
-      "nullable": true,
-      "type": "string",
-      "minLength": 1,
-      "format": "password",
-      "x-csharp-password": true
-     }
-    },
-    "additionalProperties": false,
-    "description": "Update User Credentials Request"
-   },
-   "UpdateUserRequest": {
-    "type": "object",
-    "properties": {
-     "firstName": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 100
-     },
-     "lastName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 100
-     },
-     "email": {
-      "type": "string",
-      "maxLength": 256,
-      "format": "email",
-      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-      "x-csharp-email": true
-     },
-     "isEnabled": {
-      "type": "boolean"
-     },
-     "isDeleted": {
-      "type": "boolean"
-     },
-     "lockoutEnabled": {
-      "type": "boolean"
-     },
-     "lockoutEnd": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     },
-     "userName": {
-      "type": "string",
-      "maxLength": 256
-     },
-     "roles": {
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/RoleModel"
-      }
-     }
-    },
-    "required": [
-     "firstName",
-     "email",
-     "isEnabled",
-     "isDeleted",
-     "lockoutEnabled",
-     "userName"
-    ],
-    "additionalProperties": false,
-    "description": "Update User Request"
-   },
-   "UserMetadata": {
-    "type": "object",
-    "properties": {
-     "email": {
-      "type": "string",
-      "maxLength": 256,
-      "format": "email",
-      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-      "x-csharp-email": true
-     },
-     "firstName": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 100
-     },
-     "lastName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 100
-     },
-     "twoFactorEnabled": {
-      "default": false,
-      "type": "boolean"
-     },
-     "phoneNumber": {
-      "nullable": true,
-      "type": "string"
-     },
-     "emailConfirmed": {
-      "default": false,
-      "type": "boolean"
-     },
-     "lockoutEnabled": {
-      "default": true,
-      "type": "boolean"
-     },
-     "password": {
-      "type": "string",
-      "minLength": 1,
-      "format": "password",
-      "x-csharp-password": true
-     },
-     "rememberMe": {
-      "default": false,
-      "type": "boolean"
-     },
-     "dateRegister": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     }
-    },
-    "required": [
-     "email",
-     "firstName",
-     "twoFactorEnabled",
-     "emailConfirmed",
-     "lockoutEnabled",
-     "password",
-     "rememberMe"
-    ],
-    "additionalProperties": false,
-    "description": "User Metadata"
-   },
-   "RoleMetadata": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "name": {
-      "type": "string",
-      "maxLength": 200
-     },
-     "description": {
-      "nullable": true,
-      "type": "string"
-     },
-     "permissions": {
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/ApplicationPermissionModel"
-      }
-     },
-     "isSelected": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "id",
-     "name",
-     "isSelected"
-    ],
-    "additionalProperties": false,
-    "description": "Role Metadata"
-   },
-   "LoginRequest": {
-    "type": "object",
-    "properties": {
-     "email": {
-      "type": "string",
-      "format": "email",
-      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-      "x-csharp-email": true
-     },
-     "password": {
-      "type": "string",
-      "minLength": 1
-     },
-     "twoFactorCode": {
-      "nullable": true,
-      "type": "string"
-     },
-     "twoFactorRecoveryCode": {
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "email",
-     "password"
-    ],
-    "additionalProperties": false,
-    "description": "Login Request"
-   },
-   "RefreshRequest": {
-    "type": "object",
-    "properties": {
-     "refreshToken": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "refreshToken"
-    ],
-    "additionalProperties": false,
-    "description": "Refresh Request"
-   },
-   "ForgotPasswordRequest": {
-    "type": "object",
-    "properties": {
-     "email": {
-      "type": "string",
-      "format": "email",
-      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-      "x-csharp-email": true
-     }
-    },
-    "required": [
-     "email"
-    ],
-    "additionalProperties": false,
-    "description": "Forgot Password Request"
-   },
-   "ResetPasswordRequest": {
-    "type": "object",
-    "properties": {
-     "email": {
-      "type": "string",
-      "format": "email",
-      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-      "x-csharp-email": true
-     },
-     "resetCode": {
-      "type": "string"
-     },
-     "newPassword": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "email",
-     "resetCode",
-     "newPassword"
-    ],
-    "additionalProperties": false,
-    "description": "Reset Password Request"
-   },
-   "ResendConfirmationEmailRequest": {
-    "type": "object",
-    "properties": {
-     "email": {
-      "type": "string",
-      "format": "email",
-      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-      "x-csharp-email": true
-     }
-    },
-    "required": [
-     "email"
-    ],
-    "additionalProperties": false,
-    "description": "Resend Confirmation Email Request"
-   },
-   "EnableTwoFactorRequest": {
-    "type": "object",
-    "properties": {
-     "enable": {
-      "type": "boolean"
-     },
-     "twoFactorCode": {
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "enable"
-    ],
-    "additionalProperties": false,
-    "description": "Enable Two Factor Request"
    },
    "AccessTokenResponse": {
     "type": "object",
@@ -938,280 +265,6 @@
     ],
     "additionalProperties": false,
     "description": "Access Token Response"
-   },
-   "TwoFactorResponse": {
-    "type": "object",
-    "properties": {
-     "sharedKey": {
-      "type": "string"
-     },
-     "recoveryCodesLeft": {
-      "type": "integer"
-     },
-     "recoveryCodes": {
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "isTwoFactorEnabled": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "sharedKey",
-     "recoveryCodesLeft",
-     "isTwoFactorEnabled"
-    ],
-    "additionalProperties": false,
-    "description": "Two Factor Response"
-   },
-   "EmailConfirmationResult": {
-    "type": "object",
-    "properties": {
-     "success": {
-      "type": "boolean"
-     },
-     "errorMessage": {
-      "nullable": true,
-      "type": "string"
-     },
-     "redirectUrl": {
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "success"
-    ],
-    "additionalProperties": false,
-    "description": "Email Confirmation Result"
-   },
-   "CreateRoleRequest": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "name": {
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 200
-     },
-     "description": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 500
-     },
-     "permissions": {
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/ApplicationPermissionModel"
-      }
-     }
-    },
-    "required": [
-     "id",
-     "name"
-    ],
-    "additionalProperties": false,
-    "description": "Create Role Request"
-   },
-   "UpdateRoleRequest": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 200
-     },
-     "description": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 500
-     },
-     "permissions": {
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/ApplicationRoleClaimModel"
-      }
-     }
-    },
-    "required": [
-     "name"
-    ],
-    "additionalProperties": false,
-    "description": "Update Role Request"
-   },
-   "UserRoleAssignmentRequest": {
-    "type": "object",
-    "properties": {
-     "userId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "roleNames": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     }
-    },
-    "required": [
-     "userId",
-     "roleNames"
-    ],
-    "additionalProperties": false,
-    "description": "User Role Assignment Request"
-   },
-   "RoleClaimAssignmentRequest": {
-    "type": "object",
-    "properties": {
-     "roleId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "claimValues": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     }
-    },
-    "required": [
-     "roleId",
-     "claimValues"
-    ],
-    "additionalProperties": false,
-    "description": "Role Claim Assignment Request"
-   },
-   "UpdateUserProjectRolesRequest": {
-    "type": "object",
-    "properties": {
-     "userId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "roles": {
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     }
-    },
-    "required": [
-     "userId"
-    ],
-    "additionalProperties": false,
-    "description": "Update User Project Roles Request"
-   },
-   "PaginatedListOfUserWithRolesModel": {
-    "type": "object",
-    "properties": {
-     "items": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/UserWithRolesModel"
-      },
-      "x-csharp-default": "new()"
-     },
-     "totalCount": {
-      "type": "integer"
-     },
-     "pageIndex": {
-      "type": "integer"
-     },
-     "pageSize": {
-      "type": "integer"
-     },
-     "totalPages": {
-      "type": "integer"
-     }
-    },
-    "required": [
-     "items",
-     "totalCount",
-     "pageIndex",
-     "pageSize"
-    ],
-    "additionalProperties": false,
-    "description": "Paginated List Of User With Roles Model"
-   },
-   "PaginatedListOfUserWithProjectRolesModel": {
-    "type": "object",
-    "properties": {
-     "items": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/UserWithProjectRolesModel"
-      },
-      "x-csharp-default": "new()"
-     },
-     "totalCount": {
-      "type": "integer"
-     },
-     "pageIndex": {
-      "type": "integer"
-     },
-     "pageSize": {
-      "type": "integer"
-     },
-     "totalPages": {
-      "type": "integer"
-     }
-    },
-    "required": [
-     "items",
-     "totalCount",
-     "pageIndex",
-     "pageSize"
-    ],
-    "additionalProperties": false,
-    "description": "Paginated List Of User With Project Roles Model"
-   },
-   "PaginatedListOfRoleModel": {
-    "type": "object",
-    "properties": {
-     "items": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/RoleModel"
-      },
-      "x-csharp-default": "new()"
-     },
-     "totalCount": {
-      "type": "integer"
-     },
-     "pageIndex": {
-      "type": "integer"
-     },
-     "pageSize": {
-      "type": "integer"
-     },
-     "totalPages": {
-      "type": "integer"
-     }
-    },
-    "required": [
-     "items",
-     "totalCount",
-     "pageIndex",
-     "pageSize"
-    ],
-    "additionalProperties": false,
-    "description": "Paginated List Of Role Model"
    },
    "SetupRequest": {
     "type": "object",
@@ -3950,32 +3003,14 @@
    "ProblemTypes": {
     "type": "string",
     "enum": [
-     "RequiresTwoFactor",
-     "InvalidCredentials",
      "ResourceNotFound",
      "Unauthorized",
-     "AccountNotActivated",
      "ValidationFailed",
      "Timeout",
      "UnexpectedError",
-     "InvalidCaptcha",
-     "MissingCaptcha",
-     "InvalidCaptchaContext",
      "UnsupportedTokenVersion"
     ],
     "x-enumValues": [
-     {
-      "name": "RequiresTwoFactor",
-      "pythonName": "REQUIRESTWOFACTOR",
-      "value": 0,
-      "wireValue": "RequiresTwoFactor"
-     },
-     {
-      "name": "InvalidCredentials",
-      "pythonName": "INVALIDCREDENTIALS",
-      "value": 1,
-      "wireValue": "InvalidCredentials"
-     },
      {
       "name": "ResourceNotFound",
       "pythonName": "RESOURCENOTFOUND",
@@ -3987,12 +3022,6 @@
       "pythonName": "UNAUTHORIZED",
       "value": 3,
       "wireValue": "Unauthorized"
-     },
-     {
-      "name": "AccountNotActivated",
-      "pythonName": "ACCOUNTNOTACTIVATED",
-      "value": 4,
-      "wireValue": "AccountNotActivated"
      },
      {
       "name": "ValidationFailed",
@@ -4013,24 +3042,6 @@
       "wireValue": "UnexpectedError"
      },
      {
-      "name": "InvalidCaptcha",
-      "pythonName": "INVALIDCAPTCHA",
-      "value": 8,
-      "wireValue": "InvalidCaptcha"
-     },
-     {
-      "name": "MissingCaptcha",
-      "pythonName": "MISSINGCAPTCHA",
-      "value": 9,
-      "wireValue": "MissingCaptcha"
-     },
-     {
-      "name": "InvalidCaptchaContext",
-      "pythonName": "INVALIDCAPTCHACONTEXT",
-      "value": 10,
-      "wireValue": "InvalidCaptchaContext"
-     },
-     {
       "name": "UnsupportedTokenVersion",
       "pythonName": "UNSUPPORTEDTOKENVERSION",
       "value": 11,
@@ -4038,17 +3049,11 @@
      }
     ],
     "x-enum-varnames": [
-     "REQUIRESTWOFACTOR",
-     "INVALIDCREDENTIALS",
      "RESOURCENOTFOUND",
      "UNAUTHORIZED",
-     "ACCOUNTNOTACTIVATED",
      "VALIDATIONFAILED",
      "TIMEOUT",
      "UNEXPECTEDERROR",
-     "INVALIDCAPTCHA",
-     "MISSINGCAPTCHA",
-     "INVALIDCAPTCHACONTEXT",
      "UNSUPPORTEDTOKENVERSION"
     ],
     "description": "Problem Types enum"
@@ -4258,23 +3263,6 @@
      "ModifyProject",
      "ViewProject",
      "ViewPage",
-     "Login",
-     "Register",
-     "ConfirmEmail",
-     "EditProfile",
-     "ChangePassword",
-     "Enable2FA",
-     "Disable2FA",
-     "EnableUser",
-     "DisableUser",
-     "CreateServiceAccount",
-     "EnableServiceAccount",
-     "DisableServiceAccount",
-     "AuthenticateServiceAccount",
-     "CreateServiceAccountKey",
-     "EnableServiceAccountKey",
-     "DisableServiceAccountKey",
-     "DeleteServiceAccountKey",
      "CreateFile",
      "CreateFiles",
      "DeleteFile",
@@ -4283,9 +3271,6 @@
      "CreateCatalogEntity",
      "UpdateCatalogEntity",
      "DeleteCatalogEntity",
-     "SubscribeToGroup",
-     "UnsubscribeFromGroup",
-     "RequestCampaignEmailDelivery",
      "SessionRefresh"
     ],
     "x-enumValues": [
@@ -4318,108 +3303,6 @@
       "pythonName": "VIEWPAGE",
       "value": 20,
       "wireValue": "ViewPage"
-     },
-     {
-      "name": "Login",
-      "pythonName": "LOGIN",
-      "value": 17,
-      "wireValue": "Login"
-     },
-     {
-      "name": "Register",
-      "pythonName": "REGISTER",
-      "value": 30,
-      "wireValue": "Register"
-     },
-     {
-      "name": "ConfirmEmail",
-      "pythonName": "CONFIRMEMAIL",
-      "value": 44,
-      "wireValue": "ConfirmEmail"
-     },
-     {
-      "name": "EditProfile",
-      "pythonName": "EDITPROFILE",
-      "value": 24,
-      "wireValue": "EditProfile"
-     },
-     {
-      "name": "ChangePassword",
-      "pythonName": "CHANGEPASSWORD",
-      "value": 25,
-      "wireValue": "ChangePassword"
-     },
-     {
-      "name": "Enable2FA",
-      "pythonName": "ENABLE2FA",
-      "value": 26,
-      "wireValue": "Enable2FA"
-     },
-     {
-      "name": "Disable2FA",
-      "pythonName": "DISABLE2FA",
-      "value": 27,
-      "wireValue": "Disable2FA"
-     },
-     {
-      "name": "EnableUser",
-      "pythonName": "ENABLEUSER",
-      "value": 28,
-      "wireValue": "EnableUser"
-     },
-     {
-      "name": "DisableUser",
-      "pythonName": "DISABLEUSER",
-      "value": 29,
-      "wireValue": "DisableUser"
-     },
-     {
-      "name": "CreateServiceAccount",
-      "pythonName": "CREATESERVICEACCOUNT",
-      "value": 31,
-      "wireValue": "CreateServiceAccount"
-     },
-     {
-      "name": "EnableServiceAccount",
-      "pythonName": "ENABLESERVICEACCOUNT",
-      "value": 32,
-      "wireValue": "EnableServiceAccount"
-     },
-     {
-      "name": "DisableServiceAccount",
-      "pythonName": "DISABLESERVICEACCOUNT",
-      "value": 33,
-      "wireValue": "DisableServiceAccount"
-     },
-     {
-      "name": "AuthenticateServiceAccount",
-      "pythonName": "AUTHENTICATESERVICEACCOUNT",
-      "value": 34,
-      "wireValue": "AuthenticateServiceAccount"
-     },
-     {
-      "name": "CreateServiceAccountKey",
-      "pythonName": "CREATESERVICEACCOUNTKEY",
-      "value": 35,
-      "wireValue": "CreateServiceAccountKey"
-     },
-     {
-      "name": "EnableServiceAccountKey",
-      "pythonName": "ENABLESERVICEACCOUNTKEY",
-      "value": 36,
-      "wireValue": "EnableServiceAccountKey"
-     },
-     {
-      "name": "DisableServiceAccountKey",
-      "pythonName": "DISABLESERVICEACCOUNTKEY",
-      "value": 37,
-      "wireValue": "DisableServiceAccountKey"
-     },
-     {
-      "name": "DeleteServiceAccountKey",
-      "pythonName": "DELETESERVICEACCOUNTKEY",
-      "value": 38,
-      "wireValue": "DeleteServiceAccountKey"
      },
      {
       "name": "CreateFile",
@@ -4470,24 +3353,6 @@
       "wireValue": "DeleteCatalogEntity"
      },
      {
-      "name": "SubscribeToGroup",
-      "pythonName": "SUBSCRIBETOGROUP",
-      "value": 51,
-      "wireValue": "SubscribeToGroup"
-     },
-     {
-      "name": "UnsubscribeFromGroup",
-      "pythonName": "UNSUBSCRIBEFROMGROUP",
-      "value": 52,
-      "wireValue": "UnsubscribeFromGroup"
-     },
-     {
-      "name": "RequestCampaignEmailDelivery",
-      "pythonName": "REQUESTCAMPAIGNEMAILDELIVERY",
-      "value": 53,
-      "wireValue": "RequestCampaignEmailDelivery"
-     },
-     {
       "name": "SessionRefresh",
       "pythonName": "SESSIONREFRESH",
       "value": 54,
@@ -4500,23 +3365,6 @@
      "MODIFYPROJECT",
      "VIEWPROJECT",
      "VIEWPAGE",
-     "LOGIN",
-     "REGISTER",
-     "CONFIRMEMAIL",
-     "EDITPROFILE",
-     "CHANGEPASSWORD",
-     "ENABLE2FA",
-     "DISABLE2FA",
-     "ENABLEUSER",
-     "DISABLEUSER",
-     "CREATESERVICEACCOUNT",
-     "ENABLESERVICEACCOUNT",
-     "DISABLESERVICEACCOUNT",
-     "AUTHENTICATESERVICEACCOUNT",
-     "CREATESERVICEACCOUNTKEY",
-     "ENABLESERVICEACCOUNTKEY",
-     "DISABLESERVICEACCOUNTKEY",
-     "DELETESERVICEACCOUNTKEY",
      "CREATEFILE",
      "CREATEFILES",
      "DELETEFILE",
@@ -4525,9 +3373,6 @@
      "CREATECATALOGENTITY",
      "UPDATECATALOGENTITY",
      "DELETECATALOGENTITY",
-     "SUBSCRIBETOGROUP",
-     "UNSUBSCRIBEFROMGROUP",
-     "REQUESTCAMPAIGNEMAILDELIVERY",
      "SESSIONREFRESH"
     ],
     "description": "Event Type enum - see ../enumMappings.ts for numeric database values"
@@ -4583,10 +3428,8 @@
      "SystemMaintenance",
      "Import",
      "Export",
-     "Notification",
      "Cleanup",
      "Analytics",
-     "Security",
      "Maintenance",
      "Processing",
      "DataProcessing"
@@ -4629,12 +3472,6 @@
       "wireValue": "Export"
      },
      {
-      "name": "Notification",
-      "pythonName": "NOTIFICATION",
-      "value": 6,
-      "wireValue": "Notification"
-     },
-     {
       "name": "Cleanup",
       "pythonName": "CLEANUP",
       "value": 7,
@@ -4645,12 +3482,6 @@
       "pythonName": "ANALYTICS",
       "value": 8,
       "wireValue": "Analytics"
-     },
-     {
-      "name": "Security",
-      "pythonName": "SECURITY",
-      "value": 9,
-      "wireValue": "Security"
      },
      {
       "name": "Maintenance",
@@ -4678,10 +3509,8 @@
      "SYSTEMMAINTENANCE",
      "IMPORT",
      "EXPORT",
-     "NOTIFICATION",
      "CLEANUP",
      "ANALYTICS",
-     "SECURITY",
      "MAINTENANCE",
      "PROCESSING",
      "DATAPROCESSING"
@@ -4691,16 +3520,9 @@
    "JobExecutionRuntime": {
     "type": "string",
     "enum": [
-     "DotNet",
      "Python"
     ],
     "x-enumValues": [
-     {
-      "name": "DotNet",
-      "pythonName": "DOTNET",
-      "value": 0,
-      "wireValue": "DotNet"
-     },
      {
       "name": "Python",
       "pythonName": "PYTHON",
@@ -4709,7 +3531,6 @@
      }
     ],
     "x-enum-varnames": [
-     "DOTNET",
      "PYTHON"
     ],
     "description": "Job Execution Runtime enum"
@@ -6900,140 +5721,6 @@
     "additionalProperties": false,
     "description": "Job Registration Model"
    },
-   "TokenPurpose": {
-    "type": "string",
-    "enum": [
-     "EmailUnsubscribe",
-     "InvitationCode",
-     "AccountRegister",
-     "EmailVerification",
-     "PasswordReset"
-    ],
-    "x-enumValues": [
-     {
-      "name": "EmailUnsubscribe",
-      "pythonName": "EMAILUNSUBSCRIBE",
-      "value": 0,
-      "wireValue": "EmailUnsubscribe"
-     },
-     {
-      "name": "InvitationCode",
-      "pythonName": "INVITATIONCODE",
-      "value": 1,
-      "wireValue": "InvitationCode"
-     },
-     {
-      "name": "AccountRegister",
-      "pythonName": "ACCOUNTREGISTER",
-      "value": 2,
-      "wireValue": "AccountRegister"
-     },
-     {
-      "name": "EmailVerification",
-      "pythonName": "EMAILVERIFICATION",
-      "value": 3,
-      "wireValue": "EmailVerification"
-     },
-     {
-      "name": "PasswordReset",
-      "pythonName": "PASSWORDRESET",
-      "value": 4,
-      "wireValue": "PasswordReset"
-     }
-    ],
-    "x-enum-varnames": [
-     "EMAILUNSUBSCRIBE",
-     "INVITATIONCODE",
-     "ACCOUNTREGISTER",
-     "EMAILVERIFICATION",
-     "PASSWORDRESET"
-    ],
-    "description": "Token Purpose enum"
-   },
-   "TokenModel": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "code": {
-      "type": "string"
-     },
-     "purpose": {
-      "$ref": "#/components/schemas/TokenPurpose"
-     },
-     "expiresAt": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     },
-     "isUsed": {
-      "type": "boolean"
-     },
-     "dateCreated": {
-      "type": "string",
-      "format": "date-time"
-     }
-    },
-    "required": [
-     "id",
-     "code",
-     "purpose",
-     "isUsed",
-     "dateCreated"
-    ],
-    "additionalProperties": false,
-    "description": "Token Model"
-   },
-   "ValidateTokenRequest": {
-    "type": "object",
-    "properties": {
-     "purpose": {
-      "$ref": "#/components/schemas/TokenPurpose"
-     },
-     "value": {
-      "type": "string"
-     },
-     "code": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "purpose",
-     "value",
-     "code"
-    ],
-    "additionalProperties": false,
-    "description": "Validate Token Request"
-   },
-   "CreateTokenRequest": {
-    "type": "object",
-    "properties": {
-     "purpose": {
-      "$ref": "#/components/schemas/TokenPurpose"
-     },
-     "value": {
-      "type": "string"
-     },
-     "code": {
-      "type": "string"
-     },
-     "expiresAt": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     }
-    },
-    "required": [
-     "purpose",
-     "value",
-     "code"
-    ],
-    "additionalProperties": false,
-    "description": "Create Token Request"
-   },
    "PaginatedListOfJobModel": {
     "type": "object",
     "properties": {
@@ -7165,39 +5852,6 @@
     ],
     "additionalProperties": false,
     "description": "Paginated List Of Project Model model from Kontext API"
-   },
-   "PaginatedListOfTokenModel": {
-    "type": "object",
-    "properties": {
-     "items": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/TokenModel"
-      },
-      "x-csharp-default": "new()"
-     },
-     "totalCount": {
-      "type": "integer"
-     },
-     "pageIndex": {
-      "type": "integer"
-     },
-     "pageSize": {
-      "type": "integer"
-     },
-     "totalPages": {
-      "type": "integer"
-     }
-    },
-    "required": [
-     "items",
-     "totalCount",
-     "pageIndex",
-     "pageSize"
-    ],
-    "additionalProperties": false,
-    "description": "Paginated List Of Token Model model from Kontext API"
    },
    "ProjectStatsModel": {
     "type": "object",

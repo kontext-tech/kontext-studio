@@ -17,12 +17,6 @@ const RuntimeBadge: React.FC<RuntimeBadgeProps> = ({
 
    const getRuntimeConfig = (executionRuntime: JobExecutionRuntime) => {
       switch (executionRuntime) {
-         case JobExecutionRuntimeEnum.DotNet:
-            return {
-               color: "#512BD4",
-               icon: <CodeOutlined />,
-               text: "C#"
-            };
          case JobExecutionRuntimeEnum.Python:
             return {
                color: "#3776ab",

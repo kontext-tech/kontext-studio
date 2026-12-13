@@ -91,14 +91,6 @@ export type SiteConfigResponse = z.infer<typeof SiteConfigResponseSchema>;
  *   siteConfig.features.includes(SiteFeature.LOCAL_MODE)
  */
 export const SiteFeature = {
-   /** Subscription management (billing / notification groups). */
-   SUBSCRIPTIONS: "subscriptions",
-   /** Password change and 2FA management in Account settings. */
-   USER_AUTH_MANAGEMENT: "user-auth-management",
-   /** Require CAPTCHA on login, register, and forgot-password forms. */
-   CAPTCHA: "captcha",
-   /** Registration requires a valid invitation code (Step 1 of the wizard). */
-   INVITATION_REQUIRED: "invitation-required",
    /** App is running in local (self-hosted / offline) mode. */
    LOCAL_MODE: "local-mode",
    /** Executable AI model connection management is available. */

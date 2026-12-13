@@ -1,5 +1,4 @@
 import PageContainer from "@/components/layout/SeoPageContainer";
-import { ProjectUsers } from "@kontext-tech/project";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useUiFeedback } from "@kontext-tech/ui";
 import { useProject } from "@kontext-tech/project";
@@ -7,8 +6,7 @@ import { ProjectDetailsForm } from "@kontext-tech/project";
 import { useUser } from "@kontext-tech/identity";
 import { RouteNames } from "@/types";
 import { TAB_QUERY_PARAM } from "@kontext-tech/common";
-import { useIsLocalMode } from "@kontext-tech/site";
-import { LockOutlined, SettingOutlined } from "@kontext-tech/icons";
+import { SettingOutlined } from "@kontext-tech/icons";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { Col, Row, Space, Tabs } from "antd";
 import { useSearchParams } from "react-router-dom";
@@ -30,7 +28,6 @@ const ProjectSettingsPage = () => {
    const ui = useUiFeedback();
 
    const { user } = useUser();
-   const isLocalMode = useIsLocalMode();
 
    if (!currentProject) return null;
 
@@ -61,32 +58,8 @@ const ProjectSettingsPage = () => {
                </Col>
             </Row>
          )
-      },
-      {
-         key: "access",
-         label: (
-            <Space>
-               <LockOutlined />
-               Access & Permissions
-            </Space>
-         ),
-         children: (
-            <Space
-               orientation="vertical"
-               style={{ width: "100%" }}
-               size="large"
-            >
-               {/* Project Users component */}
-               <ProjectUsers
-                  projectId={currentProject.id}
-                  isLocalMode={isLocalMode}
-                  errorHandler={apiErrorHandler}
-               />
-            </Space>
-         ),
-         hidden: isLocalMode
       }
-   ].filter((item) => !item.hidden);
+   ];
 
    const activeTab = tabItems.some((item) => item.key === currentTab)
       ? currentTab

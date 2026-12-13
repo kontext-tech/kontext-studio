@@ -5,17 +5,11 @@ import { z } from "zod";
  */
 export const ProblemTypesSchema = z
    .enum([
-      "RequiresTwoFactor",
-      "InvalidCredentials",
       "ResourceNotFound",
       "Unauthorized",
-      "AccountNotActivated",
       "ValidationFailed",
       "Timeout",
       "UnexpectedError",
-      "InvalidCaptcha",
-      "MissingCaptcha",
-      "InvalidCaptchaContext",
       "UnsupportedTokenVersion"
    ])
    .describe("Problem Types enum");

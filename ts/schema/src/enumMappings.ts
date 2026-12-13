@@ -121,14 +121,6 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
       None: 6
    },
 
-   CampaignStatus: {
-      Created: 0,
-      DeliveryListGeneration: 1,
-      DeliveryListGenerated: 2,
-      DeliveryInProgress: 3,
-      DeliveryCompleted: 4
-   },
-
    JobParameterType: {
       String: 0,
       Integer: 1,
@@ -142,26 +134,15 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
       SystemMaintenance: 3,
       Import: 4,
       Export: 5,
-      Notification: 6,
       Cleanup: 7,
       Analytics: 8,
-      Security: 9,
       Maintenance: 10,
       Processing: 11,
       DataProcessing: 12
    },
 
    JobExecutionRuntime: {
-      DotNet: 0,
       Python: 1
-   },
-
-   TokenPurpose: {
-      EmailUnsubscribe: 0,
-      InvitationCode: 1,
-      AccountRegister: 2,
-      EmailVerification: 3,
-      PasswordReset: 4
    },
 
    // AI & Chat enums (not in Kontext.Data yet, but use 0-based convention)
@@ -284,17 +265,11 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
    },
 
    ProblemTypes: {
-      RequiresTwoFactor: 0,
-      InvalidCredentials: 1,
       ResourceNotFound: 2,
       Unauthorized: 3,
-      AccountNotActivated: 4,
       ValidationFailed: 5,
       Timeout: 6,
       UnexpectedError: 7,
-      InvalidCaptcha: 8,
-      MissingCaptcha: 9,
-      InvalidCaptchaContext: 10,
       UnsupportedTokenVersion: 11
    },
 
@@ -394,23 +369,6 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
       ModifyProject: 10,
       ViewProject: 18,
       ViewPage: 20,
-      Login: 17,
-      Register: 30,
-      ConfirmEmail: 44,
-      EditProfile: 24,
-      ChangePassword: 25,
-      Enable2FA: 26,
-      Disable2FA: 27,
-      EnableUser: 28,
-      DisableUser: 29,
-      CreateServiceAccount: 31,
-      EnableServiceAccount: 32,
-      DisableServiceAccount: 33,
-      AuthenticateServiceAccount: 34,
-      CreateServiceAccountKey: 35,
-      EnableServiceAccountKey: 36,
-      DisableServiceAccountKey: 37,
-      DeleteServiceAccountKey: 38,
       CreateFile: 39,
       CreateFiles: 40,
       DeleteFile: 41,
@@ -419,9 +377,6 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
       CreateCatalogEntity: 48,
       UpdateCatalogEntity: 49,
       DeleteCatalogEntity: 50,
-      SubscribeToGroup: 51,
-      UnsubscribeFromGroup: 52,
-      RequestCampaignEmailDelivery: 53,
       SessionRefresh: 54
    }
 };

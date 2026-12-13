@@ -34,7 +34,7 @@ describe("parseApiErrorPayload", () => {
       expect(parseApiErrorPayload({ status: 422 }).isAuthError).toBe(false);
    });
 
-   it("expands validation errors and detects invalid captchas", () => {
+   it("expands validation errors", () => {
       expect(
          parseApiErrorPayload({
             status: 422,
@@ -43,7 +43,6 @@ describe("parseApiErrorPayload", () => {
                title: "Validation Error",
                status: 422,
                errors: {
-                  CAPTCHA_INVALID: ["Invalid captcha"],
                   email: ["Email is required"]
                }
             }
@@ -51,8 +50,7 @@ describe("parseApiErrorPayload", () => {
       ).toEqual({
          title: "Validation Error",
          status: 422,
-         messages: ["Invalid captcha", "Email is required"],
-         isCaptchaError: true,
+         messages: ["Email is required"],
          isAuthError: false
       });
    });
@@ -86,8 +84,6 @@ describe("parseApiErrorPayload", () => {
             "file: Field required",
             "name: String should have at least 1 character"
          ],
-         isTwoFactorRequired: false,
-         isCaptchaError: false,
          isAuthError: false
       });
    });
@@ -110,42 +106,6 @@ describe("parseApiErrorPayload", () => {
          isAuthError: true,
          isReauthRequired: true
       });
-   });
-
-   it("flags inactive accounts", () => {
-      expect(
-         parseApiErrorPayload({
-            status: 403,
-            body: {
-               type: ProblemTypes.AccountNotActivated,
-               detail: "Activate your account"
-            }
-         })
-      ).toMatchObject({
-         title: "Account Not Activated",
-         messages: ["Activate your account"],
-         isAccountNotActivated: true,
-         isAuthError: true
-      });
-   });
-
-   it("flags two-factor and captcha problem types", () => {
-      expect(
-         parseApiErrorPayload({
-            status: 401,
-            body: {
-               type: ProblemTypes.RequiresTwoFactor,
-               detail: "2FA required"
-            }
-         }).isTwoFactorRequired
-      ).toBe(true);
-
-      expect(
-         parseApiErrorPayload({
-            status: 400,
-            body: { type: ProblemTypes.InvalidCaptcha, detail: "Bad captcha" }
-         }).isCaptchaError
-      ).toBe(true);
    });
 
    it("uses a titled body as the message", () => {

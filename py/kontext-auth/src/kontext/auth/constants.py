@@ -9,7 +9,6 @@ class SystemRoles:
     PYTHON_JOB_EXECUTOR = "Python Job Executor"
     READONLY_ADMIN = "Readonly Admin"
     RESOURCE_PROFILER = "Resource Profiler"
-    SUB___CAMPAIGN_ADMINISTRATOR = "Sub & Campaign Administrator"
     USER = "User"
 
 

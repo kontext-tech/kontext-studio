@@ -17,7 +17,6 @@ import {
    JobRunModelSchema
 } from "./jobs/index.js";
 import { ProjectModelSchema } from "./projects/index.js";
-import { TokenModelSchema } from "./tokens/index.js";
 
 /**
  * Generic paginated response wrapper
@@ -60,12 +59,6 @@ export const PaginatedListOfProjectModelSchema = createPaginatedSchema(
    "Project Model"
 );
 
-// Token paginated responses
-export const PaginatedListOfTokenModelSchema = createPaginatedSchema(
-   z.lazy(() => TokenModelSchema),
-   "Token Model"
-);
-
 // Type exports for TypeScript
 export type PaginatedListOfJobModel = z.infer<
    typeof PaginatedListOfJobModelSchema
@@ -78,7 +71,4 @@ export type PaginatedListOfExecutionRunModel = z.infer<
 >;
 export type PaginatedListOfProjectModel = z.infer<
    typeof PaginatedListOfProjectModelSchema
->;
-export type PaginatedListOfTokenModel = z.infer<
-   typeof PaginatedListOfTokenModelSchema
 >;

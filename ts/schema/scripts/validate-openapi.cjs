@@ -6,7 +6,6 @@ const path = require("path");
 const schemaDir = path.resolve(__dirname, "../src/schemas");
 const specs = [
    "kontext.models.openapi.json",
-   "kontext.api.core.openapi.json",
    "kontext.api.openapi.json"
 ];
 

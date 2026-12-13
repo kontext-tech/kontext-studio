@@ -13,7 +13,6 @@ export const SYSTEM_ROLES = {
    PYTHON_JOB_EXECUTOR: "Python Job Executor",
    READONLY_ADMIN: "Readonly Admin",
    RESOURCE_PROFILER: "Resource Profiler",
-   SUB___CAMPAIGN_ADMINISTRATOR: "Sub & Campaign Administrator",
    USER: "User"
 } as const;
 
@@ -51,11 +50,6 @@ export const SYSTEM_ROLE_METADATA = {
       name: "Resource Profiler",
       description: "Role for reading and profiling resources"
    },
-   SUB___CAMPAIGN_ADMINISTRATOR: {
-      id: "7aa0d05e-b86e-4498-6aba-08ddc3343f90",
-      name: "Sub & Campaign Administrator",
-      description: "Role for managing subscriptions and campaigns"
-   },
    USER: {
       id: "996ad860-2a9a-504f-8861-aeafd0b2ae29",
       name: "User",
@@ -73,7 +67,6 @@ export const SYSTEM_ROLE_COLORS: Record<SystemRole, string> = {
    [SYSTEM_ROLES.PYTHON_JOB_EXECUTOR]: "default",
    [SYSTEM_ROLES.READONLY_ADMIN]: "default",
    [SYSTEM_ROLES.RESOURCE_PROFILER]: "default",
-   [SYSTEM_ROLES.SUB___CAMPAIGN_ADMINISTRATOR]: "default",
    [SYSTEM_ROLES.USER]: "default"
 };
 
@@ -86,10 +79,6 @@ export const SYSTEM_ROLE_FILTER_OPTIONS = [
    { label: "Python Job Executor", value: SYSTEM_ROLES.PYTHON_JOB_EXECUTOR },
    { label: "Readonly Admin", value: SYSTEM_ROLES.READONLY_ADMIN },
    { label: "Resource Profiler", value: SYSTEM_ROLES.RESOURCE_PROFILER },
-   {
-      label: "Sub & Campaign Administrator",
-      value: SYSTEM_ROLES.SUB___CAMPAIGN_ADMINISTRATOR
-   },
    { label: "User", value: SYSTEM_ROLES.USER }
 ];
 
@@ -112,7 +101,6 @@ export const SYSTEM_ROLE_DISPLAY_NAMES: Record<SystemRole, string> = {
    [SYSTEM_ROLES.PYTHON_JOB_EXECUTOR]: "Python Job Executor",
    [SYSTEM_ROLES.READONLY_ADMIN]: "Readonly Admin",
    [SYSTEM_ROLES.RESOURCE_PROFILER]: "Resource Profiler",
-   [SYSTEM_ROLES.SUB___CAMPAIGN_ADMINISTRATOR]: "Sub & Campaign Administrator",
    [SYSTEM_ROLES.USER]: "User"
 };
 
@@ -128,8 +116,6 @@ export const SYSTEM_ROLE_DESCRIPTIONS: Partial<Record<SystemRole, string>> = {
       "Role for Python job execution and management",
    [SYSTEM_ROLES.READONLY_ADMIN]: "Administrator with readonly permissions",
    [SYSTEM_ROLES.RESOURCE_PROFILER]: "Role for reading and profiling resources",
-   [SYSTEM_ROLES.SUB___CAMPAIGN_ADMINISTRATOR]:
-      "Role for managing subscriptions and campaigns",
    [SYSTEM_ROLES.USER]: "Default user with basic read permissions"
 };
 

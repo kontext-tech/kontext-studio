@@ -1,12 +1,10 @@
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
 import { HostClient } from "@kontext-tech/host-api";
-import type { ProjectRole } from "@kontext-tech/auth";
 import type {
    CreateProjectRequest,
    FoundationModel,
    PaginatedListOfProjectModel,
-   PaginatedListOfUserWithProjectRolesModel,
    ProjectModel,
    UpdateProjectRequest
 } from "@kontext-tech/schema";
@@ -100,41 +98,6 @@ export class ProjectService extends HttpApiService {
          const result =
             await this.createHostClient().getProjectByCode(projectCode);
          return result;
-      });
-   }
-
-   async getProjectUsers(
-      projectId: string,
-      filter?: string,
-      pageIndex: number = 1,
-      pageSize: number = 20
-   ): Promise<ApiResult<PaginatedListOfUserWithProjectRolesModel>> {
-      // There is no project-membership endpoint yet. Returning an empty
-      // successful page made the UI claim the project has no members, so fail
-      // explicitly until the backend contract exists.
-      void projectId;
-      void filter;
-      void pageIndex;
-      void pageSize;
-      return ApiResult.failure({
-         title: "Not implemented",
-         status: 501,
-         messages: ["Project membership is not available in this deployment."]
-      });
-   }
-
-   async updateUserProjectRoles(
-      projectId: string,
-      userId: string,
-      roles: ProjectRole[] | null
-   ): Promise<ApiResult<void>> {
-      void projectId;
-      void userId;
-      void roles;
-      return ApiResult.failure({
-         title: "Not implemented",
-         status: 501,
-         messages: ["Project membership is not available in this deployment."]
       });
    }
 

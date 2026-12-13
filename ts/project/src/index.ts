@@ -16,5 +16,4 @@ export {
    type ProjectListingOptions,
    type ProjectListingState
 } from "./useProjectListing";
-export { useProjectUsers, type UseProjectUsersReturn } from "./useProjectUsers";
 export * from "./components";
