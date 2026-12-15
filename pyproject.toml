@@ -63,7 +63,7 @@ dev = [
     "pytest-cov>=7.1.0,<8.0.0",
     # Single exact pin for Ruff. Pre-commit runs `uv run ruff`, so CI and the
     # hook resolve the same version from this file and the lockfile.
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "pyright>=1.1.390,<2",
     "setuptools>=84.2.1",
     # Optional provider SDKs (extras of kontext-harness-agno). Distributions
@@ -79,7 +79,7 @@ dev = [
 # install the codegen toolchain; the generation scripts opt in explicitly with
 # `uv run --group codegen`. The exact version is pinned by uv.lock.
 codegen = [
-    "datamodel-code-generator>=0.108.0,<0.109",
+    "datamodel-code-generator>=0.111.0,<0.112",
 ]
 
 [tool.commitizen]
