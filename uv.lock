@@ -2029,7 +2029,7 @@ mistral = [
 
 [package.metadata]
 requires-dist = [
-    { name = "agno", extras = ["anthropic", "lmstudio", "ollama", "openai"], specifier = ">=3.3.0" },
+    { name = "agno", extras = ["anthropic", "lmstudio", "ollama", "openai"], specifier = ">=3.3.3" },
     { name = "agno", extras = ["aws-bedrock"], marker = "extra == 'bedrock'" },
     { name = "agno", extras = ["google"], marker = "extra == 'gemini'" },
     { name = "agno", extras = ["mistral"], marker = "extra == 'mistral'" },
