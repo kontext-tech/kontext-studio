@@ -78,14 +78,14 @@
    "dependencies": {
       "@kontext-tech/schema": "workspace:*",
       "date-fns": "^4.4.0",
-      "lucide": "1.88.0",
+      "lucide": "1.91.0",
       "openapi-fetch": "^0.17.0",
       "zustand": "^5.1.0"
    },
    "devDependencies": {
       "@types/jest": "^30.0.0",
-      "@types/node": "^26.6.11",
-      "eslint": "^10.16.0",
+      "@types/node": "^26.6.12",
+      "eslint": "^10.17.0",
       "jest": "^30.5.2",
       "ts-jest": "^29.4.15",
       "typescript": "~6.0.3"
