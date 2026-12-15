@@ -21,7 +21,7 @@ classifiers = [
 ]
 dependencies = [
     "fastapi[standard]>=0.165.2",
-    "uvicorn[standard]>=0.54.0",
+    "uvicorn[standard]>=0.56.0",
     "kontext-account",
     "kontext-agent",
     "kontext-chat",
