@@ -1,4 +1,4 @@
-import { EyeOutlined, ReloadOutlined, SyncOutlined } from "@kontext-tech/icons";
+import { SyncOutlined } from "@kontext-tech/icons";
 import type { QueryResponse } from "@kontext-tech/schema";
 import { TriggerActorType } from "@kontext-tech/schema";
 import {
@@ -22,11 +22,8 @@ import QueryResultsView from "./QueryResultsView";
 
 const { Text, Paragraph } = Typography;
 
-type RunMode = "preview" | "refresh";
-
-interface RunOutcome {
+interface RefreshOutcome {
    response: QueryResponse;
-   mode: RunMode;
    comparison: QueryResultComparison;
    persisted: boolean;
 }
@@ -62,10 +59,10 @@ export interface QueryRerunButtonProps {
 }
 
 /**
- * Re-runs the SQL saved with a data table or chart. This is the product's
- * reproducibility promise: the saved query and its result can be re-executed,
- * while the conversation that produced it is never replayed. Preview leaves
- * saved data untouched; Refresh rewrites the backing data table in place.
+ * Re-runs the SQL saved with a data table or chart and replaces the backing
+ * data in place after confirmation. This is the product's reproducibility
+ * promise: the saved query and its result can be re-executed, while the
+ * conversation that produced it is never replayed.
  */
 const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
    projectId,
@@ -81,22 +78,28 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
    const { message, modal } = App.useApp();
    const { ensureSession, isSessionReady, executeQuery } =
       useProjectQuerySessions(projectId);
-   const [runningMode, setRunningMode] = useState<RunMode | null>(null);
-   const [outcome, setOutcome] = useState<RunOutcome | null>(null);
+   const [isRunning, setIsRunning] = useState(false);
+   const [outcome, setOutcome] = useState<RefreshOutcome | null>(null);
    const [isOpen, setIsOpen] = useState(false);
-   const isRunning = runningMode !== null;
 
    if (!projectId || !sql) {
       return null;
    }
 
-   const run = async (mode: RunMode) => {
-      const refreshTarget = mode === "refresh" ? refresh : undefined;
-      if (mode === "refresh" && !refreshTarget) {
-         return;
-      }
+   if (!refresh) {
+      return refreshDisabledReason ? (
+         <Tooltip title={refreshDisabledReason}>
+            <span>
+               <Button size={size} type={type} icon={<SyncOutlined />} disabled>
+                  Refresh
+               </Button>
+            </span>
+         </Tooltip>
+      ) : null;
+   }
 
-      setRunningMode(mode);
+   const run = async () => {
+      setIsRunning(true);
       try {
          let targetSessionId =
             sessionId && isSessionReady(sessionId) ? sessionId : null;
@@ -115,36 +118,27 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
             { type: TriggerActorType.User },
             undefined,
             undefined,
-            mode === "refresh",
-            refreshTarget?.chatSessionId,
+            true,
+            refresh.chatSessionId,
             undefined,
             undefined,
-            refreshTarget
-               ? {
-                    existingDataId: refreshTarget.existingDataId,
-                    storeResultName: refreshTarget.storeResultName
-                 }
-               : undefined
+            {
+               existingDataId: refresh.existingDataId,
+               storeResultName: refresh.storeResultName
+            }
          );
          if (!result) {
-            message.error(
-               mode === "refresh"
-                  ? "The query could not be run to refresh this data."
-                  : "The query could not be re-run."
-            );
+            message.error("The query could not be run to refresh this data.");
             return;
          }
 
          const comparison = compareQueryResult(result, baselineRowCount);
-         const persisted =
-            mode === "refresh" &&
-            result.success !== false &&
-            Boolean(result.dataId);
+         const persisted = result.success !== false && Boolean(result.dataId);
 
-         if (mode === "refresh" && result.success !== false) {
+         if (result.success !== false) {
             if (persisted) {
                try {
-                  await refreshTarget?.onRefreshed?.(result);
+                  await refresh.onRefreshed?.(result);
                } catch (refreshError) {
                   console.error(
                      "Failed to refresh artifact view:",
@@ -161,21 +155,20 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
             }
          }
 
-         setOutcome({ response: result, mode, comparison, persisted });
+         setOutcome({ response: result, comparison, persisted });
          setIsOpen(true);
       } catch (error) {
          message.error(
-            `${mode === "refresh" ? "Refresh" : "Preview"} failed: ${
+            `Refresh failed: ${
                error instanceof Error ? error.message : "Unknown error"
             }`
          );
       } finally {
-         setRunningMode(null);
+         setIsRunning(false);
       }
    };
 
    const requestRefresh = () => {
-      if (!refresh) return;
       modal.confirm({
          title: "Refresh saved data?",
          content: (
@@ -197,101 +190,55 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
          ),
          okText: "Refresh data",
          cancelText: "Cancel",
-         onOk: () => run("refresh")
+         onOk: () => run()
       });
    };
 
    const repeat = () => {
-      if (!outcome) return;
-      if (outcome.mode === "refresh") {
-         setIsOpen(false);
-         requestRefresh();
-         return;
-      }
-      void run("preview");
+      setIsOpen(false);
+      requestRefresh();
    };
 
    const comparison = outcome?.comparison ?? null;
    const response = outcome?.response ?? null;
    const failed = response?.success === false;
+   const footerNote = failed
+      ? "The refresh query failed. Saved data was not changed."
+      : outcome && !outcome.persisted
+        ? "The query ran, but saved data was not updated."
+        : "Re-ran the saved SQL and replaced the saved data.";
 
    return (
       <>
-         <Flex align="center" gap={4}>
-            <Button
-               size={size}
-               type={type}
-               icon={<EyeOutlined />}
-               loading={runningMode === "preview"}
-               disabled={isRunning && runningMode !== "preview"}
-               onClick={() => run("preview")}
-            >
-               Preview
-            </Button>
-            {refresh ? (
-               <Button
-                  size={size}
-                  type={type}
-                  icon={<SyncOutlined />}
-                  loading={runningMode === "refresh"}
-                  disabled={isRunning && runningMode !== "refresh"}
-                  onClick={requestRefresh}
-               >
-                  Refresh
-               </Button>
-            ) : refreshDisabledReason ? (
-               <Tooltip title={refreshDisabledReason}>
-                  <span>
-                     <Button
-                        size={size}
-                        type={type}
-                        icon={<SyncOutlined />}
-                        disabled
-                     >
-                        Refresh
-                     </Button>
-                  </span>
-               </Tooltip>
-            ) : null}
-         </Flex>
+         <Button
+            size={size}
+            type={type}
+            icon={<SyncOutlined />}
+            loading={isRunning}
+            onClick={requestRefresh}
+         >
+            Refresh
+         </Button>
          <Modal
             open={isOpen}
             onCancel={() => !isRunning && setIsOpen(false)}
-            title={
-               outcome?.mode === "refresh"
-                  ? title
-                     ? `Refresh: ${title}`
-                     : "Refresh saved data"
-                  : title
-                    ? `Preview: ${title}`
-                    : "Preview query"
-            }
+            title={title ? `Refresh: ${title}` : "Refresh saved data"}
             width={900}
             destroyOnHidden
             footer={
                <Flex justify="space-between" align="center" gap={12}>
                   <Text type="secondary" style={{ fontSize: 12 }}>
-                     {outcome?.mode === "refresh"
-                        ? "Re-ran the saved SQL and replaced the saved data."
-                        : "Runs the saved SQL without changing the saved data."}
+                     {footerNote}
                   </Text>
                   <Flex gap={8}>
                      <Button onClick={() => setIsOpen(false)}>Close</Button>
-                     {outcome?.mode === "preview" || failed ? (
+                     {failed ? (
                         <Button
-                           icon={
-                              outcome?.mode === "refresh" ? (
-                                 <SyncOutlined />
-                              ) : (
-                                 <ReloadOutlined />
-                              )
-                           }
+                           icon={<SyncOutlined />}
                            loading={isRunning}
                            onClick={repeat}
                         >
-                           {outcome?.mode === "refresh"
-                              ? "Refresh again"
-                              : "Preview again"}
+                           Refresh again
                         </Button>
                      ) : null}
                   </Flex>

@@ -83,7 +83,7 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
    };
 
    const refreshDisabledReason = isEmbedded
-      ? "Charts with embedded data can't be refreshed in place. Preview runs the query without saving."
+      ? "Charts with embedded data can't be refreshed in place."
       : !dataId
         ? "This chart isn't backed by a saved data table, so it can't be refreshed in place."
         : undefined;
