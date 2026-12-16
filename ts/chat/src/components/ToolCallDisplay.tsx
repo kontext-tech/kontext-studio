@@ -10,7 +10,7 @@ import type { ChatMessageSegment, ChatToolCallSegment } from "../types/chat";
 import { useInstallMissingPythonPackage } from "../hooks/useInstallMissingPythonPackage";
 import { findMissingPythonModule } from "../utils/pythonMissingModule";
 import { getToolDisplayName, isDelegationTool } from "../utils/toolNameUtils";
-import { summarizeToolCall } from "../utils/toolResultEvidence";
+import { summarizeToolCall } from "../utils/toolResultSummary";
 import MarkdownRenderer, {
    type MarkdownImageBlobResolver
 } from "./MarkdownRenderer";
