@@ -43,7 +43,8 @@ const ChartViewerContent: React.FC<{
       remoteTable,
       isRemoteDataLoading,
       remoteDataError,
-      handleSave
+      handleSave,
+      invalidateChartData
    } = useChartDocument({
       fileId: artifact.artifactId,
       projectId,
@@ -106,6 +107,7 @@ const ChartViewerContent: React.FC<{
          onSave={handleSave}
          isSaving={isSaving}
          projectId={projectId}
+         onDataRefreshed={invalidateChartData}
       />
    );
 };

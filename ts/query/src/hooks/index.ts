@@ -1,2 +1,5 @@
 export { useProjectQuerySessions } from "./useQuerySessions";
-export type { UseProjectQuerySessionsReturn } from "./useQuerySessions";
+export type {
+   ExecuteQueryStorageOptions,
+   UseProjectQuerySessionsReturn
+} from "./useQuerySessions";

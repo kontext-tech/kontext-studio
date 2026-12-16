@@ -16,6 +16,13 @@ interface CreateSessionParams {
    sessionName?: string;
 }
 
+export interface ExecuteQueryStorageOptions {
+   /** Name for a newly persisted result file; omit to keep an existing file's title. */
+   storeResultName?: string;
+   /** Existing `.dt` file to overwrite when storing the result as a resource. */
+   existingDataId?: string;
+}
+
 /**
  * Project-bound version of query sessions hook.
  * Simplifies usage by binding all operations to a specific projectId.
@@ -60,7 +67,8 @@ export interface UseProjectQuerySessionsReturn {
       storeResultAsResource?: boolean,
       chatSessionId?: string,
       parentRunId?: string,
-      notebookContext?: { notebookId: string; blockId: string }
+      notebookContext?: { notebookId: string; blockId: string },
+      storageOptions?: ExecuteQueryStorageOptions
    ) => Promise<QueryResponse | null>;
    closeSession: (
       sessionId: string
@@ -279,7 +287,8 @@ export const useProjectQuerySessions = (
          storeResultAsResource = false,
          chatSessionId?: string,
          parentRunId?: string,
-         notebookContext?: { notebookId: string; blockId: string }
+         notebookContext?: { notebookId: string; blockId: string },
+         storageOptions?: ExecuteQueryStorageOptions
       ): Promise<QueryResponse | null> => {
          if (!projectId || !sessionId) return null;
 
@@ -293,6 +302,12 @@ export const useProjectQuerySessions = (
             storeResultThresholdRows,
             queryTimeoutSeconds,
             storeResultAsResource,
+            ...(storageOptions?.storeResultName
+               ? { storeResultName: storageOptions.storeResultName }
+               : {}),
+            ...(storageOptions?.existingDataId
+               ? { existingDataId: storageOptions.existingDataId }
+               : {}),
             ...(notebookContext
                ? {
                     notebookId: notebookContext.notebookId,

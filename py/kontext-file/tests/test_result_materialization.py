@@ -223,6 +223,106 @@ async def test_materialize_reuses_existing_file(local_project_id):
 
 
 @pytest.mark.asyncio
+async def test_refresh_preserves_title_lineage_and_creation_time(local_project_id):
+    service = _service(local_project_id)
+    notebook_id = "550e8400-e29b-41d4-a716-446655440010"
+    chat_session_id = "550e8400-e29b-41d4-a716-446655440011"
+    original_response = _result(_LARGE)
+    original_response.provenance = ArtifactProvenance(
+        origin=ArtifactOrigin.SQLQUERY,
+        created_by=TriggerActorModel(type=TriggerActorType.USER, id="user-1"),
+        execution_run_id="run-1",
+    )
+    original = await service.materialize_query_result(
+        local_project_id,
+        original_response,
+        title="Original",
+        notebook_id=notebook_id,
+        chat_session_id=chat_session_id,
+    )
+    assert original is not None
+    before = await _describe(service, local_project_id, original)
+
+    updated = await service.store_query_results_as_file(
+        project_id=local_project_id,
+        query_response=_result(_SMALL),
+        existing_file_id=original,
+    )
+
+    assert updated == original
+    after = await _describe(service, local_project_id, original)
+    assert after["title"] == "Original"
+    metadata = after["metadata"]
+    assert metadata["rowCount"] == _SMALL
+    assert "dataPath" not in metadata
+    assert metadata["notebookId"] == notebook_id
+    assert metadata["chatSessionId"] == chat_session_id
+    assert metadata["createdAt"] == before["metadata"]["createdAt"]
+    assert metadata["origin"] == ArtifactOrigin.SQLQUERY
+    assert metadata["createdById"] == "user-1"
+    assert metadata["executionRunId"] == "run-1"
+
+    record = await service.get_file_details(local_project_id, original)
+    assert record.provenance is not None
+    assert record.provenance.origin == ArtifactOrigin.SQLQUERY
+
+
+@pytest.mark.asyncio
+async def test_refresh_updates_provenance_and_query_session(local_project_id):
+    service = _service(local_project_id)
+    notebook_id = "550e8400-e29b-41d4-a716-446655440020"
+    chat_session_id = "550e8400-e29b-41d4-a716-446655440021"
+    rerun_session_id = "550e8400-e29b-41d4-a716-446655440022"
+    original_response = _result(_LARGE)
+    original_response.provenance = ArtifactProvenance(
+        origin=ArtifactOrigin.AGENTPYTHON,
+        created_by=TriggerActorModel(type=TriggerActorType.AGENT, id="python_tool"),
+        execution_run_id="run-1",
+    )
+    original = await service.materialize_query_result(
+        local_project_id,
+        original_response,
+        title="Original",
+        notebook_id=notebook_id,
+        chat_session_id=chat_session_id,
+    )
+    assert original is not None
+    before = await _describe(service, local_project_id, original)
+
+    response = _result(_LARGE + 1)
+    response.provenance = ArtifactProvenance(
+        origin=ArtifactOrigin.SQLQUERY,
+        created_by=TriggerActorModel(type=TriggerActorType.USER, id="user-2"),
+        execution_run_id="run-2",
+    )
+    updated = await service.store_query_results_as_file(
+        project_id=local_project_id,
+        query_response=response,
+        session_id=rerun_session_id,
+        existing_file_id=original,
+    )
+
+    assert updated == original
+    after = await _describe(service, local_project_id, original)
+    assert after["title"] == "Original"
+    metadata = after["metadata"]
+    assert metadata["rowCount"] == _LARGE + 1
+    assert metadata["notebookId"] == notebook_id
+    assert metadata["chatSessionId"] == chat_session_id
+    assert metadata["querySessionId"] == rerun_session_id
+    assert metadata["createdAt"] == before["metadata"]["createdAt"]
+    assert metadata["origin"] == ArtifactOrigin.SQLQUERY
+    assert metadata["createdByType"] == TriggerActorType.USER
+    assert metadata["createdById"] == "user-2"
+    assert metadata["executionRunId"] == "run-2"
+
+    record = await service.get_file_details(local_project_id, original)
+    assert record.provenance is not None
+    assert record.provenance.origin == ArtifactOrigin.SQLQUERY
+    assert record.provenance.execution_run_id == "run-2"
+
+
+@pytest.mark.asyncio
 async def test_materialize_stamps_record_provenance(local_project_id):
     """The durable ``.dt`` record mirrors its document provenance.
 

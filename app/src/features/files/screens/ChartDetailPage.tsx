@@ -39,6 +39,7 @@ const ChartDetailPageContent = ({
       isRemoteDataLoading,
       remoteDataError,
       handleSave,
+      invalidateChartData,
       fileWorkflow
    } = useChartDocument({ fileId, projectId: project.id });
    const { downloadFile, deleteFile } = fileWorkflow;
@@ -151,6 +152,7 @@ const ChartDetailPageContent = ({
                      onSave={handleSave}
                      isSaving={isSaving}
                      projectId={project.id}
+                     onDataRefreshed={invalidateChartData}
                   />
                </div>
             </div>

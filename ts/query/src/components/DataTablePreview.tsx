@@ -1,4 +1,4 @@
-import type { InlineData } from "@kontext-tech/schema";
+import type { InlineData, QueryResponse } from "@kontext-tech/schema";
 import { GeneratedByTag, ProvenanceInfo } from "@kontext-tech/ui";
 import { Empty, Flex, Tabs } from "antd";
 import React from "react";
@@ -10,6 +10,10 @@ export interface DataTablePreviewProps {
    compact?: boolean;
    /** Project ID, needed to re-run the saved query from the metadata tab. */
    projectId?: string;
+   /** Backing `.dt` file ID; when set, the preview can refresh it in place. */
+   fileId?: string;
+   /** Called after a successful in-place refresh so hosts can refresh caches. */
+   onRefreshed?: (response: QueryResponse) => void | Promise<void>;
 }
 
 /**
@@ -22,7 +26,9 @@ export interface DataTablePreviewProps {
 const DataTablePreview: React.FC<DataTablePreviewProps> = ({
    data,
    compact = false,
-   projectId
+   projectId,
+   fileId,
+   onRefreshed
 }) => {
    const table = data.table;
    const metadata = data.metadata;
@@ -43,6 +49,15 @@ const DataTablePreview: React.FC<DataTablePreviewProps> = ({
          sessionId={metadata?.querySessionId}
          baselineRowCount={metadata?.rowCount ?? table?.rowCount}
          title={data.title}
+         refresh={
+            fileId
+               ? {
+                    existingDataId: fileId,
+                    chatSessionId: metadata?.chatSessionId ?? undefined,
+                    onRefreshed
+                 }
+               : undefined
+         }
       />
    );
 

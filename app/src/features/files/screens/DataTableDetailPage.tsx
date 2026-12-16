@@ -3,15 +3,20 @@ import PageContainer from "@/components/layout/SeoPageContainer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useFileResource } from "@/hooks/useFileResource";
 import { useRoute } from "@/hooks/useRoute";
-import { useFileWorkflow, useInlineDataFile } from "@kontext-tech/file";
+import {
+   fileKeys,
+   useFileWorkflow,
+   useInlineDataFile
+} from "@kontext-tech/file";
 import { useProject } from "@kontext-tech/project";
 import { RouteNames } from "@/types";
 import { DataTablePreview } from "@kontext-tech/query";
 import { FileActions } from "@kontext-tech/file";
 import type { FileModel } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Empty } from "antd";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 const DataTableDetailPage = () => {
@@ -20,6 +25,7 @@ const DataTableDetailPage = () => {
    const navigate = useNavigate();
    const { getFilesOverviewPath } = useRoute();
    const apiErrorHandler = useApiErrorHandler();
+   const queryClient = useQueryClient();
 
    const [nameOverride, setNameOverride] = useState<string | null>(null);
    const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -46,6 +52,18 @@ const DataTableDetailPage = () => {
       isLoading: isDataLoading,
       error: dataError
    } = useInlineDataFile(fileId, currentProject?.id, apiErrorHandler);
+
+   const handleRefreshed = useCallback(async () => {
+      if (!fileId || !currentProject) return;
+      await Promise.all([
+         queryClient.invalidateQueries({
+            queryKey: fileKeys.inlineDataFile(fileId, currentProject.id)
+         }),
+         queryClient.invalidateQueries({
+            queryKey: fileKeys.fileResource(fileId, currentProject.id)
+         })
+      ]);
+   }, [fileId, currentProject, queryClient]);
 
    const handleRename = async (newName: string) => {
       if (!fileId) return;
@@ -160,6 +178,8 @@ const DataTableDetailPage = () => {
                      <DataTablePreview
                         data={inlineData}
                         projectId={currentProject.id}
+                        fileId={fileId}
+                        onRefreshed={handleRefreshed}
                      />
                   ) : (
                      <Empty description="No compatible data found in this file." />

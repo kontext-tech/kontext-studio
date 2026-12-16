@@ -129,7 +129,7 @@ class FileResultMaterializationMixin(FileUploadsMixin):
             return None
         return await self._materialize_table(
             project_id,
-            title=title or "query-result",
+            title=title,
             table=table,
             session_id=session_id,
             existing_file_id=existing_file_id,
@@ -236,11 +236,27 @@ class FileResultMaterializationMixin(FileUploadsMixin):
             provenance=provenance,
         )
 
+    async def _read_existing_descriptor(
+        self, project_id: UUID | str, file_id: UUID | str
+    ) -> InlineData | None:
+        """Read the descriptor a refresh is about to overwrite, if readable."""
+        existing_record = await self.get_file_by_id(UUID(str(file_id)))
+        if existing_record is None or not existing_record.uri:
+            return None
+        if str(existing_record.project_id) != str(project_id):
+            raise ValueError(f"File {file_id} does not belong to this project")
+        try:
+            stream = await self._storage_provider.download_file(existing_record.uri)
+            return InlineData.model_validate_json(stream.getvalue().decode("utf-8"))
+        except Exception as exc:
+            logger.warning("Could not read existing descriptor %s: %s", file_id, exc)
+            return None
+
     async def _materialize_table(
         self,
         project_id: UUID | str,
         *,
-        title: str,
+        title: str | None,
         table: DataTable,
         session_id: UUID | str | None,
         existing_file_id: UUID | str | None,
@@ -252,7 +268,18 @@ class FileResultMaterializationMixin(FileUploadsMixin):
         """Write the Parquet row store and ``.dt`` descriptor for a result table."""
         self._validate_project_id(project_id)
 
-        descriptor_title = self._descriptor_title(title)
+        existing_descriptor = (
+            await self._read_existing_descriptor(project_id, existing_file_id)
+            if existing_file_id
+            else None
+        )
+        if title is not None:
+            descriptor_title = self._descriptor_title(title)
+        elif existing_descriptor is not None:
+            descriptor_title = existing_descriptor.title
+        else:
+            descriptor_title = self._descriptor_title("query-result")
+
         row_count = table.row_count
         if row_count is None:
             row_count = len(table.rows or [])
@@ -269,7 +296,20 @@ class FileResultMaterializationMixin(FileUploadsMixin):
             data_path = None
             descriptor_table = table
 
-        descriptor = InlineData(title=descriptor_title, table=descriptor_table)
+        existing_metadata = (
+            existing_descriptor.metadata.model_copy(deep=True)
+            if existing_descriptor is not None and existing_descriptor.metadata is not None
+            else None
+        )
+        descriptor = InlineData(
+            title=descriptor_title,
+            table=descriptor_table,
+            metadata=existing_metadata,
+        )
+        if existing_metadata is not None:
+            # Refreshes can move between embedded and sidecar storage; drop a
+            # stale sidecar pointer when the new result fits in the descriptor.
+            existing_metadata.data_path = data_path
         apply_inline_data_provenance(
             descriptor,
             notebook_id=notebook_id,

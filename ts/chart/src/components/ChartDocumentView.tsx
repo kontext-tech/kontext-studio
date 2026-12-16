@@ -27,6 +27,8 @@ export interface ChartDocumentViewProps {
    isSaving?: boolean;
    /** Project ID, needed to re-run the chart's saved query. */
    projectId?: string;
+   /** Called after a successful in-place refresh of the chart's backing data. */
+   onDataRefreshed?: (response: QueryResponse) => void | Promise<void>;
 }
 
 const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
@@ -38,7 +40,8 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
    canEdit = false,
    onSave,
    isSaving = false,
-   projectId
+   projectId,
+   onDataRefreshed
 }) => {
    const { isDarkMode } = useTheme();
    const [isEditing, setIsEditing] = useState(false);
@@ -50,10 +53,40 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
    );
 
    const isEmbedded = !!chart?.inlineData;
+   const dataId = chart?.dataRef?.dataId;
    const isChartDataLoading = isEmbedded ? false : isRemoteDataLoading;
    const chartDataError = isEmbedded ? undefined : remoteDataError;
    const isLoading = isChartDataLoading || isRemoteDataLoading;
    const error = chartDataError || remoteDataError;
+
+   const handleDataRefreshed = async (response: QueryResponse) => {
+      try {
+         await onDataRefreshed?.(response);
+      } finally {
+         if (dataId && canEdit && onSave && chart.metadata && response.result) {
+            const rowCount =
+               response.result.rowCount ?? response.result.rows?.length ?? 0;
+            await onSave({
+               ...chart,
+               dataSummary: {
+                  columns: response.result.columns ?? [],
+                  rowCount,
+                  dataId
+               },
+               metadata: {
+                  ...chart.metadata,
+                  modifiedAt: new Date().toISOString()
+               }
+            });
+         }
+      }
+   };
+
+   const refreshDisabledReason = isEmbedded
+      ? "Charts with embedded data can't be refreshed in place. Preview runs the query without saving."
+      : !dataId
+        ? "This chart isn't backed by a saved data table, so it can't be refreshed in place."
+        : undefined;
 
    const queryResponse = useMemo<QueryResponse | null>(() => {
       return resolveChartQueryResponse(chart, remoteTable);
@@ -132,6 +165,16 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
                      sessionId={chart.metadata?.querySessionId}
                      baselineRowCount={chart.dataSummary?.rowCount}
                      title={chart.name}
+                     refresh={
+                        !isEmbedded && dataId
+                           ? {
+                                existingDataId: dataId,
+                                chatSessionId: chart.metadata?.chatSessionId,
+                                onRefreshed: handleDataRefreshed
+                             }
+                           : undefined
+                     }
+                     refreshDisabledReason={refreshDisabledReason}
                   />
                }
                style={{ height: "100%" }}

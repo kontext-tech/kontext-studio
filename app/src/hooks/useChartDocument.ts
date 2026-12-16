@@ -1,8 +1,9 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useChartDataRef } from "@/hooks/useChartDataRef";
 import { useChartFileHelpers } from "@kontext-tech/chart";
-import { useFileService, useFileWorkflow } from "@kontext-tech/file";
+import { fileKeys, useFileService, useFileWorkflow } from "@kontext-tech/file";
 import type { ChartDocument } from "@kontext-tech/schema";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface UseChartDocumentOptions {
@@ -33,6 +34,7 @@ export function useChartDocument({
    suppressSameContentReload = false
 }: UseChartDocumentOptions) {
    const apiErrorHandler = useApiErrorHandler();
+   const queryClient = useQueryClient();
    const [chart, setChart] = useState<ChartDocument | null>(null);
    const [isLoading, setIsLoading] = useState(true);
    const [isSaving, setIsSaving] = useState(false);
@@ -163,6 +165,22 @@ export function useChartDocument({
       [fileId, saveChart, suppressSameContentReload]
    );
 
+   const invalidateChartData = useCallback(async () => {
+      const dataId = chart?.dataRef?.dataId;
+      if (!dataId) return;
+      await Promise.all([
+         queryClient.invalidateQueries({
+            queryKey: fileKeys.chartDataRef(dataId, projectId)
+         }),
+         queryClient.invalidateQueries({
+            queryKey: fileKeys.fileResource(dataId, projectId)
+         }),
+         queryClient.invalidateQueries({
+            queryKey: fileKeys.inlineDataFile(dataId, projectId)
+         })
+      ]);
+   }, [chart?.dataRef?.dataId, projectId, queryClient]);
+
    return {
       chart,
       setChart,
@@ -175,6 +193,7 @@ export function useChartDocument({
       isRemoteDataLoading,
       remoteDataError,
       handleSave,
+      invalidateChartData,
       fileWorkflow
    };
 }
