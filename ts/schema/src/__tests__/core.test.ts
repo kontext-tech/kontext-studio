@@ -156,6 +156,26 @@ describe("Core API Schemas", () => {
          ).not.toThrow();
       });
 
+      it("accepts fully populated provenance metadata", () => {
+         const metadata = {
+            notebookId: "550e8400-e29b-41d4-a716-446655440020",
+            querySessionId: "550e8400-e29b-41d4-a716-446655440021",
+            chatSessionId: "550e8400-e29b-41d4-a716-446655440022",
+            sql: "SELECT 1",
+            createdAt: new Date().toISOString()
+         };
+
+         const result = CoreAPI.InlineDataSchema.safeParse({
+            ...base,
+            metadata
+         });
+         expect(result.success).toBe(true);
+
+         if (result.success) {
+            expect(result.data.metadata).toEqual(metadata);
+         }
+      });
+
       it("rejects a non-object metadata value", () => {
          expect(() =>
             CoreAPI.InlineDataSchema.parse({ ...base, metadata: 5 })
