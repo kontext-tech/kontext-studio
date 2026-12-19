@@ -735,30 +735,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Jobs
-         * @description List jobs for a project with pagination.
-         */
-        get: operations["ListProjectJobs"];
-        put?: never;
-        /**
-         * Create Job
-         * @description Create a new job.
-         */
-        post: operations["CreateProjectJob"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/jobs/types": {
         parameters: {
             query?: never;
@@ -793,54 +769,6 @@ export interface paths {
         get: operations["GetProjectJobType"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/jobs/{jobId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Job
-         * @description Get a specific job by ID.
-         */
-        get: operations["GetProjectJob"];
-        /**
-         * Update Job
-         * @description Update a job.
-         */
-        put: operations["UpdateProjectJob"];
-        post?: never;
-        /**
-         * Delete Job
-         * @description Soft delete a job.
-         */
-        delete: operations["DeleteProjectJob"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/jobs/{jobId}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Schedule Job
-         * @description Manually schedule a job for execution.
-         */
-        post: operations["ScheduleProjectJob"];
         delete?: never;
         options?: never;
         head?: never;
@@ -907,26 +835,6 @@ export interface paths {
          *     Used by remote workers to add logs to a job run via the SDK.
          */
         post: operations["AddJobRunLog"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/job-runs/job/{jobId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Runs For Job
-         * @description List job runs for a specific job.
-         */
-        get: operations["ListJobRunsForJob"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1019,57 +927,6 @@ export interface paths {
          *     dispatched to the execution queue for pickup by the worker.
          */
         post: operations["ResetProjectJobRuns"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Runs */
-        get: operations["ListRuns"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/runs/{runId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Run */
-        get: operations["GetRun"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/runs/{runId}/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Run Logs */
-        get: operations["GetRunLogs"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3335,41 +3192,6 @@ export interface components {
             /** Contenttype */
             contentType?: string | null;
         };
-        /**
-         * CreateJobRequest
-         * @description Create Job Request
-         */
-        CreateJobRequest: {
-            /** Name */
-            name: string;
-            /** Description */
-            description?: string | null;
-            /** Type */
-            type: string;
-            /** Schedule */
-            schedule?: string | null;
-            /** Parameters */
-            parameters?: string | null;
-            /**
-             * Timeout
-             * @default 3600
-             */
-            timeout: number | null;
-            /**
-             * Isenabled
-             * @default false
-             */
-            isEnabled: boolean | null;
-            /** @default None */
-            retryStrategy: components["schemas"]["JobRetryStrategy"] | null;
-            /**
-             * Retrylimit
-             * @default 0
-             */
-            retryLimit: number | null;
-            /** Projectid */
-            projectId?: string | null;
-        };
         /** CreateMultipleFilesResponse */
         CreateMultipleFilesResponse: {
             /** Files */
@@ -3702,18 +3524,6 @@ export interface components {
          */
         DualAxesChartType: "interval" | "line" | "area";
         /**
-         * ExecuteJobNowRequest
-         * @description Execute Job Now Request model from Kontext API
-         */
-        ExecuteJobNowRequest: {
-            /** Parameters */
-            parameters?: {
-                [key: string]: unknown;
-            } | null;
-            /** Executionid */
-            executionId?: string | null;
-        };
-        /**
          * ExecuteNotebookPythonRequest
          * @description Optional draft execution payload for notebook Python blocks.
          */
@@ -3737,36 +3547,6 @@ export interface components {
              * @description Python source code to execute in the managed runtime using current chat-session data tables
              */
             code: string;
-        };
-        /**
-         * ExecutionLogModel
-         * @description Projected log entry for an execution run
-         */
-        ExecutionLogModel: {
-            /** Id */
-            id: string;
-            /** Runid */
-            runId: string;
-            /**
-             * Timestamp
-             * Format: date-time
-             */
-            timestamp: string;
-            level: components["schemas"]["LogLevel"];
-            /** Message */
-            message: string;
-            /** Data */
-            data?: unknown;
-            /** Sourcerunid */
-            sourceRunId?: string | null;
-            /** Rootrunid */
-            rootRunId?: string | null;
-            /** Parentrunid */
-            parentRunId?: string | null;
-            /** Workflowkey */
-            workflowKey?: string | null;
-            /** Stepkey */
-            stepKey?: string | null;
         };
         /**
          * ExecutionRunCancelRequest
@@ -5707,44 +5487,6 @@ export interface components {
             totalPages: number;
         };
         /**
-         * PaginatedListOfExecutionRunModel
-         * @description Paginated List Of Execution Run Model model from Kontext API
-         */
-        PaginatedListOfExecutionRunModel: {
-            /**
-             * Items
-             * @default []
-             */
-            items: components["schemas"]["ExecutionRunModel"][];
-            /** Totalcount */
-            totalCount: number;
-            /** Pageindex */
-            pageIndex: number;
-            /** Pagesize */
-            pageSize: number;
-            /** Totalpages */
-            totalPages?: number | null;
-        };
-        /**
-         * PaginatedListOfJobModel
-         * @description Paginated List Of Job Model model from Kontext API
-         */
-        PaginatedListOfJobModel: {
-            /**
-             * Items
-             * @default []
-             */
-            items: components["schemas"]["JobModel"][];
-            /** Totalcount */
-            totalCount: number;
-            /** Pageindex */
-            pageIndex: number;
-            /** Pagesize */
-            pageSize: number;
-            /** Totalpages */
-            totalPages?: number | null;
-        };
-        /**
          * PaginatedListOfJobRunModel
          * @description Paginated List Of Job Run Model model from Kontext API
          */
@@ -7185,29 +6927,6 @@ export interface components {
             rowCount?: number | null;
             /** Size */
             size?: number | null;
-        };
-        /**
-         * UpdateJobRequest
-         * @description Update Job Request
-         */
-        UpdateJobRequest: {
-            /** Name */
-            name: string;
-            /** Type */
-            type: string;
-            /** Description */
-            description?: string | null;
-            /** Schedule */
-            schedule?: string | null;
-            /** Parameters */
-            parameters?: string | null;
-            /** Timeout */
-            timeout: number;
-            /** Isenabled */
-            isEnabled: boolean;
-            retryStrategy: components["schemas"]["JobRetryStrategy"];
-            /** Retrylimit */
-            retryLimit: number;
         };
         /**
          * UpdateJobRunProgressRequest
@@ -8752,82 +8471,6 @@ export interface operations {
             };
         };
     };
-    ListProjectJobs: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                /** @description Page number (1-indexed) */
-                pageIndex?: number;
-                /** @description Items per page */
-                pageSize?: number;
-                /** @description Filter by name */
-                filterString?: string | null;
-                /** @description Filter by enabled status */
-                isEnabled?: boolean | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedListOfJobModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    CreateProjectJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateJobRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     GetProjectJobTypes: {
         parameters: {
             query: {
@@ -8881,148 +8524,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnifiedJobTypeModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetProjectJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    UpdateProjectJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateJobRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    DeleteProjectJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ScheduleProjectJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ExecuteJobNowRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobRunModel"];
                 };
             };
             /** @description Validation Error */
@@ -9184,46 +8685,6 @@ export interface operations {
             };
         };
     };
-    ListJobRunsForJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                /** @description Page number (1-indexed) */
-                pageIndex?: number;
-                /** @description Items per page */
-                pageSize?: number;
-                /** @description Filter by status */
-                status?: string | null;
-            };
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedListOfJobRunModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     UpdateJobRunStatus: {
         parameters: {
             query: {
@@ -9361,113 +8822,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobResetResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ListRuns: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                /** @description Page number (1-indexed) */
-                pageIndex?: number;
-                /** @description Items per page */
-                pageSize?: number;
-                /** @description Optional underlying run status filter */
-                status?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedListOfExecutionRunModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetRun: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                runId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecutionRunModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetRunLogs: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                runId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecutionLogModel"][];
                 };
             };
             /** @description Validation Error */

@@ -14,16 +14,12 @@ from kontext.common.messaging import IQueueClient
 from kontext.jobs.runs import ExecutionRunService
 from kontext.schema import (
     ExecutionEventModel,
-    ExecutionLogModel,
     ExecutionRunCancelRequest,
     ExecutionRunInputRequest,
     ExecutionRunModel,
-    PaginatedListOfExecutionRunModel,
 )
 
 from ..dependencies import (
-    PAGE_INDEX_QUERY,
-    PAGE_SIZE_QUERY,
     PROJECT_ID_QUERY,
     QUEUE_CLIENT_DEP,
     RUN_ID_PATH,
@@ -71,67 +67,6 @@ RUN_WRITE_AUTH = create_auth_dependency(
     resource_getter=get_execution_run_resource,
     allow_owner=True,
 )
-
-
-@router.get(
-    "",
-    response_model=PaginatedListOfExecutionRunModel,
-    operation_id="ListRuns",
-)
-async def list_runs(
-    project_id: PROJECT_ID_QUERY,
-    page_index: PAGE_INDEX_QUERY = 1,
-    page_size: PAGE_SIZE_QUERY = 20,
-    status: str | None = Query(None, description="Optional underlying run status filter"),
-    auth_context: AuthContext[ExecutionRunModel] = RUN_READ_AUTH,
-) -> PaginatedListOfExecutionRunModel:
-    service = ExecutionRunService()
-    return await service.list_runs_async(
-        project_id=project_id,
-        page_index=page_index,
-        page_size=page_size,
-        owner_id=auth_context.effective_owner_id,
-        status=status,
-    )
-
-
-@router.get("/{runId}", response_model=ExecutionRunModel, operation_id="GetRun")
-async def get_run(
-    run_id: Annotated[UUID, RUN_ID_PATH],
-    project_id: PROJECT_ID_QUERY,
-    auth_context: AuthContext[ExecutionRunModel] = RUN_READ_AUTH,
-) -> ExecutionRunModel:
-    _ = project_id
-    service = ExecutionRunService()
-    run = await service.get_run_async(project_id=auth_context.project_id, run_id=run_id)
-    if not run:
-        raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
-
-    return run
-
-
-@router.get(
-    "/{runId}/logs",
-    response_model=list[ExecutionLogModel],
-    operation_id="GetRunLogs",
-)
-async def get_run_logs(
-    run_id: Annotated[UUID, RUN_ID_PATH],
-    project_id: PROJECT_ID_QUERY,
-    limit: int = Query(default=100, ge=1, le=1000),
-    auth_context: AuthContext[ExecutionRunModel] = RUN_READ_AUTH,
-) -> list[ExecutionLogModel]:
-    _ = project_id
-    service = ExecutionRunService()
-    run = await service.get_run_async(project_id=auth_context.project_id, run_id=run_id)
-    if not run:
-        raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
-
-    return await service.get_logs_async(
-        project_id=auth_context.project_id,
-        run_id=run_id,
-        limit=limit,
-    )
 
 
 @router.get(

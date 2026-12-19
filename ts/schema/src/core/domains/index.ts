@@ -247,7 +247,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    { id: "JobExecutionRuntime", schema: Jobs.JobExecutionRuntimeSchema },
    { id: "JobParameterType", schema: Jobs.JobParameterTypeSchema },
    { id: "JobRetryStrategy", schema: Jobs.JobRetryStrategySchema },
-   { id: "JobRunSortBy", schema: Jobs.JobRunSortBySchema },
    { id: "JobRunStatus", schema: Jobs.JobRunStatusSchema },
    { id: "JobTriggerType", schema: Jobs.JobTriggerTypeSchema },
    { id: "TriggerActorType", schema: Jobs.TriggerActorTypeSchema },
@@ -257,43 +256,13 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    { id: "ExecutionRunStatus", schema: Jobs.ExecutionRunStatusSchema },
    { id: "JobModel", schema: Jobs.JobModelSchema },
    { id: "CreateJobRequest", schema: Jobs.CreateJobRequestSchema },
-   { id: "UpdateJobRequest", schema: Jobs.UpdateJobRequestSchema },
    { id: "JobTriggerModel", schema: Jobs.JobTriggerModelSchema },
-   {
-      id: "CreateJobTriggerRequest",
-      schema: Jobs.CreateJobTriggerRequestSchema
-   },
-   {
-      id: "UpdateJobTriggerRequest",
-      schema: Jobs.UpdateJobTriggerRequestSchema
-   },
-   {
-      id: "JobExecutionSummaryModel",
-      schema: Jobs.JobExecutionSummaryModelSchema
-   },
    { id: "JobRunModel", schema: Jobs.JobRunModelSchema },
    { id: "ExecutionRunModel", schema: Jobs.ExecutionRunModelSchema },
-   { id: "ExecuteJobRequest", schema: Jobs.ExecuteJobRequestSchema },
-   { id: "ScheduleJobRequest", schema: Jobs.ScheduleJobRequestSchema },
    { id: "JobRunLogModel", schema: Jobs.JobRunLogModelSchema },
    { id: "ExecutionLogModel", schema: Jobs.ExecutionLogModelSchema },
    { id: "ExecutionEventModel", schema: Jobs.ExecutionEventModelSchema },
-   { id: "JobRunQueryRequest", schema: Jobs.JobRunQueryRequestSchema },
-   {
-      id: "ProgrammaticExecuteJobRequest",
-      schema: Jobs.ProgrammaticExecuteJobRequestSchema
-   },
-   { id: "ExecuteJobNowRequest", schema: Jobs.ExecuteJobNowRequestSchema },
-   { id: "JobSortBy", schema: Jobs.JobSortBySchema },
    { id: "ResetJobRunsRequest", schema: Jobs.ResetJobRunsRequestSchema },
-   {
-      id: "ResetAllFailedJobsRequest",
-      schema: Jobs.ResetAllFailedJobsRequestSchema
-   },
-   {
-      id: "UpdateJobRunParametersRequest",
-      schema: Jobs.UpdateJobRunParametersRequestSchema
-   },
    {
       id: "ExecutionRunInputRequest",
       schema: Jobs.ExecutionRunInputRequestSchema
@@ -318,47 +287,17 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
       id: "AddJobRunLogRequest",
       schema: Jobs.AddJobRunLogRequestSchema
    },
-   {
-      id: "CreateJobRunLogRequest",
-      schema: Jobs.CreateJobRunLogRequestSchema
-   },
-   {
-      id: "SuccessResultData",
-      schema: Jobs.SuccessResultDataSchema
-   },
-   {
-      id: "JobResultModel",
-      schema: Jobs.JobResultModelSchema
-   },
    { id: "JobResetResponse", schema: Jobs.JobResetResponseSchema },
    {
       id: "UnifiedJobParameterModel",
       schema: Jobs.UnifiedJobParameterModelSchema
    },
    { id: "UnifiedJobTypeModel", schema: Jobs.UnifiedJobTypeModelSchema },
-   {
-      id: "UnifiedJobTypesResponse",
-      schema: Jobs.UnifiedJobTypesResponseSchema
-   },
-   {
-      id: "ScheduledJobConfiguration",
-      schema: Jobs.ScheduledJobConfigurationSchema
-   },
-   { id: "JobParameterModel", schema: Jobs.JobParameterModelSchema },
-   { id: "JobRegistrationModel", schema: Jobs.JobRegistrationModelSchema },
 
    // Paginated Responses (Zod-first, using explicit refs to prevent ItemsInner generation)
    {
-      id: "PaginatedListOfJobModel",
-      schema: Pagination.PaginatedListOfJobModelSchema
-   },
-   {
       id: "PaginatedListOfJobRunModel",
       schema: Pagination.PaginatedListOfJobRunModelSchema
-   },
-   {
-      id: "PaginatedListOfExecutionRunModel",
-      schema: Pagination.PaginatedListOfExecutionRunModelSchema
    },
    {
       id: "PaginatedListOfProjectModel",

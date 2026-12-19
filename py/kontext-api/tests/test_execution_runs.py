@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from kontext.api.dependencies import AuthContext
 from kontext.api.main import app
-from kontext.api.routers.runs import RUN_READ_AUTH, RUN_WRITE_AUTH
+from kontext.api.routers.runs import RUN_WRITE_AUTH
 from kontext.api.services.execution_runs import ResolvedExecutionRunInput
 from kontext.common.jobs.trigger_actor import user_actor
 from kontext.jobs.lifecycle import ExecutionLifecycleService
@@ -27,7 +27,6 @@ from kontext.schema import (
     JobRetryStrategy,
     JobRunModel,
     JobRunStatus,
-    PaginatedListOfExecutionRunModel,
     ProjectConfiguration,
     ProjectModel,
     RunEvent,
@@ -137,87 +136,6 @@ def test_execution_run_projection_infers_notebook_waiting_input():
     )
     assert projected.kind.value == "notebook"
     assert projected.status == ExecutionRunStatus.WAITINGINPUT
-
-
-def test_get_run_endpoint_projects_job_run(client: TestClient):
-    project_id = str(uuid.uuid4())
-    run_id = str(uuid.uuid4())
-    mock_auth = AuthContext(project=_mock_project(project_id))
-
-    app.dependency_overrides[RUN_READ_AUTH.dependency] = lambda: mock_auth
-
-    with (
-        patch(
-            "kontext.jobs.runs.JobRunDataService.get_run_by_id_async",
-            new=AsyncMock(
-                return_value=JobRunModel(
-                    id=run_id,
-                    job_id=str(uuid.uuid4()),
-                    project_id=project_id,
-                    owner_id=str(uuid.uuid4()),
-                    status=JobRunStatus.RUNNING,
-                    attempt_count=0,
-                    created_at=datetime.now(UTC),
-                    job=_mock_job(
-                        project_id=project_id,
-                        name="Initialize Session",
-                        job_type="python.jobs.InitializeSessionJob",
-                    ),
-                )
-            ),
-        ),
-        patch(
-            "kontext.jobs.runs.ExecutionRunContextDataService.get_by_run_id_async",
-            new=AsyncMock(return_value=None),
-        ),
-    ):
-        try:
-            response = client.get(f"/runs/{run_id}?projectId={project_id}")
-        finally:
-            app.dependency_overrides.clear()
-
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["id"] == run_id
-    assert payload["kind"] == "session_init"
-    assert payload["status"] == "running"
-
-
-def test_list_runs_returns_paginated_execution_runs(client: TestClient):
-    project_id = str(uuid.uuid4())
-    mock_auth = AuthContext(project=_mock_project(project_id))
-
-    page = PaginatedListOfExecutionRunModel(
-        items=[
-            ExecutionRunModel(
-                id=str(uuid.uuid4()),
-                project_id=project_id,
-                owner_id=str(uuid.uuid4()),
-                kind=ExecutionRunKind.QUERY,
-                status=ExecutionRunStatus.QUEUED,
-                created_at=datetime.now(UTC),
-            )
-        ],
-        total_count=1,
-        page_index=1,
-        page_size=20,
-        total_pages=1,
-    )
-
-    app.dependency_overrides[RUN_READ_AUTH.dependency] = lambda: mock_auth
-    with patch(
-        "kontext.api.routers.runs.ExecutionRunService.list_runs_async",
-        new=AsyncMock(return_value=page),
-    ):
-        try:
-            response = client.get(f"/runs?projectId={project_id}")
-        finally:
-            app.dependency_overrides.clear()
-
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["totalCount"] == 1
-    assert payload["items"][0]["kind"] == "query"
 
 
 def test_cancel_run_endpoint_returns_cancelled_run(client: TestClient):

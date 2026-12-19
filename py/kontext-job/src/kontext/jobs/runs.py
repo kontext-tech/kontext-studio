@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC
 from uuid import UUID
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor
-from kontext.common.messaging import IQueueClient
 from kontext.data import (
     ExecutionRunContextDataService,
     JobRunDataService,
@@ -23,15 +21,9 @@ from kontext.schema import (
     JobRunLogModel,
     JobRunModel,
     JobRunStatus,
-    JobTriggerType,
-    PaginatedListOfExecutionRunModel,
     TriggerActorModel,
 )
 
-from .job_run_dispatch import (
-    create_queued_job_run_and_maybe_dispatch,
-    dispatch_job_run_if_configured,
-)
 from .workflows import (
     WorkflowOrchestrationService,
     extract_workflow_projection_metadata,
@@ -97,14 +89,6 @@ _CANCELLABLE_JOB_STATUSES = {
     JobRunStatus.RUNNING,
 }
 
-_RESETTABLE_JOB_STATUSES = {
-    JobRunStatus.FAILED,
-    JobRunStatus.CANCELED,
-    JobRunStatus.TIMEDOUT,
-    JobRunStatus.DEADLETTERED,
-    JobRunStatus.RUNNING,
-    JobRunStatus.DISPATCHED,
-}
 _WORKFLOW_ROOT_JOB_TYPE_PREFIX = "python.workflow."
 
 
@@ -266,39 +250,6 @@ def build_log_event(log: ExecutionLogModel) -> ExecutionEventModel:
 class ExecutionRunService:
     """Thin application service that projects job runs into execution runs."""
 
-    async def list_runs_async(
-        self,
-        *,
-        project_id: UUID,
-        page_index: int = 1,
-        page_size: int = 20,
-        owner_id: UUID | None = None,
-        status: str | None = None,
-    ) -> PaginatedListOfExecutionRunModel:
-        run_service = JobRunDataService(project_id)
-        context_service = ExecutionRunContextDataService(project_id)
-        paged = await run_service.get_runs_paginated_async(
-            page_index=page_index,
-            page_size=page_size,
-            owner_id=owner_id,
-            status=status,
-        )
-        run_ids = [UUID(str(item.id)) for item in paged.items if item.id]
-        contexts_by_run_id = await context_service.get_by_run_ids_async(run_ids)
-        return PaginatedListOfExecutionRunModel(
-            items=[
-                project_execution_run(
-                    item,
-                    context=(contexts_by_run_id.get(UUID(str(item.id))) if item.id else None),
-                )
-                for item in paged.items
-            ],
-            total_count=paged.total_count,
-            page_index=paged.page_index,
-            page_size=paged.page_size,
-            total_pages=paged.total_pages,
-        )
-
     async def list_recent_notebook_python_runs_async(
         self,
         *,
@@ -389,22 +340,6 @@ class ExecutionRunService:
         logs = await log_service.get_logs_for_run_async(job_run_id=run_id, limit=limit)
         return [project_execution_log(log, context=run_context) for log in reversed(logs)]
 
-    async def get_events_snapshot_async(
-        self, *, project_id: UUID, run_id: UUID, limit: int = 100
-    ) -> list[ExecutionEventModel]:
-        run = await self.get_run_async(project_id=project_id, run_id=run_id)
-        if not run:
-            return []
-
-        logs = await self.get_logs_async(
-            project_id=project_id,
-            run_id=run_id,
-            limit=limit,
-        )
-        events = [build_status_event(run), *[build_log_event(log) for log in logs]]
-        events.sort(key=lambda event: event.timestamp.astimezone(UTC))
-        return events
-
     async def cancel_run_async(
         self,
         *,
@@ -474,113 +409,6 @@ class ExecutionRunService:
             return None
 
         updated_context = await context_service.get_by_run_id_async(run_id)
-        return project_execution_run(updated, context=updated_context)
-
-    async def retry_run_async(
-        self,
-        *,
-        project_id: UUID,
-        run_id: UUID,
-        requested_by: TriggerActorModel,
-        reason: str,
-        queue_client: IQueueClient,
-    ) -> ExecutionRunModel | None:
-        run_service = JobRunDataService(project_id)
-        log_service = JobRunLogDataService(project_id)
-        context_service = ExecutionRunContextDataService(project_id)
-
-        job_run = await run_service.get_run_by_id_async(
-            run_id, include_job=True, include_trigger=False
-        )
-        if not job_run:
-            return None
-
-        if job_run.status not in _RESETTABLE_JOB_STATUSES:
-            raise ValueError(f"Run {run_id} cannot be retried from status {job_run.status}")
-
-        run_context = await context_service.get_by_run_id_async(run_id)
-        workflow_projection = extract_workflow_projection_metadata(run_context)
-        workflow_service = WorkflowOrchestrationService()
-        if workflow_projection.is_workflow_root:
-            new_root_run_id = await workflow_service.retry_workflow_async(
-                project_id=project_id,
-                root_run_id=run_id,
-                requested_by=requested_by,
-                reason=reason,
-                queue_client=queue_client,
-            )
-            if new_root_run_id is None:
-                return None
-            return await self.get_run_async(
-                project_id=project_id,
-                run_id=new_root_run_id,
-            )
-
-        if not job_run.job_id:
-            raise ValueError(f"Run {run_id} has no job_id")
-
-        trigger_config = json.dumps({"OriginalJobRunId": str(run_id)})
-        job_type = job_run.job.type if job_run.job and job_run.job.type else "unknown"
-        job_name = job_run.job.name if job_run.job and job_run.job.name else "Unknown Job"
-        timeout_seconds = job_run.job.timeout if job_run.job else 300
-        new_job_run, _ = await create_queued_job_run_and_maybe_dispatch(
-            project_id=project_id,
-            queue_client=None,
-            job_id=job_run.job_id,
-            parameters=job_run.parameters,
-            job_type=job_type,
-            job_name=job_name,
-            timeout_seconds=timeout_seconds,
-            triggered_by=requested_by,
-            trigger_type=JobTriggerType.RETRY,
-            trigger_configuration=trigger_config,
-            attempt_count=(job_run.attempt_count or 0) + 1,
-        )
-
-        dispatch_run_id = UUID(str(new_job_run.id))
-
-        await log_service.add_log_async(
-            job_run_id=run_id,
-            message=(
-                f"Execution run manually retried. New retry attempt created: {dispatch_run_id}"
-            ),
-            data=json.dumps({"reason": reason}),
-        )
-        await log_service.add_log_async(
-            job_run_id=dispatch_run_id,
-            message=f"Execution run started as retry of {run_id}",
-            data=json.dumps(
-                {
-                    "previousRunId": str(run_id),
-                    "previousStatus": job_run.status.value if job_run.status else None,
-                    "reason": reason,
-                }
-            ),
-        )
-        await workflow_service.rebind_step_retry_async(
-            project_id=project_id,
-            previous_run_id=run_id,
-            new_run_id=dispatch_run_id,
-            requested_by=requested_by,
-            reason=reason,
-        )
-        await dispatch_job_run_if_configured(
-            queue_client=queue_client,
-            project_id=project_id,
-            job_run_id=dispatch_run_id,
-            job_type=job_type,
-            job_name=job_name,
-            timeout_seconds=timeout_seconds,
-            parameters=job_run.parameters,
-        )
-
-        updated = await run_service.get_run_by_id_async(
-            dispatch_run_id, include_job=True, include_trigger=False
-        )
-        if not updated:
-            return None
-
-        updated_context = await context_service.get_by_run_id_async(dispatch_run_id)
         return project_execution_run(updated, context=updated_context)
 
 

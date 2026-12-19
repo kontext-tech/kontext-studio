@@ -22,7 +22,6 @@ export class DataJobRunService extends DataApiBaseService {
    async getJobRuns(
       projectId: string,
       params: {
-         jobId?: string;
          status?: string;
          pageIndex?: number;
          pageSize?: number;
@@ -32,34 +31,6 @@ export class DataJobRunService extends DataApiBaseService {
          const result = await this.request(
             this.apiClient.GET("/job-runs", {
                params: {
-                  query: {
-                     projectId,
-                     pageIndex: params.pageIndex,
-                     pageSize: params.pageSize,
-                     jobId: params.jobId,
-                     status: params.status
-                  }
-               }
-            })
-         );
-         return result as PaginatedListOfJobRunModel;
-      });
-   }
-
-   async getJobRunsByJob(
-      projectId: string,
-      jobId: string,
-      params: {
-         status?: string;
-         pageIndex?: number;
-         pageSize?: number;
-      } = {}
-   ): Promise<ApiResult<PaginatedListOfJobRunModel>> {
-      return this.wrap(async () => {
-         const result = await this.request(
-            this.apiClient.GET("/job-runs/job/{jobId}", {
-               params: {
-                  path: { jobId },
                   query: {
                      projectId,
                      pageIndex: params.pageIndex,

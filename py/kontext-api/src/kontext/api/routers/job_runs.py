@@ -11,9 +11,6 @@ from fastapi import APIRouter, Query, Request
 
 from kontext.auth import JobPermissions
 from kontext.common.messaging import IQueueClient
-from kontext.jobs.job_management import (
-    get_job_resource_service as get_job_resource,
-)
 from kontext.jobs.job_run_management import (
     add_job_run_log_service,
     get_job_run_logs_service,
@@ -29,7 +26,6 @@ from kontext.jobs.job_run_management import (
 )
 from kontext.schema import (
     AddJobRunLogRequest,
-    JobModel,
     JobResetResponse,
     JobRunLogModel,
     JobRunModel,
@@ -41,7 +37,6 @@ from kontext.schema import (
 )
 
 from ..dependencies import (
-    JOB_ID_PATH,
     PAGE_INDEX_QUERY,
     PAGE_SIZE_QUERY,
     PROJECT_ID_QUERY,
@@ -63,16 +58,6 @@ router = APIRouter()
 # =============================================================================
 
 
-async def get_job_resource_for_auth(
-    request: Request, auth_context: AuthContext[JobModel]
-) -> JobModel | None:
-    """Resource getter for job ownership checks."""
-    job_id = extract_path_param(request, "job_id")
-    if not job_id:
-        return None
-    return await get_job_resource(job_id=UUID(str(job_id)), auth_context=auth_context)
-
-
 async def get_job_run_resource_for_auth(
     request: Request, auth_context: AuthContext[JobRunModel]
 ) -> JobRunModel | None:
@@ -83,17 +68,9 @@ async def get_job_run_resource_for_auth(
     return await get_job_run_resource(run_id=UUID(str(run_id)), auth_context=auth_context)
 
 
-JOB_READ_AUTH = create_auth_dependency(
-    required_permissions=[JobPermissions.READ],
-    resource_getter=get_job_resource_for_auth,
-    allow_owner=True,
-)
+JOB_READ_AUTH = create_auth_dependency(required_permissions=[JobPermissions.READ])
 
-JOB_WRITE_AUTH = create_auth_dependency(
-    required_permissions=[JobPermissions.UPDATE],
-    resource_getter=get_job_resource_for_auth,
-    allow_owner=True,
-)
+JOB_WRITE_AUTH = create_auth_dependency(required_permissions=[JobPermissions.UPDATE])
 
 JOB_RUN_READ_AUTH = create_auth_dependency(
     required_permissions=[JobPermissions.READ],
@@ -164,30 +141,6 @@ async def get_job_run_logs(
     return await get_job_run_logs_service(
         run_id=run_id,
         limit=limit,
-        auth_context=auth_context,
-    )
-
-
-@router.get(
-    "/job/{jobId}",
-    response_model=PaginatedListOfJobRunModel,
-    operation_id="ListJobRunsForJob",
-)
-async def list_runs_for_job(
-    job_id: Annotated[UUID, JOB_ID_PATH],
-    project_id: PROJECT_ID_QUERY,
-    page_index: PAGE_INDEX_QUERY = 1,
-    page_size: PAGE_SIZE_QUERY = 20,
-    status: str | None = STATUS_QUERY,
-    auth_context: AuthContext[JobModel] = JOB_READ_AUTH,
-) -> PaginatedListOfJobRunModel:
-    """List job runs for a specific job."""
-    return await list_job_runs_service(
-        project_id=project_id,
-        page_index=page_index,
-        page_size=page_size,
-        job_id=job_id,
-        status=status,
         auth_context=auth_context,
     )
 
