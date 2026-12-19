@@ -34,7 +34,6 @@ jump to the page for the task you are doing.
 
 ## Workspace settings
 
-- [Account](11-account.md) — Review and edit the local profile that owns this workspace.
 - [Python environment](12-python-environment.md) — Inspect the runtime that executes notebook and chat Python blocks, and prepare it.
 - [Project settings](13-project-settings.md) — Edit the project name and description.
 - [Jobs and run details](14-jobs.md) — Monitor background runs and inspect their parameters, logs, and timing.

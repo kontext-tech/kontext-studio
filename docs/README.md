@@ -37,8 +37,8 @@ Architecture, conventions, and design decisions for contributors.
   package responsibility matrix and dependency rules.
 - [Security and trust model](development/security-model.md) — what the local
   launch token, guards, JWT, and confinement protect.
-- [Authorization and permissions](development/authorization.md) — claims, project
-  roles, feature gates, and the permission map.
+- [Authorization and permissions](development/authorization.md) — server-side
+  claims, project roles, feature gates, and the permission map.
 
 ## Change Kontext
 

@@ -60,7 +60,6 @@ export const manifest = {
       page: "10-connect-a-model-provider"
    },
 
-   ACCOUNT_SETTINGS: { kind: "documented", page: "11-account" },
    USER_PYTHON_ENVIRONMENT: {
       kind: "documented",
       page: "12-python-environment"

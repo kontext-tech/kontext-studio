@@ -1,9 +1,9 @@
 # Authorization and permissions
 
-Kontext authorizes at the server. The frontend mirrors the same decisions to
-hide unavailable actions, but it is not the boundary. This page describes the
-claim/role model, project scoping, feature gates, and where to add a new
-permission.
+Kontext authorizes at the server. The frontend mirrors route decisions for
+visibility and access-denied states, but it is not the boundary. This page
+describes the claim/role model, project scoping, feature gates, and where to
+add a new permission.
 
 ## Model at a glance
 
@@ -160,14 +160,15 @@ which operations. Keep the file readable only by the account running the server.
 - First-run setup and the placeholder-profile rules are described in the
   [security model](security-model.md).
 - `/host/projects` and `/host/auth/me` require a resolved user; `/host/config`
-  and `/host/culture` are static and public.
+  and `/host/setup/status` are static and public.
 
 ## Frontend mirror
 
 `@kontext-tech/auth` exposes `PermissionContext`, `evaluatePermission`, and
-route guards. They evaluate the same claims, roles, and features to hide
-actions, disable navigation, and render access-denied states. Treat these as
-UX: every route still enforces the same rule server-side.
+route guards. They evaluate claims, roles, and features for route visibility
+and access-denied states. Local mode grants the full claim set, so every route
+is allowed and individual actions are not permission-gated in the UI. Treat
+these as UX: every route still enforces the same rule server-side.
 
 ## Adding a permission or feature
 
