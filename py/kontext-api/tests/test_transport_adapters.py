@@ -88,7 +88,7 @@ def test_build_query_access_context_carries_resource() -> None:
             project_id=str(PROJECT_ID),
             owner_id=str(USER_ID),
             status=QuerySessionStatus.ACTIVE,
-            engine_type=QueryEngineType.DUCKDB,
+            engine_type=QueryEngineType("DuckDB"),
         ),
     )
 

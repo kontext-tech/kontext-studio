@@ -64,7 +64,6 @@ class CatalogConnection(SchemaModel):
             "supportsSync": True,
             "supportsSearch": True,
             "supportsQuery": False,
-            "supportsQueryPushdown": False,
             "supportsDuckdbFederation": False,
             "supportsMaterialization": False,
             "supportsWrite": False,

@@ -3,17 +3,10 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import Field, RootModel
 
 
-class QueryEngineType(StrEnum):
-    """
-    Supported query execution engines
-    """
-
-    DUCKDB = "DuckDB"
-    SNOWFLAKE = "Snowflake"
-    POSTGRESQL = "PostgreSQL"
-    SQLSERVER = "SQLServer"
-    ORACLE = "Oracle"
-    TERADATA = "Teradata"
+class QueryEngineType(RootModel[Literal["DuckDB"]]):
+    root: Annotated[Literal["DuckDB"], Field(description="Supported query execution engines")]

@@ -201,7 +201,7 @@ def get_default_local_project_configuration() -> ProjectConfiguration:
             ProjectFeature.DATALAKE,
             ProjectFeature.SEARCH,
         ],
-        default_query_engine=QueryEngineType.DUCKDB,
+        default_query_engine=QueryEngineType("DuckDB"),
     )
 
 

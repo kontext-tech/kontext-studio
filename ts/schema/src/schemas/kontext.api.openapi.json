@@ -5901,7 +5901,6 @@
               "supportsSync": true,
               "supportsSearch": true,
               "supportsQuery": false,
-              "supportsQueryPushdown": false,
               "supportsDuckdbFederation": false,
               "supportsMaterialization": false,
               "supportsWrite": false
@@ -5989,11 +5988,7 @@
         "type": "string",
         "enum": [
           "none",
-          "username_password",
-          "secret_ref",
-          "api_key",
-          "oauth_client_credentials",
-          "service_account"
+          "secret_ref"
         ],
         "title": "CatalogConnectionAuthType"
       },
@@ -6012,11 +6007,6 @@
           "supportsQuery": {
             "type": "boolean",
             "title": "Supportsquery",
-            "default": false
-          },
-          "supportsQueryPushdown": {
-            "type": "boolean",
-            "title": "Supportsquerypushdown",
             "default": false
           },
           "supportsDuckdbFederation": {
@@ -6069,41 +6059,6 @@
           },
           "username": {
             "title": "Username",
-            "type": "string",
-            "nullable": true
-          },
-          "instanceName": {
-            "title": "Instancename",
-            "type": "string",
-            "nullable": true
-          },
-          "serviceName": {
-            "title": "Servicename",
-            "type": "string",
-            "nullable": true
-          },
-          "account": {
-            "title": "Account",
-            "type": "string",
-            "nullable": true
-          },
-          "warehouse": {
-            "title": "Warehouse",
-            "type": "string",
-            "nullable": true
-          },
-          "role": {
-            "title": "Role",
-            "type": "string",
-            "nullable": true
-          },
-          "project": {
-            "title": "Project",
-            "type": "string",
-            "nullable": true
-          },
-          "location": {
-            "title": "Location",
             "type": "string",
             "nullable": true
           },
@@ -6499,7 +6454,6 @@
       "CatalogExecutionMode": {
         "type": "string",
         "enum": [
-          "native_pushdown",
           "duckdb_federated",
           "materialized"
         ],
@@ -6633,7 +6587,6 @@
               "supportsSync": true,
               "supportsSearch": true,
               "supportsQuery": false,
-              "supportsQueryPushdown": false,
               "supportsDuckdbFederation": false,
               "supportsMaterialization": false,
               "supportsWrite": false
@@ -6761,8 +6714,7 @@
         "type": "string",
         "enum": [
           "lakehouse",
-          "sql",
-          "api"
+          "sql"
         ],
         "title": "CatalogSourceCategory"
       },
@@ -6772,14 +6724,8 @@
           "iceberg_internal",
           "duckdb_external",
           "mysql_external",
-          "oracle_external",
           "postgresql_external",
-          "sqlserver_external",
-          "snowflake_external",
-          "bigquery_external",
-          "teradata_external",
-          "sqlite_external",
-          "http_api_external"
+          "sqlite_external"
         ],
         "title": "CatalogSourceKind"
       },
@@ -13814,14 +13760,7 @@
       },
       "QueryEngineType": {
         "type": "string",
-        "enum": [
-          "DuckDB",
-          "Snowflake",
-          "PostgreSQL",
-          "SQLServer",
-          "Oracle",
-          "Teradata"
-        ],
+        "const": "DuckDB",
         "title": "QueryEngineType",
         "description": "Supported query execution engines"
       },

@@ -148,7 +148,7 @@ class TestSqlToolsBasic:
                 default_catalog_connection_id="550e8400-e29b-41d4-a716-446655440012",
                 default_namespace="sales",
                 default_entity_id="550e8400-e29b-41d4-a716-446655440013",
-                engine_type="sqlserver",
+                engine_type="duckdb",
             )
         )
         mock_service_provider.get_chat_session_service.return_value = chat_session_service
@@ -168,7 +168,7 @@ class TestSqlToolsBasic:
             default_namespace="sales",
             default_entity_id="550e8400-e29b-41d4-a716-446655440013",
             session_name="Agent Session",
-            engine_type=QueryEngineType.SQLSERVER,
+            engine_type="DuckDB",
         )
         execute_kwargs = (
             mock_query_session_service.execute_sql_with_session_management.await_args.kwargs
@@ -176,7 +176,7 @@ class TestSqlToolsBasic:
         assert execute_kwargs["catalog_connection_id"] == "550e8400-e29b-41d4-a716-446655440012"
         assert execute_kwargs["default_namespace"] == "sales"
         assert execute_kwargs["default_entity_id"] == "550e8400-e29b-41d4-a716-446655440013"
-        assert execute_kwargs["engine_type"] == QueryEngineType.SQLSERVER
+        assert execute_kwargs["engine_type"] == "DuckDB"
 
     @pytest.mark.unit
     @pytest.mark.asyncio
@@ -199,7 +199,7 @@ class TestSqlToolsBasic:
                 is_deleted=False,
                 query_session_id="550e8400-e29b-41d4-a716-446655440011",
                 default_catalog_connection_id="550e8400-e29b-41d4-a716-446655440012",
-                engine_type="sqlserver",
+                engine_type="duckdb",
             )
         )
         chat_session_service.update_session = AsyncMock()
@@ -236,7 +236,7 @@ class TestSqlToolsBasic:
         assert "valid" in result["message"]
         mock_engine.validate_sql.assert_called_once_with("SELECT * FROM valid_table")
         mock_service_provider.get_query_execution_engine.assert_called_once_with(
-            QueryEngineType.DUCKDB,
+            QueryEngineType("DuckDB"),
             request=QueryEngineRequest(
                 project_id=sample_project.id,
                 shadow=True,

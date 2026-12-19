@@ -26,7 +26,7 @@ def test_create_session_infers_engine_type_from_catalog_connection() -> None:
         def execute(self, stmt):
             sql = str(stmt)
             if "catalog_connections" in sql:
-                return FakeResult("sqlserver_external")
+                return FakeResult("postgresql_external")
             return FakeResult(None)
 
         def add(self, entity):
@@ -54,11 +54,11 @@ def test_create_session_infers_engine_type_from_catalog_connection() -> None:
         CreateQuerySessionRequest(
             project_id=project_id,
             catalog_connection_id=connection_id,
-            session_name="SQL Server session",
+            session_name="PostgreSQL session",
         ),
         user_id=None,
     )
 
-    assert session.engine_type == QueryEngineType.SQLSERVER
+    assert session.engine_type == QueryEngineType("DuckDB")
     assert fake_session.created is not None
     assert fake_session.created.project_id == UUID(project_id)

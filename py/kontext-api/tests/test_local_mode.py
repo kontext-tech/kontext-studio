@@ -109,7 +109,7 @@ def test_default_local_project_configuration_has_expected_defaults():
     config = get_default_local_project_configuration()
 
     assert config.default_query_engine is not None
-    assert config.default_query_engine.value == "DuckDB"
+    assert config.default_query_engine.root == "DuckDB"
     assert config.features is not None
     assert len(config.allowed_file_types or []) > 0
 

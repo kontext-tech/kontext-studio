@@ -21,7 +21,6 @@ class CatalogConnectionCapabilities(SchemaModel):
     supports_sync: Annotated[bool, Field(alias="supportsSync")] = True
     supports_search: Annotated[bool, Field(alias="supportsSearch")] = True
     supports_query: Annotated[bool, Field(alias="supportsQuery")] = False
-    supports_query_pushdown: Annotated[bool, Field(alias="supportsQueryPushdown")] = False
     supports_duckdb_federation: Annotated[bool, Field(alias="supportsDuckdbFederation")] = False
     supports_materialization: Annotated[bool, Field(alias="supportsMaterialization")] = False
     supports_write: Annotated[bool, Field(alias="supportsWrite")] = False

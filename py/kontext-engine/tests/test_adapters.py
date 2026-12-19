@@ -23,18 +23,9 @@ def _session(
     )
 
 
-def test_inprocess_session_compatibility_rejects_broken_live_sql_session() -> None:
-    session = _session(
-        engine_type=QueryEngineType.SQLSERVER,
-        catalog_connection_id=None,
-    )
-
-    assert is_session_compatible(session, engine_type=QueryEngineType.SQLSERVER) is False
-
-
 def test_inprocess_session_compatibility_allows_duckdb_without_catalog_connection() -> None:
     session = _session(
-        engine_type=QueryEngineType.DUCKDB,
+        engine_type=QueryEngineType("DuckDB"),
         catalog_connection_id=None,
     )
 

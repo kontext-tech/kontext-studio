@@ -11,7 +11,9 @@ from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
 from kontext.common.catalog.connector_specs import get_catalog_connector_spec
+from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.common.utils.datetime_utils import normalize_datetime_utc, utc_now
+from kontext.common.utils.enum_utils import enum_value
 from kontext.schema import (
     CreateQuerySessionRequest,
     QueryEngineType,
@@ -64,9 +66,7 @@ def _query_session_to_response(session: QuerySession) -> QuerySessionModel:
         default_entity_id=(str(session.default_entity_id) if session.default_entity_id else None),
         owner_id=str(session.owner_id) if session.owner_id else None,
         status=QuerySessionStatus(session.status),
-        engine_type=QueryEngineType(session.engine_type)
-        if session.engine_type
-        else QueryEngineType.DUCKDB,
+        engine_type=parse_query_engine_type(session.engine_type) or QueryEngineType("DuckDB"),
         job_run_id=str(session.job_run_id) if session.job_run_id else None,
         created_at=normalize_datetime_utc(session.created_at),
         updated_at=normalize_datetime_utc(session.updated_at),
@@ -195,7 +195,7 @@ class QuerySessionDataService(ProjectDataService):
 
             # Final fallback
             if not engine_type:
-                engine_type = QueryEngineType.DUCKDB
+                engine_type = QueryEngineType("DuckDB")
 
             session_id = uuid4()
             new_session = QuerySession(
@@ -213,7 +213,7 @@ class QuerySessionDataService(ProjectDataService):
                 ),
                 owner_id=UUID(user_id) if user_id else None,
                 status=QuerySessionStatus.INITIALIZING.value,
-                engine_type=engine_type.value,  # Store enum value as string in DB
+                engine_type=enum_value(engine_type) or "DuckDB",  # Store value as string in DB
                 created_by=user_id,
                 created_at=utc_now(),
                 is_deleted=False,
@@ -554,11 +554,7 @@ class QuerySessionDataService(ProjectDataService):
                 stmt = stmt.where(QuerySession.default_namespace == default_namespace)
 
             if engine_type:
-                # Convert to string if it's an enum
-                if isinstance(engine_type, QueryEngineType):
-                    engine_val = str(engine_type.value)
-                else:
-                    engine_val = str(engine_type)
+                engine_val = enum_value(engine_type) or str(engine_type)
                 stmt = stmt.where(QuerySession.engine_type == engine_val)
 
             # Order by creation date (newest first) and get the first one

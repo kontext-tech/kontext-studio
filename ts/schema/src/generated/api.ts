@@ -1716,7 +1716,6 @@ export interface components {
              *       "supportsSync": true,
              *       "supportsSearch": true,
              *       "supportsQuery": false,
-             *       "supportsQueryPushdown": false,
              *       "supportsDuckdbFederation": false,
              *       "supportsMaterialization": false,
              *       "supportsWrite": false
@@ -1762,7 +1761,7 @@ export interface components {
          * CatalogConnectionAuthType
          * @enum {string}
          */
-        CatalogConnectionAuthType: "none" | "username_password" | "secret_ref" | "api_key" | "oauth_client_credentials" | "service_account";
+        CatalogConnectionAuthType: "none" | "secret_ref";
         /**
          * CatalogConnectionCapabilities
          * @description Capabilities exposed by a catalog provider
@@ -1783,11 +1782,6 @@ export interface components {
              * @default false
              */
             supportsQuery: boolean;
-            /**
-             * Supportsquerypushdown
-             * @default false
-             */
-            supportsQueryPushdown: boolean;
             /**
              * Supportsduckdbfederation
              * @default false
@@ -1821,20 +1815,6 @@ export interface components {
             databaseName?: string | null;
             /** Username */
             username?: string | null;
-            /** Instancename */
-            instanceName?: string | null;
-            /** Servicename */
-            serviceName?: string | null;
-            /** Account */
-            account?: string | null;
-            /** Warehouse */
-            warehouse?: string | null;
-            /** Role */
-            role?: string | null;
-            /** Project */
-            project?: string | null;
-            /** Location */
-            location?: string | null;
             /** Defaultnamespace */
             defaultNamespace?: string | null;
             /**
@@ -2047,7 +2027,7 @@ export interface components {
          * CatalogExecutionMode
          * @enum {string}
          */
-        CatalogExecutionMode: "native_pushdown" | "duckdb_federated" | "materialized";
+        CatalogExecutionMode: "duckdb_federated" | "materialized";
         /**
          * CatalogListingResult
          * @description Result for catalog namespace or entity listing
@@ -2131,7 +2111,6 @@ export interface components {
              *       "supportsSync": true,
              *       "supportsSearch": true,
              *       "supportsQuery": false,
-             *       "supportsQueryPushdown": false,
              *       "supportsDuckdbFederation": false,
              *       "supportsMaterialization": false,
              *       "supportsWrite": false
@@ -2208,12 +2187,12 @@ export interface components {
          * CatalogSourceCategory
          * @enum {string}
          */
-        CatalogSourceCategory: "lakehouse" | "sql" | "api";
+        CatalogSourceCategory: "lakehouse" | "sql";
         /**
          * CatalogSourceKind
          * @enum {string}
          */
-        CatalogSourceKind: "iceberg_internal" | "duckdb_external" | "mysql_external" | "oracle_external" | "postgresql_external" | "sqlserver_external" | "snowflake_external" | "bigquery_external" | "teradata_external" | "sqlite_external" | "http_api_external";
+        CatalogSourceKind: "iceberg_internal" | "duckdb_external" | "mysql_external" | "postgresql_external" | "sqlite_external";
         /**
          * CatalogSyncStatus
          * @description Catalog sync status
@@ -6195,9 +6174,9 @@ export interface components {
         /**
          * QueryEngineType
          * @description Supported query execution engines
-         * @enum {string}
+         * @constant
          */
-        QueryEngineType: "DuckDB" | "Snowflake" | "PostgreSQL" | "SQLServer" | "Oracle" | "Teradata";
+        QueryEngineType: "DuckDB";
         /**
          * QueryExecRequest
          * @description Request model for query execution

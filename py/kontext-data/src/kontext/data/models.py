@@ -31,7 +31,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from kontext.common.utils.datetime_utils import utc_now
-from kontext.schema import JobTriggerType, QueryEngineType, QuerySessionStatus
+from kontext.schema import JobTriggerType, QuerySessionStatus
 
 from .database import Base
 
@@ -243,7 +243,7 @@ class QuerySession(Base):
         String(50), nullable=False, default=QuerySessionStatus.ACTIVE, index=True
     )
     engine_type: Mapped[str] = mapped_column(
-        String(50), nullable=False, default=QueryEngineType.DUCKDB, index=True
+        String(50), nullable=False, default="DuckDB", index=True
     )
     # Job run ID for tracking initialization status
     job_run_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)

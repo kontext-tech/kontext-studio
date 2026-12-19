@@ -50,7 +50,7 @@ def _session(revision: str | None) -> QuerySessionModel:
         session_name="Session",
         project_id="c1658a20-3558-4f89-b719-9573ef5e271b",
         status=QuerySessionStatus.ACTIVE,
-        engine_type=QueryEngineType.DUCKDB,
+        engine_type=QueryEngineType("DuckDB"),
         catalog_revision=revision,
     )
 

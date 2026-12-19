@@ -32,7 +32,6 @@ from kontext.schema import (
     CatalogProviderDefinition,
     CatalogSourceCategory,
     CatalogSourceKind,
-    QueryEngineType,
 )
 
 from .lakehouse import LakehouseService
@@ -43,7 +42,6 @@ def _internal_capabilities() -> CatalogConnectionCapabilities:
         supports_sync=True,
         supports_search=True,
         supports_query=True,
-        supports_query_pushdown=False,
         supports_duckdb_federation=True,
         supports_materialization=True,
         supports_write=True,
@@ -53,26 +51,12 @@ def _internal_capabilities() -> CatalogConnectionCapabilities:
 def _external_capabilities(
     *,
     supports_duckdb_federation: bool,
-    supports_query_pushdown: bool,
 ) -> CatalogConnectionCapabilities:
     return CatalogConnectionCapabilities(
         supports_sync=True,
         supports_search=True,
         supports_query=True,
-        supports_query_pushdown=supports_query_pushdown,
         supports_duckdb_federation=supports_duckdb_federation,
-        supports_materialization=False,
-        supports_write=False,
-    )
-
-
-def _unsupported_capabilities() -> CatalogConnectionCapabilities:
-    return CatalogConnectionCapabilities(
-        supports_sync=False,
-        supports_search=False,
-        supports_query=False,
-        supports_query_pushdown=False,
-        supports_duckdb_federation=False,
         supports_materialization=False,
         supports_write=False,
     )
@@ -176,7 +160,6 @@ class SqlAlchemyExternalCatalogProvider(CatalogProvider):
         self.execution_modes = profile.execution_modes
         self.capabilities = _external_capabilities(
             supports_duckdb_federation=profile.supports_duckdb_federation,
-            supports_query_pushdown=profile.supports_native_pushdown,
         )
         self._profile = profile
         self._catalog_data_service = CatalogDataService(self.project_id)
@@ -323,7 +306,6 @@ class DuckDbExternalCatalogProvider(CatalogProvider):
         self.execution_modes = profile.execution_modes
         self.capabilities = _external_capabilities(
             supports_duckdb_federation=True,
-            supports_query_pushdown=False,
         )
         self._profile = profile
 
@@ -451,106 +433,7 @@ class DuckDbExternalCatalogProvider(CatalogProvider):
         )
 
 
-class UnsupportedExternalCatalogProvider(CatalogProvider):
-    """Hidden registry entry for connectors not implemented in this runtime."""
-
-    connection_kind = CatalogConnectionKind.EXTERNAL
-
-    def __init__(self, project_id: str, profile: ExternalProviderProfile) -> None:
-        self.project_id = str(project_id)
-        self.provider_kind = profile.provider_kind
-        self.display_name = profile.display_name
-        self.source_category = profile.source_category
-        self.auth_types = profile.auth_types
-        self.execution_modes = profile.execution_modes
-        self.capabilities = _unsupported_capabilities()
-        self._profile = profile
-
-    def default_request(self, *, project_id: str | None = None) -> CatalogConnectionRequest:
-        return CatalogConnectionRequest(
-            provider_kind=self.provider_kind,
-            connection_kind=self.connection_kind,
-            display_name=self.display_name,
-            source_category=self.source_category,
-            auth_type=self.auth_types[0] if self.auth_types else None,
-            execution_mode=self.execution_modes[0] if self.execution_modes else None,
-            config=CatalogConnectionConfig.model_validate(dict(self._profile.default_config)),
-            capabilities=self.capabilities,
-        )
-
-    async def validate(self, connection: CatalogConnection) -> CatalogConnectionValidationResult:
-        return CatalogConnectionValidationResult(
-            connection_id=connection.id or "",
-            status="failed",
-            validated_at=datetime.now(UTC),
-            error_message=f"{self.display_name} validation is not implemented in this runtime.",
-        )
-
-    async def sync(self, connection: CatalogConnection) -> list[CatalogEntitySnapshot]:
-        raise NotImplementedError(f"{self.display_name} sync is not implemented in this runtime.")
-
-
-SUPPORTED_EXTERNAL_PROFILES = tuple(
-    spec
-    for spec in list_catalog_connector_specs(include_internal=False)
-    if spec.provider_kind
-    not in {
-        CatalogSourceKind.BIGQUERYEXTERNAL,
-        CatalogSourceKind.HTTPAPIEXTERNAL,
-        CatalogSourceKind.SNOWFLAKEEXTERNAL,
-    }
-)
-
-UNSUPPORTED_EXTERNAL_PROFILES = tuple(
-    CatalogConnectorSpec(
-        provider_kind=provider_kind,
-        display_name=display_name,
-        connection_kind=CatalogConnectionKind.EXTERNAL,
-        source_category=source_category,
-        auth_types=auth_types,
-        execution_modes=execution_modes,
-        default_config=default_config,
-        query_engine_type=query_engine_type,
-    )
-    for provider_kind, display_name, source_category, auth_types, execution_modes, default_config, query_engine_type in (
-        (
-            CatalogSourceKind.SNOWFLAKEEXTERNAL,
-            "Snowflake",
-            CatalogSourceCategory.SQL,
-            (CatalogConnectionAuthType.SECRETREF,),
-            (CatalogExecutionMode.NATIVEPUSHDOWN,),
-            {
-                "account": "",
-                "warehouse": "",
-                "databaseName": "",
-                "role": "",
-                "defaultNamespace": "PUBLIC",
-            },
-            QueryEngineType.SNOWFLAKE,
-        ),
-        (
-            CatalogSourceKind.BIGQUERYEXTERNAL,
-            "BigQuery",
-            CatalogSourceCategory.SQL,
-            (CatalogConnectionAuthType.SERVICEACCOUNT,),
-            (CatalogExecutionMode.NATIVEPUSHDOWN,),
-            {"project": "", "location": "us", "defaultNamespace": ""},
-            QueryEngineType.DUCKDB,
-        ),
-        (
-            CatalogSourceKind.HTTPAPIEXTERNAL,
-            "HTTP API",
-            CatalogSourceCategory.API,
-            (
-                CatalogConnectionAuthType.APIKEY,
-                CatalogConnectionAuthType.OAUTHCLIENTCREDENTIALS,
-            ),
-            (CatalogExecutionMode.MATERIALIZED,),
-            {"options": {"baseUrl": ""}},
-            QueryEngineType.DUCKDB,
-        ),
-    )
-)
+SUPPORTED_EXTERNAL_PROFILES = tuple(list_catalog_connector_specs(include_internal=False))
 
 
 class CatalogProviderRegistry:
@@ -570,11 +453,6 @@ class CatalogProviderRegistry:
             else:
                 provider = SqlAlchemyExternalCatalogProvider(self.project_id, profile)
             self._providers[profile.provider_kind] = provider
-        for profile in UNSUPPORTED_EXTERNAL_PROFILES:
-            self._providers[profile.provider_kind] = UnsupportedExternalCatalogProvider(
-                self.project_id,
-                profile,
-            )
 
     def get(self, provider_kind: CatalogSourceKind) -> CatalogProvider:
         return self._providers[provider_kind]

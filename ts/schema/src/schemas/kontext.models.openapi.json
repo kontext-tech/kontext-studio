@@ -1736,8 +1736,7 @@
     "type": "string",
     "enum": [
      "lakehouse",
-     "sql",
-     "api"
+     "sql"
     ],
     "x-enumValues": [
      {
@@ -1751,29 +1750,18 @@
       "pythonName": "SQL",
       "value": 1,
       "wireValue": "sql"
-     },
-     {
-      "name": "Api",
-      "pythonName": "API",
-      "value": 2,
-      "wireValue": "api"
      }
     ],
     "x-enum-varnames": [
      "LAKEHOUSE",
-     "SQL",
-     "API"
+     "SQL"
     ]
    },
    "CatalogConnectionAuthType": {
     "type": "string",
     "enum": [
      "none",
-     "username_password",
-     "secret_ref",
-     "api_key",
-     "oauth_client_credentials",
-     "service_account"
+     "secret_ref"
     ],
     "x-enumValues": [
      {
@@ -1783,74 +1771,38 @@
       "wireValue": "none"
      },
      {
-      "name": "UsernamePassword",
-      "pythonName": "USERNAMEPASSWORD",
-      "value": 1,
-      "wireValue": "username_password"
-     },
-     {
       "name": "SecretRef",
       "pythonName": "SECRETREF",
-      "value": 2,
+      "value": 1,
       "wireValue": "secret_ref"
-     },
-     {
-      "name": "ApiKey",
-      "pythonName": "APIKEY",
-      "value": 3,
-      "wireValue": "api_key"
-     },
-     {
-      "name": "OauthClientCredentials",
-      "pythonName": "OAUTHCLIENTCREDENTIALS",
-      "value": 4,
-      "wireValue": "oauth_client_credentials"
-     },
-     {
-      "name": "ServiceAccount",
-      "pythonName": "SERVICEACCOUNT",
-      "value": 5,
-      "wireValue": "service_account"
      }
     ],
     "x-enum-varnames": [
      "NONE",
-     "USERNAMEPASSWORD",
-     "SECRETREF",
-     "APIKEY",
-     "OAUTHCLIENTCREDENTIALS",
-     "SERVICEACCOUNT"
+     "SECRETREF"
     ]
    },
    "CatalogExecutionMode": {
     "type": "string",
     "enum": [
-     "native_pushdown",
      "duckdb_federated",
      "materialized"
     ],
     "x-enumValues": [
      {
-      "name": "NativePushdown",
-      "pythonName": "NATIVEPUSHDOWN",
-      "value": 0,
-      "wireValue": "native_pushdown"
-     },
-     {
       "name": "DuckdbFederated",
       "pythonName": "DUCKDBFEDERATED",
-      "value": 1,
+      "value": 0,
       "wireValue": "duckdb_federated"
      },
      {
       "name": "Materialized",
       "pythonName": "MATERIALIZED",
-      "value": 2,
+      "value": 1,
       "wireValue": "materialized"
      }
     ],
     "x-enum-varnames": [
-     "NATIVEPUSHDOWN",
      "DUCKDBFEDERATED",
      "MATERIALIZED"
     ]
@@ -1861,14 +1813,8 @@
      "iceberg_internal",
      "duckdb_external",
      "mysql_external",
-     "oracle_external",
      "postgresql_external",
-     "sqlserver_external",
-     "snowflake_external",
-     "bigquery_external",
-     "teradata_external",
-     "sqlite_external",
-     "http_api_external"
+     "sqlite_external"
     ],
     "x-enumValues": [
      {
@@ -1890,66 +1836,24 @@
       "wireValue": "mysql_external"
      },
      {
-      "name": "OracleExternal",
-      "pythonName": "ORACLEEXTERNAL",
-      "value": 3,
-      "wireValue": "oracle_external"
-     },
-     {
       "name": "PostgresqlExternal",
       "pythonName": "POSTGRESQLEXTERNAL",
-      "value": 4,
+      "value": 3,
       "wireValue": "postgresql_external"
-     },
-     {
-      "name": "SqlserverExternal",
-      "pythonName": "SQLSERVEREXTERNAL",
-      "value": 5,
-      "wireValue": "sqlserver_external"
-     },
-     {
-      "name": "SnowflakeExternal",
-      "pythonName": "SNOWFLAKEEXTERNAL",
-      "value": 6,
-      "wireValue": "snowflake_external"
-     },
-     {
-      "name": "BigqueryExternal",
-      "pythonName": "BIGQUERYEXTERNAL",
-      "value": 7,
-      "wireValue": "bigquery_external"
-     },
-     {
-      "name": "TeradataExternal",
-      "pythonName": "TERADATAEXTERNAL",
-      "value": 8,
-      "wireValue": "teradata_external"
      },
      {
       "name": "SqliteExternal",
       "pythonName": "SQLITEEXTERNAL",
-      "value": 9,
+      "value": 4,
       "wireValue": "sqlite_external"
-     },
-     {
-      "name": "HttpApiExternal",
-      "pythonName": "HTTPAPIEXTERNAL",
-      "value": 10,
-      "wireValue": "http_api_external"
      }
     ],
     "x-enum-varnames": [
      "ICEBERGINTERNAL",
      "DUCKDBEXTERNAL",
      "MYSQLEXTERNAL",
-     "ORACLEEXTERNAL",
      "POSTGRESQLEXTERNAL",
-     "SQLSERVEREXTERNAL",
-     "SNOWFLAKEEXTERNAL",
-     "BIGQUERYEXTERNAL",
-     "TERADATAEXTERNAL",
-     "SQLITEEXTERNAL",
-     "HTTPAPIEXTERNAL"
+     "SQLITEEXTERNAL"
     ]
    },
    "CatalogEntityType": {
@@ -1992,10 +1896,6 @@
       "default": false,
       "type": "boolean"
      },
-     "supportsQueryPushdown": {
-      "default": false,
-      "type": "boolean"
-     },
      "supportsDuckdbFederation": {
       "default": false,
       "type": "boolean"
@@ -2013,7 +1913,6 @@
      "supportsSync",
      "supportsSearch",
      "supportsQuery",
-     "supportsQueryPushdown",
      "supportsDuckdbFederation",
      "supportsMaterialization",
      "supportsWrite"
@@ -2045,34 +1944,6 @@
       "type": "string"
      },
      "username": {
-      "nullable": true,
-      "type": "string"
-     },
-     "instanceName": {
-      "nullable": true,
-      "type": "string"
-     },
-     "serviceName": {
-      "nullable": true,
-      "type": "string"
-     },
-     "account": {
-      "nullable": true,
-      "type": "string"
-     },
-     "warehouse": {
-      "nullable": true,
-      "type": "string"
-     },
-     "role": {
-      "nullable": true,
-      "type": "string"
-     },
-     "project": {
-      "nullable": true,
-      "type": "string"
-     },
-     "location": {
       "nullable": true,
       "type": "string"
      },
@@ -2172,7 +2043,6 @@
        "supportsSync": true,
        "supportsSearch": true,
        "supportsQuery": false,
-       "supportsQueryPushdown": false,
        "supportsDuckdbFederation": false,
        "supportsMaterialization": false,
        "supportsWrite": false
@@ -2620,7 +2490,6 @@
        "supportsSync": true,
        "supportsSearch": true,
        "supportsQuery": false,
-       "supportsQueryPushdown": false,
        "supportsDuckdbFederation": false,
        "supportsMaterialization": false,
        "supportsWrite": false
@@ -6041,12 +5910,7 @@
    "QueryEngineType": {
     "type": "string",
     "enum": [
-     "DuckDB",
-     "Snowflake",
-     "PostgreSQL",
-     "SQLServer",
-     "Oracle",
-     "Teradata"
+     "DuckDB"
     ],
     "x-enumValues": [
      {
@@ -6054,45 +5918,10 @@
       "pythonName": "DUCKDB",
       "value": 0,
       "wireValue": "DuckDB"
-     },
-     {
-      "name": "Snowflake",
-      "pythonName": "SNOWFLAKE",
-      "value": 1,
-      "wireValue": "Snowflake"
-     },
-     {
-      "name": "PostgreSQL",
-      "pythonName": "POSTGRESQL",
-      "value": 2,
-      "wireValue": "PostgreSQL"
-     },
-     {
-      "name": "SQLServer",
-      "pythonName": "SQLSERVER",
-      "value": 3,
-      "wireValue": "SQLServer"
-     },
-     {
-      "name": "Oracle",
-      "pythonName": "ORACLE",
-      "value": 4,
-      "wireValue": "Oracle"
-     },
-     {
-      "name": "Teradata",
-      "pythonName": "TERADATA",
-      "value": 5,
-      "wireValue": "Teradata"
      }
     ],
     "x-enum-varnames": [
-     "DUCKDB",
-     "SNOWFLAKE",
-     "POSTGRESQL",
-     "SQLSERVER",
-     "ORACLE",
-     "TERADATA"
+     "DUCKDB"
     ],
     "description": "Supported query execution engines"
    },

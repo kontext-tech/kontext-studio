@@ -10,6 +10,7 @@ from uuid import UUID
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor, user_actor
 from kontext.common.messaging import IQueueClient
+from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.data import (
     ExecutionRunContextDataService,
     QueryHistoryDataService,
@@ -208,7 +209,7 @@ async def _create_query_execution_run(
     request: QueryExecRequest,
     project_id: UUID,
     session: QuerySessionModel,
-    engine_type: str,
+    engine_type: QueryEngineType | str,
     user_id: UUID,
     actor_label: str | None = None,
     queue_client: IQueueClient,
@@ -222,7 +223,7 @@ async def _create_query_execution_run(
         ),
         default_namespace=session.default_namespace,
         default_entity_id=(str(session.default_entity_id) if session.default_entity_id else None),
-        engine_type=QueryEngineType(engine_type),
+        engine_type=parse_query_engine_type(engine_type) or QueryEngineType("DuckDB"),
         query_timeout_seconds=query_timeout,
         store_result_as_resource=request.store_result_as_resource or False,
         store_result_threshold_rows=request.store_result_threshold_rows,

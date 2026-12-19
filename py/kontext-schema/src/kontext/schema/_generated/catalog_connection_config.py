@@ -24,12 +24,5 @@ class CatalogConnectionConfig(SchemaModel):
     port: int | None = None
     database_name: Annotated[str | None, Field(alias="databaseName")] = None
     username: str | None = None
-    instance_name: Annotated[str | None, Field(alias="instanceName")] = None
-    service_name: Annotated[str | None, Field(alias="serviceName")] = None
-    account: str | None = None
-    warehouse: str | None = None
-    role: str | None = None
-    project: str | None = None
-    location: str | None = None
     default_namespace: Annotated[str | None, Field(alias="defaultNamespace")] = None
     options: dict[str, Any] = {}

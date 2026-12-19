@@ -23,7 +23,7 @@ _EXPORTS: dict[str, str] = {
     "get_session_timestamp": "session_compatibility",
     "is_session_compatible": "session_compatibility",
     "normalize_engine_value": "session_compatibility",
-    "requires_catalog_connection": "session_compatibility",
+    "parse_query_engine_type": "session_compatibility",
     "sort_sessions_by_preference": "session_compatibility",
     "get_session_lock": "session_locks",
     "session_execution_lock": "session_locks",
@@ -41,7 +41,7 @@ if TYPE_CHECKING:
         get_session_timestamp,
         is_session_compatible,
         normalize_engine_value,
-        requires_catalog_connection,
+        parse_query_engine_type,
         sort_sessions_by_preference,
     )
     from .session_locks import get_session_lock, session_execution_lock

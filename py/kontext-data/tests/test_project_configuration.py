@@ -22,7 +22,7 @@ def test_normalize_project_configuration_backfills_platform_artifacts_for_datala
         max_file_bytes_size=1024,
         total_storage_allocation_bytes=2048,
         features=[ProjectFeature.CHAT, ProjectFeature.DATALAKE],
-        default_query_engine=QueryEngineType.DUCKDB,
+        default_query_engine=QueryEngineType("DuckDB"),
     )
 
     normalized = normalize_project_configuration(configuration)
@@ -41,7 +41,7 @@ def test_normalize_project_configuration_only_backfills_notebook_without_datalak
         max_file_bytes_size=1024,
         total_storage_allocation_bytes=2048,
         features=[ProjectFeature.CHAT],
-        default_query_engine=QueryEngineType.DUCKDB,
+        default_query_engine=QueryEngineType("DuckDB"),
     )
 
     normalized = normalize_project_configuration(configuration)

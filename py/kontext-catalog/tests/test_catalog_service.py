@@ -129,13 +129,13 @@ async def test_catalog_index_and_search(temp_workspace, monkeypatch):
     await service.index_catalog_entities(
         connection=connection,
         entities=details,
-        engine_type=QueryEngineType.DUCKDB,
+        engine_type=QueryEngineType("DuckDB"),
         recreate=True,
     )
 
     results = await service.search(
         query="show me customer profile tables",
-        engine_type=QueryEngineType.DUCKDB,
+        engine_type=QueryEngineType("DuckDB"),
         limit=5,
         catalog_connection_id=connection_id,
     )
@@ -147,7 +147,7 @@ async def test_catalog_index_and_search(temp_workspace, monkeypatch):
 
     results = await service.search(
         query="where are the purchase orders?",
-        engine_type=QueryEngineType.DUCKDB,
+        engine_type=QueryEngineType("DuckDB"),
         limit=1,
         catalog_connection_id=connection_id,
     )
@@ -200,13 +200,13 @@ async def test_catalog_search_exact_entity_query_filters_weak_tail_matches(
     await service.index_catalog_entities(
         connection=connection,
         entities=details,
-        engine_type=QueryEngineType.DUCKDB,
+        engine_type=QueryEngineType("DuckDB"),
         recreate=True,
     )
 
     results = await service.search(
         query="transactions",
-        engine_type=QueryEngineType.DUCKDB,
+        engine_type=QueryEngineType("DuckDB"),
         limit=10,
         catalog_connection_id=connection_id,
     )
@@ -240,13 +240,13 @@ async def test_catalog_search_collapses_column_hits_to_entities(
     await service.index_catalog_entities(
         connection=connection,
         entities=[detail],
-        engine_type=QueryEngineType.DUCKDB,
+        engine_type=QueryEngineType("DuckDB"),
         recreate=True,
     )
 
     results = await service.search(
         query="email column",
-        engine_type=QueryEngineType.DUCKDB,
+        engine_type=QueryEngineType("DuckDB"),
         limit=5,
         catalog_connection_id=connection_id,
     )
@@ -283,7 +283,7 @@ async def test_index_catalog_entities_returns_indexed_document_count(
     result = await service.index_catalog_entities(
         connection=connection,
         entities=[detail],
-        engine_type=QueryEngineType.DUCKDB,
+        engine_type=QueryEngineType("DuckDB"),
         recreate=True,
     )
 

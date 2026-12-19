@@ -9,4 +9,3 @@ from enum import StrEnum
 class CatalogSourceCategory(StrEnum):
     LAKEHOUSE = "lakehouse"
     SQL = "sql"
-    API = "api"

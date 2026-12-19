@@ -224,7 +224,7 @@ async def test_sql_spec_instructions_expose_active_catalog_scope(
             catalog_connection_id="550e8400-e29b-41d4-a716-446655440000",
             default_namespace="sales",
             default_entity_id="550e8400-e29b-41d4-a716-446655440001",
-            engine_type="sqlserver",
+            engine_type="duckdb",
         )
     )
     instructions = _instructions(spec)

@@ -20,6 +20,7 @@ from sqlalchemy import desc, select
 
 from kontext.common.catalog.connector_specs import get_catalog_connector_spec
 from kontext.common.utils.datetime_utils import normalize_datetime_utc, utc_now
+from kontext.common.utils.enum_utils import enum_value
 from kontext.common.utils.json_compat import model_validate_stored
 from kontext.schema import (
     ArtifactType,
@@ -418,7 +419,7 @@ class ChatSessionDataService(ProjectDataService):
         ).scalar_one_or_none()
         if not provider_kind:
             return None
-        return get_catalog_connector_spec(str(provider_kind)).query_engine_type.value
+        return enum_value(get_catalog_connector_spec(str(provider_kind)).query_engine_type)
 
     def _delete_session_sync(self, chat_session_id: UUID | str, user_id: str | None) -> None:
         """Soft delete a chat session.

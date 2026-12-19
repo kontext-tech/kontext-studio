@@ -11,27 +11,22 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
+from kontext.common.utils.enum_utils import enum_value
 from kontext.schema import QueryEngineType, QuerySessionModel, QuerySessionStatus
 
 
 def normalize_engine_value(engine_type: QueryEngineType | str | None) -> str | None:
     """Normalize enum and string engine values for comparisons."""
-    if engine_type is None:
+    value = enum_value(engine_type)
+    return value.lower() if value is not None else None
+
+
+def parse_query_engine_type(engine_type: QueryEngineType | str | None) -> QueryEngineType | None:
+    """Return a validated QueryEngineType for supported values, else ``None``."""
+    normalized = normalize_engine_value(engine_type)
+    if normalized is None or normalized.strip().lower() != "duckdb":
         return None
-    if isinstance(engine_type, QueryEngineType):
-        return str(engine_type.value).lower()
-    return str(engine_type).lower()
-
-
-def requires_catalog_connection(
-    engine_type: QueryEngineType | str | None,
-) -> bool:
-    """Return whether the engine requires a catalog-backed live SQL scope."""
-    return normalize_engine_value(engine_type) in {
-        normalize_engine_value(QueryEngineType.SQLSERVER),
-        normalize_engine_value(QueryEngineType.ORACLE),
-        normalize_engine_value(QueryEngineType.TERADATA),
-    }
+    return QueryEngineType("DuckDB")
 
 
 def get_session_timestamp(session: QuerySessionModel) -> float:
@@ -77,13 +72,6 @@ def is_session_compatible(
         expected_catalog_revision
         and getattr(session, "catalog_revision", None)
         and session.catalog_revision != expected_catalog_revision
-    ):
-        return False
-
-    effective_engine = engine_type or session.engine_type
-    if (
-        requires_catalog_connection(effective_engine)
-        and not str(session.catalog_connection_id or "").strip()
     ):
         return False
 

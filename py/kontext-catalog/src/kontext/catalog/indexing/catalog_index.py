@@ -86,7 +86,7 @@ class CatalogIndexService:
     async def search(
         self,
         query: str,
-        engine_type: QueryEngineType = QueryEngineType.DUCKDB,
+        engine_type: QueryEngineType = QueryEngineType("DuckDB"),
         limit: int = 5,
         catalog_connection_id: str | None = None,
     ) -> list[CatalogSearchItem]:

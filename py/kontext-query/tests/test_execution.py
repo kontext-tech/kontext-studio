@@ -150,11 +150,11 @@ async def test_create_query_execution_run_includes_session_scope() -> None:
                 catalog_connection_id=str(catalog_connection_id),
                 default_namespace="sales",
                 default_entity_id=str(default_entity_id),
-                engine_type=QueryEngineType.SQLSERVER,
+                engine_type=QueryEngineType("DuckDB"),
                 status=QuerySessionStatus.ACTIVE,
                 created_at=datetime.now(UTC),
             ),
-            engine_type=QueryEngineType.SQLSERVER.value,
+            engine_type="DuckDB",
             user_id=user_id,
             actor_label=None,
             queue_client=queue_client,
@@ -165,4 +165,4 @@ async def test_create_query_execution_run_includes_session_scope() -> None:
     assert payload["catalogConnectionId"] == str(catalog_connection_id)
     assert payload["defaultNamespace"] == "sales"
     assert payload["defaultEntityId"] == str(default_entity_id)
-    assert payload["engineType"] == QueryEngineType.SQLSERVER.value
+    assert payload["engineType"] == "DuckDB"
