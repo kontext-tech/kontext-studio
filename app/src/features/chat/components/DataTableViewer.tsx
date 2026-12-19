@@ -1,11 +1,12 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
-import { useInlineDataFile } from "@kontext-tech/file";
+import { fileKeys, useInlineDataFile } from "@kontext-tech/file";
 import { useProject } from "@kontext-tech/project";
 import { DataTablePreview } from "@kontext-tech/query";
 import type { Artifact, ProjectModel } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Empty } from "antd";
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect } from "react";
 
 interface DataTableViewerProps {
    artifact: Artifact;
@@ -21,11 +22,23 @@ const DataTableViewerContent: React.FC<{
    onTitleChange?: (title: string) => void;
 }> = ({ artifact, project, onTitleChange }) => {
    const apiErrorHandler = useApiErrorHandler();
+   const queryClient = useQueryClient();
    const { inlineData, isLoading, error } = useInlineDataFile(
       artifact.artifactId,
       project.id,
       apiErrorHandler
    );
+
+   const handleRefreshed = useCallback(async () => {
+      await Promise.all([
+         queryClient.invalidateQueries({
+            queryKey: fileKeys.inlineDataFile(artifact.artifactId, project.id)
+         }),
+         queryClient.invalidateQueries({
+            queryKey: fileKeys.fileResource(artifact.artifactId, project.id)
+         })
+      ]);
+   }, [artifact.artifactId, project.id, queryClient]);
 
    useEffect(() => {
       if (onTitleChange) {
@@ -84,7 +97,15 @@ const DataTableViewerContent: React.FC<{
       );
    }
 
-   return <DataTablePreview data={inlineData} compact projectId={project.id} />;
+   return (
+      <DataTablePreview
+         data={inlineData}
+         compact
+         projectId={project.id}
+         fileId={artifact.artifactId}
+         onRefreshed={handleRefreshed}
+      />
+   );
 };
 
 /**

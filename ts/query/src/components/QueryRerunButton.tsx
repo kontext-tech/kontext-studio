@@ -1,4 +1,4 @@
-import { ReloadOutlined } from "@kontext-tech/icons";
+import { SyncOutlined } from "@kontext-tech/icons";
 import type { QueryResponse } from "@kontext-tech/schema";
 import { TriggerActorType } from "@kontext-tech/schema";
 import {
@@ -7,6 +7,7 @@ import {
    Button,
    Flex,
    Modal,
+   Tooltip,
    Typography,
    type ButtonProps
 } from "antd";
@@ -14,11 +15,29 @@ import React, { useState } from "react";
 import { useProjectQuerySessions } from "../hooks";
 import {
    compareQueryResult,
-   describeQueryResultChange
+   describeQueryResultChange,
+   type QueryResultComparison
 } from "../utils/queryResultComparison";
 import QueryResultsView from "./QueryResultsView";
 
-const { Text } = Typography;
+const { Text, Paragraph } = Typography;
+
+interface RefreshOutcome {
+   response: QueryResponse;
+   comparison: QueryResultComparison;
+   persisted: boolean;
+}
+
+export interface QueryRerunRefreshTarget {
+   /** Existing data table file to overwrite in place. */
+   existingDataId: string;
+   /** Optional chat session to preserve on the refreshed artifact. */
+   chatSessionId?: string;
+   /** Optional name for the stored result; omit to keep the file's title. */
+   storeResultName?: string;
+   /** Called after the query succeeds and the file has been updated. */
+   onRefreshed?: (response: QueryResponse) => void | Promise<void>;
+}
 
 export interface QueryRerunButtonProps {
    /** Project the saved query belongs to. Without it no action is rendered. */
@@ -33,12 +52,17 @@ export interface QueryRerunButtonProps {
    title?: string;
    size?: ButtonProps["size"];
    type?: ButtonProps["type"];
+   /** Enables in-place refresh against an existing saved data table. */
+   refresh?: QueryRerunRefreshTarget;
+   /** Shown as a tooltip when refresh is unavailable for this artifact. */
+   refreshDisabledReason?: string;
 }
 
 /**
- * Re-runs the SQL saved with a data table or chart. This is the product's
- * reproducibility promise: the saved query and its result can be re-executed,
- * while the conversation that produced it is never replayed.
+ * Re-runs the SQL saved with a data table or chart and replaces the backing
+ * data in place after confirmation. This is the product's reproducibility
+ * promise: the saved query and its result can be re-executed, while the
+ * conversation that produced it is never replayed.
  */
 const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
    projectId,
@@ -47,17 +71,31 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
    baselineRowCount,
    title,
    size = "small",
-   type = "default"
+   type = "default",
+   refresh,
+   refreshDisabledReason
 }) => {
-   const { message } = App.useApp();
+   const { message, modal } = App.useApp();
    const { ensureSession, isSessionReady, executeQuery } =
       useProjectQuerySessions(projectId);
    const [isRunning, setIsRunning] = useState(false);
-   const [response, setResponse] = useState<QueryResponse | null>(null);
+   const [outcome, setOutcome] = useState<RefreshOutcome | null>(null);
    const [isOpen, setIsOpen] = useState(false);
 
    if (!projectId || !sql) {
       return null;
+   }
+
+   if (!refresh) {
+      return refreshDisabledReason ? (
+         <Tooltip title={refreshDisabledReason}>
+            <span>
+               <Button size={size} type={type} icon={<SyncOutlined />} disabled>
+                  Refresh
+               </Button>
+            </span>
+         </Tooltip>
+      ) : null;
    }
 
    const run = async () => {
@@ -74,18 +112,54 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
             return;
          }
 
-         const result = await executeQuery(targetSessionId, sql, {
-            type: TriggerActorType.User
-         });
+         const result = await executeQuery(
+            targetSessionId,
+            sql,
+            { type: TriggerActorType.User },
+            undefined,
+            undefined,
+            true,
+            refresh.chatSessionId,
+            undefined,
+            undefined,
+            {
+               existingDataId: refresh.existingDataId,
+               storeResultName: refresh.storeResultName
+            }
+         );
          if (!result) {
-            message.error("The query could not be re-run.");
+            message.error("The query could not be run to refresh this data.");
             return;
          }
-         setResponse(result);
+
+         const comparison = compareQueryResult(result, baselineRowCount);
+         const persisted = result.success !== false && Boolean(result.dataId);
+
+         if (result.success !== false) {
+            if (persisted) {
+               try {
+                  await refresh.onRefreshed?.(result);
+               } catch (refreshError) {
+                  console.error(
+                     "Failed to refresh artifact view:",
+                     refreshError
+                  );
+                  message.warning(
+                     "Saved data was updated, but the view could not be refreshed automatically."
+                  );
+               }
+            } else {
+               message.warning(
+                  "The query ran, but the saved data was not updated."
+               );
+            }
+         }
+
+         setOutcome({ response: result, comparison, persisted });
          setIsOpen(true);
       } catch (error) {
          message.error(
-            `Re-run failed: ${
+            `Refresh failed: ${
                error instanceof Error ? error.message : "Unknown error"
             }`
          );
@@ -94,46 +168,91 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
       }
    };
 
-   const comparison = response
-      ? compareQueryResult(response, baselineRowCount)
-      : null;
+   const requestRefresh = () => {
+      modal.confirm({
+         title: "Refresh saved data?",
+         content: (
+            <div>
+               <Paragraph style={{ marginBottom: 8 }}>
+                  Re-runs the saved SQL and replaces the data in{" "}
+                  <strong>{title ?? "this file"}</strong> in place. Links to the
+                  file stay valid.
+               </Paragraph>
+               <Paragraph style={{ marginBottom: 0 }}>
+                  {typeof baselineRowCount === "number"
+                     ? `Saved result: ${baselineRowCount.toLocaleString()} row${
+                          baselineRowCount === 1 ? "" : "s"
+                       }. `
+                     : ""}
+                  Previous rows are overwritten and not versioned.
+               </Paragraph>
+            </div>
+         ),
+         okText: "Refresh data",
+         cancelText: "Cancel",
+         onOk: () => run()
+      });
+   };
+
+   const repeat = () => {
+      setIsOpen(false);
+      requestRefresh();
+   };
+
+   const comparison = outcome?.comparison ?? null;
+   const response = outcome?.response ?? null;
    const failed = response?.success === false;
+   const footerNote = failed
+      ? "The refresh query failed. Saved data was not changed."
+      : outcome && !outcome.persisted
+        ? "The query ran, but saved data was not updated."
+        : "Re-ran the saved SQL and replaced the saved data.";
 
    return (
       <>
          <Button
             size={size}
             type={type}
-            icon={<ReloadOutlined />}
+            icon={<SyncOutlined />}
             loading={isRunning}
-            onClick={run}
+            onClick={requestRefresh}
          >
-            Re-run
+            Refresh
          </Button>
          <Modal
             open={isOpen}
             onCancel={() => !isRunning && setIsOpen(false)}
-            title={title ? `Re-run: ${title}` : "Re-run query"}
+            title={title ? `Refresh: ${title}` : "Refresh saved data"}
             width={900}
             destroyOnHidden
             footer={
                <Flex justify="space-between" align="center" gap={12}>
                   <Text type="secondary" style={{ fontSize: 12 }}>
-                     Re-runs the saved SQL. It does not replay the conversation.
+                     {footerNote}
                   </Text>
                   <Flex gap={8}>
                      <Button onClick={() => setIsOpen(false)}>Close</Button>
-                     <Button
-                        icon={<ReloadOutlined />}
-                        loading={isRunning}
-                        onClick={run}
-                     >
-                        Run again
-                     </Button>
+                     {failed ? (
+                        <Button
+                           icon={<SyncOutlined />}
+                           loading={isRunning}
+                           onClick={repeat}
+                        >
+                           Refresh again
+                        </Button>
+                     ) : null}
                   </Flex>
                </Flex>
             }
          >
+            {outcome?.persisted && (
+               <Alert
+                  type="success"
+                  showIcon
+                  title="Saved data updated in place."
+                  style={{ marginBottom: 16 }}
+               />
+            )}
             {response && !failed && comparison && (
                <Alert
                   type={comparison.change === "changed" ? "warning" : "info"}
