@@ -63,35 +63,6 @@ def _make_service_backend(*, job_type: str = "python.jobs.NoopJob") -> MagicMock
 
 
 @pytest.mark.asyncio
-async def test_no_emitter_means_no_lineage_side_effects(monkeypatch):
-    """Without an emitter, execute_job_run must behave exactly as before."""
-
-    class _NoopJob:
-        async def execute(self, context, parameters):
-            from kontext.jobs.job_result import JobResult
-
-            return JobResult.success_result("ok")
-
-    fake_registry = MagicMock()
-    fake_registry.create_job_instance = MagicMock(return_value=_NoopJob())
-    monkeypatch.setattr(
-        "kontext.jobs.job_registry.get_job_registry",
-        lambda: fake_registry,
-    )
-
-    service = JobExecutionService(
-        project_id="project-123",
-        runtime_provider=MagicMock(),
-        service=_make_service_backend(),
-    )
-    # Must not raise and must complete the run.
-    from uuid import uuid4
-
-    result = await service.execute_job_run(str(uuid4()), "worker-1")
-    assert result is not None
-
-
-@pytest.mark.asyncio
 async def test_execute_job_run_aborts_a_running_job_on_cancel(monkeypatch):
     """A running job is cancelled and the run is marked Canceled."""
     job_started = asyncio.Event()

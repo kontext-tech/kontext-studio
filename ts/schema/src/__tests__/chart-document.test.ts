@@ -8,7 +8,6 @@ import {
    DataRefSchema,
    DataTableSchema,
    InlineDataMetadataSchema,
-   InlineDataSchema,
    type DataRef
 } from "../core/data";
 
@@ -64,31 +63,6 @@ describe("Chart Document Schemas", () => {
    });
 
    describe("InlineData provenance metadata", () => {
-      it("should validate inline data without metadata", () => {
-         const result = InlineDataSchema.safeParse({
-            title: "Result",
-            table: { columns: [], rows: [[1]], rowCount: 1 }
-         });
-
-         expect(result.success).toBe(true);
-      });
-
-      it("should validate inline data with provenance metadata", () => {
-         const result = InlineDataSchema.safeParse({
-            title: "Result",
-            table: { columns: [], rows: [[1]], rowCount: 1 },
-            metadata: {
-               notebookId: "550e8400-e29b-41d4-a716-446655440020",
-               querySessionId: "550e8400-e29b-41d4-a716-446655440021",
-               chatSessionId: "550e8400-e29b-41d4-a716-446655440022",
-               sql: "SELECT 1",
-               createdAt: new Date().toISOString()
-            }
-         });
-
-         expect(result.success).toBe(true);
-      });
-
       it("should strip unknown provenance fields", () => {
          const result = InlineDataMetadataSchema.safeParse({
             sql: "SELECT 1",

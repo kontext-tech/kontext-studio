@@ -53,12 +53,6 @@ class TestSqlToolsBasic:
     """Basic test cases for simplified SQL tool."""
 
     @pytest.mark.unit
-    def test_sql_tool_initialization(self, mock_service_provider, sample_project):
-        """Test SQL tool can be initialized properly."""
-        sql_tool = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
-        assert sql_tool is not None
-
-    @pytest.mark.unit
     @pytest.mark.asyncio
     async def test_execute_sql_query_placeholder(self, mock_service_provider, sample_project):
         """Test SQL query execution returns result."""

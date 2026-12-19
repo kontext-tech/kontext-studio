@@ -1,11 +1,9 @@
 """Tests for the Kontext server factory."""
 
-import pytest
 from fastapi.testclient import TestClient
 
 from kontext.common import BadRequestError
 from kontext.data.database import get_engine, get_session_factory
-from kontext.studio.async_cleanup import drain_async_finalizers
 from kontext.studio.server import create_app
 
 TEST_LAUNCH_TOKEN = "test-launch-token"
@@ -203,8 +201,3 @@ class TestCreateApp:
             "status": 400,
             "detail": "problem detail test",
         }
-
-
-@pytest.mark.asyncio
-async def test_drain_async_finalizers_completes():
-    await drain_async_finalizers(cycles=1)

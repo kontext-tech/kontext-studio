@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+from kontext.query.in_process_query_session_service import (
+    InProcessQuerySessionService,
+)
 from kontext.runtime.providers.local import LocalRuntimeProvider
 
 
@@ -23,4 +26,4 @@ def test_get_query_session_service_falls_back_to_local_service() -> None:
 
     service = provider.get_query_session_service()
 
-    assert service is not None
+    assert isinstance(service, InProcessQuerySessionService)

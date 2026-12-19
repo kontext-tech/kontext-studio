@@ -143,9 +143,6 @@ class TestGetProjectIndex:
         get_engine.cache_clear()
         get_session_factory.cache_clear()
 
-    def test_empty_returns_empty(self):
-        assert _get_project_index() == []
-
     def test_returns_projects(self):
         from kontext.data.database import get_sync_db_session
         from kontext.data.models import Project

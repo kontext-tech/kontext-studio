@@ -49,6 +49,7 @@ def test_okf_aware_timestamp_keeps_its_offset() -> None:
         ({"modelSelectionId": None}, "modelSelectionId"),
         ({"defaultCatalogConnectionId": None}, "defaultCatalogConnectionId"),
         ({"pythonExecutionApprovalMode": None}, "pythonExecutionApprovalMode"),
+        ({"defaultNamespace": None}, "defaultNamespace"),
     ],
 )
 def test_omit_only_fields_reject_explicit_nulls(payload, field_name) -> None:

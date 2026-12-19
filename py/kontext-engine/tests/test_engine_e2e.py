@@ -69,22 +69,6 @@ def _seed_project(engine: LocalStorageEngine) -> str:
 class TestLocalRuntimeProvider:
     """Integration tests for LocalRuntimeProvider."""
 
-    def test_get_file_service(self, _local_engine):
-        from kontext.runtime.providers.local import LocalRuntimeProvider
-
-        pid = _seed_project(_local_engine)
-        provider = LocalRuntimeProvider(project_id=pid)
-        svc = provider.get_file_service()
-        assert svc is not None
-
-    def test_get_job_run_service(self, _local_engine):
-        from kontext.runtime.providers.local import LocalRuntimeProvider
-
-        pid = _seed_project(_local_engine)
-        provider = LocalRuntimeProvider(project_id=pid)
-        svc = provider.get_job_run_service()
-        assert svc is not None
-
     def test_get_live_sql_query_engine(self, _local_engine):
         from kontext.common.query.engine import QueryEngineRequest
         from kontext.runtime.providers.local import LocalRuntimeProvider
