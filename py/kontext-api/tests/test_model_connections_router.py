@@ -31,7 +31,7 @@ def _get_local_access_token(client: TestClient) -> str:
         return bootstrap_payload["accessToken"]["accessToken"]
 
     setup_response = client.post(
-        "/setup",
+        "/host/setup",
         json={
             "firstName": "Local",
             "lastName": "Tester",

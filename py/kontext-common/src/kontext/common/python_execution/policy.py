@@ -106,7 +106,7 @@ WHITELISTED_MODULES = (
 )
 
 # Import names of distributions a user installed into the managed venv *after*
-# bootstrapping (the ``/account/python-environment/install`` endpoint). Pure
+# bootstrapping (the ``/host/account/python-environment/install`` endpoint). Pure
 # process state: it starts empty and composition roots sync it from the
 # runtime's persisted registry before spawning kernels, so the pinned
 # ``MANAGED_VENV_PACKAGES`` manifest above stays the audited source of truth

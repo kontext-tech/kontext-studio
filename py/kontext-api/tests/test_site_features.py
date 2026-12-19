@@ -72,7 +72,7 @@ def _get_access_token(client: TestClient) -> str:
         return bootstrap["accessToken"]["accessToken"]
 
     setup_response = client.post(
-        "/setup",
+        "/host/setup",
         json={
             "firstName": "Local",
             "lastName": "Tester",
@@ -225,7 +225,7 @@ def test_require_site_feature_all_of_semantics():
     "path",
     [
         "/model-connections",
-        "/account/python-environment",
+        "/host/account/python-environment",
     ],
 )
 def test_gated_routes_are_mounted_when_feature_enabled(tmp_path, path):
@@ -239,7 +239,7 @@ def test_gated_routes_are_mounted_when_feature_enabled(tmp_path, path):
     ("feature", "path"),
     [
         (SiteFeature.MODEL_CONNECTIONS, "/model-connections"),
-        (SiteFeature.PYTHON_ENVIRONMENT, "/account/python-environment"),
+        (SiteFeature.PYTHON_ENVIRONMENT, "/host/account/python-environment"),
     ],
 )
 def test_gated_routes_are_absent_when_feature_disabled(tmp_path, feature, path):

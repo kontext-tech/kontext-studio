@@ -6,9 +6,9 @@ notebook code has numpy/pandas/matplotlib available. This module owns that venv:
 * :func:`resolve_managed_python_executable` — the interpreter to launch a kernel
   with (falls back to the current interpreter when the venv is not prepared).
 * :func:`get_managed_python_environment_info` / :func:`prepare_managed_python_environment`
-  — the data behind ``/account/python-environment``.
+  — the data behind ``/host/account/python-environment``.
 * :func:`install_user_python_packages` — the user-facing extra-package install
-  behind ``/account/python-environment/install``; distributions added this way
+  behind ``/host/account/python-environment/install``; distributions added this way
   are recorded in ``user-packages.json`` next to the venv and join the import
   whitelist through :func:`sync_user_installed_packages`.
 

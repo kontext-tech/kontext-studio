@@ -67,7 +67,7 @@ rather than by a page that reached loopback on its own.
 - Persisted owner-only to `~/.kontext/runtime/launch.token` and
   `launch-<port>.token`, so a lost URL can be recovered.
 - Required for `GET /host/auth/bootstrap`, `POST /host/auth/refresh`, and
-  `POST /setup`. A valid local session cookie is also accepted so a new tab or
+  `POST /host/setup`. A valid local session cookie is also accepted so a new tab or
   bookmark can re-bootstrap.
 - Restarting the server rotates the launch token. Previously issued JWTs
   remain valid until they expire or the signing key is rotated.

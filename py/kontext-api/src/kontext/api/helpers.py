@@ -114,9 +114,6 @@ def register_local_platform_routers(app: FastAPI) -> None:
 
     from .routers import (
         account,
-        auth,
-        config,
-        culture,
         host,
         model_connections,
         projects,
@@ -127,10 +124,7 @@ def register_local_platform_routers(app: FastAPI) -> None:
     profile = get_runtime_profile()
 
     app.include_router(host.router)
-    app.include_router(auth.router, tags=["Auth"])
     app.include_router(account.router, tags=["Account"])
-    app.include_router(config.router, tags=["Config"])
-    app.include_router(culture.router, tags=["Culture"])
     if profile.has_feature(SiteFeature.MODEL_CONNECTIONS):
         app.include_router(model_connections.router, tags=["ModelConnections"])
     if profile.has_feature(SiteFeature.PYTHON_ENVIRONMENT):

@@ -82,7 +82,7 @@ def _get_local_access_token(client: TestClient, email: str = "local-tester@examp
         return bootstrap_payload["accessToken"]["accessToken"]
 
     setup_response = client.post(
-        "/setup",
+        "/host/setup",
         json={
             "firstName": "Local",
             "lastName": "Tester",
@@ -239,16 +239,16 @@ def test_local_mode_exposes_runtime_account_endpoints_only(tmp_path):
             ):
                 access_token = _get_local_access_token(client)
                 credentials_response = client.post(
-                    "/account/credentials",
+                    "/host/account/credentials",
                     json={},
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
                 python_get_response = client.get(
-                    "/account/python-environment",
+                    "/host/account/python-environment",
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
                 python_prepare_response = client.post(
-                    "/account/python-environment/prepare",
+                    "/host/account/python-environment/prepare",
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
         finally:
@@ -301,17 +301,17 @@ def test_local_mode_installs_extra_python_packages(tmp_path):
             ):
                 access_token = _get_local_access_token(client)
                 install_response = client.post(
-                    "/account/python-environment/install",
+                    "/host/account/python-environment/install",
                     json={"specs": ["sympy==1.13.1"]},
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
                 empty_specs_response = client.post(
-                    "/account/python-environment/install",
+                    "/host/account/python-environment/install",
                     json={"specs": []},
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
                 unknown_field_response = client.post(
-                    "/account/python-environment/install",
+                    "/host/account/python-environment/install",
                     json={"specs": ["sympy"], "upgrade": True},
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
@@ -325,7 +325,7 @@ def test_local_mode_installs_extra_python_packages(tmp_path):
             ):
                 access_token = _get_local_access_token(client)
                 invalid_specs_response = client.post(
-                    "/account/python-environment/install",
+                    "/host/account/python-environment/install",
                     json={"specs": ["-r /tmp/pin.txt"]},
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
@@ -339,7 +339,7 @@ def test_local_mode_installs_extra_python_packages(tmp_path):
             ):
                 access_token = _get_local_access_token(client)
                 failed_install_response = client.post(
-                    "/account/python-environment/install",
+                    "/host/account/python-environment/install",
                     json={"specs": ["sympy==1.13.1"]},
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
@@ -400,7 +400,7 @@ def test_default_local_admin_owns_default_project_in_account_info(tmp_path):
                     ).scalar_one()
 
                 account_response = client.get(
-                    "/account/info",
+                    "/host/account/info",
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
         finally:
@@ -439,7 +439,7 @@ def test_host_auth_bootstrap_and_me_use_local_dev_identity(tmp_path):
             app = create_app()
             with TestClient(app) as client:
                 setup_response = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "Local",
                         "lastName": "Tester",
@@ -581,7 +581,7 @@ def test_setup_succeeds_with_legacy_local_profile_schema(tmp_path):
             app = create_app()
             with TestClient(app) as client:
                 response = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "Legacy",
                         "lastName": "User",
@@ -729,7 +729,7 @@ def test_project_update_returns_timezone_aware_datetimes_in_local_mode(tmp_path)
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
 
-                filtered_response = client.get("/project/filtered")
+                filtered_response = client.get("/host/projects")
         finally:
             _clear_db_caches()
 
@@ -773,10 +773,10 @@ def test_local_setup_endpoints_create_profile_and_enable_host_bootstrap(tmp_path
         try:
             app = create_app()
             with TestClient(app) as client:
-                status_response = client.get("/setup/status")
+                status_response = client.get("/host/setup/status")
                 bootstrap_before = client.get("/host/auth/bootstrap", headers=_launch_headers())
                 setup_response = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "Local",
                         "lastName": "Tester",
@@ -829,7 +829,7 @@ def test_local_setup_rejects_seeded_placeholder_identity(tmp_path):
             app = create_app()
             with TestClient(app) as client:
                 setup_response = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "Local",
                         "lastName": "Admin",
@@ -837,7 +837,7 @@ def test_local_setup_rejects_seeded_placeholder_identity(tmp_path):
                     },
                     headers=_launch_headers(),
                 )
-                status_response = client.get("/setup/status")
+                status_response = client.get("/host/setup/status")
                 bootstrap_response = client.get("/host/auth/bootstrap", headers=_launch_headers())
         finally:
             _clear_db_caches()
@@ -853,7 +853,7 @@ def test_local_setup_rejects_seeded_placeholder_identity(tmp_path):
 
 
 def test_local_setup_does_not_overwrite_existing_workspace_content(tmp_path):
-    """A late /setup call must not repurpose a profile once real content exists."""
+    """A late /host/setup call must not repurpose a profile once real content exists."""
     database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
     existing_email = "owner@example.com"
 
@@ -882,7 +882,7 @@ def test_local_setup_does_not_overwrite_existing_workspace_content(tmp_path):
             with TestClient(app) as client:
                 # First-time setup succeeds on a pristine workspace.
                 first_setup = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "Real",
                         "lastName": "Owner",
@@ -923,7 +923,7 @@ def test_local_setup_does_not_overwrite_existing_workspace_content(tmp_path):
                     session.commit()
 
                 second_setup = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "Attacker",
                         "lastName": "User",
@@ -990,7 +990,7 @@ def test_setup_status_is_complete_when_workspace_has_content(tmp_path):
                     )
                     session.commit()
 
-                status_response = client.get("/setup/status")
+                status_response = client.get("/host/setup/status")
                 bootstrap_response = client.get("/host/auth/bootstrap", headers=_launch_headers())
         finally:
             _clear_db_caches()

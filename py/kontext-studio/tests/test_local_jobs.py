@@ -125,7 +125,7 @@ def _get_local_access_token(client: TestClient) -> str:
         return bootstrap_payload["accessToken"]["accessToken"]
 
     setup_response = client.post(
-        "/setup",
+        "/host/setup",
         json={
             "firstName": "Local",
             "lastName": "Tester",
@@ -173,7 +173,7 @@ def test_studio_upload_creates_run_and_worker_executes_it(tmp_path, monkeypatch)
                 assert response.status_code == 201
 
                 account_info_response = client.get(
-                    "/account/info",
+                    "/host/account/info",
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
                 assert account_info_response.status_code == 200
@@ -244,7 +244,7 @@ def test_studio_upload_creates_run_and_worker_executes_it(tmp_path, monkeypatch)
                 assert completed_run.job.type == "python.jobs.LakehouseIngestJob"
 
                 project_response = client.get(
-                    "/project/code/local",
+                    "/host/projects/code/local",
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
                 assert project_response.status_code == 200
@@ -328,7 +328,7 @@ def test_studio_query_session_init_and_execute_use_local_worker(tmp_path, monkey
                         select(Project.id).where(Project.project_code == "local")
                     ).scalar_one()
 
-                account_info_response = client.get("/account/info", headers=headers)
+                account_info_response = client.get("/host/account/info", headers=headers)
                 assert account_info_response.status_code == 200
                 user_id = account_info_response.json()["id"]
 
@@ -387,7 +387,7 @@ def _seed_project_and_user(client: TestClient):
         project_id = session.execute(
             select(Project.id).where(Project.project_code == "local")
         ).scalar_one()
-    user_id = client.get("/account/info", headers=headers).json()["id"]
+    user_id = client.get("/host/account/info", headers=headers).json()["id"]
     return project_id, user_id, headers
 
 

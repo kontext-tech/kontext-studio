@@ -21,7 +21,7 @@ export class AccountService extends HttpApiService {
    ): Promise<ApiResult<UserWithRolesModel>> {
       return this.wrap(async () => {
          const response = await this.requestJson<UserWithRolesModel>(
-            "/account/profile",
+            "/host/account/profile",
             {
                method: "POST",
                headers: { "Content-Type": "application/json" },
@@ -35,7 +35,7 @@ export class AccountService extends HttpApiService {
    async getPythonEnvironment(): Promise<ApiResult<PythonEnvironmentInfo>> {
       return this.wrap(async () => {
          const response = await this.requestJson<PythonEnvironmentInfo>(
-            "/account/python-environment"
+            "/host/account/python-environment"
          );
          return response;
       });
@@ -44,7 +44,7 @@ export class AccountService extends HttpApiService {
    async preparePythonEnvironment(): Promise<ApiResult<PythonEnvironmentInfo>> {
       return this.wrap(async () => {
          const response = await this.requestJson<PythonEnvironmentInfo>(
-            "/account/python-environment/prepare",
+            "/host/account/python-environment/prepare",
             {
                method: "POST"
             }
@@ -58,7 +58,7 @@ export class AccountService extends HttpApiService {
    ): Promise<ApiResult<PythonEnvironmentInfo>> {
       return this.wrap(async () => {
          const response = await this.requestJson<PythonEnvironmentInfo>(
-            "/account/python-environment/install",
+            "/host/account/python-environment/install",
             {
                method: "POST",
                headers: { "Content-Type": "application/json" },

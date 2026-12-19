@@ -9,7 +9,7 @@ from kontext.schema import UpdateUserProfileRequest, UserWithRolesModel
 
 from ..dependencies.local_auth import get_current_user, profile_to_model
 
-router = APIRouter(prefix="/account", tags=["Account"])
+router = APIRouter(prefix="/host/account", tags=["Account"])
 
 _CURRENT_USER_DEP = Depends(get_current_user)
 

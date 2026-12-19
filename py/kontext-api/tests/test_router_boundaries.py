@@ -3,7 +3,6 @@ from pathlib import Path
 
 ROUTERS_DIR = Path(__file__).resolve().parents[1] / "src" / "kontext" / "api" / "routers"
 TARGET_ROUTERS = [
-    "auth.py",
     "catalog.py",
     "chats.py",
     "files.py",

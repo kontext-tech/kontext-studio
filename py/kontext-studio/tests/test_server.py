@@ -35,7 +35,7 @@ class TestCreateApp:
         try:
             with TestClient(app) as client:
                 setup_response = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "Local",
                         "lastName": "Tester",
@@ -69,7 +69,7 @@ class TestCreateApp:
         try:
             with TestClient(app) as client:
                 response = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "No",
                         "lastName": "Token",
@@ -123,7 +123,7 @@ class TestCreateApp:
         try:
             with TestClient(app) as client:
                 response = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "Local",
                         "lastName": "Tester",
