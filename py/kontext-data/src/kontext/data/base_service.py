@@ -121,22 +121,41 @@ class ProjectDataService:
         """
         from sqlalchemy import select
 
+        from kontext.common.config import get_config
         from kontext.schema import ProjectConfiguration
+        from kontext.storage.engine.local import LocalStorageEngine
 
         from .models import Project
-        from .project_configuration import normalize_project_configuration
+        from .project_configuration import (
+            normalize_project_configuration,
+            sanitize_project_configuration_payload,
+        )
 
         stmt = select(Project).where(
             Project.id == UUID(self._project_id),
             Project.is_deleted == False,  # noqa: E712
         )
         project = session.execute(stmt).scalar_one_or_none()
-        if not project or not project.configuration:
+        if not project:
             return None
 
-        return normalize_project_configuration(
-            ProjectConfiguration.from_dict(project.configuration)
-        )
+        if get_config().local_mode:
+            try:
+                file_payload = LocalStorageEngine().read_project_config(self._project_id)
+                if isinstance(file_payload, dict):
+                    return normalize_project_configuration(
+                        ProjectConfiguration.from_dict(
+                            sanitize_project_configuration_payload(file_payload)
+                        )
+                    )
+            except Exception:
+                pass
+
+        if not project.configuration:
+            return None
+
+        parsed_db_payload = sanitize_project_configuration_payload(project.configuration)
+        return normalize_project_configuration(ProjectConfiguration.from_dict(parsed_db_payload))
 
     async def get_project_config_async(self) -> ProjectConfiguration | None:
         """Get the project configuration (async wrapper)."""

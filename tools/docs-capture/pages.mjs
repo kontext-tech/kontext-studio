@@ -142,16 +142,6 @@ export const pages = [
       flow: "model-provider"
    },
    {
-      slug: "11-account",
-      title: "Account",
-      group: "workspace",
-      order: 11,
-      status: "published",
-      summary: "Review and edit the local profile that owns this workspace.",
-      routes: ["ACCOUNT_SETTINGS"],
-      flow: "account-settings"
-   },
-   {
       slug: "12-python-environment",
       title: "Python environment",
       group: "workspace",
@@ -160,7 +150,7 @@ export const pages = [
       summary:
          "Inspect the runtime that executes notebook and chat Python blocks, and prepare it.",
       routes: ["USER_PYTHON_ENVIRONMENT"],
-      flow: "account-settings"
+      flow: "workspace-settings"
    },
    {
       slug: "13-project-settings",
@@ -170,7 +160,7 @@ export const pages = [
       status: "published",
       summary: "Edit the project name and description.",
       routes: ["PROJECT_SETTINGS"],
-      flow: "account-settings"
+      flow: "workspace-settings"
    },
    {
       slug: "14-jobs",
@@ -180,17 +170,6 @@ export const pages = [
       status: "published",
       summary: "Monitor background runs and inspect their parameters, logs, and timing.",
       routes: ["PROJECT_JOBS"],
-      flow: "account-settings"
+      flow: "workspace-settings"
    },
-   {
-      slug: "15-project-overview",
-      title: "Project overview and usage",
-      group: "workspace",
-      order: 15,
-      status: "published",
-      summary:
-         "Inspect project details, token and storage usage, and the monthly token history.",
-      routes: ["PROJECT_CONSOLE"],
-      flow: "first-project"
-   }
 ];

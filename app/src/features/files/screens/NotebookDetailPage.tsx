@@ -1,5 +1,4 @@
 import PageContainer from "@/components/layout/SeoPageContainer";
-import { usePermissionContext } from "@/context/AppPermissionContext";
 import { useProjectTriggerActorRenderer } from "@/features/projects/hooks/useProjectTriggerActorRenderer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useNavigationBlock } from "@/hooks/useNavigationBlock";
@@ -22,7 +21,6 @@ import {
 } from "@kontext-tech/notebook";
 import { useProject } from "@kontext-tech/project";
 import type { FileModel } from "@kontext-tech/schema";
-import { useSiteCultures } from "@kontext-tech/site";
 import { LoadingSpinner, useUiApp, useUiFeedback } from "@kontext-tech/ui";
 import { Flex } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -40,9 +38,7 @@ const NotebookDetailPageContent = ({
    currentProject: NotebookDetailPageProject;
 }) => {
    const { isLoading: isUserLoading } = useUser();
-   const { canContributeToProject } = usePermissionContext();
    const apiErrorHandler = useApiErrorHandler();
-   const { cultures } = useSiteCultures({ errorHandler: apiErrorHandler });
    const { message } = useUiApp();
 
    const [resource, setResource] = useState<FileModel | null>(null);
@@ -70,12 +66,8 @@ const NotebookDetailPageContent = ({
       instanceId ? state.getInstanceState(instanceId)?.isDirty || false : false
    );
 
-   // Check if user can edit notebooks (has contributor permissions)
-   const canEditNotebook = canContributeToProject(currentProject);
-
-   // Users without edit permissions should start in preview mode and stay there
-   // Users with edit permissions start in edit mode (false = edit mode, true = preview mode)
-   const shouldStartInPreviewMode = !canEditNotebook;
+   const canEditNotebook = true;
+   const shouldStartInPreviewMode = false;
 
    // Initialize notebook services
    const { fileSystem, executionEngine } = useNotebookHostBindings(
@@ -340,7 +332,6 @@ const NotebookDetailPageContent = ({
                      saveButtonText={isSaving ? "Saving..." : "Save"}
                      maxHeight="100%"
                      showHeader={true}
-                     cultures={cultures}
                      projectId={currentProject.id}
                      sidebarExtensions={sidebarExtensions}
                      errorHandler={apiErrorHandler}

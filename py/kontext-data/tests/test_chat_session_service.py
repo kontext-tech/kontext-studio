@@ -88,7 +88,7 @@ def test_create_session_infers_engine_type_from_catalog_connection():
 
         def execute(self, stmt):
             if "catalog_connections" in str(stmt):
-                return FakeResult("oracle_external")
+                return FakeResult("postgresql_external")
             return FakeResult(None)
 
         def add(self, entity):
@@ -112,13 +112,13 @@ def test_create_session_infers_engine_type_from_catalog_connection():
     session = service._create_session_sync(
         CreateChatSessionRequest(
             project_id=project_id,
-            session_name="Oracle chat",
+            session_name="PostgreSQL chat",
             default_catalog_connection_id=connection_id,
         ),
         user_id=None,
     )
 
-    assert session.engine_type == "Oracle"
+    assert session.engine_type == "DuckDB"
 
 
 def test_update_session_infers_engine_type_when_connection_changes():
@@ -144,7 +144,7 @@ def test_update_session_infers_engine_type_when_connection_changes():
     class FakeSession:
         def execute(self, stmt):
             if "catalog_connections" in str(stmt):
-                return FakeResult("teradata_external")
+                return FakeResult("mysql_external")
             return FakeResult(persisted)
 
         def flush(self):
@@ -166,7 +166,7 @@ def test_update_session_infers_engine_type_when_connection_changes():
         user_id=None,
     )
 
-    assert updated.engine_type == "Teradata"
+    assert updated.engine_type == "DuckDB"
 
 
 def _artifact_upsert_service(existing: ChatSessionArtifact):

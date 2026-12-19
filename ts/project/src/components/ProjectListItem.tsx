@@ -1,4 +1,3 @@
-import { ProjectRoleTags, type ProjectRole } from "@kontext-tech/auth";
 import { UserAvatarById } from "@kontext-tech/identity";
 import {
    ArrowRightOutlined,
@@ -7,7 +6,6 @@ import {
    SettingOutlined
 } from "@kontext-tech/icons";
 import { ProjectFeature, type ProjectModel } from "@kontext-tech/schema";
-import { AccessLevelTag } from "@kontext-tech/ui";
 import { Button, Flex, Tooltip, Typography, theme } from "antd";
 import React from "react";
 
@@ -18,8 +16,6 @@ export interface ProjectListItemProps {
    onOpenProject?: (project: ProjectModel) => void;
    onOpenChat?: (project: ProjectModel) => void;
    onOpenSettings?: (project: ProjectModel) => void;
-   projectRoles?: ProjectRole[];
-   canOpenSettings?: boolean;
    showSelect?: boolean;
 }
 
@@ -30,8 +26,6 @@ const ProjectListItem: React.FC<ProjectListItemProps> = ({
    onOpenProject,
    onOpenChat,
    onOpenSettings,
-   projectRoles = [],
-   canOpenSettings = false,
    showSelect = true
 }) => {
    const { token } = theme.useToken();
@@ -56,7 +50,7 @@ const ProjectListItem: React.FC<ProjectListItemProps> = ({
       );
    }
 
-   if (canOpenSettings && onOpenSettings) {
+   if (onOpenSettings) {
       actionButtons.push(
          <Tooltip key="settings" title="Project Settings">
             <Button
@@ -183,14 +177,6 @@ const ProjectListItem: React.FC<ProjectListItemProps> = ({
                   </Flex>
                </Tooltip>
             </div>
-            <Flex align="center" gap="small" wrap="wrap">
-               {project.accessLevel && (
-                  <AccessLevelTag accessLevel={project.accessLevel} />
-               )}
-               {projectRoles.length > 0 && (
-                  <ProjectRoleTags roles={projectRoles} />
-               )}
-            </Flex>
          </Flex>
          <Flex gap="small">{actionButtons}</Flex>
       </Flex>

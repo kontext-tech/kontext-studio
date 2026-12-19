@@ -8,11 +8,7 @@ import { projectQueryKeys } from "./projectQueryKeys";
 
 export interface ProjectListingOptions {
    initialPageSize?: number;
-   initialIncludePublic?: boolean;
    initialSearchText?: string;
-   initialRoleFilters?: string[];
-   includePrivate?: boolean;
-   includeDeleted?: boolean;
    lazy?: boolean;
 }
 
@@ -25,13 +21,9 @@ export interface ProjectListingState {
    totalCount: number;
    totalPages: number;
    searchText: string;
-   roleFilters: string[] | undefined;
-   includePublic: boolean;
    setPageIndex: (page: number) => void;
    setPageSize: (size: number) => void;
    setSearchText: (text: string) => void;
-   setRoleFilters: (filters: string[] | undefined) => void;
-   setIncludePublic: (include: boolean) => void;
    resetFilters: () => void;
    loadProjects: () => void;
 }
@@ -42,22 +34,13 @@ export function useProjectListing(
 ): ProjectListingState {
    const {
       initialPageSize = 10,
-      initialIncludePublic = false,
       initialSearchText = "",
-      initialRoleFilters = undefined,
-      includePrivate = true,
-      includeDeleted = false,
       lazy = false
    } = options;
 
    const [pageIndex, setPageIndex] = useState<number>(1);
    const [pageSize, setPageSize] = useState<number>(initialPageSize);
    const [searchText, setSearchText] = useState<string>(initialSearchText);
-   const [roleFilters, setRoleFilters] = useState<string[] | undefined>(
-      initialRoleFilters
-   );
-   const [includePublic, setIncludePublic] =
-      useState<boolean>(initialIncludePublic);
    const [hasRequestedLoad, setHasRequestedLoad] = useState(!lazy);
    const hasRequestedLoadRef = useRef(hasRequestedLoad);
 
@@ -68,21 +51,9 @@ export function useProjectListing(
          projectQueryKeys.listing({
             searchText,
             pageIndex,
-            pageSize,
-            roleFilters,
-            includePublic,
-            includePrivate,
-            includeDeleted
+            pageSize
          }),
-      [
-         includeDeleted,
-         includePrivate,
-         includePublic,
-         pageIndex,
-         pageSize,
-         roleFilters,
-         searchText
-      ]
+      [pageIndex, pageSize, searchText]
    );
 
    const projectListingQuery = useQuery({
@@ -93,11 +64,7 @@ export function useProjectListing(
          const response = await projectService.getFilteredProjects(
             searchText || undefined,
             pageIndex,
-            pageSize,
-            roleFilters,
-            includePublic,
-            includePrivate,
-            includeDeleted
+            pageSize
          );
 
          if (!response.succeed || !response.data) {
@@ -115,10 +82,8 @@ export function useProjectListing(
 
    const resetFilters = useCallback(() => {
       setSearchText(initialSearchText);
-      setRoleFilters(initialRoleFilters);
-      setIncludePublic(initialIncludePublic);
       setPageIndex(1);
-   }, [initialSearchText, initialRoleFilters, initialIncludePublic]);
+   }, [initialSearchText]);
 
    const loadProjects = useCallback(() => {
       if (!hasRequestedLoadRef.current) {
@@ -148,13 +113,9 @@ export function useProjectListing(
       totalCount,
       totalPages,
       searchText,
-      roleFilters,
-      includePublic,
       setPageIndex,
       setPageSize,
       setSearchText,
-      setRoleFilters,
-      setIncludePublic,
       resetFilters,
       loadProjects
    };

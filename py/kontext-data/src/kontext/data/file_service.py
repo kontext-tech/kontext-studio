@@ -20,9 +20,8 @@ from kontext.data.models import ProjectFile
 from kontext.schema import FileFormatType
 
 from .base_service import ProjectDataService
-from .types import FileStats
 
-__all__ = ["FileDataService", "FileStats", "PaginatedResult"]
+__all__ = ["FileDataService", "PaginatedResult"]
 
 
 class FileDataService(ProjectDataService):
@@ -130,13 +129,6 @@ class FileDataService(ProjectDataService):
             file_types,
             owner_id=owner_id,
         )
-
-    async def get_project_stats_async(self, project_id: UUID) -> FileStats:
-        """Get file statistics for a project (async wrapper).
-
-        Returns a data-layer `FileStats` DTO (file count and total size).
-        """
-        return await asyncio.to_thread(self._get_project_stats_sync, project_id)
 
     async def get_non_deleted_file_count_async(self, project_id: UUID) -> int:
         """Get count of non-deleted files for a project (async wrapper)."""
@@ -442,34 +434,6 @@ class FileDataService(ProjectDataService):
                 total_count=total_count,
                 page=page_index,
                 page_size=page_size,
-            )
-
-    def _get_project_stats_sync(self, project_id: UUID) -> FileStats:
-        """Get file statistics for a project.
-
-        Args:
-            project_id: The project ID.
-
-        Returns:
-            FileStats with file_count and total_size_in_bytes.
-        """
-        with self._session_scope(commit=False) as session:
-            # Query file statistics
-            file_result = session.execute(
-                select(
-                    func.count(ProjectFile.id).label("file_count"),
-                    func.coalesce(func.sum(ProjectFile.size), 0).label("total_size"),
-                ).where(
-                    ProjectFile.project_id == project_id,
-                    ProjectFile.is_deleted == False,  # noqa: E712
-                )
-            )
-            file_row = file_result.one()
-
-            # Return file-only statistics as a data-layer DTO
-            return FileStats(
-                file_count=file_row.file_count or 0,
-                total_size_in_bytes=int(file_row.total_size or 0),
             )
 
     def _get_non_deleted_file_count_sync(self, project_id: UUID) -> int:

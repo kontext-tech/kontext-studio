@@ -527,7 +527,7 @@ def _cmd_project_create(args: argparse.Namespace) -> None:
             project_name=args.name,
             project_code=code,
             project_description="",
-            access_level=AccessLevel.PRIVATE,
+            access_level=AccessLevel("Private"),
         ),
         profile,
     )

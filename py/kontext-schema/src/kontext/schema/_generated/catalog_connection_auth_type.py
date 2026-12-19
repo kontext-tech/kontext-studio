@@ -8,8 +8,4 @@ from enum import StrEnum
 
 class CatalogConnectionAuthType(StrEnum):
     NONE = "none"
-    USERNAMEPASSWORD = "username_password"
     SECRETREF = "secret_ref"
-    APIKEY = "api_key"
-    OAUTHCLIENTCREDENTIALS = "oauth_client_credentials"
-    SERVICEACCOUNT = "service_account"

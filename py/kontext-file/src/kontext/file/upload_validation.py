@@ -77,7 +77,6 @@ class FileUploadsMixin(FileServiceCore):
         file_type: FileFormatType,
         project_config,
         allowed_file_format_types: Sequence[FileFormatType] | None = None,
-        quota_delta_bytes: int | None = None,
     ) -> None:
         if allowed_file_format_types is not None and file_type not in allowed_file_format_types:
             raise ValueError(
@@ -95,16 +94,6 @@ class FileUploadsMixin(FileServiceCore):
             type_label = extension or file_type.value
             raise ValueError(f'File type "{type_label}" is not allowed.')
 
-        if file_size > project_config.max_file_bytes_size:
-            raise ValueError(
-                "File size exceeds the project limit of "
-                f"{project_config.max_file_bytes_size} bytes."
-            )
-
-        normalized_quota_delta = file_size if quota_delta_bytes is None else quota_delta_bytes
-        if normalized_quota_delta > 0:
-            await self._check_storage_quota(project_id, normalized_quota_delta)
-
     async def _read_and_validate_upload_file(
         self,
         *,
@@ -115,7 +104,6 @@ class FileUploadsMixin(FileServiceCore):
         infer_type_func,
         project_config,
         allowed_file_format_types: Sequence[FileFormatType] | None = None,
-        quota_delta_bytes: int | None = None,
     ) -> FileData:
         file_data = await self._read_upload_file(
             upload_file=upload_file,
@@ -131,7 +119,6 @@ class FileUploadsMixin(FileServiceCore):
             file_type=file_data.file_type,
             project_config=project_config,
             allowed_file_format_types=allowed_file_format_types,
-            quota_delta_bytes=quota_delta_bytes,
         )
 
         return file_data
@@ -232,7 +219,6 @@ class FileUploadsMixin(FileServiceCore):
                         infer_type_func=infer_type_func,
                         project_config=project_config,
                         allowed_file_format_types=allowed_file_format_types,
-                        quota_delta_bytes=None,
                     )
                 )
             except Exception as exc:
@@ -344,15 +330,12 @@ class FileUploadsMixin(FileServiceCore):
         created_files: list[ProjectFile] = []
         updated_files: list[ProjectFile] = []
         processing_plans: list[FileProcessingPlan] = []
-        total_size_delta = 0
 
         for result in storage_results:
             try:
                 logical_path = build_project_file_path(result.filename, result.prefix)
                 existing = existing_files.get(logical_path)
                 if existing:
-                    old_size = existing.size or 0
-                    total_size_delta += result.size - old_size
                     project_file = await self._data_service.update_file_async(
                         existing,
                         name=result.filename,
@@ -378,7 +361,6 @@ class FileUploadsMixin(FileServiceCore):
                         )
                     )
                 else:
-                    total_size_delta += result.size
                     project_file = await self._data_service.create_file_async(
                         project_id=project_id,
                         name=result.filename,
@@ -420,9 +402,6 @@ class FileUploadsMixin(FileServiceCore):
                         error=f"Failed to save file record: {exc!s}",
                     )
                 )
-
-        if total_size_delta != 0:
-            await self._update_used_storage(project_id, total_size_delta)
 
         return PersistedUploadBatch(
             created_files=created_files,
@@ -592,7 +571,6 @@ class FileUploadsMixin(FileServiceCore):
             raise ValueError(f"File {file_id} not found")
 
         old_uri = project_file.uri
-        old_size = project_file.size or 0
         project_id = project_file.project_id
         if not project_id:
             raise ValueError(f"File {file_id} has no associated project")
@@ -613,7 +591,6 @@ class FileUploadsMixin(FileServiceCore):
         if file_size == 0:
             raise ValueError("File is empty")
 
-        size_delta = file_size - old_size
         project_config = await self._data_service.get_project_config_async()
         if project_config is None:
             raise ValueError("Project configuration is required for file uploads.")
@@ -623,7 +600,6 @@ class FileUploadsMixin(FileServiceCore):
             file_size=file_size,
             file_type=new_file_type,
             project_config=project_config,
-            quota_delta_bytes=max(size_delta, 0),
         )
 
         if old_uri:
@@ -654,9 +630,6 @@ class FileUploadsMixin(FileServiceCore):
             uri=storage_result.uri,
             owner_id=owner_id,
         )
-
-        if size_delta != 0:
-            await self._update_used_storage(project_id, size_delta)
 
         processing_plan = self._processing_service.build_file_processing_plan(
             file_id=project_file.id,

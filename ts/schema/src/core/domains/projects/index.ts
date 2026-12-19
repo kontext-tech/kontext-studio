@@ -4,7 +4,6 @@ import { BaseModelSchema } from "../base/index.js";
 import { ProjectConfigurationSchema } from "./config.js";
 import { AccessLevelSchema } from "./types.js";
 export * from "./config.js";
-export * from "./stats.js";
 export * from "./types.js";
 
 /**

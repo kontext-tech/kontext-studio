@@ -41,7 +41,12 @@ def _clear_db_caches() -> None:
 @contextmanager
 def _local_app(tmp_path, extra_env: dict[str, str] | None = None):
     database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
-    env = {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development", **(extra_env or {})}
+    env = {
+        "KONTEXT_LOCAL_MODE": "true",
+        "ENVIRONMENT": "development",
+        "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+        **(extra_env or {}),
+    }
 
     with (
         patch.dict(os.environ, env, clear=True),
@@ -67,7 +72,7 @@ def _get_access_token(client: TestClient) -> str:
         return bootstrap["accessToken"]["accessToken"]
 
     setup_response = client.post(
-        "/setup",
+        "/host/setup",
         json={
             "firstName": "Local",
             "lastName": "Tester",
@@ -220,7 +225,7 @@ def test_require_site_feature_all_of_semantics():
     "path",
     [
         "/model-connections",
-        "/account/python-environment",
+        "/host/account/python-environment",
     ],
 )
 def test_gated_routes_are_mounted_when_feature_enabled(tmp_path, path):
@@ -234,7 +239,7 @@ def test_gated_routes_are_mounted_when_feature_enabled(tmp_path, path):
     ("feature", "path"),
     [
         (SiteFeature.MODEL_CONNECTIONS, "/model-connections"),
-        (SiteFeature.PYTHON_ENVIRONMENT, "/account/python-environment"),
+        (SiteFeature.PYTHON_ENVIRONMENT, "/host/account/python-environment"),
     ],
 )
 def test_gated_routes_are_absent_when_feature_disabled(tmp_path, feature, path):

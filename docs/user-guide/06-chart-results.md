@@ -19,7 +19,6 @@ configuration and data together, so a chart reopens exactly as you left it.
 | Histogram | The distribution of one numeric field |
 | Box | Median, quartiles, and outliers per category |
 | Radar | Profiles across several dimensions |
-| Stock | Open, close, low, and high per period |
 | Map | Coloring geographic regions by a joined value |
 
 ## Adjust a chart
@@ -75,7 +74,7 @@ The data options are disabled when the chart has no rows to export.
 The gallery below uses the Chinook store data. Each block keeps its own data
 table, so the chart is readable without running the notebook.
 
-<!-- docs:capture 06-chart-results hash=e9d3f765cc3a -->
+<!-- docs:capture 06-chart-results hash=0fa80ad6dc3a -->
 1. Open the chart gallery notebook from the project files.
    ![Open the chart gallery notebook from the project files.](assets/06-chart-results/open-gallery.png)
 2. A **line** chart shows a measure over time; use it for trends.
@@ -100,6 +99,4 @@ table, so the chart is readable without running the notebook.
    ![A histogram shows the distribution of one numeric field.](assets/06-chart-results/histogram-chart.png)
 12. A **radar** chart compares profiles across several dimensions.
    ![A radar chart compares profiles across several dimensions.](assets/06-chart-results/radar-chart.png)
-13. A **stock** chart shows open, close, low, and high for each period.
-   ![A stock chart shows open, close, low, and high for each period.](assets/06-chart-results/stock-chart.png)
 <!-- /docs:capture -->

@@ -23,6 +23,7 @@ dependencies = [
     "kontext-agent",
     "kontext-common",
     "kontext-schema",
+    "kontext-storage",
     "sqlalchemy>=2.1.10",
 ]
 

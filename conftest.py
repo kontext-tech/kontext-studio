@@ -58,6 +58,7 @@ _EXECUTOR_SHUTDOWN_GRACE_SECONDS = 5.0
 # next one, regardless of collection order.
 _LOCAL_MODE_ENV_VARS = (
     "KONTEXT_LOCAL_MODE",
+    "KONTEXT_LAKE_PATH",
     "KONTEXT_DIST_DIR",
     "KONTEXT_LOCAL_CONSOLE_AUTO_AUTH",
     "PROJECT_DB_URL",
@@ -90,7 +91,7 @@ def _reset_model_resolution_hooks() -> None:
 
 
 @pytest.fixture(autouse=True)
-def _isolate_local_mode_env() -> Any:
+def _isolate_local_mode_env(tmp_path, monkeypatch) -> Any:
     """Restore local-mode environment variables after each test.
 
     Local mode is configured by writing to ``os.environ``; without this, a test
@@ -105,6 +106,7 @@ def _isolate_local_mode_env() -> Any:
     section defines the rootdir.)
     """
     saved = {name: os.environ.get(name) for name in _LOCAL_MODE_ENV_VARS}
+    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
     try:
         yield
     finally:

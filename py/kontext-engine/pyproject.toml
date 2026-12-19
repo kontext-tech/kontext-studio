@@ -31,10 +31,6 @@ dependencies = [
     "kontext-schema",
     "psycopg[binary]>=3.3.10",
     "pymysql>=1.2.3",
-    "pyodbc>=5.2.0",
-    "oracledb>=26.0.0",
-    "teradatasql>=20.0.0.76",
-    "teradatasqlalchemy>=20.0.0.7",
 ]
 
 [project.urls]

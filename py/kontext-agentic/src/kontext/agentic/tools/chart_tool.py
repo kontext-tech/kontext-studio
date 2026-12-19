@@ -32,7 +32,9 @@ from kontext.schema import (
 from ..utils.guid_validation import validate_guid, validate_guids
 from .kontext_toolkit import KontextToolkit, ToolkitScope
 
-_FLAT_CHART_TYPE_KEYS = "line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map"
+_FLAT_CHART_TYPE_KEYS = (
+    "line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, map"
+)
 
 
 def parse_flat_chart_config(config: Mapping[str, Any]) -> ChartConfig:
@@ -91,7 +93,6 @@ class ChartTools(KontextToolkit):
             self.create_histogram_chart,
             self.create_box_chart,
             self.create_radar_chart,
-            self.create_stock_chart,
             self.create_map_chart,
         ]
 
@@ -390,7 +391,7 @@ class ChartTools(KontextToolkit):
 
         ``config`` is a flat camelCase chart configuration object: set an
         explicit ``chartType`` (line, bar, column, area, pie, scatter, dualAxes,
-        funnel, heatmap, histogram, box, radar, stock, map), ``title`` and
+        funnel, heatmap, histogram, box, radar, map), ``title`` and
         ``height``, then the kind's field keys (``xField``/``yField``,
         ``angleField``, ``binField``, ``leftYField``/``rightYField`` for dual
         axes, ``sourceCode``/``levelCode``/``regionIdField``/``valueField``
@@ -940,42 +941,6 @@ class ChartTools(KontextToolkit):
             y_field=y_field,
             color_field=color_field,
             coordinate_type=coordinate_type,
-        )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
-        )
-
-    @creates_artifact(
-        ChartResult,
-        artifact_type=ArtifactType.CHART,
-        display_name="Create Stock Chart",
-        emit_tool_call=True,
-    )
-    async def create_stock_chart(
-        self,
-        name: str,
-        x_field: str,
-        open_field: str,
-        close_field: str,
-        low_field: str,
-        high_field: str,
-        data_table_id: str,
-        title: str | None = None,
-        description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
-    ) -> str:
-        """Create a stock chart."""
-        config = ChartService.create_stock_chart_config(
-            title=title or name,
-            x_field=x_field,
-            open_field=open_field,
-            close_field=close_field,
-            low_field=low_field,
-            high_field=high_field,
         )
         return await self.create_chart(
             name=name,

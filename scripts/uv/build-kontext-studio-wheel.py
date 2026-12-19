@@ -22,18 +22,13 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = ROOT_DIR / "dist" / "python"
 
-# Warehouse drivers are deployment-specific: pyodbc needs a system unixODBC,
-# and teradatasql is a large proprietary client. The desktop build keeps the
-# code paths (they are lazy/SQLAlchemy dialect strings) but not the drivers.
+# External database drivers are deployment-specific: the desktop build keeps
+# the code paths (lazy SQLAlchemy dialect strings) but not the drivers.
 DESKTOP_EXCLUDED_PACKAGES = frozenset(
     {
         "psycopg",
         "psycopg-binary",
         "pymysql",
-        "pyodbc",
-        "oracledb",
-        "teradatasql",
-        "teradatasqlalchemy",
     }
 )
 

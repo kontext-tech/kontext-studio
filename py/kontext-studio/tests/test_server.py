@@ -19,6 +19,7 @@ def _use_temp_database(monkeypatch, tmp_path) -> None:
         "kontext.runtime.local.config.get_local_database_url",
         lambda: f"sqlite:///{tmp_path / 'kontext.db'}",
     )
+    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
     get_engine.cache_clear()
     get_session_factory.cache_clear()
 
@@ -34,7 +35,7 @@ class TestCreateApp:
         try:
             with TestClient(app) as client:
                 setup_response = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "Local",
                         "lastName": "Tester",
@@ -68,7 +69,7 @@ class TestCreateApp:
         try:
             with TestClient(app) as client:
                 response = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "No",
                         "lastName": "Token",
@@ -122,7 +123,7 @@ class TestCreateApp:
         try:
             with TestClient(app) as client:
                 response = client.post(
-                    "/setup",
+                    "/host/setup",
                     json={
                         "firstName": "Local",
                         "lastName": "Tester",

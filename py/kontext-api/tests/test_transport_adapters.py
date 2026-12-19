@@ -32,11 +32,9 @@ def _project() -> ProjectModel:
         id=str(PROJECT_ID),
         project_name="p",
         project_code="p",
-        access_level=AccessLevel.PRIVATE,
+        access_level=AccessLevel("Private"),
         configuration=ProjectConfiguration(
             allowed_file_types=[],
-            max_file_bytes_size=1,
-            total_storage_allocation_bytes=1,
             features=[],
         ),
         owner_id=str(USER_ID),
@@ -88,7 +86,7 @@ def test_build_query_access_context_carries_resource() -> None:
             project_id=str(PROJECT_ID),
             owner_id=str(USER_ID),
             status=QuerySessionStatus.ACTIVE,
-            engine_type=QueryEngineType.DUCKDB,
+            engine_type=QueryEngineType("DuckDB"),
         ),
     )
 

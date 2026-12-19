@@ -23,7 +23,7 @@ from kontext.common.query.engine import (
 
 async def resolve_engine_for_session(
     *,
-    engine_type: QueryEngineType = QueryEngineType.DUCKDB,
+    engine_type: QueryEngineType = QueryEngineType("DuckDB"),
     runtime_provider: QueryRuntimeProviderProtocol | None = None,
     request: QueryEngineRequest,
     query_session_service: IQuerySessionServiceProtocol | None = None,
@@ -31,8 +31,7 @@ async def resolve_engine_for_session(
     """Resolve an execution engine for *engine_type*, defaulting to DuckDB.
 
     Args:
-        engine_type: Engine to resolve. Planned-but-absent backends raise
-            ``NotImplementedError``.
+        engine_type: Engine to resolve.
         runtime_provider: Composition root owning engine creation.
         request: Typed session request (project, session id, catalog
             connection, namespace/entity defaults, owner, shadow mode).
@@ -40,20 +39,10 @@ async def resolve_engine_for_session(
 
     Raises:
         RuntimeError: When no runtime provider is given, or it cannot resolve
-            an engine for *engine_type* (unsupported engine types land here
-            too).
+            an engine for *engine_type*.
         ValueError: When the request violates the resolved engine's
-            requirements (e.g. missing ``catalog_connection_id`` for live
-            pushdown engines).
+            requirements.
     """
-    if engine_type == QueryEngineType.SNOWFLAKE:
-        # Phase 3
-        raise NotImplementedError("Snowflake engine is not implemented yet.")
-
-    if engine_type == QueryEngineType.POSTGRESQL:
-        # Phase 4
-        raise NotImplementedError("PostgreSQL engine is not implemented yet.")
-
     if runtime_provider is None:
         raise RuntimeError("Query engine resolution requires a runtime_provider.")
 

@@ -8,6 +8,7 @@ from kontext.common.jobs.trigger_actor import format_trigger_actor, user_actor
 from kontext.common.messaging import IQueueClient
 from kontext.common.pagination import page_flags as common_page_flags
 from kontext.common.pagination import total_pages as common_total_pages
+from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.data import QuerySessionDataService
 from kontext.jobs.job_run_dispatch import create_job_run_and_maybe_dispatch
 from kontext.jobs.lifecycle import ExecutionLifecycleService
@@ -323,7 +324,7 @@ async def _try_reuse_existing_initialization(
 async def _create_session_initialization_run(
     *,
     request: SessionInitRequest,
-    session_engine_type: str,
+    session_engine_type: QueryEngineType | str,
     user_id: UUID,
     actor_label: str | None = None,
     queue_client: IQueueClient,
@@ -339,7 +340,7 @@ async def _create_session_initialization_run(
         default_entity_id=(str(request.default_entity_id) if request.default_entity_id else None),
         user_id=str(user_id),
         persistent=persistent,
-        engine_type=QueryEngineType(session_engine_type),
+        engine_type=parse_query_engine_type(session_engine_type) or QueryEngineType("DuckDB"),
     )
 
     triggered_by_actor = user_actor(str(user_id))

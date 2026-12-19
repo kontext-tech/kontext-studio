@@ -60,6 +60,6 @@ and extension points for behavior the product already owns. Rejected.
 - The default package set stays small: `numpy`, `pandas`, `pyarrow`, `duckdb`,
   `pytz`, `matplotlib`. Statistical packages (`scipy`, `statsmodels`, `patsy`)
   and `scikit-learn` are opt-in installs through the existing
-  `/account/python-environment/install` endpoint.
+  `/host/account/python-environment/install` endpoint.
 - Do not move kernel ownership into the API process. The worker supervisor owns
   session kernels; the API never holds one.

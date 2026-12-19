@@ -9,8 +9,6 @@ import {
    type CreateChatSessionRequest,
    type ExecutePythonScriptRequest,
    type PaginatedChatSessionResponse,
-   type ProjectDailyTokenUsageResponse,
-   type ProjectTokenUsageResponse,
    type PythonExecutionResult,
    type UpdateChatSessionRequest
 } from "@kontext-tech/schema";
@@ -129,33 +127,6 @@ export class ChatService
             })
          );
          return undefined;
-      });
-   }
-
-   async getProjectTokenUsage(
-      projectId: string
-   ): Promise<ApiResult<ProjectTokenUsageResponse>> {
-      return this.wrap(async () => {
-         const result = await this.request(
-            this.apiClient.GET("/ai/chat/usage", {
-               params: { query: { projectId } }
-            })
-         );
-         return result;
-      });
-   }
-
-   async getProjectDailyTokenUsage(
-      projectId: string,
-      month?: string
-   ): Promise<ApiResult<ProjectDailyTokenUsageResponse>> {
-      return this.wrap(async () => {
-         const result = await this.request(
-            this.apiClient.GET("/ai/chat/usage/daily", {
-               params: { query: { projectId, month } }
-            })
-         );
-         return result;
       });
    }
 

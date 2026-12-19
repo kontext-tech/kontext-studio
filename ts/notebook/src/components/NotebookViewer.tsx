@@ -1,11 +1,6 @@
 import { DatabaseZapOutlined } from "@kontext-tech/icons";
 import { useFileOperations } from "@kontext-tech/file";
-import type {
-   Artifact,
-   ArtifactAction,
-   CultureInfoModel,
-   FileModel
-} from "@kontext-tech/schema";
+import type { Artifact, ArtifactAction, FileModel } from "@kontext-tech/schema";
 import { LoadingSpinner, useUiApp } from "@kontext-tech/ui";
 import { Alert } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -62,7 +57,6 @@ export interface NotebookViewerProps {
    executionEngine: CodeExecutionEngine;
    readonly?: boolean;
    onTitleChange?: (title: string) => void;
-   cultures?: CultureInfoModel[];
    streamingActions?: ArtifactAction[];
    /**
     * Monotonic token that advances whenever the underlying artifact changes
@@ -82,7 +76,6 @@ const NotebookViewerContent = ({
    onViewExecutionRun,
    fileSystem,
    executionEngine,
-   cultures = [],
    streamingActions = [],
    refreshToken
 }: NotebookViewerProps) => {
@@ -472,7 +465,6 @@ const NotebookViewerContent = ({
                onSave={handleSave}
                enableSqlBlock={true}
                enableChartBlock={true}
-               cultures={cultures}
                projectId={projectId}
                sidebarExtensions={sidebarExtensions}
                showHeader={true}

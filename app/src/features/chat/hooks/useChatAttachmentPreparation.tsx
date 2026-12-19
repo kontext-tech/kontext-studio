@@ -2,7 +2,6 @@ import {
    ChatUploadPreparationService,
    useChatSessionStoreApi
 } from "@kontext-tech/chat";
-import { formatFileSize } from "@kontext-tech/common";
 import {
    FileFormatType,
    type ChatUploadPreparationFailure,
@@ -188,13 +187,6 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
          const matchingFileType = allowedTypesByExtension.get(fileExtension);
          if (!matchingFileType) {
             validationErrors.push(`${file.name} can't be attached to chat.`);
-            return;
-         }
-
-         if (file.size > project.configuration.maxFileBytesSize) {
-            validationErrors.push(
-               `${file.name} exceeds ${formatFileSize(project.configuration.maxFileBytesSize)}.`
-            );
             return;
          }
 

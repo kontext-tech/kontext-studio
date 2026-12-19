@@ -3,13 +3,11 @@ from pathlib import Path
 
 ROUTERS_DIR = Path(__file__).resolve().parents[1] / "src" / "kontext" / "api" / "routers"
 TARGET_ROUTERS = [
-    "auth.py",
     "catalog.py",
     "chats.py",
     "files.py",
     "jobs.py",
     "job_runs.py",
-    "project.py",
     "projects.py",
     "query.py",
     "query_sessions.py",

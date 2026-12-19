@@ -82,8 +82,6 @@ import {
    ChatTextSegmentSchema,
    ChatToolCallSegmentSchema,
    EventDataSchema,
-   ProjectDailyTokenUsageResponseSchema,
-   ProjectTokenUsageResponseSchema,
    ReasoningEventDataSchema,
    RunCompletedEventDataSchema,
    RunContentEventDataSchema,
@@ -91,8 +89,6 @@ import {
    RunPausedEventDataSchema,
    RunStartedEventDataSchema,
    SimpleRunEventSchema,
-   TokenUsageDailyStatsModelSchema,
-   TokenUsageStatsModelSchema,
    ToolCallCompletedEventDataSchema,
    ToolCallSchema,
    ToolCallStartedEventDataSchema,
@@ -187,7 +183,6 @@ import {
    JobDispatchResponseSchema,
    JobExecutionMessageSchema
 } from "../src/core/domains/jobs/execution.js";
-import { ProjectStatsModelSchema } from "../src/core/domains/projects/stats.js";
 import {
    HealthCheckRequestSchema,
    HealthCheckResponseSchema,
@@ -319,9 +314,6 @@ function registerDefinitions() {
    CORE_DOMAIN_SCHEMAS.forEach(({ id, schema }) => {
       z.globalRegistry.add(schema, { id });
    });
-
-   // Register project schemas
-   z.globalRegistry.add(ProjectStatsModelSchema, { id: "ProjectStatsModel" });
 
    // Register sql schemas
    z.globalRegistry.add(DataColumnSchema, { id: "DataColumn" });
@@ -830,19 +822,6 @@ function registerDefinitions() {
    });
    z.globalRegistry.add(ChatMessageSchema, { id: "ChatMessage" });
    z.globalRegistry.add(ChatRequestSchema, { id: "ChatRequest" });
-   z.globalRegistry.add(TokenUsageStatsModelSchema, {
-      id: "TokenUsageStatsModel"
-   });
-   z.globalRegistry.add(TokenUsageDailyStatsModelSchema, {
-      id: "TokenUsageDailyStatsModel"
-   });
-   z.globalRegistry.add(ProjectTokenUsageResponseSchema, {
-      id: "ProjectTokenUsageResponse"
-   });
-   z.globalRegistry.add(ProjectDailyTokenUsageResponseSchema, {
-      id: "ProjectDailyTokenUsageResponse"
-   });
-
    // Register chart schemas
    z.globalRegistry.add(ColorPaletteSchema, { id: "ColorPalette" });
    z.globalRegistry.add(MarkTypesSchema, { id: "MarkTypes" });

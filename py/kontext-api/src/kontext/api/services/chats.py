@@ -31,12 +31,6 @@ from kontext.chat import (
     get_chat_session_resource as get_chat_session_resource_impl,
 )
 from kontext.chat import (
-    get_project_daily_token_usage as get_project_daily_token_usage_impl,
-)
-from kontext.chat import (
-    get_project_token_usage as get_project_token_usage_impl,
-)
-from kontext.chat import (
     get_stream_chat_session as get_stream_chat_session_impl,
 )
 from kontext.chat import (
@@ -76,8 +70,6 @@ from kontext.schema import (
     ChatUploadPreparationStep,
     CreateChatSessionRequest,
     PaginatedChatSessionResponse,
-    ProjectDailyTokenUsageResponse,
-    ProjectTokenUsageResponse,
     PythonExecutionResult,
     SeedChatAttachmentContextRequest,
     StartChatUploadPreparationResponse,
@@ -576,18 +568,6 @@ async def execute_chat_session_python_service(
             detail=f"Python execution failed: {exc!s}",
         ) from exc
     return execution_result.python_result
-
-
-async def get_project_token_usage_service(
-    project_id: UUID,
-) -> ProjectTokenUsageResponse:
-    return await get_project_token_usage_impl(project_id)
-
-
-async def get_project_daily_token_usage_service(
-    project_id: UUID, month: str | None
-) -> ProjectDailyTokenUsageResponse:
-    return await get_project_daily_token_usage_impl(project_id, month)
 
 
 async def get_stream_chat_session_service(

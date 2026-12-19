@@ -6,13 +6,12 @@ import {
    HomeOutlined,
    LogoutOutlined,
    QuestionCircleOutlined,
-   SunMoonOutlined,
-   UserOutlined
+   SunMoonOutlined
 } from "@kontext-tech/icons";
 import { UserAvatar, useUser } from "@kontext-tech/identity";
 import { SidebarFooter, getHelpMenuItems } from "@kontext-tech/layout";
 import { SiteFeature } from "@kontext-tech/schema";
-import { useIsLocalMode, useSiteConfigStore } from "@kontext-tech/site";
+import { useSiteConfigStore } from "@kontext-tech/site";
 import {
    themeMenuItems as buildThemeMenuItems,
    themeModeLabel,
@@ -41,7 +40,6 @@ const AppSidebarFooter = ({ collapsed }: AppSidebarFooterProps) => {
    const { user } = useUser();
    const { themeMode, handleThemeModeChange } = useTheme();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
-   const isLocalMode = useIsLocalMode();
    const helpMenuItems = getHelpMenuItems();
 
    const hasModelConnections =
@@ -80,19 +78,6 @@ const AppSidebarFooter = ({ collapsed }: AppSidebarFooterProps) => {
             label: "Home",
             onClick: () => navigate(getGeneralRoutePath(RouteNames.HOME))
          },
-         ...(isLocalMode
-            ? [
-                 {
-                    key: "account",
-                    icon: <UserOutlined />,
-                    label: "Account Settings",
-                    onClick: () =>
-                       navigate(
-                          getGeneralRoutePath(RouteNames.ACCOUNT_SETTINGS)
-                       )
-                 }
-              ]
-            : []),
          ...(hasModelConnections
             ? [
                  {
@@ -149,7 +134,6 @@ const AppSidebarFooter = ({ collapsed }: AppSidebarFooterProps) => {
          hasModelConnections,
          hasPythonEnvironment,
          helpMenuItems,
-         isLocalMode,
          navigate,
          themeLabel,
          themeMenuOptions,

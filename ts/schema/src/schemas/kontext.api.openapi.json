@@ -2629,216 +2629,6 @@
         }
       }
     },
-    "/project/{projectId}/stats": {
-      "get": {
-        "tags": [
-          "Projects"
-        ],
-        "summary": "Get project statistics",
-        "description": "Get file and job statistics for a project including file count, total size, and job run duration.",
-        "operationId": "get_project_stats_project__projectId__stats_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Projectid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectStatsModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/jobs": {
-      "get": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "List Jobs",
-        "description": "List jobs for a project with pagination.",
-        "operationId": "ListProjectJobs",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          },
-          {
-            "name": "pageIndex",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "description": "Page number (1-indexed)",
-              "default": 1,
-              "title": "Pageindex"
-            },
-            "description": "Page number (1-indexed)"
-          },
-          {
-            "name": "pageSize",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "description": "Items per page",
-              "default": 20,
-              "title": "Pagesize"
-            },
-            "description": "Items per page"
-          },
-          {
-            "name": "filterString",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "description": "Filter by name",
-              "title": "Filterstring",
-              "type": "string",
-              "nullable": true
-            },
-            "description": "Filter by name"
-          },
-          {
-            "name": "isEnabled",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "description": "Filter by enabled status",
-              "title": "Isenabled",
-              "type": "boolean",
-              "nullable": true
-            },
-            "description": "Filter by enabled status"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedListOfJobModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Create Job",
-        "description": "Create a new job.",
-        "operationId": "CreateProjectJob",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateJobRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/jobs/types": {
       "get": {
         "tags": [
@@ -2937,264 +2727,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UnifiedJobTypeModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/jobs/{jobId}": {
-      "get": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Get Job",
-        "description": "Get a specific job by ID.",
-        "operationId": "GetProjectJob",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Jobid"
-            }
-          },
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Update Job",
-        "description": "Update a job.",
-        "operationId": "UpdateProjectJob",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Jobid"
-            }
-          },
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateJobRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Delete Job",
-        "description": "Soft delete a job.",
-        "operationId": "DeleteProjectJob",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Jobid"
-            }
-          },
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/jobs/{jobId}/schedule": {
-      "post": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Schedule Job",
-        "description": "Manually schedule a job for execution.",
-        "operationId": "ScheduleProjectJob",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Jobid"
-            }
-          },
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "title": "Request",
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/ExecuteJobNowRequest"
-                  }
-                ],
-                "nullable": true
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobRunModel"
                 }
               }
             }
@@ -3522,106 +3054,6 @@
         }
       }
     },
-    "/job-runs/job/{jobId}": {
-      "get": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "List Runs For Job",
-        "description": "List job runs for a specific job.",
-        "operationId": "ListJobRunsForJob",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Jobid"
-            }
-          },
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          },
-          {
-            "name": "pageIndex",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "description": "Page number (1-indexed)",
-              "default": 1,
-              "title": "Pageindex"
-            },
-            "description": "Page number (1-indexed)"
-          },
-          {
-            "name": "pageSize",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "description": "Items per page",
-              "default": 20,
-              "title": "Pagesize"
-            },
-            "description": "Items per page"
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "description": "Filter by status",
-              "title": "Status",
-              "type": "string",
-              "nullable": true
-            },
-            "description": "Filter by status"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedListOfJobRunModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/job-runs/{runId}/status": {
       "put": {
         "tags": [
@@ -3890,231 +3322,6 @@
         }
       }
     },
-    "/runs": {
-      "get": {
-        "tags": [
-          "Runs"
-        ],
-        "summary": "List Runs",
-        "operationId": "ListRuns",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          },
-          {
-            "name": "pageIndex",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "description": "Page number (1-indexed)",
-              "default": 1,
-              "title": "Pageindex"
-            },
-            "description": "Page number (1-indexed)"
-          },
-          {
-            "name": "pageSize",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "description": "Items per page",
-              "default": 20,
-              "title": "Pagesize"
-            },
-            "description": "Items per page"
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "description": "Optional underlying run status filter",
-              "title": "Status",
-              "type": "string",
-              "nullable": true
-            },
-            "description": "Optional underlying run status filter"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedListOfExecutionRunModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/runs/{runId}": {
-      "get": {
-        "tags": [
-          "Runs"
-        ],
-        "summary": "Get Run",
-        "operationId": "GetRun",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Runid"
-            }
-          },
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExecutionRunModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/runs/{runId}/logs": {
-      "get": {
-        "tags": [
-          "Runs"
-        ],
-        "summary": "Get Run Logs",
-        "operationId": "GetRunLogs",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Runid"
-            }
-          },
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 1000,
-              "minimum": 1,
-              "default": 100,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ExecutionLogModel"
-                  },
-                  "title": "Response Getrunlogs"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/runs/{runId}/events": {
       "get": {
         "tags": [
@@ -4313,118 +3520,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExecutionRunModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/ai/chat/usage": {
-      "get": {
-        "tags": [
-          "AI"
-        ],
-        "summary": "Get Project Token Usage",
-        "description": "Get token usage statistics for the project,\naggregated by month and model.",
-        "operationId": "GetProjectTokenUsage",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectTokenUsageResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/ai/chat/usage/daily": {
-      "get": {
-        "tags": [
-          "AI"
-        ],
-        "summary": "Get Project Daily Token Usage",
-        "description": "Get daily token usage statistics for the project for a specific month.\nDefaults to the current month.",
-        "operationId": "GetProjectDailyTokenUsage",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          },
-          {
-            "name": "month",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "title": "Month",
-              "type": "string",
-              "nullable": true
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectDailyTokenUsageResponse"
                 }
               }
             }
@@ -5224,10 +4319,7 @@
     "schemas": {
       "AccessLevel": {
         "type": "string",
-        "enum": [
-          "Private",
-          "Public"
-        ],
+        "const": "Private",
         "title": "AccessLevel",
         "description": "Access Level enum"
       },
@@ -5901,7 +4993,6 @@
               "supportsSync": true,
               "supportsSearch": true,
               "supportsQuery": false,
-              "supportsQueryPushdown": false,
               "supportsDuckdbFederation": false,
               "supportsMaterialization": false,
               "supportsWrite": false
@@ -5989,11 +5080,7 @@
         "type": "string",
         "enum": [
           "none",
-          "username_password",
-          "secret_ref",
-          "api_key",
-          "oauth_client_credentials",
-          "service_account"
+          "secret_ref"
         ],
         "title": "CatalogConnectionAuthType"
       },
@@ -6012,11 +5099,6 @@
           "supportsQuery": {
             "type": "boolean",
             "title": "Supportsquery",
-            "default": false
-          },
-          "supportsQueryPushdown": {
-            "type": "boolean",
-            "title": "Supportsquerypushdown",
             "default": false
           },
           "supportsDuckdbFederation": {
@@ -6069,41 +5151,6 @@
           },
           "username": {
             "title": "Username",
-            "type": "string",
-            "nullable": true
-          },
-          "instanceName": {
-            "title": "Instancename",
-            "type": "string",
-            "nullable": true
-          },
-          "serviceName": {
-            "title": "Servicename",
-            "type": "string",
-            "nullable": true
-          },
-          "account": {
-            "title": "Account",
-            "type": "string",
-            "nullable": true
-          },
-          "warehouse": {
-            "title": "Warehouse",
-            "type": "string",
-            "nullable": true
-          },
-          "role": {
-            "title": "Role",
-            "type": "string",
-            "nullable": true
-          },
-          "project": {
-            "title": "Project",
-            "type": "string",
-            "nullable": true
-          },
-          "location": {
-            "title": "Location",
             "type": "string",
             "nullable": true
           },
@@ -6499,7 +5546,6 @@
       "CatalogExecutionMode": {
         "type": "string",
         "enum": [
-          "native_pushdown",
           "duckdb_federated",
           "materialized"
         ],
@@ -6633,7 +5679,6 @@
               "supportsSync": true,
               "supportsSearch": true,
               "supportsQuery": false,
-              "supportsQueryPushdown": false,
               "supportsDuckdbFederation": false,
               "supportsMaterialization": false,
               "supportsWrite": false
@@ -6761,8 +5806,7 @@
         "type": "string",
         "enum": [
           "lakehouse",
-          "sql",
-          "api"
+          "sql"
         ],
         "title": "CatalogSourceCategory"
       },
@@ -6772,14 +5816,8 @@
           "iceberg_internal",
           "duckdb_external",
           "mysql_external",
-          "oracle_external",
           "postgresql_external",
-          "sqlserver_external",
-          "snowflake_external",
-          "bigquery_external",
-          "teradata_external",
-          "sqlite_external",
-          "http_api_external"
+          "sqlite_external"
         ],
         "title": "CatalogSourceKind"
       },
@@ -6946,14 +5984,11 @@
             "$ref": "#/components/schemas/RadarChartConfig"
           },
           {
-            "$ref": "#/components/schemas/StockChartConfig"
-          },
-          {
             "$ref": "#/components/schemas/MapChartConfig"
           }
         ],
         "title": "ChartConfig",
-        "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
+        "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
       },
       "ChartDocument": {
         "properties": {
@@ -8860,82 +7895,6 @@
         ],
         "title": "CreateFileRequest"
       },
-      "CreateJobRequest": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "pattern": "^[a-zA-Z0-9\\s\\-_.]+$",
-            "title": "Name"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string",
-            "maxLength": 4000,
-            "nullable": true
-          },
-          "type": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 1,
-            "pattern": "^[a-zA-Z0-9.\\-_]+$",
-            "title": "Type"
-          },
-          "schedule": {
-            "title": "Schedule",
-            "type": "string",
-            "maxLength": 100,
-            "nullable": true
-          },
-          "parameters": {
-            "title": "Parameters",
-            "type": "string",
-            "nullable": true
-          },
-          "timeout": {
-            "title": "Timeout",
-            "default": 3600,
-            "type": "integer",
-            "nullable": true
-          },
-          "isEnabled": {
-            "title": "Isenabled",
-            "default": false,
-            "type": "boolean",
-            "nullable": true
-          },
-          "retryStrategy": {
-            "default": "None",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/JobRetryStrategy"
-              }
-            ],
-            "nullable": true
-          },
-          "retryLimit": {
-            "title": "Retrylimit",
-            "default": 0,
-            "type": "integer",
-            "nullable": true
-          },
-          "projectId": {
-            "title": "Projectid",
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "name",
-          "type"
-        ],
-        "title": "CreateJobRequest",
-        "description": "Create Job Request"
-      },
       "CreateMultipleFilesResponse": {
         "properties": {
           "files": {
@@ -9496,26 +8455,6 @@
         ],
         "title": "DualAxesChartType"
       },
-      "ExecuteJobNowRequest": {
-        "properties": {
-          "parameters": {
-            "title": "Parameters",
-            "additionalProperties": true,
-            "type": "object",
-            "maxProperties": 0,
-            "nullable": true
-          },
-          "executionId": {
-            "title": "Executionid",
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "ExecuteJobNowRequest",
-        "description": "Execute Job Now Request model from Kontext API"
-      },
       "ExecuteNotebookPythonRequest": {
         "properties": {
           "codeOverride": {
@@ -9553,76 +8492,6 @@
         ],
         "title": "ExecutePythonScriptRequest",
         "description": "Request model for managed chat-scoped Python execution"
-      },
-      "ExecutionLogModel": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "title": "Id"
-          },
-          "runId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "title": "Runid"
-          },
-          "timestamp": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Timestamp"
-          },
-          "level": {
-            "$ref": "#/components/schemas/LogLevel"
-          },
-          "message": {
-            "type": "string",
-            "maxLength": 2000,
-            "title": "Message"
-          },
-          "data": {
-            "title": "Data",
-            "nullable": true
-          },
-          "sourceRunId": {
-            "title": "Sourcerunid",
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "nullable": true
-          },
-          "rootRunId": {
-            "title": "Rootrunid",
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "nullable": true
-          },
-          "parentRunId": {
-            "title": "Parentrunid",
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "nullable": true
-          },
-          "workflowKey": {
-            "title": "Workflowkey",
-            "type": "string",
-            "nullable": true
-          },
-          "stepKey": {
-            "title": "Stepkey",
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "runId",
-          "timestamp",
-          "level",
-          "message"
-        ],
-        "title": "ExecutionLogModel",
-        "description": "Projected log entry for an execution run"
       },
       "ExecutionRunCancelRequest": {
         "properties": {
@@ -13005,82 +11874,6 @@
         ],
         "title": "PaginatedFileResponse"
       },
-      "PaginatedListOfExecutionRunModel": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ExecutionRunModel"
-            },
-            "type": "array",
-            "title": "Items",
-            "default": []
-          },
-          "totalCount": {
-            "type": "integer",
-            "title": "Totalcount"
-          },
-          "pageIndex": {
-            "type": "integer",
-            "title": "Pageindex"
-          },
-          "pageSize": {
-            "type": "integer",
-            "title": "Pagesize"
-          },
-          "totalPages": {
-            "title": "Totalpages",
-            "type": "integer",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "totalCount",
-          "pageIndex",
-          "pageSize"
-        ],
-        "title": "PaginatedListOfExecutionRunModel",
-        "description": "Paginated List Of Execution Run Model model from Kontext API"
-      },
-      "PaginatedListOfJobModel": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/JobModel"
-            },
-            "type": "array",
-            "title": "Items",
-            "default": []
-          },
-          "totalCount": {
-            "type": "integer",
-            "title": "Totalcount"
-          },
-          "pageIndex": {
-            "type": "integer",
-            "title": "Pageindex"
-          },
-          "pageSize": {
-            "type": "integer",
-            "title": "Pagesize"
-          },
-          "totalPages": {
-            "title": "Totalpages",
-            "type": "integer",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "totalCount",
-          "pageIndex",
-          "pageSize"
-        ],
-        "title": "PaginatedListOfJobModel",
-        "description": "Paginated List Of Job Model model from Kontext API"
-      },
       "PaginatedListOfJobRunModel": {
         "properties": {
           "items": {
@@ -13319,14 +12112,6 @@
             "type": "array",
             "title": "Allowedfiletypes"
           },
-          "maxFileBytesSize": {
-            "type": "integer",
-            "title": "Maxfilebytessize"
-          },
-          "totalStorageAllocationBytes": {
-            "type": "integer",
-            "title": "Totalstorageallocationbytes"
-          },
           "features": {
             "items": {
               "$ref": "#/components/schemas/ProjectFeature"
@@ -13349,61 +12134,10 @@
         "type": "object",
         "required": [
           "allowedFileTypes",
-          "maxFileBytesSize",
-          "totalStorageAllocationBytes",
           "features"
         ],
         "title": "ProjectConfiguration",
         "description": "Project Configuration model from Kontext API"
-      },
-      "ProjectDailyTokenUsageResponse": {
-        "properties": {
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "title": "Projectid",
-            "description": "The project ID"
-          },
-          "month": {
-            "type": "string",
-            "title": "Month",
-            "description": "The month in YYYY-MM format"
-          },
-          "usages": {
-            "items": {
-              "$ref": "#/components/schemas/TokenUsageDailyStatsModel"
-            },
-            "type": "array",
-            "title": "Usages",
-            "description": "List of daily token usage statistics"
-          },
-          "totalInboundTokens": {
-            "type": "integer",
-            "title": "Totalinboundtokens",
-            "description": "Total inbound tokens"
-          },
-          "totalOutboundTokens": {
-            "type": "integer",
-            "title": "Totaloutboundtokens",
-            "description": "Total outbound tokens"
-          },
-          "totalTokens": {
-            "type": "integer",
-            "title": "Totaltokens",
-            "description": "Total tokens"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "projectId",
-          "month",
-          "usages",
-          "totalInboundTokens",
-          "totalOutboundTokens",
-          "totalTokens"
-        ],
-        "title": "ProjectDailyTokenUsageResponse"
       },
       "ProjectFeature": {
         "type": "string",
@@ -13534,90 +12268,6 @@
         ],
         "title": "ProjectResult",
         "description": "Result for project retrieval"
-      },
-      "ProjectStatsModel": {
-        "properties": {
-          "fileCount": {
-            "title": "Filecount",
-            "type": "integer",
-            "nullable": true
-          },
-          "totalSizeInBytes": {
-            "title": "Totalsizeinbytes",
-            "type": "integer",
-            "nullable": true
-          },
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "title": "Projectid"
-          },
-          "totalJobRunDurationMs": {
-            "title": "Totaljobrundurationms",
-            "type": "integer",
-            "nullable": true
-          },
-          "totalTokensInbound": {
-            "title": "Totaltokensinbound",
-            "type": "integer",
-            "nullable": true
-          },
-          "totalTokensOutbound": {
-            "title": "Totaltokensoutbound",
-            "type": "integer",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "projectId"
-        ],
-        "title": "ProjectStatsModel",
-        "description": "Project Stats Model model from Kontext API"
-      },
-      "ProjectTokenUsageResponse": {
-        "properties": {
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "title": "Projectid",
-            "description": "The project ID"
-          },
-          "usages": {
-            "items": {
-              "$ref": "#/components/schemas/TokenUsageStatsModel"
-            },
-            "type": "array",
-            "title": "Usages",
-            "description": "List of token usage statistics"
-          },
-          "totalInboundTokens": {
-            "type": "integer",
-            "title": "Totalinboundtokens",
-            "description": "Total inbound tokens"
-          },
-          "totalOutboundTokens": {
-            "type": "integer",
-            "title": "Totaloutboundtokens",
-            "description": "Total outbound tokens"
-          },
-          "totalTokens": {
-            "type": "integer",
-            "title": "Totaltokens",
-            "description": "Total tokens"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "projectId",
-          "usages",
-          "totalInboundTokens",
-          "totalOutboundTokens",
-          "totalTokens"
-        ],
-        "title": "ProjectTokenUsageResponse"
       },
       "PythonExecutionApprovalMode": {
         "type": "string",
@@ -13817,14 +12467,7 @@
       },
       "QueryEngineType": {
         "type": "string",
-        "enum": [
-          "DuckDB",
-          "Snowflake",
-          "PostgreSQL",
-          "SQLServer",
-          "Oracle",
-          "Teradata"
-        ],
+        "const": "DuckDB",
         "title": "QueryEngineType",
         "description": "Supported query execution engines"
       },
@@ -14910,106 +13553,6 @@
         "title": "StartChatUploadPreparationResponse",
         "description": "Response returned when chat upload preparation starts"
       },
-      "StockChartConfig": {
-        "properties": {
-          "chartType": {
-            "type": "string",
-            "const": "stock",
-            "title": "Charttype",
-            "default": "stock"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title",
-            "description": "Chart title"
-          },
-          "height": {
-            "type": "number",
-            "title": "Height",
-            "description": "Chart height in pixels"
-          },
-          "colorPalette": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ColorPalette"
-              }
-            ],
-            "nullable": true
-          },
-          "numberFormat": {
-            "default": "short",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NumberFormat"
-              }
-            ],
-            "nullable": true
-          },
-          "data": {
-            "title": "Data",
-            "description": "Chart data array - populated at runtime",
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "type": "array",
-            "nullable": true
-          },
-          "label": {
-            "title": "Label",
-            "description": "Label configuration for chart elements",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
-          },
-          "xField": {
-            "type": "string",
-            "title": "Xfield",
-            "description": "X-axis field name"
-          },
-          "yField": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 4,
-            "minItems": 4,
-            "title": "Yfield",
-            "description": "Ordered stock value fields: [open field, close field, low field, high field]"
-          },
-          "lineStyle": {
-            "title": "Linestyle",
-            "description": "Optional stock line style configuration",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
-          },
-          "style": {
-            "title": "Style",
-            "description": "Optional stock style configuration",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
-          },
-          "tooltip": {
-            "title": "Tooltip",
-            "description": "Optional stock tooltip configuration",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "title",
-          "height",
-          "xField",
-          "yField"
-        ],
-        "title": "StockChartConfig",
-        "description": "Stock chart config (flat object, chartType: 'stock'). Required: title, height, xField, yField where yField is a list of 4 columns in [open field, close field, low field, high field] order."
-      },
       "TableBlock": {
         "properties": {
           "type": {
@@ -15137,108 +13680,6 @@
           "tableName"
         ],
         "title": "TableStatsModel"
-      },
-      "TokenUsageDailyStatsModel": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "title": "Day",
-            "description": "Day in YYYY-MM-DD format"
-          },
-          "modelSelectionId": {
-            "title": "Modelselectionid",
-            "description": "Executable model selection",
-            "type": "string",
-            "nullable": true
-          },
-          "canonicalModelId": {
-            "title": "Canonicalmodelid",
-            "description": "Canonical model identifier",
-            "type": "string",
-            "nullable": true
-          },
-          "modelDisplayName": {
-            "title": "Modeldisplayname",
-            "description": "Human-readable model name resolved at aggregation time",
-            "type": "string",
-            "nullable": true
-          },
-          "inboundTokens": {
-            "type": "integer",
-            "title": "Inboundtokens",
-            "description": "Total inbound tokens"
-          },
-          "outboundTokens": {
-            "type": "integer",
-            "title": "Outboundtokens",
-            "description": "Total outbound tokens"
-          },
-          "totalTokens": {
-            "type": "integer",
-            "title": "Totaltokens",
-            "description": "Total tokens (inbound + outbound)"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "day",
-          "inboundTokens",
-          "outboundTokens",
-          "totalTokens"
-        ],
-        "title": "TokenUsageDailyStatsModel"
-      },
-      "TokenUsageStatsModel": {
-        "properties": {
-          "month": {
-            "type": "string",
-            "title": "Month",
-            "description": "Month in YYYY-MM format"
-          },
-          "modelSelectionId": {
-            "title": "Modelselectionid",
-            "description": "Executable model selection",
-            "type": "string",
-            "nullable": true
-          },
-          "canonicalModelId": {
-            "title": "Canonicalmodelid",
-            "description": "Canonical model identifier",
-            "type": "string",
-            "nullable": true
-          },
-          "modelDisplayName": {
-            "title": "Modeldisplayname",
-            "description": "Human-readable model name resolved at aggregation time",
-            "type": "string",
-            "nullable": true
-          },
-          "inboundTokens": {
-            "type": "integer",
-            "title": "Inboundtokens",
-            "description": "Total inbound tokens"
-          },
-          "outboundTokens": {
-            "type": "integer",
-            "title": "Outboundtokens",
-            "description": "Total outbound tokens"
-          },
-          "totalTokens": {
-            "type": "integer",
-            "title": "Totaltokens",
-            "description": "Total tokens (inbound + outbound)"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "month",
-          "inboundTokens",
-          "outboundTokens",
-          "totalTokens"
-        ],
-        "title": "TokenUsageStatsModel"
       },
       "ToolCall": {
         "properties": {
@@ -15696,68 +14137,6 @@
         "additionalProperties": false,
         "type": "object",
         "title": "UpdateFileSchemaRequest"
-      },
-      "UpdateJobRequest": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "pattern": "^[a-zA-Z0-9\\s\\-_.]+$",
-            "title": "Name"
-          },
-          "type": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 1,
-            "pattern": "^[a-zA-Z0-9.\\-_]+$",
-            "title": "Type"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string",
-            "maxLength": 4000,
-            "nullable": true
-          },
-          "schedule": {
-            "title": "Schedule",
-            "type": "string",
-            "maxLength": 100,
-            "nullable": true
-          },
-          "parameters": {
-            "title": "Parameters",
-            "type": "string",
-            "nullable": true
-          },
-          "timeout": {
-            "type": "integer",
-            "title": "Timeout"
-          },
-          "isEnabled": {
-            "type": "boolean",
-            "title": "Isenabled"
-          },
-          "retryStrategy": {
-            "$ref": "#/components/schemas/JobRetryStrategy"
-          },
-          "retryLimit": {
-            "type": "integer",
-            "title": "Retrylimit"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "name",
-          "type",
-          "timeout",
-          "isEnabled",
-          "retryStrategy",
-          "retryLimit"
-        ],
-        "title": "UpdateJobRequest",
-        "description": "Update Job Request"
       },
       "UpdateJobRunProgressRequest": {
         "properties": {

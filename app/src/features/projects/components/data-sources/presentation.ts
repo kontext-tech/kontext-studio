@@ -70,8 +70,9 @@ const getConnectionLocationLabel = (connection: CatalogConnection) => {
    }
 
    const hostLabel = config.host || "Host not configured";
-   const targetLabel = config.databaseName || config.serviceName;
-   return targetLabel ? `${hostLabel} / ${targetLabel}` : hostLabel;
+   return config.databaseName
+      ? `${hostLabel} / ${config.databaseName}`
+      : hostLabel;
 };
 
 export const getConnectionDetailsLine = (connection: CatalogConnection) => {

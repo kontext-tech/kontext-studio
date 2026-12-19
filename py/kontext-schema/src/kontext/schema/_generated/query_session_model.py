@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, cast
 
 from pydantic import ConfigDict, Field
 
@@ -61,8 +61,12 @@ class QuerySessionModel(SchemaModel):
     status: QuerySessionStatus | None = None
     engine_type: Annotated[
         QueryEngineType,
-        Field(alias="engineType", description="Execution engine type for this session"),
-    ] = "DuckDB"
+        Field(
+            alias="engineType",
+            description="Execution engine type for this session",
+            validate_default=True,
+        ),
+    ] = cast("QueryEngineType", "DuckDB")
     job_run_id: Annotated[
         str | None,
         Field(

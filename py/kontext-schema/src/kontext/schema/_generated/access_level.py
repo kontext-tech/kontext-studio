@@ -3,13 +3,10 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import Field, RootModel
 
 
-class AccessLevel(StrEnum):
-    """
-    Access Level enum
-    """
-
-    PRIVATE = "Private"
-    PUBLIC = "Public"
+class AccessLevel(RootModel[Literal["Private"]]):
+    root: Annotated[Literal["Private"], Field(description="Access Level enum")]

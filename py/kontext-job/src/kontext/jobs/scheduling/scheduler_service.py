@@ -14,18 +14,15 @@ from datetime import datetime
 from uuid import UUID
 
 from kontext.common.jobs.scheduling import CronParser
-from kontext.common.jobs.trigger_actor import format_trigger_actor
 from kontext.common.messaging import IQueueClient
 from kontext.common.utils.datetime_utils import utc_now
 from kontext.data import (
     Job,
-    JobDataService,
     JobRun,
     JobRunDataService,
     JobTrigger,
     JobTriggerDataService,
 )
-from kontext.schema import JobTriggerType, TriggerActorModel
 
 from ..dispatch import build_job_execution_message
 
@@ -105,79 +102,6 @@ class JobSchedulerService:
                 logger.exception("Failed to schedule job for trigger %s", trigger.id)
 
         return created_run_ids
-
-    async def schedule_job_manually_async(
-        self,
-        job_id: UUID,
-        project_id: UUID,
-        parameters: str | None = None,
-        triggered_by: TriggerActorModel | None = None,
-        execution_id: str | None = None,
-    ) -> JobRun:
-        """Manually schedule a job for execution.
-
-        Args:
-            job_id: The job to schedule.
-            project_id: Project ID for queue message routing.
-            parameters: Optional JSON parameters to override defaults.
-            triggered_by: Structured actor/artifact that triggered the job.
-            execution_id: Optional queue message/execution ID.
-
-        Returns:
-            The created JobRun entity.
-
-        Raises:
-            ValueError: If the job is not found or not enabled.
-        """
-        job_service = JobDataService(project_id=project_id)
-        run_service = JobRunDataService(project_id=project_id)
-        trigger_service = JobTriggerDataService(project_id=project_id)
-
-        # Get job view model for validation
-        job_vm = await job_service.get_job_by_id_async(job_id)
-        if job_vm is None:
-            raise ValueError(f"Job {job_id} not found")
-        if not job_vm.is_enabled:
-            raise ValueError(f"Job {job_id} is disabled")
-
-        # Use provided parameters or fall back to job defaults
-        run_parameters = parameters or job_vm.parameters
-
-        # Get or create a manual trigger record (using entity method)
-        trigger = await trigger_service._get_or_create_trigger_entity_async(
-            job_id=job_id,
-            trigger_type=JobTriggerType.MANUAL,
-            configuration=json.dumps({"triggered_by": format_trigger_actor(triggered_by)}),
-            triggered_by=triggered_by,
-        )
-
-        # Create job run (using entity method)
-        job_run = await run_service._create_run_entity_async(
-            job_id=job_id,
-            parameters=run_parameters,
-            trigger_id=trigger.id,
-            execution_id=execution_id,
-        )
-
-        # Queue for execution - need Job entity for queue message
-        if self._queue_client:
-            # Get job entity for queue message details
-            job_entity = await job_service._get_job_entity_async(job_id)
-            if job_entity:
-                await self._queue_job_execution_async(
-                    job_run=job_run,
-                    job=job_entity,
-                    project_id=project_id,
-                )
-
-        logger.info(
-            "Manually scheduled job %s (run %s) by %s",
-            job_vm.name,
-            job_run.id,
-            format_trigger_actor(triggered_by) or "unknown",
-        )
-
-        return job_run
 
     def _is_trigger_due(self, trigger: JobTrigger, now: datetime) -> bool:
         """Check if a trigger is due for execution.

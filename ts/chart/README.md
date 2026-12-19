@@ -20,7 +20,7 @@ data fetching.
 The chart type registry is owned by `@kontext-tech/schema`
 (`ts/schema/src/charts/`). The 13 types are: `line`, `bar`, `column`, `area`,
 `pie`, `scatter`, `dualAxes`, `funnel`, `heatmap`, `histogram`, `box`, `radar`,
-and `stock`.
+and `map`.
 
 ## Quick Start
 

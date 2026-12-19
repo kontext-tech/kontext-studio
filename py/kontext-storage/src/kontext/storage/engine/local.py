@@ -114,6 +114,9 @@ class LocalStorageEngine(StorageEngine):
     def _project_dir(self, project_id: str) -> Path:
         return self._root / "projects" / project_id
 
+    def _project_config_path(self, project_id: str) -> Path:
+        return self._project_dir(project_id) / "project.json"
+
     def get_global(self, name: str) -> dict[str, Any] | list[Any] | None:
         path = self._global_path(name)
         with _FileLock(path):
@@ -215,6 +218,17 @@ class LocalStorageEngine(StorageEngine):
         if predicate is None:
             return records
         return [r for r in records if predicate(r)]
+
+    def read_project_config(self, project_id: str) -> dict[str, Any] | None:
+        path = self._project_config_path(project_id)
+        with _FileLock(path):
+            data = _read_json(path)
+        return data if isinstance(data, dict) else None
+
+    def write_project_config(self, project_id: str, data: dict[str, Any]) -> None:
+        path = self._project_config_path(project_id)
+        with self._lock, _FileLock(path):
+            _write_json(path, data)
 
     def ensure_project_structure(self, project_id: str) -> None:
         proj_dir = self._project_dir(project_id)

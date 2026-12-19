@@ -8,8 +8,6 @@ import {
    getGeneratedBy,
    getConceptTitle
 } from "@/features/knowledge/utils/conceptPresentation";
-import { CommonRoleGroups } from "@kontext-tech/auth";
-import { PermissionButton } from "@kontext-tech/auth";
 import { CheckOutlined, DeleteOutlined } from "@kontext-tech/icons";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import { useUiApp } from "@kontext-tech/ui";
@@ -131,7 +129,7 @@ const ProposalsInbox = ({ projectId, onOpenConcept }: ProposalsInboxProps) => {
                         >
                            Review
                         </Button>
-                        <PermissionButton
+                        <Button
                            size="small"
                            type="primary"
                            icon={<CheckOutlined />}
@@ -139,26 +137,20 @@ const ProposalsInbox = ({ projectId, onOpenConcept }: ProposalsInboxProps) => {
                               approveProposal.isPending &&
                               approveProposal.variables === conceptId
                            }
-                           allowedProjectRoles={
-                              CommonRoleGroups.CONTENT_EDITORS
-                           }
                            onClick={() => {
                               void handleApprove(conceptId);
                            }}
                         >
                            Approve
-                        </PermissionButton>
-                        <PermissionButton
+                        </Button>
+                        <Button
                            size="small"
                            danger
                            icon={<DeleteOutlined />}
-                           allowedProjectRoles={
-                              CommonRoleGroups.CONTENT_EDITORS
-                           }
                            onClick={() => handleReject(conceptId, title)}
                         >
                            Reject
-                        </PermissionButton>
+                        </Button>
                      </Space>
                   </Flex>
                </Card>

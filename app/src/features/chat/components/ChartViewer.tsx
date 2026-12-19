@@ -1,6 +1,4 @@
 import { useChartDocument } from "@/hooks/useChartDocument";
-import { usePermissionContext } from "@/context/AppPermissionContext";
-import { ProjectRole } from "@kontext-tech/auth";
 import { ChartDocumentView } from "@kontext-tech/chart";
 import { useProject } from "@kontext-tech/project";
 import type { Artifact, ProjectModel } from "@kontext-tech/schema";
@@ -24,15 +22,8 @@ const ChartViewerContent: React.FC<{
    onTitleChange?: (title: string) => void;
    refreshToken?: number;
 }> = ({ artifact, project, readonly, onTitleChange, refreshToken = 0 }) => {
-   const { hasAtLeastOneRole } = usePermissionContext();
-
    const projectId = project.id;
-   const canEdit =
-      !readonly &&
-      hasAtLeastOneRole(
-         [ProjectRole.OWNER, ProjectRole.ADMIN, ProjectRole.CONTRIBUTOR],
-         project
-      );
+   const canEdit = !readonly;
 
    const {
       chart,

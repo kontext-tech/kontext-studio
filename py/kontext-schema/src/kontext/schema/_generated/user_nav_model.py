@@ -35,8 +35,5 @@ class UserNavModel(SchemaModel):
     lockout_enabled: Annotated[bool | None, Field(alias="lockoutEnabled")] = None
     lockout_end: Annotated[datetime | None, Field(alias="lockoutEnd")] = None
     is_locked_out: Annotated[bool | None, Field(alias="isLockedOut")] = None
-    preferred_language_code: Annotated[
-        str | None, Field(alias="preferredLanguageCode", max_length=16)
-    ] = None
     email_confirmed: Annotated[bool | None, Field(alias="emailConfirmed")] = None
     user_type: Annotated[UserType | None, Field(alias="userType")] = None

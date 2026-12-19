@@ -412,7 +412,7 @@ class CatalogTools(KontextToolkit):
 
             found_tables = await service.search(
                 query=query,
-                engine_type=self.engine_type or QueryEngineType.DUCKDB,
+                engine_type=self.engine_type or QueryEngineType("DuckDB"),
                 limit=limit,
                 catalog_connection_id=connection_id,
             )
@@ -461,7 +461,7 @@ class CatalogTools(KontextToolkit):
                     raise RuntimeError("Catalog search is unavailable in this runtime.")
                 return await service.search(
                     query=query,
-                    engine_type=self.engine_type or QueryEngineType.DUCKDB,
+                    engine_type=self.engine_type or QueryEngineType("DuckDB"),
                     limit=limit,
                     catalog_connection_id=connection_id,
                 )

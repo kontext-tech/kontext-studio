@@ -613,8 +613,7 @@ class NotebookEditor:
             data_table_id: The data table ID to validate against
             required_fields: Dictionary of field names to validate.
                              Keys are field parameter names (e.g., 'x_field', 'y_field')
-                             Values are either string field names or string lists for
-                             tuple-like chart inputs such as stock OHLC fields.
+                             Values are either string field names or string lists.
 
         Returns:
             List of validation error messages (empty if all valid)
@@ -1035,29 +1034,6 @@ class NotebookEditor:
             height=height,
             color_field=color_field,
             coordinate_type=coordinate_type,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_stock_chart(
-        title: str,
-        x_field: str,
-        open_field: str,
-        close_field: str,
-        low_field: str,
-        high_field: str,
-        height: float = 400.0,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a stock chart configuration (delegates to ChartService)."""
-        return ChartService.create_stock_chart_config(
-            title=title,
-            x_field=x_field,
-            open_field=open_field,
-            close_field=close_field,
-            low_field=low_field,
-            high_field=high_field,
-            height=height,
             **kwargs,
         )
 

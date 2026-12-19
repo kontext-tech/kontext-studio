@@ -28,12 +28,10 @@ def _project_model(project_id: uuid.UUID) -> ProjectModel:
         id=str(project_id),
         project_name="Test Project",
         project_code="test",
-        access_level=AccessLevel.PRIVATE,
+        access_level=AccessLevel("Private"),
         configuration=ProjectConfiguration(
             features=[],
             allowed_file_types=[],
-            max_file_bytes_size=0,
-            total_storage_allocation_bytes=0,
         ),
         owner_id=str(uuid.uuid4()),
         is_deleted=False,

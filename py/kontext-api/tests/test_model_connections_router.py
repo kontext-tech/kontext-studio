@@ -31,7 +31,7 @@ def _get_local_access_token(client: TestClient) -> str:
         return bootstrap_payload["accessToken"]["accessToken"]
 
     setup_response = client.post(
-        "/setup",
+        "/host/setup",
         json={
             "firstName": "Local",
             "lastName": "Tester",
@@ -50,7 +50,11 @@ def _local_client(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(

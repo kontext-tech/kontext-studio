@@ -12,8 +12,6 @@ const nullishArray = <T extends z.ZodTypeAny>(itemSchema: T) =>
 export const ProjectConfigurationSchema = z
    .object({
       allowedFileTypes: nullishArray(z.lazy(() => FileTypeConfigurationSchema)),
-      maxFileBytesSize: z.number().int(),
-      totalStorageAllocationBytes: z.number().int(),
       features: nullishArray(z.lazy(() => ProjectFeatureSchema)),
       defaultQueryEngine: z
          .lazy(() => QueryEngineTypeSchema)

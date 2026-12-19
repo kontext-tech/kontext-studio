@@ -57,6 +57,7 @@ def test_build_host_auth_me_response_uses_local_service_shape(tmp_path):
                 "KONTEXT_LOCAL_MODE": "true",
                 "ENVIRONMENT": "development",
                 "PROJECT_DB_URL": database_url,
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
             },
             clear=True,
         ),
@@ -94,7 +95,6 @@ def test_build_host_auth_me_response_uses_local_service_shape(tmp_path):
     assert validated.authenticated is True
     assert validated.user is not None
     assert validated.user.email == "local-tester@example.com"
-    assert validated.user.preferred_language_code == "en"
     assert "projects.read" in validated.permissions
 
 
@@ -108,6 +108,7 @@ def test_build_host_auth_bootstrap_response_requires_explicit_local_setup(tmp_pa
                 "KONTEXT_LOCAL_MODE": "true",
                 "ENVIRONMENT": "development",
                 "PROJECT_DB_URL": database_url,
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
             },
             clear=True,
         ),
@@ -144,6 +145,7 @@ def test_build_host_auth_bootstrap_response_can_auto_auth_default_console_profil
                 "KONTEXT_LOCAL_CONSOLE_AUTO_AUTH": "true",
                 "ENVIRONMENT": "development",
                 "PROJECT_DB_URL": database_url,
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
             },
             clear=True,
         ),

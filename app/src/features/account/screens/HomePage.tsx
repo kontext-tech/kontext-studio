@@ -1,12 +1,7 @@
 import PageContainer from "@/components/layout/SeoPageContainer";
-import { usePermissionContext } from "@/context/AppPermissionContext";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
-import {
-   PROJECT_ROLE_FILTER_OPTIONS,
-   type ProjectRole
-} from "@kontext-tech/auth";
 import { PAGE_SIZE_OPTIONS } from "@kontext-tech/common";
 import {
    ArrowRightOutlined,
@@ -35,7 +30,6 @@ import {
    Modal,
    Pagination,
    Segmented,
-   Select,
    Skeleton,
    Space,
    Typography,
@@ -62,7 +56,7 @@ const { Text } = Typography;
 
 const HomePage = () => {
    const navigate = useNavigate();
-   const { user, getUserRolesForProject } = useUser();
+   const { user } = useUser();
    const apiErrorHandler = useApiErrorHandler();
    const { message } = useUiApp();
    const {
@@ -73,7 +67,6 @@ const HomePage = () => {
       getProjectHomePath,
       getProjectSettingsPath
    } = useRoute();
-   const { isProjectAdmin } = usePermissionContext();
    const { token } = theme.useToken();
    const { isDarkMode } = useTheme();
    const { setCurrentProject } = useProject();
@@ -91,17 +84,13 @@ const HomePage = () => {
       pageIndex,
       pageSize,
       searchText,
-      roleFilters,
       setPageIndex,
       setPageSize,
       setSearchText,
-      setRoleFilters,
       resetFilters
    } = useProjectListing(
       {
-         initialPageSize: 9,
-         initialIncludePublic: false,
-         includePrivate: true
+         initialPageSize: 9
       },
       apiErrorHandler
    );
@@ -160,11 +149,6 @@ const HomePage = () => {
       setPageIndex(1);
    };
 
-   const handleRoleFilterChange = (values: string[]) => {
-      setRoleFilters(values.length > 0 ? values : undefined);
-      setPageIndex(1);
-   };
-
    const handlePageChange = (page: number, pageSizeValue?: number) => {
       if (pageSizeValue) setPageSize(pageSizeValue);
       setPageIndex(page);
@@ -208,12 +192,10 @@ const HomePage = () => {
    const hasPersonalName =
       Boolean(firstName) && firstName?.toLowerCase() !== "local";
    const displayName = hasPersonalName ? firstName : undefined;
-   const hasActiveFilters =
-      searchText.length > 0 || (roleFilters?.length ?? 0) > 0;
+   const hasActiveFilters = searchText.length > 0;
    const projectCountLabel = `${totalCount} ${
       totalCount === 1 ? "project" : "projects"
    }`;
-   const showRoleFilter = totalCount > 0;
 
    const readinessActions: Record<
       ReadinessItem["key"],
@@ -446,17 +428,6 @@ const HomePage = () => {
                   onSearch={handleSearch}
                   style={{ width: 240 }}
                />
-               {showRoleFilter && (
-                  <Select
-                     mode="multiple"
-                     allowClear
-                     placeholder="Filter by role"
-                     value={roleFilters || []}
-                     onChange={handleRoleFilterChange}
-                     options={PROJECT_ROLE_FILTER_OPTIONS}
-                     style={{ minWidth: 180 }}
-                  />
-               )}
                {hasActiveFilters && (
                   <Button type="link" size="small" onClick={resetFilters}>
                      Clear
@@ -485,7 +456,7 @@ const HomePage = () => {
                </h3>
                <p className="home-empty__copy">
                   {hasActiveFilters
-                     ? "Clear the search and role filters to see every project."
+                     ? "Clear the search to see every project."
                      : "A project holds your data sources, files, chats, and the notebooks the agent builds for you."}
                </p>
                <Space wrap>
@@ -531,10 +502,6 @@ const HomePage = () => {
                   <HomeProjectCard
                      key={project.id}
                      project={project}
-                     projectRoles={
-                        getUserRolesForProject(project.id) as ProjectRole[]
-                     }
-                     canOpenSettings={isProjectAdmin(project)}
                      onOpenProject={openProject}
                      onOpenChat={openProjectChat}
                      onOpenSettings={openProjectSettings}
@@ -634,8 +601,6 @@ const HomePage = () => {
             errorHandler={apiErrorHandler}
             notifySuccess={(content) => message.success(content)}
             notifyError={(content) => message.error(content)}
-            defaultAccessLevel="Private"
-            showAccessLevel={false}
          />
 
          <Modal

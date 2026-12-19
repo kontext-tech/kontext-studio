@@ -97,4 +97,4 @@ class QuerySessionService(ProjectScopedService):
         if config and config.default_query_engine:
             return config.default_query_engine
 
-        return QueryEngineType.DUCKDB
+        return QueryEngineType("DuckDB")

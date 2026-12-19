@@ -12,6 +12,8 @@ from kontext.common.constants import QueryConstants
 from kontext.common.jobs.trigger_actor import agent_actor, chat_session_actor
 from kontext.common.protocols import AIToolkitServiceProviderProtocol
 from kontext.common.query.engine import QueryEngineRequest
+from kontext.common.query.session_compatibility import parse_query_engine_type
+from kontext.common.utils.enum_utils import enum_value
 from kontext.schema import (
     ArtifactAction,
     ArtifactOrigin,
@@ -145,7 +147,7 @@ class SqlTools(KontextToolkit):
             catalog_connection_id = self.catalog_connection_id
             default_namespace = self.default_namespace
             default_entity_id = self.default_entity_id
-            engine_type = self.engine_type
+            engine_type = enum_value(self.engine_type)
 
             # Determine triggered_by - prefer ChatSession if available, then Agent
             triggered_by = (
@@ -448,14 +450,13 @@ class SqlTools(KontextToolkit):
                 raise ValueError("Runtime provider is required for SQL validation")
 
             # Resolve enum from sticky context
-            q_engine_type = QueryEngineType.DUCKDB
-            if self.engine_type:
-                try:
-                    q_engine_type = QueryEngineType(self.engine_type)
-                except ValueError:
+            q_engine_type = parse_query_engine_type(self.engine_type)
+            if q_engine_type is None:
+                if self.engine_type:
                     self.logger.warning(
                         f"Invalid engine_type {self.engine_type}, defaulting to DUCKDB"
                     )
+                q_engine_type = QueryEngineType("DuckDB")
 
             # Get an execution engine in shadow (validation) mode to validate the SQL.
             # Using the protocol-based resolver ensures we don't depend on direct imports.
@@ -892,7 +893,7 @@ class SqlTools(KontextToolkit):
                 parent_run_id=parent_run_id,
                 store_result_as_resource=False,
                 store_result_name=None,
-                engine_type=self.engine_type,
+                engine_type=enum_value(self.engine_type),
             )
 
             if not response.success:
@@ -950,7 +951,7 @@ class SqlTools(KontextToolkit):
             default_namespace=self.default_namespace,
             default_entity_id=self.default_entity_id,
             session_name="Agent Session",
-            engine_type=self.engine_type,
+            engine_type=enum_value(self.engine_type),
         )
 
         if effective_session_id != self.session_id:

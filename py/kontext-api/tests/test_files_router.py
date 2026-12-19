@@ -28,7 +28,7 @@ from kontext.schema import (
 def _mock_auth(project_id: str) -> AuthContext:
     user_id = str(uuid.uuid4())
     project = ProjectModel(
-        access_level=AccessLevel.PRIVATE,
+        access_level=AccessLevel("Private"),
         date_created=datetime.now(UTC),
         id=project_id,
         project_name="Test Project",
@@ -37,8 +37,6 @@ def _mock_auth(project_id: str) -> AuthContext:
         is_deleted=False,
         configuration=ProjectConfiguration(
             allowed_file_types=[],
-            max_file_bytes_size=0,
-            total_storage_allocation_bytes=0,
             features=[],
         ),
     )

@@ -1,19 +1,26 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { ReloadOutlined } from "@kontext-tech/icons";
-import type {
-   JobRunModel,
-   JobRunStatus,
-   TriggerActorModel
-} from "@kontext-tech/schema";
+import { JobRunStatus } from "@kontext-tech/schema";
+import type { TriggerActorModel } from "@kontext-tech/schema";
 import type { UiFeedback } from "@kontext-tech/ui";
 import type { TablePaginationConfig } from "antd";
 import { Alert, Button, Select, Space } from "antd";
 import React, { useState, type ReactNode } from "react";
 import { useDataJobRuns } from "../useDataJobRuns";
 import { useDataJobTypes } from "../useDataJobTypes";
-import EditParametersModal from "./EditParametersModal";
 import JobRunDetailsDrawer from "./JobRunDetailsDrawer";
 import JobRunsTable from "./JobRunsTable";
+
+const STATUS_OPTIONS: { label: string; value: JobRunStatus }[] = [
+   { label: "Queued", value: JobRunStatus.Queued },
+   { label: "Dispatched", value: JobRunStatus.Dispatched },
+   { label: "Running", value: JobRunStatus.Running },
+   { label: "Succeeded", value: JobRunStatus.Succeeded },
+   { label: "Failed", value: JobRunStatus.Failed },
+   { label: "Canceled", value: JobRunStatus.Canceled },
+   { label: "Timed Out", value: JobRunStatus.TimedOut },
+   { label: "Dead Lettered", value: JobRunStatus.DeadLettered }
+];
 
 export interface JobRunsPanelProps {
    projectId: string;
@@ -61,13 +68,6 @@ export const JobRunsPanel: React.FC<JobRunsPanelProps> = ({
    const selectedRunId = isSelectedRunIdControlled
       ? controlledSelectedRunId
       : uncontrolledSelectedRunId;
-   const [editParametersModal, setEditParametersModal] = useState<{
-      open: boolean;
-      jobRun: JobRunModel | null;
-   }>({
-      open: false,
-      jobRun: null
-   });
 
    const pagination = {
       current: pageIndex,
@@ -106,19 +106,6 @@ export const JobRunsPanel: React.FC<JobRunsPanelProps> = ({
       updateSelectedRunId(null);
    };
 
-   const handleEditParameters = async (runId: string) => {
-      const jobRun = jobRuns.find((run) => run.id === runId);
-
-      if (jobRun) {
-         setEditParametersModal({
-            open: true,
-            jobRun
-         });
-      } else {
-         ui.error("Could not find job run details");
-      }
-   };
-
    const handleCancel = async (runId: string, jobName: string) => {
       const confirmed = await new Promise<boolean>((resolve) => {
          ui.confirm({
@@ -144,13 +131,6 @@ export const JobRunsPanel: React.FC<JobRunsPanelProps> = ({
       }
    };
 
-   const handleCloseEditParametersModal = () => {
-      setEditParametersModal({
-         open: false,
-         jobRun: null
-      });
-   };
-
    return (
       <Space orientation="vertical" size="large" style={{ width: "100%" }}>
          <Space wrap>
@@ -160,13 +140,7 @@ export const JobRunsPanel: React.FC<JobRunsPanelProps> = ({
                style={{ width: 150 }}
                value={status}
                onChange={handleStatusChange}
-               options={[
-                  { label: "Pending", value: "Pending" },
-                  { label: "Running", value: "Running" },
-                  { label: "Completed", value: "Completed" },
-                  { label: "Failed", value: "Failed" },
-                  { label: "Cancelled", value: "Cancelled" }
-               ]}
+               options={STATUS_OPTIONS}
             />
             <Button onClick={clearFilters}>Clear Filters</Button>
             <Button
@@ -196,7 +170,6 @@ export const JobRunsPanel: React.FC<JobRunsPanelProps> = ({
             onTableChange={handleTableChange}
             jobRunActions={{
                onViewDetails: viewJobRunDetails,
-               onEditParameters: handleEditParameters,
                onCancel: handleCancel,
                ui
             }}
@@ -215,15 +188,6 @@ export const JobRunsPanel: React.FC<JobRunsPanelProps> = ({
             onClose={closeJobRunDetails}
             onJobRunReset={() => void loadJobRuns()}
             renderTriggerActor={renderTriggerActor}
-         />
-
-         <EditParametersModal
-            open={editParametersModal.open}
-            jobRun={editParametersModal.jobRun}
-            fetchJobParametersByType={fetchJobParametersByType}
-            ui={ui}
-            onClose={handleCloseEditParametersModal}
-            onSuccess={() => void loadJobRuns()}
          />
       </Space>
    );

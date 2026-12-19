@@ -24,6 +24,7 @@ from kontext.schema import (
 )
 
 from ..utils.datetime_utils import utc_now
+from ..utils.enum_utils import enum_value
 
 __all__ = [
     "apply_chart_provenance",
@@ -89,13 +90,17 @@ def provenance_from_document_metadata(
 def _scope_str(value: Any) -> str | None:
     """Normalize an execution-scope value for identity hashing.
 
-    Enums unwrap to their ``.value`` (``QueryEngineType.DUCKDB`` == ``"DuckDB"``)
-    and everything else stringifies, so callers may pass typed or raw scope
-    values and every surface still hashes an identical payload. ``None`` stays
-    ``None`` and hashes as JSON null.
+    Enums and single-value models unwrap to their string value
+    (``QueryEngineType("DuckDB")`` == ``"DuckDB"``) and everything else
+    stringifies, so callers may pass typed or raw scope values and every
+    surface still hashes an identical payload. ``None`` stays ``None`` and
+    hashes as JSON null.
     """
     if value is None:
         return None
+    normalized = enum_value(value)
+    if normalized is not None:
+        return normalized
     return str(getattr(value, "value", value))
 
 

@@ -365,12 +365,8 @@ async def test_list_provider_definitions_excludes_unavailable_providers():
     assert CatalogSourceKind.ICEBERGINTERNAL in provider_kinds
     assert CatalogSourceKind.DUCKDBEXTERNAL in provider_kinds
     assert CatalogSourceKind.MYSQLEXTERNAL in provider_kinds
-    assert CatalogSourceKind.ORACLEEXTERNAL in provider_kinds
     assert CatalogSourceKind.POSTGRESQLEXTERNAL in provider_kinds
-    assert CatalogSourceKind.SQLSERVEREXTERNAL in provider_kinds
-    assert CatalogSourceKind.TERADATAEXTERNAL in provider_kinds
     assert CatalogSourceKind.SQLITEEXTERNAL in provider_kinds
-    assert CatalogSourceKind.SNOWFLAKEEXTERNAL not in provider_kinds
 
 
 @pytest.mark.asyncio
@@ -402,7 +398,7 @@ async def test_create_connection_normalizes_provider_metadata(monkeypatch):
         provider_kind=CatalogSourceKind.SQLITEEXTERNAL,
         connection_kind=CatalogConnectionKind.EXTERNAL,
         display_name="SQLite",
-        source_category=CatalogSourceCategory.API,
+        source_category=CatalogSourceCategory.LAKEHOUSE,
         auth_type=CatalogConnectionAuthType.SECRETREF,
         config=CatalogConnectionConfig(database_path="/tmp/demo.db"),
         capabilities=CatalogConnectionCapabilities(supports_write=True),
@@ -439,7 +435,7 @@ async def test_create_connection_rejects_unsupported_execution_mode():
         provider_kind=CatalogSourceKind.POSTGRESQLEXTERNAL,
         connection_kind=CatalogConnectionKind.EXTERNAL,
         display_name="Postgres",
-        execution_mode=CatalogExecutionMode.NATIVEPUSHDOWN,
+        execution_mode=CatalogExecutionMode.MATERIALIZED,
         config=CatalogConnectionConfig(
             host="localhost",
             port=5432,
@@ -450,6 +446,6 @@ async def test_create_connection_rejects_unsupported_execution_mode():
 
     with pytest.raises(
         ValueError,
-        match=("PostgreSQL does not support execution mode native_pushdown"),
+        match=("PostgreSQL does not support execution mode materialized"),
     ):
         await service.create_connection(request)

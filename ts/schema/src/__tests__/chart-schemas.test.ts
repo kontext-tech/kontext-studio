@@ -103,13 +103,6 @@ describe("Chart Schemas", () => {
          xField: "metric",
          yField: "score"
       },
-      stock: {
-         chartType: "stock" as const,
-         title: "Stock Chart",
-         height: 400,
-         xField: "time",
-         yField: ["open", "close", "low", "high"]
-      },
       map: {
          chartType: "map" as const,
          title: "Map Chart",
@@ -136,7 +129,6 @@ describe("Chart Schemas", () => {
             "histogram",
             "box",
             "radar",
-            "stock",
             "map"
          ];
 
@@ -310,23 +302,6 @@ describe("Chart Schemas", () => {
          delete radarConfigWithoutY.yField;
          expect(
             getChartSchema("radar").safeParse(radarConfigWithoutY).success
-         ).toBe(false);
-
-         const stockConfigWithoutY = { ...validConfigs.stock } as Record<
-            string,
-            unknown
-         >;
-         delete stockConfigWithoutY.yField;
-         expect(
-            getChartSchema("stock").safeParse(stockConfigWithoutY).success
-         ).toBe(false);
-
-         const stockConfigWithShortTuple = {
-            ...validConfigs.stock,
-            yField: ["open", "close", "low"]
-         };
-         expect(
-            getChartSchema("stock").safeParse(stockConfigWithShortTuple).success
          ).toBe(false);
       });
 

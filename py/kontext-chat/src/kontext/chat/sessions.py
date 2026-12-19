@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from kontext.common.utils.datetime_utils import utc_now
 from kontext.data import (
     ChatSessionDataService,
     ChatSessionNotFoundError,
@@ -15,10 +14,6 @@ from kontext.schema import (
     ChatSessionModel,
     CreateChatSessionRequest,
     PaginatedChatSessionResponse,
-    ProjectDailyTokenUsageResponse,
-    ProjectTokenUsageResponse,
-    TokenUsageDailyStatsModel,
-    TokenUsageStatsModel,
     UpdateChatSessionRequest,
 )
 
@@ -28,40 +23,6 @@ from .models import ChatAccessContext
 
 def _user_id_str(access_context: ChatAccessContext) -> str | None:
     return str(access_context.user_id) if access_context.user_id else None
-
-
-def _enrich_usages_with_model_names(
-    usages: list[TokenUsageStatsModel] | list[TokenUsageDailyStatsModel],
-) -> None:
-    """Fill canonical model id and display name on token-usage rows in place.
-
-    Rows only persist the model *selection id*, so the display name is resolved
-    from the model-connection store here. Connections may have been deleted since
-    the usage was recorded; a missing entry is left as-is rather than failing.
-    """
-    from kontext.llm.model_connection_store import get_local_model_store
-
-    store = get_local_model_store()
-    if store is None:
-        return
-
-    resolved: dict[str, tuple[str | None, str | None]] = {}
-    for usage in usages:
-        selection_id = usage.model_selection_id
-        if not selection_id:
-            continue
-        if selection_id not in resolved:
-            connection = store.get_model_connection(selection_id)
-            resolved[selection_id] = (
-                (connection.canonical_model_id, connection.display_name)
-                if connection is not None
-                else (None, None)
-            )
-        canonical_model_id, display_name = resolved[selection_id]
-        if usage.canonical_model_id is None and canonical_model_id:
-            usage.canonical_model_id = canonical_model_id
-        if display_name:
-            usage.model_display_name = display_name
 
 
 def _resolve_chat_session_data_service(
@@ -88,49 +49,6 @@ async def get_chat_session_resource(
         chat_session_data_service=chat_session_data_service,
     )
     return await service.get_session_by_id_async(chat_session_id)
-
-
-async def get_project_token_usage(
-    project_id: UUID,
-    *,
-    chat_session_data_service: ChatSessionDataService | None = None,
-) -> ProjectTokenUsageResponse:
-    service = _resolve_chat_session_data_service(
-        project_id=str(project_id),
-        chat_session_data_service=chat_session_data_service,
-    )
-    usages = await service.get_project_token_usage_stats_async()
-    _enrich_usages_with_model_names(usages)
-    return ProjectTokenUsageResponse(
-        project_id=str(project_id),
-        usages=usages,
-        total_inbound_tokens=sum(stat.inbound_tokens for stat in usages),
-        total_outbound_tokens=sum(stat.outbound_tokens for stat in usages),
-        total_tokens=sum(stat.inbound_tokens + stat.outbound_tokens for stat in usages),
-    )
-
-
-async def get_project_daily_token_usage(
-    project_id: UUID,
-    month: str | None,
-    *,
-    chat_session_data_service: ChatSessionDataService | None = None,
-) -> ProjectDailyTokenUsageResponse:
-    service = _resolve_chat_session_data_service(
-        project_id=str(project_id),
-        chat_session_data_service=chat_session_data_service,
-    )
-    usages = await service.get_project_daily_token_usage_stats_async(month)
-    _enrich_usages_with_model_names(usages)
-    resolved_month = month or utc_now().strftime("%Y-%m")
-    return ProjectDailyTokenUsageResponse(
-        project_id=str(project_id),
-        month=resolved_month,
-        usages=usages,
-        total_inbound_tokens=sum(stat.inbound_tokens for stat in usages),
-        total_outbound_tokens=sum(stat.outbound_tokens for stat in usages),
-        total_tokens=sum(stat.inbound_tokens + stat.outbound_tokens for stat in usages),
-    )
 
 
 async def get_stream_chat_session(

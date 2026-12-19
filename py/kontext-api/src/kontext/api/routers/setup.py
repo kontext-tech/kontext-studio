@@ -11,7 +11,7 @@ from kontext.schema import AccessTokenResponse, SetupRequest, SetupStatusRespons
 from ..dependencies.local_auth import build_token_response, set_local_session_cookie
 from ..dependencies.local_launch import require_local_launch_token
 
-router = APIRouter(prefix="/setup", tags=["Setup"])
+router = APIRouter(prefix="/host/setup", tags=["Setup"])
 
 
 @router.get("/status", response_model=SetupStatusResponse)

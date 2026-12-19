@@ -1,8 +1,7 @@
 /**
  * Flow: open the workspace and create a project.
  *
- * Runs after `POST /setup`. Covers the home dashboard and the project overview,
- * which is why both routes map to `02-create-a-project`.
+ * Runs after `POST /setup`. Covers the home dashboard and creating a project.
  */
 export default {
    id: "flow:first-project",
@@ -48,12 +47,6 @@ export default {
                .first()
                .waitFor({ state: "visible" });
          }
-      },
-      {
-         id: "project-overview",
-         caption:
-            "The project overview collects data sources, files, notebooks, chats, and settings.",
-         target: (page) => page.getByText("Data Sources", { exact: false }).first()
       }
    ]
 };

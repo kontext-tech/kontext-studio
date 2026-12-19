@@ -14,8 +14,7 @@ export type {
    MapChartConfig,
    PieChartConfig,
    RadarChartConfig,
-   ScatterChartConfig,
-   StockChartConfig
+   ScatterChartConfig
 } from "./types/chart";
 
 // Export Chart instance type from @ant-design/plots

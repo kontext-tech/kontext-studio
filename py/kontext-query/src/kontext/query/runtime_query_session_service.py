@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
-from typing import cast
 from uuid import UUID
 
 from kontext.common.messaging import IQueueClient
 from kontext.common.protocols import IQuerySessionServiceProtocol
 from kontext.common.query.session_compatibility import (
     is_session_compatible,
+    parse_query_engine_type,
     sort_sessions_by_preference,
 )
 from kontext.data import QuerySessionDataService
@@ -77,7 +77,7 @@ class AuthorizedRuntimeQuerySessionService(IQuerySessionServiceProtocol):
             return None
         if isinstance(engine_type, QueryEngineType):
             return engine_type
-        return cast(QueryEngineType, QueryEngineType(str(engine_type)))
+        return parse_query_engine_type(str(engine_type))
 
     async def _list_compatible_sessions(
         self,

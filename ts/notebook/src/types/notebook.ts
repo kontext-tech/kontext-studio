@@ -3,11 +3,7 @@ import type React from "react";
 import { z } from "zod";
 
 // Import Zod-inferred types from the centralized schema system
-import type {
-   BlockDataSchema,
-   CultureInfoModel,
-   NotebookDocument
-} from "@kontext-tech/schema";
+import type { BlockDataSchema, NotebookDocument } from "@kontext-tech/schema";
 
 // Type alias for block data union
 export type BlockData = z.infer<typeof BlockDataSchema>;
@@ -45,7 +41,6 @@ export interface NotebookEditorProps {
    onDirtyChange?: (isDirty: boolean) => void;
    readonly?: boolean;
    previewMode?: boolean;
-   cultures?: CultureInfoModel[];
    saveButtonText?: string;
    saveButtonIcon?: React.ReactNode;
    enableSqlBlock?: boolean;

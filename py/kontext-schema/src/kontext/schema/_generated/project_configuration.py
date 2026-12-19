@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, cast
 
 from pydantic import ConfigDict, Field
 
@@ -23,13 +23,12 @@ class ProjectConfiguration(SchemaModel):
         extra="forbid",
     )
     allowed_file_types: Annotated[list[FileTypeConfiguration], Field(alias="allowedFileTypes")]
-    max_file_bytes_size: Annotated[int, Field(alias="maxFileBytesSize")]
-    total_storage_allocation_bytes: Annotated[int, Field(alias="totalStorageAllocationBytes")]
     features: list[ProjectFeature]
     default_query_engine: Annotated[
         QueryEngineType | None,
         Field(
             alias="defaultQueryEngine",
             description="Default query engine for the project",
+            validate_default=True,
         ),
-    ] = "DuckDB"
+    ] = cast("QueryEngineType | None", "DuckDB")

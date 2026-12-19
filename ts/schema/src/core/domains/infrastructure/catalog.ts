@@ -5,25 +5,17 @@ const defaultCapabilities = {
    supportsSync: true,
    supportsSearch: true,
    supportsQuery: false,
-   supportsQueryPushdown: false,
    supportsDuckdbFederation: false,
    supportsMaterialization: false,
    supportsWrite: false
 } as const;
 
-export const CatalogSourceCategorySchema = z.enum(["lakehouse", "sql", "api"]);
+export const CatalogSourceCategorySchema = z.enum(["lakehouse", "sql"]);
 
 export type CatalogSourceCategory = z.infer<typeof CatalogSourceCategorySchema>;
 export const CatalogSourceCategory = CatalogSourceCategorySchema.enum;
 
-export const CatalogConnectionAuthTypeSchema = z.enum([
-   "none",
-   "username_password",
-   "secret_ref",
-   "api_key",
-   "oauth_client_credentials",
-   "service_account"
-]);
+export const CatalogConnectionAuthTypeSchema = z.enum(["none", "secret_ref"]);
 
 export type CatalogConnectionAuthType = z.infer<
    typeof CatalogConnectionAuthTypeSchema
@@ -31,7 +23,6 @@ export type CatalogConnectionAuthType = z.infer<
 export const CatalogConnectionAuthType = CatalogConnectionAuthTypeSchema.enum;
 
 export const CatalogExecutionModeSchema = z.enum([
-   "native_pushdown",
    "duckdb_federated",
    "materialized"
 ]);
@@ -52,14 +43,8 @@ export const CatalogSourceKindSchema = z.enum([
    "iceberg_internal",
    "duckdb_external",
    "mysql_external",
-   "oracle_external",
    "postgresql_external",
-   "sqlserver_external",
-   "snowflake_external",
-   "bigquery_external",
-   "teradata_external",
-   "sqlite_external",
-   "http_api_external"
+   "sqlite_external"
 ]);
 
 export type CatalogSourceKind = z.infer<typeof CatalogSourceKindSchema>;
@@ -75,7 +60,6 @@ export const CatalogConnectionCapabilitiesSchema = z
       supportsSync: z.boolean().default(true),
       supportsSearch: z.boolean().default(true),
       supportsQuery: z.boolean().default(false),
-      supportsQueryPushdown: z.boolean().default(false),
       supportsDuckdbFederation: z.boolean().default(false),
       supportsMaterialization: z.boolean().default(false),
       supportsWrite: z.boolean().default(false)
@@ -94,13 +78,6 @@ export const CatalogConnectionConfigSchema = z
       port: z.number().int().nullable().optional(),
       databaseName: z.string().nullable().optional(),
       username: z.string().nullable().optional(),
-      instanceName: z.string().nullable().optional(),
-      serviceName: z.string().nullable().optional(),
-      account: z.string().nullable().optional(),
-      warehouse: z.string().nullable().optional(),
-      role: z.string().nullable().optional(),
-      project: z.string().nullable().optional(),
-      location: z.string().nullable().optional(),
       defaultNamespace: z.string().nullable().optional(),
       options: unknownRecordSchema.default({})
    })

@@ -98,11 +98,6 @@
      "isLockedOut": {
       "type": "boolean"
      },
-     "preferredLanguageCode": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 16
-     },
      "emailConfirmed": {
       "type": "boolean"
      },
@@ -156,11 +151,6 @@
      "isLockedOut": {
       "type": "boolean"
      },
-     "preferredLanguageCode": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 16
-     },
      "emailConfirmed": {
       "type": "boolean"
      },
@@ -206,34 +196,6 @@
     ],
     "additionalProperties": false,
     "description": "User With Roles Model"
-   },
-   "UpdateUserProfileRequest": {
-    "type": "object",
-    "properties": {
-     "firstName": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 100,
-      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{1,}$"
-     },
-     "lastName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 100,
-      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{0,}$"
-     },
-     "preferredLanguageCode": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 16,
-      "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z]{2,8})*$"
-     }
-    },
-    "required": [
-     "firstName"
-    ],
-    "additionalProperties": false,
-    "description": "Update User Profile Request"
    },
    "AccessTokenResponse": {
     "type": "object",
@@ -304,8 +266,7 @@
    "AccessLevel": {
     "type": "string",
     "enum": [
-     "Private",
-     "Public"
+     "Private"
     ],
     "x-enumValues": [
      {
@@ -313,17 +274,10 @@
       "pythonName": "PRIVATE",
       "value": 0,
       "wireValue": "Private"
-     },
-     {
-      "name": "Public",
-      "pythonName": "PUBLIC",
-      "value": 1,
-      "wireValue": "Public"
      }
     ],
     "x-enum-varnames": [
-     "PRIVATE",
-     "PUBLIC"
+     "PRIVATE"
     ],
     "description": "Access Level enum"
    },
@@ -566,12 +520,6 @@
        "$ref": "#/components/schemas/FileTypeConfiguration"
       }
      },
-     "maxFileBytesSize": {
-      "type": "integer"
-     },
-     "totalStorageAllocationBytes": {
-      "type": "integer"
-     },
      "features": {
       "type": "array",
       "items": {
@@ -591,8 +539,6 @@
     },
     "required": [
      "allowedFileTypes",
-     "maxFileBytesSize",
-     "totalStorageAllocationBytes",
      "features"
     ],
     "additionalProperties": false,
@@ -1650,31 +1596,6 @@
     "additionalProperties": false,
     "description": "Executable model catalog entry"
    },
-   "CultureInfoModel": {
-    "type": "object",
-    "properties": {
-     "code": {
-      "type": "string"
-     },
-     "displayName": {
-      "type": "string"
-     },
-     "nativeName": {
-      "type": "string"
-     },
-     "isRightToLeft": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "code",
-     "displayName",
-     "nativeName",
-     "isRightToLeft"
-    ],
-    "additionalProperties": false,
-    "description": "Culture Info Model model from Kontext API"
-   },
    "FileTypeConfiguration": {
     "type": "object",
     "properties": {
@@ -1736,8 +1657,7 @@
     "type": "string",
     "enum": [
      "lakehouse",
-     "sql",
-     "api"
+     "sql"
     ],
     "x-enumValues": [
      {
@@ -1751,29 +1671,18 @@
       "pythonName": "SQL",
       "value": 1,
       "wireValue": "sql"
-     },
-     {
-      "name": "Api",
-      "pythonName": "API",
-      "value": 2,
-      "wireValue": "api"
      }
     ],
     "x-enum-varnames": [
      "LAKEHOUSE",
-     "SQL",
-     "API"
+     "SQL"
     ]
    },
    "CatalogConnectionAuthType": {
     "type": "string",
     "enum": [
      "none",
-     "username_password",
-     "secret_ref",
-     "api_key",
-     "oauth_client_credentials",
-     "service_account"
+     "secret_ref"
     ],
     "x-enumValues": [
      {
@@ -1783,74 +1692,38 @@
       "wireValue": "none"
      },
      {
-      "name": "UsernamePassword",
-      "pythonName": "USERNAMEPASSWORD",
-      "value": 1,
-      "wireValue": "username_password"
-     },
-     {
       "name": "SecretRef",
       "pythonName": "SECRETREF",
-      "value": 2,
+      "value": 1,
       "wireValue": "secret_ref"
-     },
-     {
-      "name": "ApiKey",
-      "pythonName": "APIKEY",
-      "value": 3,
-      "wireValue": "api_key"
-     },
-     {
-      "name": "OauthClientCredentials",
-      "pythonName": "OAUTHCLIENTCREDENTIALS",
-      "value": 4,
-      "wireValue": "oauth_client_credentials"
-     },
-     {
-      "name": "ServiceAccount",
-      "pythonName": "SERVICEACCOUNT",
-      "value": 5,
-      "wireValue": "service_account"
      }
     ],
     "x-enum-varnames": [
      "NONE",
-     "USERNAMEPASSWORD",
-     "SECRETREF",
-     "APIKEY",
-     "OAUTHCLIENTCREDENTIALS",
-     "SERVICEACCOUNT"
+     "SECRETREF"
     ]
    },
    "CatalogExecutionMode": {
     "type": "string",
     "enum": [
-     "native_pushdown",
      "duckdb_federated",
      "materialized"
     ],
     "x-enumValues": [
      {
-      "name": "NativePushdown",
-      "pythonName": "NATIVEPUSHDOWN",
-      "value": 0,
-      "wireValue": "native_pushdown"
-     },
-     {
       "name": "DuckdbFederated",
       "pythonName": "DUCKDBFEDERATED",
-      "value": 1,
+      "value": 0,
       "wireValue": "duckdb_federated"
      },
      {
       "name": "Materialized",
       "pythonName": "MATERIALIZED",
-      "value": 2,
+      "value": 1,
       "wireValue": "materialized"
      }
     ],
     "x-enum-varnames": [
-     "NATIVEPUSHDOWN",
      "DUCKDBFEDERATED",
      "MATERIALIZED"
     ]
@@ -1861,14 +1734,8 @@
      "iceberg_internal",
      "duckdb_external",
      "mysql_external",
-     "oracle_external",
      "postgresql_external",
-     "sqlserver_external",
-     "snowflake_external",
-     "bigquery_external",
-     "teradata_external",
-     "sqlite_external",
-     "http_api_external"
+     "sqlite_external"
     ],
     "x-enumValues": [
      {
@@ -1890,66 +1757,24 @@
       "wireValue": "mysql_external"
      },
      {
-      "name": "OracleExternal",
-      "pythonName": "ORACLEEXTERNAL",
-      "value": 3,
-      "wireValue": "oracle_external"
-     },
-     {
       "name": "PostgresqlExternal",
       "pythonName": "POSTGRESQLEXTERNAL",
-      "value": 4,
+      "value": 3,
       "wireValue": "postgresql_external"
-     },
-     {
-      "name": "SqlserverExternal",
-      "pythonName": "SQLSERVEREXTERNAL",
-      "value": 5,
-      "wireValue": "sqlserver_external"
-     },
-     {
-      "name": "SnowflakeExternal",
-      "pythonName": "SNOWFLAKEEXTERNAL",
-      "value": 6,
-      "wireValue": "snowflake_external"
-     },
-     {
-      "name": "BigqueryExternal",
-      "pythonName": "BIGQUERYEXTERNAL",
-      "value": 7,
-      "wireValue": "bigquery_external"
-     },
-     {
-      "name": "TeradataExternal",
-      "pythonName": "TERADATAEXTERNAL",
-      "value": 8,
-      "wireValue": "teradata_external"
      },
      {
       "name": "SqliteExternal",
       "pythonName": "SQLITEEXTERNAL",
-      "value": 9,
+      "value": 4,
       "wireValue": "sqlite_external"
-     },
-     {
-      "name": "HttpApiExternal",
-      "pythonName": "HTTPAPIEXTERNAL",
-      "value": 10,
-      "wireValue": "http_api_external"
      }
     ],
     "x-enum-varnames": [
      "ICEBERGINTERNAL",
      "DUCKDBEXTERNAL",
      "MYSQLEXTERNAL",
-     "ORACLEEXTERNAL",
      "POSTGRESQLEXTERNAL",
-     "SQLSERVEREXTERNAL",
-     "SNOWFLAKEEXTERNAL",
-     "BIGQUERYEXTERNAL",
-     "TERADATAEXTERNAL",
-     "SQLITEEXTERNAL",
-     "HTTPAPIEXTERNAL"
+     "SQLITEEXTERNAL"
     ]
    },
    "CatalogEntityType": {
@@ -1992,10 +1817,6 @@
       "default": false,
       "type": "boolean"
      },
-     "supportsQueryPushdown": {
-      "default": false,
-      "type": "boolean"
-     },
      "supportsDuckdbFederation": {
       "default": false,
       "type": "boolean"
@@ -2013,7 +1834,6 @@
      "supportsSync",
      "supportsSearch",
      "supportsQuery",
-     "supportsQueryPushdown",
      "supportsDuckdbFederation",
      "supportsMaterialization",
      "supportsWrite"
@@ -2045,34 +1865,6 @@
       "type": "string"
      },
      "username": {
-      "nullable": true,
-      "type": "string"
-     },
-     "instanceName": {
-      "nullable": true,
-      "type": "string"
-     },
-     "serviceName": {
-      "nullable": true,
-      "type": "string"
-     },
-     "account": {
-      "nullable": true,
-      "type": "string"
-     },
-     "warehouse": {
-      "nullable": true,
-      "type": "string"
-     },
-     "role": {
-      "nullable": true,
-      "type": "string"
-     },
-     "project": {
-      "nullable": true,
-      "type": "string"
-     },
-     "location": {
       "nullable": true,
       "type": "string"
      },
@@ -2172,7 +1964,6 @@
        "supportsSync": true,
        "supportsSearch": true,
        "supportsQuery": false,
-       "supportsQueryPushdown": false,
        "supportsDuckdbFederation": false,
        "supportsMaterialization": false,
        "supportsWrite": false
@@ -2620,7 +2411,6 @@
        "supportsSync": true,
        "supportsSearch": true,
        "supportsQuery": false,
-       "supportsQueryPushdown": false,
        "supportsDuckdbFederation": false,
        "supportsMaterialization": false,
        "supportsWrite": false
@@ -3429,65 +3219,6 @@
     ],
     "description": "Job Retry Strategy enum"
    },
-   "JobRunSortBy": {
-    "default": "DateCreated",
-    "type": "string",
-    "enum": [
-     "DateCreated",
-     "StartedAt",
-     "CompletedAt",
-     "Duration",
-     "Status",
-     "JobName"
-    ],
-    "x-enumValues": [
-     {
-      "name": "DateCreated",
-      "pythonName": "DATECREATED",
-      "value": 0,
-      "wireValue": "DateCreated"
-     },
-     {
-      "name": "StartedAt",
-      "pythonName": "STARTEDAT",
-      "value": 1,
-      "wireValue": "StartedAt"
-     },
-     {
-      "name": "CompletedAt",
-      "pythonName": "COMPLETEDAT",
-      "value": 2,
-      "wireValue": "CompletedAt"
-     },
-     {
-      "name": "Duration",
-      "pythonName": "DURATION",
-      "value": 3,
-      "wireValue": "Duration"
-     },
-     {
-      "name": "Status",
-      "pythonName": "STATUS",
-      "value": 4,
-      "wireValue": "Status"
-     },
-     {
-      "name": "JobName",
-      "pythonName": "JOBNAME",
-      "value": 5,
-      "wireValue": "JobName"
-     }
-    ],
-    "x-enum-varnames": [
-     "DATECREATED",
-     "STARTEDAT",
-     "COMPLETEDAT",
-     "DURATION",
-     "STATUS",
-     "JOBNAME"
-    ],
-    "description": "Job Run Sort By model from Kontext API"
-   },
    "JobRunStatus": {
     "type": "string",
     "enum": [
@@ -4108,59 +3839,6 @@
     "additionalProperties": false,
     "description": "Create Job Request"
    },
-   "UpdateJobRequest": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 255,
-      "pattern": "^[a-zA-Z0-9\\s\\-_.]+$"
-     },
-     "type": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 500,
-      "pattern": "^[a-zA-Z0-9.\\-_]+$"
-     },
-     "description": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 4000
-     },
-     "schedule": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 100
-     },
-     "parameters": {
-      "nullable": true,
-      "type": "string"
-     },
-     "timeout": {
-      "type": "integer"
-     },
-     "isEnabled": {
-      "type": "boolean"
-     },
-     "retryStrategy": {
-      "$ref": "#/components/schemas/JobRetryStrategy"
-     },
-     "retryLimit": {
-      "type": "integer"
-     }
-    },
-    "required": [
-     "name",
-     "type",
-     "timeout",
-     "isEnabled",
-     "retryStrategy",
-     "retryLimit"
-    ],
-    "additionalProperties": false,
-    "description": "Update Job Request"
-   },
    "JobTriggerModel": {
     "type": "object",
     "properties": {
@@ -4233,125 +3911,6 @@
     ],
     "additionalProperties": false,
     "description": "Job Trigger Model"
-   },
-   "CreateJobTriggerRequest": {
-    "type": "object",
-    "properties": {
-     "jobId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "triggerType": {
-      "$ref": "#/components/schemas/JobTriggerType"
-     },
-     "configuration": {
-      "type": "string"
-     },
-     "triggeredBy": {
-      "nullable": true,
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/TriggerActorModel"
-       }
-      ]
-     }
-    },
-    "required": [
-     "jobId",
-     "triggerType",
-     "configuration"
-    ],
-    "additionalProperties": false,
-    "description": "Create Job Trigger Request"
-   },
-   "UpdateJobTriggerRequest": {
-    "type": "object",
-    "properties": {
-     "triggerType": {
-      "$ref": "#/components/schemas/JobTriggerType"
-     },
-     "configuration": {
-      "type": "string"
-     },
-     "isPaused": {
-      "nullable": true,
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "triggerType",
-     "configuration"
-    ],
-    "additionalProperties": false,
-    "description": "Update Job Trigger Request"
-   },
-   "JobExecutionSummaryModel": {
-    "type": "object",
-    "properties": {
-     "jobId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "jobName": {
-      "type": "string"
-     },
-     "totalRuns": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "successfulRuns": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "failedRuns": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "canceledRuns": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "timedOutRuns": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "lastRunDate": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     },
-     "lastRunStatus": {
-      "nullable": true,
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/JobRunStatus"
-       }
-      ]
-     },
-     "nextScheduledRun": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     },
-     "successRate": {
-      "type": "number",
-      "format": "double"
-     }
-    },
-    "required": [
-     "jobId",
-     "jobName",
-     "totalRuns",
-     "successfulRuns",
-     "failedRuns",
-     "canceledRuns",
-     "timedOutRuns",
-     "successRate"
-    ],
-    "additionalProperties": false,
-    "description": "Job Execution Summary Model"
    },
    "JobRunModel": {
     "type": "object",
@@ -4567,96 +4126,6 @@
     "additionalProperties": false,
     "description": "Public run projection used across long-running execution APIs"
    },
-   "ExecuteJobRequest": {
-    "type": "object",
-    "properties": {
-     "jobId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "projectId": {
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "triggeredBy": {
-      "description": "Actor or artifact that triggered this job",
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/TriggerActorModel"
-       }
-      ]
-     },
-     "jobTriggerId": {
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "triggerSource": {
-      "$ref": "#/components/schemas/JobTriggerType"
-     },
-     "parameters": {
-      "nullable": true,
-      "type": "string"
-     },
-     "executionId": {
-      "nullable": true,
-      "type": "string"
-     },
-     "initialStatus": {
-      "nullable": true,
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/JobRunStatus"
-       }
-      ]
-     },
-     "reason": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 255
-     }
-    },
-    "required": [
-     "jobId",
-     "triggeredBy",
-     "triggerSource"
-    ],
-    "additionalProperties": false,
-    "description": "Execute Job Request"
-   },
-   "ScheduleJobRequest": {
-    "type": "object",
-    "properties": {
-     "jobId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "scheduledAt": {
-      "type": "string",
-      "format": "date-time"
-     },
-     "parameters": {
-      "nullable": true,
-      "type": "string"
-     },
-     "reason": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 255
-     }
-    },
-    "required": [
-     "jobId",
-     "scheduledAt"
-    ],
-    "additionalProperties": false,
-    "description": "Schedule Job Request"
-   },
    "JobRunLogModel": {
     "type": "object",
     "properties": {
@@ -4817,166 +4286,6 @@
     "additionalProperties": false,
     "description": "Event payload emitted by the execution run stream"
    },
-   "JobRunQueryRequest": {
-    "type": "object",
-    "properties": {
-     "jobId": {
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "projectId": {
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "status": {
-      "nullable": true,
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/JobRunStatus"
-       }
-      ]
-     },
-     "startDate": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     },
-     "endDate": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     },
-     "page": {
-      "type": "integer"
-     },
-     "pageSize": {
-      "type": "integer"
-     },
-     "sortBy": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 50,
-      "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
-     },
-     "sortDescending": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "page",
-     "pageSize",
-     "sortDescending"
-    ],
-    "additionalProperties": false,
-    "description": "Job Run Query Request"
-   },
-   "ProgrammaticExecuteJobRequest": {
-    "type": "object",
-    "properties": {
-     "parameters": {
-      "nullable": true,
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-     },
-     "triggeredBy": {
-      "nullable": true,
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/TriggerActorModel"
-       }
-      ]
-     },
-     "executionId": {
-      "nullable": true,
-      "type": "string"
-     },
-     "initialStatus": {
-      "$ref": "#/components/schemas/JobRunStatus"
-     },
-     "triggerSource": {
-      "$ref": "#/components/schemas/JobTriggerType"
-     }
-    },
-    "required": [
-     "initialStatus",
-     "triggerSource"
-    ],
-    "additionalProperties": false,
-    "description": "Programmatic Execute Job Request"
-   },
-   "ExecuteJobNowRequest": {
-    "type": "object",
-    "properties": {
-     "parameters": {
-      "nullable": true,
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-     },
-     "executionId": {
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "additionalProperties": false,
-    "description": "Execute Job Now Request model from Kontext API"
-   },
-   "JobSortBy": {
-    "default": "DateCreated",
-    "type": "string",
-    "enum": [
-     "DateCreated",
-     "Name",
-     "DateModified",
-     "Type",
-     "LastRunDate"
-    ],
-    "x-enumValues": [
-     {
-      "name": "DateCreated",
-      "pythonName": "DATECREATED",
-      "value": 0,
-      "wireValue": "DateCreated"
-     },
-     {
-      "name": "Name",
-      "pythonName": "NAME",
-      "value": 1,
-      "wireValue": "Name"
-     },
-     {
-      "name": "DateModified",
-      "pythonName": "DATEMODIFIED",
-      "value": 2,
-      "wireValue": "DateModified"
-     },
-     {
-      "name": "Type",
-      "pythonName": "TYPE",
-      "value": 3,
-      "wireValue": "Type"
-     },
-     {
-      "name": "LastRunDate",
-      "pythonName": "LASTRUNDATE",
-      "value": 4,
-      "wireValue": "LastRunDate"
-     }
-    ],
-    "x-enum-varnames": [
-     "DATECREATED",
-     "NAME",
-     "DATEMODIFIED",
-     "TYPE",
-     "LASTRUNDATE"
-    ],
-    "description": "Job Sort By model from Kontext API"
-   },
    "ResetJobRunsRequest": {
     "type": "object",
     "properties": {
@@ -5000,46 +4309,6 @@
     ],
     "additionalProperties": false,
     "description": "Reset Job Runs Request model from Kontext API"
-   },
-   "ResetAllFailedJobsRequest": {
-    "type": "object",
-    "properties": {
-     "projectId": {
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "reason": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 500
-     }
-    },
-    "required": [
-     "reason"
-    ],
-    "additionalProperties": false,
-    "description": "Reset All Failed Jobs Request model from Kontext API"
-   },
-   "UpdateJobRunParametersRequest": {
-    "type": "object",
-    "properties": {
-     "parameters": {
-      "type": "string"
-     },
-     "reason": {
-      "type": "string",
-      "minLength": 3,
-      "maxLength": 500
-     }
-    },
-    "required": [
-     "parameters",
-     "reason"
-    ],
-    "additionalProperties": false,
-    "description": "Update Job Run Parameters Request model from Kontext API"
    },
    "ExecutionRunInputRequest": {
     "type": "object",
@@ -5178,105 +4447,6 @@
     "additionalProperties": false,
     "description": "Add Job Run Log Request"
    },
-   "CreateJobRunLogRequest": {
-    "type": "object",
-    "properties": {
-     "jobRunId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "level": {
-      "$ref": "#/components/schemas/LogLevel"
-     },
-     "message": {
-      "type": "string",
-      "maxLength": 2000
-     },
-     "data": {
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "jobRunId",
-     "level",
-     "message"
-    ],
-    "additionalProperties": false,
-    "description": "Create Job Run Log Request"
-   },
-   "SuccessResultData": {
-    "type": "object",
-    "properties": {
-     "processedItems": {
-      "nullable": true,
-      "type": "integer",
-      "format": "int64"
-     },
-     "createdItems": {
-      "nullable": true,
-      "type": "integer",
-      "format": "int64"
-     },
-     "updatedItems": {
-      "nullable": true,
-      "type": "integer",
-      "format": "int64"
-     },
-     "deletedItems": {
-      "nullable": true,
-      "type": "integer",
-      "format": "int64"
-     },
-     "executedAt": {
-      "nullable": true,
-      "type": "string",
-      "format": "date-time"
-     },
-     "durationSeconds": {
-      "nullable": true,
-      "type": "number",
-      "format": "double"
-     }
-    },
-    "additionalProperties": false,
-    "description": "Success Result Data Model"
-   },
-   "JobResultModel": {
-    "type": "object",
-    "properties": {
-     "success": {
-      "type": "boolean"
-     },
-     "message": {
-      "nullable": true,
-      "type": "string"
-     },
-     "data": {
-      "nullable": true,
-      "type": "object",
-      "additionalProperties": true
-     },
-     "resultData": {
-      "nullable": true,
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/SuccessResultData"
-       }
-      ]
-     },
-     "errorMessage": {
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "success"
-    ],
-    "additionalProperties": false,
-    "description": "Job Result Model"
-   },
    "JobResetResponse": {
     "type": "object",
     "properties": {
@@ -5386,173 +4556,6 @@
     "additionalProperties": false,
     "description": "Unified Job Type Model"
    },
-   "UnifiedJobTypesResponse": {
-    "type": "object",
-    "properties": {
-     "jobs": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/UnifiedJobTypeModel"
-      }
-     }
-    },
-    "required": [
-     "jobs"
-    ],
-    "additionalProperties": false,
-    "description": "Unified Job Types Response"
-   },
-   "ScheduledJobConfiguration": {
-    "type": "object",
-    "properties": {
-     "schedule": {
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "additionalProperties": false,
-    "description": "Scheduled Job Configuration"
-   },
-   "JobParameterModel": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string"
-     },
-     "displayName": {
-      "type": "string"
-     },
-     "description": {
-      "type": "string"
-     },
-     "parameterType": {
-      "type": "string"
-     },
-     "isRequired": {
-      "type": "boolean"
-     },
-     "defaultStringValue": {
-      "nullable": true,
-      "type": "string"
-     },
-     "defaultIntegerValue": {
-      "nullable": true,
-      "type": "integer"
-     },
-     "defaultBooleanValue": {
-      "nullable": true,
-      "type": "boolean"
-     },
-     "possibleValues": {
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "maxLength": {
-      "nullable": true,
-      "type": "integer"
-     }
-    },
-    "required": [
-     "name",
-     "displayName",
-     "description",
-     "parameterType",
-     "isRequired"
-    ],
-    "additionalProperties": false,
-    "description": "Job Parameter Model"
-   },
-   "JobRegistrationModel": {
-    "type": "object",
-    "properties": {
-     "type": {
-      "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "description": {
-      "type": "string"
-     },
-     "category": {
-      "type": "string"
-     },
-     "isSystemJob": {
-      "type": "boolean"
-     },
-     "requiredPermissions": {
-      "default": [],
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "iconName": {
-      "type": "string"
-     },
-     "allowsConcurrentExecution": {
-      "type": "boolean"
-     },
-     "parameters": {
-      "default": [],
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/JobParameterModel"
-      }
-     }
-    },
-    "required": [
-     "type",
-     "name",
-     "description",
-     "category",
-     "isSystemJob",
-     "requiredPermissions",
-     "iconName",
-     "allowsConcurrentExecution",
-     "parameters"
-    ],
-    "additionalProperties": false,
-    "description": "Job Registration Model"
-   },
-   "PaginatedListOfJobModel": {
-    "type": "object",
-    "properties": {
-     "items": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/JobModel"
-      }
-     },
-     "totalCount": {
-      "type": "integer"
-     },
-     "pageIndex": {
-      "type": "integer"
-     },
-     "pageSize": {
-      "type": "integer"
-     },
-     "totalPages": {
-      "type": "integer"
-     }
-    },
-    "required": [
-     "items",
-     "totalCount",
-     "pageIndex",
-     "pageSize"
-    ],
-    "additionalProperties": false,
-    "description": "Paginated List Of Job Model model from Kontext API"
-   },
    "PaginatedListOfJobRunModel": {
     "type": "object",
     "properties": {
@@ -5585,38 +4588,6 @@
     "additionalProperties": false,
     "description": "Paginated List Of Job Run Model model from Kontext API"
    },
-   "PaginatedListOfExecutionRunModel": {
-    "type": "object",
-    "properties": {
-     "items": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/ExecutionRunModel"
-      }
-     },
-     "totalCount": {
-      "type": "integer"
-     },
-     "pageIndex": {
-      "type": "integer"
-     },
-     "pageSize": {
-      "type": "integer"
-     },
-     "totalPages": {
-      "type": "integer"
-     }
-    },
-    "required": [
-     "items",
-     "totalCount",
-     "pageIndex",
-     "pageSize"
-    ],
-    "additionalProperties": false,
-    "description": "Paginated List Of Execution Run Model model from Kontext API"
-   },
    "PaginatedListOfProjectModel": {
     "type": "object",
     "properties": {
@@ -5648,40 +4619,6 @@
     ],
     "additionalProperties": false,
     "description": "Paginated List Of Project Model model from Kontext API"
-   },
-   "ProjectStatsModel": {
-    "type": "object",
-    "properties": {
-     "fileCount": {
-      "type": "integer"
-     },
-     "totalSizeInBytes": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "totalJobRunDurationMs": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "totalTokensInbound": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "totalTokensOutbound": {
-      "type": "integer",
-      "format": "int64"
-     }
-    },
-    "required": [
-     "projectId"
-    ],
-    "additionalProperties": false,
-    "description": "Project Stats Model model from Kontext API"
    },
    "DataColumn": {
     "type": "object",
@@ -6041,12 +4978,7 @@
    "QueryEngineType": {
     "type": "string",
     "enum": [
-     "DuckDB",
-     "Snowflake",
-     "PostgreSQL",
-     "SQLServer",
-     "Oracle",
-     "Teradata"
+     "DuckDB"
     ],
     "x-enumValues": [
      {
@@ -6054,45 +4986,10 @@
       "pythonName": "DUCKDB",
       "value": 0,
       "wireValue": "DuckDB"
-     },
-     {
-      "name": "Snowflake",
-      "pythonName": "SNOWFLAKE",
-      "value": 1,
-      "wireValue": "Snowflake"
-     },
-     {
-      "name": "PostgreSQL",
-      "pythonName": "POSTGRESQL",
-      "value": 2,
-      "wireValue": "PostgreSQL"
-     },
-     {
-      "name": "SQLServer",
-      "pythonName": "SQLSERVER",
-      "value": 3,
-      "wireValue": "SQLServer"
-     },
-     {
-      "name": "Oracle",
-      "pythonName": "ORACLE",
-      "value": 4,
-      "wireValue": "Oracle"
-     },
-     {
-      "name": "Teradata",
-      "pythonName": "TERADATA",
-      "value": 5,
-      "wireValue": "Teradata"
      }
     ],
     "x-enum-varnames": [
-     "DUCKDB",
-     "SNOWFLAKE",
-     "POSTGRESQL",
-     "SQLSERVER",
-     "ORACLE",
-     "TERADATA"
+     "DUCKDB"
     ],
     "description": "Supported query execution engines"
    },
@@ -13050,173 +11947,6 @@
     ],
     "additionalProperties": false
    },
-   "TokenUsageStatsModel": {
-    "type": "object",
-    "properties": {
-     "month": {
-      "type": "string",
-      "description": "Month in YYYY-MM format"
-     },
-     "modelSelectionId": {
-      "nullable": true,
-      "description": "Executable model selection",
-      "type": "string"
-     },
-     "canonicalModelId": {
-      "nullable": true,
-      "description": "Canonical model identifier",
-      "type": "string"
-     },
-     "modelDisplayName": {
-      "nullable": true,
-      "description": "Human-readable model name resolved at aggregation time",
-      "type": "string"
-     },
-     "inboundTokens": {
-      "type": "integer",
-      "description": "Total inbound tokens"
-     },
-     "outboundTokens": {
-      "type": "integer",
-      "description": "Total outbound tokens"
-     },
-     "totalTokens": {
-      "type": "integer",
-      "description": "Total tokens (inbound + outbound)"
-     }
-    },
-    "required": [
-     "month",
-     "inboundTokens",
-     "outboundTokens",
-     "totalTokens"
-    ],
-    "additionalProperties": false
-   },
-   "TokenUsageDailyStatsModel": {
-    "type": "object",
-    "properties": {
-     "day": {
-      "type": "string",
-      "description": "Day in YYYY-MM-DD format"
-     },
-     "modelSelectionId": {
-      "nullable": true,
-      "description": "Executable model selection",
-      "type": "string"
-     },
-     "canonicalModelId": {
-      "nullable": true,
-      "description": "Canonical model identifier",
-      "type": "string"
-     },
-     "modelDisplayName": {
-      "nullable": true,
-      "description": "Human-readable model name resolved at aggregation time",
-      "type": "string"
-     },
-     "inboundTokens": {
-      "type": "integer",
-      "description": "Total inbound tokens"
-     },
-     "outboundTokens": {
-      "type": "integer",
-      "description": "Total outbound tokens"
-     },
-     "totalTokens": {
-      "type": "integer",
-      "description": "Total tokens (inbound + outbound)"
-     }
-    },
-    "required": [
-     "day",
-     "inboundTokens",
-     "outboundTokens",
-     "totalTokens"
-    ],
-    "additionalProperties": false
-   },
-   "ProjectTokenUsageResponse": {
-    "type": "object",
-    "properties": {
-     "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-      "description": "The project ID"
-     },
-     "usages": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/TokenUsageStatsModel"
-      },
-      "description": "List of token usage statistics"
-     },
-     "totalInboundTokens": {
-      "type": "integer",
-      "description": "Total inbound tokens"
-     },
-     "totalOutboundTokens": {
-      "type": "integer",
-      "description": "Total outbound tokens"
-     },
-     "totalTokens": {
-      "type": "integer",
-      "description": "Total tokens"
-     }
-    },
-    "required": [
-     "projectId",
-     "usages",
-     "totalInboundTokens",
-     "totalOutboundTokens",
-     "totalTokens"
-    ],
-    "additionalProperties": false
-   },
-   "ProjectDailyTokenUsageResponse": {
-    "type": "object",
-    "properties": {
-     "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-      "description": "The project ID"
-     },
-     "month": {
-      "type": "string",
-      "description": "The month in YYYY-MM format"
-     },
-     "usages": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/TokenUsageDailyStatsModel"
-      },
-      "description": "List of daily token usage statistics"
-     },
-     "totalInboundTokens": {
-      "type": "integer",
-      "description": "Total inbound tokens"
-     },
-     "totalOutboundTokens": {
-      "type": "integer",
-      "description": "Total outbound tokens"
-     },
-     "totalTokens": {
-      "type": "integer",
-      "description": "Total tokens"
-     }
-    },
-    "required": [
-     "projectId",
-     "month",
-     "usages",
-     "totalInboundTokens",
-     "totalOutboundTokens",
-     "totalTokens"
-    ],
-    "additionalProperties": false
-   },
    "ColorPalette": {
     "type": "string",
     "enum": [
@@ -14060,7 +12790,6 @@
      "histogram",
      "box",
      "radar",
-     "stock",
      "map"
     ],
     "x-enumValues": [
@@ -14137,15 +12866,9 @@
       "wireValue": "radar"
      },
      {
-      "name": "Stock",
-      "pythonName": "STOCK",
-      "value": 12,
-      "wireValue": "stock"
-     },
-     {
       "name": "Map",
       "pythonName": "MAP",
-      "value": 13,
+      "value": 12,
       "wireValue": "map"
      }
     ],
@@ -14162,7 +12885,6 @@
      "HISTOGRAM",
      "BOX",
      "RADAR",
-     "STOCK",
      "MAP"
     ],
     "description": "Supported chart types: Ant Design Charts plus 'map' (choropleth, rendered natively)"
@@ -15303,87 +14025,6 @@
     "additionalProperties": false,
     "description": "Radar chart config (flat object, chartType: 'radar'). Required: title, height, xField, yField. Keys are camelCase (xField, never x/y)."
    },
-   "StockChartConfig": {
-    "type": "object",
-    "properties": {
-     "chartType": {
-      "default": "stock",
-      "enum": [
-       "stock"
-      ],
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/ChartType"
-       }
-      ]
-     },
-     "title": {
-      "type": "string",
-      "description": "Chart title"
-     },
-     "height": {
-      "type": "number",
-      "description": "Chart height in pixels"
-     },
-     "colorPalette": {
-      "$ref": "#/components/schemas/ColorPalette"
-     },
-     "numberFormat": {
-      "$ref": "#/components/schemas/NumberFormat"
-     },
-     "data": {
-      "description": "Chart data array - populated at runtime",
-      "type": "array",
-      "items": {
-       "type": "object",
-       "additionalProperties": {},
-       "description": "Single row of tabular data"
-      }
-     },
-     "label": {
-      "description": "Label configuration for chart elements",
-      "type": "object",
-      "additionalProperties": true
-     },
-     "xField": {
-      "type": "string",
-      "description": "X-axis field name"
-     },
-     "yField": {
-      "minItems": 4,
-      "maxItems": 4,
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "Ordered stock value fields: [open field, close field, low field, high field]"
-     },
-     "lineStyle": {
-      "description": "Optional stock line style configuration",
-      "type": "object",
-      "additionalProperties": true
-     },
-     "style": {
-      "description": "Optional stock style configuration",
-      "type": "object",
-      "additionalProperties": true
-     },
-     "tooltip": {
-      "description": "Optional stock tooltip configuration",
-      "type": "object",
-      "additionalProperties": true
-     }
-    },
-    "required": [
-     "chartType",
-     "title",
-     "height",
-     "xField",
-     "yField"
-    ],
-    "additionalProperties": false,
-    "description": "Stock chart config (flat object, chartType: 'stock'). Required: title, height, xField, yField where yField is a list of 4 columns in [open field, close field, low field, high field] order."
-   },
    "MapChartConfig": {
     "type": "object",
     "properties": {
@@ -15492,13 +14133,10 @@
       "$ref": "#/components/schemas/RadarChartConfig"
      },
      {
-      "$ref": "#/components/schemas/StockChartConfig"
-     },
-     {
       "$ref": "#/components/schemas/MapChartConfig"
      }
     ],
-    "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
+    "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
    },
    "ChartSpec": {
     "type": "object",

@@ -8,12 +8,6 @@
 // Shared types and enums
 export * from "./types.js";
 
-// User schemas and types
-export {
-   UpdateUserProfileRequestSchema,
-   type UpdateUserProfileRequest
-} from "./users.js";
-
 // Role schemas and types
 export { UserWithRolesModelSchema, type UserWithRolesModel } from "./roles.js";
 

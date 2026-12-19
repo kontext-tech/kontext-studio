@@ -5,7 +5,7 @@ import { API_BASE_PATH } from "@kontext-tech/common";
 export interface SiteConfigState {
    siteConfig: SiteConfigResponse | null;
    setSiteConfig: (config: SiteConfigResponse | null) => void;
-   /** Fetch GET /config/site, cache as siteConfig, return the result. */
+   /** Fetch GET /host/config, cache as siteConfig, return the result. */
    fetchSiteConfig: () => Promise<SiteConfigResponse | null>;
 }
 
@@ -18,7 +18,7 @@ export const useSiteConfigStore = create<SiteConfigState>()((set) => ({
 
    fetchSiteConfig: async () => {
       try {
-         const res = await fetch(`${API_BASE_PATH}/config/site`);
+         const res = await fetch(`${API_BASE_PATH}/host/config`);
          if (!res.ok) return null;
          const config = (await res.json()) as SiteConfigResponse;
          set({ siteConfig: config });

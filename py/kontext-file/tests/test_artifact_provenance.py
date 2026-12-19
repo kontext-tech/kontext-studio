@@ -34,6 +34,7 @@ def local_project_id(monkeypatch: pytest.MonkeyPatch, tmp_path):
     monkeypatch.setenv("KONTEXT_LOCAL_MODE", "true")
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("KONTEXT_LOCAL_STORAGE_PATH", str(tmp_path / "storage"))
+    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
 
     with (
         patch(

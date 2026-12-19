@@ -158,7 +158,6 @@ const DataTableDetailPage = () => {
                         onDownload={downloadFile}
                         onDelete={handleDelete}
                         showDelete
-                        usePermissions
                      />
                   )
                }

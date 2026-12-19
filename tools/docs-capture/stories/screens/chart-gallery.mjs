@@ -11,8 +11,7 @@ const charts = [
    ["funnel", "A **funnel** chart ranks stages or segments by size."],
    ["heatmap", "A **heatmap** shows intensity across two categories."],
    ["histogram", "A **histogram** shows the distribution of one numeric field."],
-   ["radar", "A **radar** chart compares profiles across several dimensions."],
-   ["stock", "A **stock** chart shows open, close, low, and high for each period."]
+   ["radar", "A **radar** chart compares profiles across several dimensions."]
 ];
 
 /**
