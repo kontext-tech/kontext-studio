@@ -54,10 +54,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    { id: "UserDetailsModel", schema: Identity.UserDetailsModelSchema },
    { id: "UserNavModel", schema: Identity.UserNavModelSchema },
    { id: "UserWithRolesModel", schema: Identity.UserWithRolesModelSchema },
-   {
-      id: "UpdateUserProfileRequest",
-      schema: Identity.UpdateUserProfileRequestSchema
-   },
    { id: "AccessTokenResponse", schema: Identity.AccessTokenResponseSchema },
    { id: "SetupRequest", schema: Identity.SetupRequestSchema },
    {
@@ -142,7 +138,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
       schema: Infrastructure.ModelConnectionValidationResultSchema
    },
    { id: "ModelCatalogEntry", schema: Infrastructure.ModelCatalogEntrySchema },
-   { id: "CultureInfoModel", schema: Infrastructure.CultureInfoModelSchema },
    {
       id: "FileTypeConfiguration",
       schema: Infrastructure.FileTypeConfigurationSchema

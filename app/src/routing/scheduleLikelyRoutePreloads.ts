@@ -2,10 +2,6 @@ import { useUserStore } from "@kontext-tech/identity";
 
 type ModuleLoader = () => Promise<unknown>;
 
-const AUTHENTICATED_PRELOADERS: ModuleLoader[] = [
-   () => import("../features/account/screens/AccountPage")
-];
-
 const ANONYMOUS_PRELOADERS: ModuleLoader[] = [
    () => import("../features/auth/screens/LoginPage")
 ];
@@ -79,10 +75,9 @@ export const scheduleLikelyRoutePreloads = (): void => {
       return;
    }
 
-   const isAuthenticated = useUserStore.getState().isAuthenticated;
-   const preloaders = isAuthenticated
-      ? AUTHENTICATED_PRELOADERS
-      : ANONYMOUS_PRELOADERS;
+   if (useUserStore.getState().isAuthenticated) {
+      return;
+   }
 
-   preloadSequentially(preloaders);
+   preloadSequentially(ANONYMOUS_PRELOADERS);
 };

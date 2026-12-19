@@ -21,7 +21,6 @@ import {
 } from "@kontext-tech/notebook";
 import { useProject } from "@kontext-tech/project";
 import type { FileModel } from "@kontext-tech/schema";
-import { useSiteCultures } from "@kontext-tech/site";
 import { LoadingSpinner, useUiApp, useUiFeedback } from "@kontext-tech/ui";
 import { Flex } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -40,7 +39,6 @@ const NotebookDetailPageContent = ({
 }) => {
    const { isLoading: isUserLoading } = useUser();
    const apiErrorHandler = useApiErrorHandler();
-   const { cultures } = useSiteCultures({ errorHandler: apiErrorHandler });
    const { message } = useUiApp();
 
    const [resource, setResource] = useState<FileModel | null>(null);
@@ -334,7 +332,6 @@ const NotebookDetailPageContent = ({
                      saveButtonText={isSaving ? "Saving..." : "Save"}
                      maxHeight="100%"
                      showHeader={true}
-                     cultures={cultures}
                      projectId={currentProject.id}
                      sidebarExtensions={sidebarExtensions}
                      errorHandler={apiErrorHandler}

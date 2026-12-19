@@ -30,9 +30,6 @@ class _LocalProfileDB(Base):
     last_name: Mapped[str | None] = mapped_column(String, nullable=True)
     email: Mapped[str] = mapped_column(String, nullable=False, unique=True)
     password_hash: Mapped[str | None] = mapped_column(String, nullable=True)
-    preferred_language_code: Mapped[str] = mapped_column(
-        String, default="en", nullable=False, server_default="en"
-    )
     email_confirmed: Mapped[bool] = mapped_column(default=True)
 
 
@@ -62,7 +59,6 @@ class UserProfile(BaseModel):
     first_name: str = "Local"
     last_name: str | None = None
     email: str = "local@kontext.local"
-    preferred_language_code: str = "en"
 
     def to_oidc_claims(self) -> dict[str, Any]:
         return {
@@ -89,16 +85,6 @@ _DEFAULT_LOCAL_EMAIL = "local@kontext.local"
 def _normalize_email(email: str) -> str:
     """Return a canonical representation for local-mode email lookups."""
     return email.strip().lower()
-
-
-def normalize_preferred_language_code(code: str | None) -> str:
-    """Collapse local profile language codes to the supported host cultures."""
-    normalized = (code or "").strip().replace("_", "-").lower()
-    if normalized.startswith("zh"):
-        return "zh"
-    if normalized.startswith("en"):
-        return "en"
-    return "en"
 
 
 def hash_password(password: str) -> str:
@@ -134,7 +120,6 @@ def load_local_profile_by_subject(sub: str) -> UserProfile | None:
         first_name=row.first_name,
         last_name=row.last_name,
         email=row.email,
-        preferred_language_code=normalize_preferred_language_code(row.preferred_language_code),
     )
 
 
@@ -154,7 +139,6 @@ def read_profile(email: str | None = None, engine: Any = None) -> UserProfile | 
             first_name=row.first_name,
             last_name=row.last_name,
             email=row.email,
-            preferred_language_code=normalize_preferred_language_code(row.preferred_language_code),
         )
 
 
@@ -175,9 +159,6 @@ def write_profile(engine: Any, profile: UserProfile, password: str | None = None
         row.first_name = profile.first_name
         row.last_name = profile.last_name
         row.email = normalized_email
-        row.preferred_language_code = normalize_preferred_language_code(
-            profile.preferred_language_code
-        )
         row.email_confirmed = True
         if password is not None:
             row.password_hash = hash_password(password)

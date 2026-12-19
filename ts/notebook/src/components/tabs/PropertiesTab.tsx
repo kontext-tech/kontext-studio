@@ -1,6 +1,4 @@
 import { normalizeTag, validateTagFormat } from "@kontext-tech/common";
-import { LanguageSelect } from "@kontext-tech/ui";
-import type { CultureInfoModel } from "@kontext-tech/schema";
 import { Checkbox, Form, Select } from "antd";
 import React from "react";
 
@@ -17,7 +15,6 @@ const validateTags = (_: unknown, value: string[]) => {
 };
 
 interface PropertiesTabProps {
-   cultures?: CultureInfoModel[];
    readonly?: boolean;
    showArticleFields?: boolean;
    /** Whether to show the "Save as draft" option in article fields - defaults to true */
@@ -25,31 +22,12 @@ interface PropertiesTabProps {
 }
 
 const PropertiesTab: React.FC<PropertiesTabProps> = ({
-   cultures = [],
    readonly = false,
    showArticleFields = false,
    showSaveAsDraft = true
 }) => {
    return (
       <>
-         <Form.Item
-            label="Language"
-            name="languageCode"
-            rules={[
-               {
-                  max: 16,
-                  message: "Language code must not exceed 16 characters"
-               }
-            ]}
-         >
-            <LanguageSelect
-               cultures={cultures}
-               placeholder="Select content language"
-               allowClear
-               disabled={readonly}
-            />
-         </Form.Item>
-
          <Form.Item
             label="Tags"
             name="tags"

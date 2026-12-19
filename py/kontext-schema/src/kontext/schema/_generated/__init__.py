@@ -117,7 +117,6 @@ from .create_project_request import CreateProjectRequest
 from .create_query_request import CreateQueryRequest
 from .create_query_session_request import CreateQuerySessionRequest
 from .create_query_session_response import CreateQuerySessionResponse
-from .culture_info_model import CultureInfoModel
 from .data_column import DataColumn
 from .data_lake_column import DataLakeColumn
 from .data_ref import DataRef
@@ -356,7 +355,6 @@ from .update_job_run_worker_request import UpdateJobRunWorkerRequest
 from .update_project_configuration_request import UpdateProjectConfigurationRequest
 from .update_project_request import UpdateProjectRequest
 from .update_query_session_request import UpdateQuerySessionRequest
-from .update_user_profile_request import UpdateUserProfileRequest
 from .upload_file_body import UploadFileBody
 from .upload_multiple_files_body import UploadMultipleFilesBody
 from .user_details_model import UserDetailsModel
@@ -482,7 +480,6 @@ __all__ = [
     "CreateQueryRequest",
     "CreateQuerySessionRequest",
     "CreateQuerySessionResponse",
-    "CultureInfoModel",
     "DataColumn",
     "DataLakeColumn",
     "DataRef",
@@ -715,7 +712,6 @@ __all__ = [
     "UpdateProjectConfigurationRequest",
     "UpdateProjectRequest",
     "UpdateQuerySessionRequest",
-    "UpdateUserProfileRequest",
     "UploadFileBody",
     "UploadMultipleFilesBody",
     "UserDetailsModel",

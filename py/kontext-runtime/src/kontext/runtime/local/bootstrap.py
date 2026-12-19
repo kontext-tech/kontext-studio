@@ -82,7 +82,6 @@ def complete_local_setup(
         first_name=first_name,
         last_name=last_name or "User",
         email=email,
-        preferred_language_code="en",
     )
     if is_default_local_profile(profile):
         raise ValueError("Choose a non-default local profile to complete setup.")
@@ -114,7 +113,6 @@ def seed_default_local_admin_user() -> None:
                 first_name=LOCAL_DEFAULT_USER_FIRST_NAME,
                 last_name=LOCAL_DEFAULT_USER_LAST_NAME,
                 email=default_email,
-                preferred_language_code="en",
                 email_confirmed=True,
                 password_hash=default_password_hash,
             )

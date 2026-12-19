@@ -95,7 +95,6 @@ def test_build_host_auth_me_response_uses_local_service_shape(tmp_path):
     assert validated.authenticated is True
     assert validated.user is not None
     assert validated.user.email == "local-tester@example.com"
-    assert validated.user.preferred_language_code == "en"
     assert "projects.read" in validated.permissions
 
 

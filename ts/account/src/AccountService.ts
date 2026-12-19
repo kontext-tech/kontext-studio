@@ -2,9 +2,7 @@ import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
 import type {
    InstallPythonPackagesRequest,
-   PythonEnvironmentInfo,
-   UpdateUserProfileRequest,
-   UserWithRolesModel
+   PythonEnvironmentInfo
 } from "@kontext-tech/schema";
 
 export class AccountService extends HttpApiService {
@@ -14,22 +12,6 @@ export class AccountService extends HttpApiService {
       customBasePath?: string
    ) {
       super(authContext, errorHandler, customBasePath);
-   }
-
-   async updateUserProfile(
-      updateUserProfileRequest: UpdateUserProfileRequest
-   ): Promise<ApiResult<UserWithRolesModel>> {
-      return this.wrap(async () => {
-         const response = await this.requestJson<UserWithRolesModel>(
-            "/host/account/profile",
-            {
-               method: "POST",
-               headers: { "Content-Type": "application/json" },
-               body: JSON.stringify(updateUserProfileRequest)
-            }
-         );
-         return response;
-      });
    }
 
    async getPythonEnvironment(): Promise<ApiResult<PythonEnvironmentInfo>> {

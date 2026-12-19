@@ -31,7 +31,6 @@ from kontext.runtime.local.config import (
     get_local_site_config,
 )
 from kontext.schema import (
-    CultureInfoModel,
     FileFormatType,
     PaginatedListOfProjectModel,
     ProjectModel,
@@ -196,7 +195,6 @@ def test_initialize_local_mode_seeds_local_admin_user(tmp_path):
 
     assert profile is not None
     assert profile.email == get_local_default_user_email()
-    assert profile.preferred_language_code == "en"
 
 
 def test_local_mode_exposes_runtime_account_endpoints_only(tmp_path):
@@ -478,7 +476,7 @@ def test_host_auth_bootstrap_and_me_use_local_dev_identity(tmp_path):
     assert me_contract.user.email == "local-tester@example.com"
 
 
-def test_host_config_projects_and_culture_endpoints(tmp_path):
+def test_host_config_and_projects_endpoints(tmp_path):
     database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
 
     with (
@@ -513,7 +511,6 @@ def test_host_config_projects_and_culture_endpoints(tmp_path):
                     f"/host/projects/code/{LOCAL_PROJECT_CODE}",
                     headers=auth_headers,
                 )
-                culture_response = client.get("/host/culture")
         finally:
             _clear_db_caches()
 
@@ -529,12 +526,6 @@ def test_host_config_projects_and_culture_endpoints(tmp_path):
     assert project_response.status_code == 200
     project_contract = ProjectModel.model_validate(project_response.json())
     assert project_contract.project_code == LOCAL_PROJECT_CODE
-
-    assert culture_response.status_code == 200
-    culture_contracts = [
-        CultureInfoModel.model_validate(culture) for culture in culture_response.json()
-    ]
-    assert [culture.code for culture in culture_contracts] == ["en", "zh"]
 
 
 def test_setup_succeeds_with_legacy_local_profile_schema(tmp_path):
@@ -670,7 +661,6 @@ def test_legacy_profile_without_password_hash_can_login_after_bootstrap(tmp_path
             _clear_db_caches()
 
     assert me_response.status_code == 200
-    assert me_response.json()["user"]["preferredLanguageCode"] == "en"
 
 
 def test_project_update_returns_timezone_aware_datetimes_in_local_mode(tmp_path):

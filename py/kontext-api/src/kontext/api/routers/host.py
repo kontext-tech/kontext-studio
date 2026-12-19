@@ -12,7 +12,6 @@ from kontext.project import (
     get_project_by_code_service,
 )
 from kontext.schema import (
-    CultureInfoModel,
     PaginatedListOfProjectModel,
     ProjectModel,
     SiteConfigResponse,
@@ -29,7 +28,6 @@ from ..dependencies.local_auth import (
     set_local_session_cookie,
 )
 from ..dependencies.local_launch import require_local_launch_token
-from ..services.culture_local import get_cultures_service
 from ..services.host_local import (
     HostAuthBootstrapResponse,
     HostAuthMeResponse,
@@ -102,8 +100,3 @@ def project_by_code(
 ) -> ProjectModel:
     ensure_local_project_state_service()
     return get_project_by_code_service(project_code)
-
-
-@router.get("/culture", response_model=list[CultureInfoModel])
-def culture() -> list[CultureInfoModel]:
-    return get_cultures_service()

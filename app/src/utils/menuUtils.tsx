@@ -260,14 +260,6 @@ export const getUserMenuItems = (
    if (homeMenuItem) workspaceItems.push(homeMenuItem);
 
    const settingsItems: MenuItem[] = [];
-   const accountSettingsMenuItem = getMenuItem(
-      RouteNames.ACCOUNT_SETTINGS,
-      {},
-      navigate,
-      visibilityCtx
-   );
-   if (accountSettingsMenuItem) settingsItems.push(accountSettingsMenuItem);
-
    const modelConnectionsMenuItem = getMenuItem(
       RouteNames.USER_MODEL_CONNECTIONS,
       {},

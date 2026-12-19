@@ -1,6 +1,5 @@
 import type {
    AccessTokenResponse,
-   CultureInfoModel,
    PaginatedListOfProjectModel,
    ProjectModel,
    SiteConfigResponse,
@@ -100,10 +99,6 @@ export class HostClient {
       return this.request<HostProject>(
          `/host/projects/code/${encodeURIComponent(projectCode)}`
       );
-   }
-
-   async getCulture(): Promise<CultureInfoModel[]> {
-      return this.request<CultureInfoModel[]>("/host/culture");
    }
 
    private async request<T>(path: string, init: RequestInit = {}): Promise<T> {

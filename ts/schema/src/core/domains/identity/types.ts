@@ -44,11 +44,6 @@ export const UserNavModelSchema = UserDetailsModelSchema.extend({
    lockoutEnabled: z.boolean().optional(),
    lockoutEnd: z.iso.datetime({ offset: true }).nullable().optional(),
    isLockedOut: z.boolean().optional(),
-   preferredLanguageCode: z
-      .string()
-      .max(16, "Language code must not exceed 16 characters")
-      .nullable()
-      .optional(),
    emailConfirmed: z.boolean().optional(),
    userType: z.lazy(() => UserTypeSchema).optional()
 }).describe("User Nav Model - User navigation/list view");

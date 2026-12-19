@@ -98,11 +98,6 @@
      "isLockedOut": {
       "type": "boolean"
      },
-     "preferredLanguageCode": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 16
-     },
      "emailConfirmed": {
       "type": "boolean"
      },
@@ -156,11 +151,6 @@
      "isLockedOut": {
       "type": "boolean"
      },
-     "preferredLanguageCode": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 16
-     },
      "emailConfirmed": {
       "type": "boolean"
      },
@@ -206,34 +196,6 @@
     ],
     "additionalProperties": false,
     "description": "User With Roles Model"
-   },
-   "UpdateUserProfileRequest": {
-    "type": "object",
-    "properties": {
-     "firstName": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 100,
-      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{1,}$"
-     },
-     "lastName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 100,
-      "pattern": "^[a-zA-ZÀ-ÿ][-'a-zA-ZÀ-ÿ ]{0,}$"
-     },
-     "preferredLanguageCode": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 16,
-      "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z]{2,8})*$"
-     }
-    },
-    "required": [
-     "firstName"
-    ],
-    "additionalProperties": false,
-    "description": "Update User Profile Request"
    },
    "AccessTokenResponse": {
     "type": "object",
@@ -1633,31 +1595,6 @@
     ],
     "additionalProperties": false,
     "description": "Executable model catalog entry"
-   },
-   "CultureInfoModel": {
-    "type": "object",
-    "properties": {
-     "code": {
-      "type": "string"
-     },
-     "displayName": {
-      "type": "string"
-     },
-     "nativeName": {
-      "type": "string"
-     },
-     "isRightToLeft": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "code",
-     "displayName",
-     "nativeName",
-     "isRightToLeft"
-    ],
-    "additionalProperties": false,
-    "description": "Culture Info Model model from Kontext API"
    },
    "FileTypeConfiguration": {
     "type": "object",

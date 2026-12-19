@@ -87,12 +87,6 @@ def _upgrade_local_sqlite_schema(engine) -> None:
             _ensure_sqlite_column(
                 conn,
                 table_name="local_profile",
-                column_name="preferred_language_code",
-                column_sql="preferred_language_code VARCHAR NOT NULL DEFAULT 'en'",
-            )
-            _ensure_sqlite_column(
-                conn,
-                table_name="local_profile",
                 column_name="email_confirmed",
                 column_sql="email_confirmed BOOLEAN NOT NULL DEFAULT 1",
             )

@@ -61,9 +61,6 @@ const ChatSessionDetailPage = lazy(
 );
 const NotFoundPage = lazy(() => import("../app/screens/NotFoundPage"));
 const HomePage = lazy(() => import("../features/account/screens/HomePage"));
-const AccountPage = lazy(
-   () => import("../features/account/screens/AccountPage")
-);
 const ModelProvidersPage = lazy(
    () => import("../features/account/screens/ModelProvidersPage")
 );
@@ -122,19 +119,6 @@ export const ROUTE_CONFIG: {
       element: () => withSuspense(ProjectsRedirectPage),
       isPublic: false,
       visible: () => false
-   },
-   [RouteNames.ACCOUNT_SETTINGS]: {
-      path: "/account",
-      pathPattern: "/account",
-      name: RouteNames.ACCOUNT_SETTINGS,
-      key: "account",
-      label: "Account Settings",
-      icon: "UserOutlined",
-      parentKey: "home",
-      layout: UserLayout,
-      element: () => withSuspense(AccountPage),
-      isPublic: false,
-      visible: ({ features }) => features.includes(SiteFeature.LOCAL_MODE)
    },
    [RouteNames.USER_MODEL_CONNECTIONS]: {
       path: "/llm-providers",

@@ -92,7 +92,6 @@ def build_local_user_with_roles(profile) -> UserWithRolesModel:
         first_name=profile.first_name,
         last_name=profile.last_name,
         email=profile.email,
-        preferred_language_code=profile.preferred_language_code,
         is_enabled=True,
         is_deleted=False,
         lockout_enabled=False,
