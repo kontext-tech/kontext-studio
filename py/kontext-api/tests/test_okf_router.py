@@ -42,8 +42,6 @@ def _mock_auth(project_id: str) -> AuthContext:
         is_deleted=False,
         configuration=ProjectConfiguration(
             allowed_file_types=[],
-            max_file_bytes_size=0,
-            total_storage_allocation_bytes=0,
             features=[],
         ),
     )

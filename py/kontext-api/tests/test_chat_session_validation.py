@@ -39,8 +39,6 @@ def test_create_chat_session_resolves_model_without_project_allowlist(client):
         is_deleted=False,
         configuration=ProjectConfiguration(
             allowed_file_types=[],
-            max_file_bytes_size=0,
-            total_storage_allocation_bytes=0,
             features=[],
         ),
     )
@@ -103,8 +101,6 @@ def test_update_chat_session_forbidden_model(client):
         is_deleted=False,
         configuration=ProjectConfiguration(
             allowed_file_types=[],
-            max_file_bytes_size=0,
-            total_storage_allocation_bytes=0,
             features=[],
         ),
     )

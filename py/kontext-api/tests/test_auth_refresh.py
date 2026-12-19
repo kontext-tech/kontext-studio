@@ -18,7 +18,11 @@ def _client(tmp_path: Path) -> Iterator[TestClient]:
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(

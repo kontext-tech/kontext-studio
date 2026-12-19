@@ -566,12 +566,6 @@
        "$ref": "#/components/schemas/FileTypeConfiguration"
       }
      },
-     "maxFileBytesSize": {
-      "type": "integer"
-     },
-     "totalStorageAllocationBytes": {
-      "type": "integer"
-     },
      "features": {
       "type": "array",
       "items": {
@@ -591,8 +585,6 @@
     },
     "required": [
      "allowedFileTypes",
-     "maxFileBytesSize",
-     "totalStorageAllocationBytes",
      "features"
     ],
     "additionalProperties": false,
@@ -4698,40 +4690,6 @@
     ],
     "additionalProperties": false,
     "description": "Paginated List Of Project Model model from Kontext API"
-   },
-   "ProjectStatsModel": {
-    "type": "object",
-    "properties": {
-     "fileCount": {
-      "type": "integer"
-     },
-     "totalSizeInBytes": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "totalJobRunDurationMs": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "totalTokensInbound": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "totalTokensOutbound": {
-      "type": "integer",
-      "format": "int64"
-     }
-    },
-    "required": [
-     "projectId"
-    ],
-    "additionalProperties": false,
-    "description": "Project Stats Model model from Kontext API"
    },
    "DataColumn": {
     "type": "object",
@@ -12057,173 +12015,6 @@
      "projectId",
      "sessionId",
      "message"
-    ],
-    "additionalProperties": false
-   },
-   "TokenUsageStatsModel": {
-    "type": "object",
-    "properties": {
-     "month": {
-      "type": "string",
-      "description": "Month in YYYY-MM format"
-     },
-     "modelSelectionId": {
-      "nullable": true,
-      "description": "Executable model selection",
-      "type": "string"
-     },
-     "canonicalModelId": {
-      "nullable": true,
-      "description": "Canonical model identifier",
-      "type": "string"
-     },
-     "modelDisplayName": {
-      "nullable": true,
-      "description": "Human-readable model name resolved at aggregation time",
-      "type": "string"
-     },
-     "inboundTokens": {
-      "type": "integer",
-      "description": "Total inbound tokens"
-     },
-     "outboundTokens": {
-      "type": "integer",
-      "description": "Total outbound tokens"
-     },
-     "totalTokens": {
-      "type": "integer",
-      "description": "Total tokens (inbound + outbound)"
-     }
-    },
-    "required": [
-     "month",
-     "inboundTokens",
-     "outboundTokens",
-     "totalTokens"
-    ],
-    "additionalProperties": false
-   },
-   "TokenUsageDailyStatsModel": {
-    "type": "object",
-    "properties": {
-     "day": {
-      "type": "string",
-      "description": "Day in YYYY-MM-DD format"
-     },
-     "modelSelectionId": {
-      "nullable": true,
-      "description": "Executable model selection",
-      "type": "string"
-     },
-     "canonicalModelId": {
-      "nullable": true,
-      "description": "Canonical model identifier",
-      "type": "string"
-     },
-     "modelDisplayName": {
-      "nullable": true,
-      "description": "Human-readable model name resolved at aggregation time",
-      "type": "string"
-     },
-     "inboundTokens": {
-      "type": "integer",
-      "description": "Total inbound tokens"
-     },
-     "outboundTokens": {
-      "type": "integer",
-      "description": "Total outbound tokens"
-     },
-     "totalTokens": {
-      "type": "integer",
-      "description": "Total tokens (inbound + outbound)"
-     }
-    },
-    "required": [
-     "day",
-     "inboundTokens",
-     "outboundTokens",
-     "totalTokens"
-    ],
-    "additionalProperties": false
-   },
-   "ProjectTokenUsageResponse": {
-    "type": "object",
-    "properties": {
-     "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-      "description": "The project ID"
-     },
-     "usages": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/TokenUsageStatsModel"
-      },
-      "description": "List of token usage statistics"
-     },
-     "totalInboundTokens": {
-      "type": "integer",
-      "description": "Total inbound tokens"
-     },
-     "totalOutboundTokens": {
-      "type": "integer",
-      "description": "Total outbound tokens"
-     },
-     "totalTokens": {
-      "type": "integer",
-      "description": "Total tokens"
-     }
-    },
-    "required": [
-     "projectId",
-     "usages",
-     "totalInboundTokens",
-     "totalOutboundTokens",
-     "totalTokens"
-    ],
-    "additionalProperties": false
-   },
-   "ProjectDailyTokenUsageResponse": {
-    "type": "object",
-    "properties": {
-     "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-      "description": "The project ID"
-     },
-     "month": {
-      "type": "string",
-      "description": "The month in YYYY-MM format"
-     },
-     "usages": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/TokenUsageDailyStatsModel"
-      },
-      "description": "List of daily token usage statistics"
-     },
-     "totalInboundTokens": {
-      "type": "integer",
-      "description": "Total inbound tokens"
-     },
-     "totalOutboundTokens": {
-      "type": "integer",
-      "description": "Total outbound tokens"
-     },
-     "totalTokens": {
-      "type": "integer",
-      "description": "Total tokens"
-     }
-    },
-    "required": [
-     "projectId",
-     "month",
-     "usages",
-     "totalInboundTokens",
-     "totalOutboundTokens",
-     "totalTokens"
     ],
     "additionalProperties": false
    },

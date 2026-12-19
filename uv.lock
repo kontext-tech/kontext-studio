@@ -1921,6 +1921,7 @@ dependencies = [
     { name = "kontext-agent" },
     { name = "kontext-common" },
     { name = "kontext-schema" },
+    { name = "kontext-storage" },
     { name = "sqlalchemy" },
 ]
 
@@ -1929,6 +1930,7 @@ requires-dist = [
     { name = "kontext-agent", editable = "py/kontext-agent" },
     { name = "kontext-common", editable = "py/kontext-common" },
     { name = "kontext-schema", editable = "py/kontext-schema" },
+    { name = "kontext-storage", editable = "py/kontext-storage" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]
 
@@ -2150,7 +2152,6 @@ dependencies = [
     { name = "kontext-catalog" },
     { name = "kontext-common" },
     { name = "kontext-data" },
-    { name = "kontext-file" },
     { name = "kontext-job" },
     { name = "kontext-schema" },
     { name = "kontext-storage" },
@@ -2162,7 +2163,6 @@ requires-dist = [
     { name = "kontext-catalog", editable = "py/kontext-catalog" },
     { name = "kontext-common", editable = "py/kontext-common" },
     { name = "kontext-data", editable = "py/kontext-data" },
-    { name = "kontext-file", editable = "py/kontext-file" },
     { name = "kontext-job", editable = "py/kontext-job" },
     { name = "kontext-schema", editable = "py/kontext-schema" },
     { name = "kontext-storage", editable = "py/kontext-storage" },

@@ -74,7 +74,7 @@ The data options are disabled when the chart has no rows to export.
 The gallery below uses the Chinook store data. Each block keeps its own data
 table, so the chart is readable without running the notebook.
 
-<!-- docs:capture 06-chart-results hash=e9d3f765cc3a -->
+<!-- docs:capture 06-chart-results hash=0fa80ad6dc3a -->
 1. Open the chart gallery notebook from the project files.
    ![Open the chart gallery notebook from the project files.](assets/06-chart-results/open-gallery.png)
 2. A **line** chart shows a measure over time; use it for trends.

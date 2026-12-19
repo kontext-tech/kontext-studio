@@ -16,8 +16,6 @@ def test_from_dict_accepts_current_project_configuration_shape():
                     "allowed_content_types": ["text/csv"],
                 }
             ],
-            "max_file_bytes_size": 1024,
-            "total_storage_allocation_bytes": 4096,
             "features": ["Chat"],
             "default_query_engine": "DuckDB",
         }
@@ -33,15 +31,11 @@ def test_from_dict_accepts_current_project_configuration_shape():
     [
         {
             "allowed_file_types": [],
-            "max_file_bytes_size": 1024,
-            "total_storage_allocation_bytes": 4096,
             "features": ["Chat"],
             "allowed_llm_model_ids": ["legacy-model"],
         },
         {
             "allowed_file_types": [],
-            "max_file_bytes_size": 1024,
-            "total_storage_allocation_bytes": 4096,
             "features": ["Chat"],
             "is_local": True,
         },

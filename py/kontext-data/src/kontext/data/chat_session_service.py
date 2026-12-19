@@ -32,8 +32,6 @@ from kontext.schema import (
     CreateChatSessionRequest,
     PaginatedChatSessionResponse,
     PythonExecutionApprovalMode,
-    TokenUsageDailyStatsModel,
-    TokenUsageStatsModel,
     UpdateChatSessionRequest,
 )
 
@@ -46,7 +44,6 @@ from .models import (
     ChatSession,
     ChatSessionArtifact,
     ChatSessionAttachmentContext,
-    ChatSessionTokenUsage,
 )
 
 
@@ -540,131 +537,6 @@ class ChatSessionDataService(ProjectDataService):
         await asyncio.to_thread(
             self.update_token_usage, session_id, tokens_inbound, tokens_outbound
         )
-
-    def get_project_token_usage_stats(self) -> list[TokenUsageStatsModel]:
-        """Get token usage statistics for the project aggregated by month and model.
-
-        Uses ChatSessionTokenUsage.consumed_at for accurate temporal attribution.
-        Tokens are grouped by when they were consumed, not when the session was created.
-        """
-        from sqlalchemy import func
-
-        with self._session_scope(commit=False) as session:
-            dialect_name = (
-                getattr(session.bind.dialect, "name", "").lower()
-                if session.bind is not None
-                else ""
-            )
-
-            if dialect_name == "sqlite":
-                month_expr = func.strftime("%Y-%m", ChatSessionTokenUsage.consumed_at)
-            else:
-                month_expr = func.to_char(ChatSessionTokenUsage.consumed_at, "YYYY-MM")
-
-            stmt = (
-                select(
-                    month_expr.label("month"),
-                    ChatSessionTokenUsage.model_selection_id,
-                    func.sum(ChatSessionTokenUsage.tokens_inbound).label("inbound"),
-                    func.sum(ChatSessionTokenUsage.tokens_outbound).label("outbound"),
-                )
-                .where(ChatSessionTokenUsage.project_id == ensure_uuid(self._project_id))
-                .group_by("month", ChatSessionTokenUsage.model_selection_id)
-                .order_by(desc("month"))
-            )
-
-            results = session.execute(stmt).all()
-
-            stats = []
-            for row in results:
-                # Handle potential None values from sum
-                inbound = row.inbound or 0
-                outbound = row.outbound or 0
-
-                stats.append(
-                    TokenUsageStatsModel(
-                        month=row.month,
-                        model_selection_id=row.model_selection_id,
-                        canonical_model_id=None,
-                        inbound_tokens=inbound,
-                        outbound_tokens=outbound,
-                        total_tokens=inbound + outbound,
-                    )
-                )
-
-            return stats
-
-    def get_project_daily_token_usage_stats(
-        self, month: str | None = None
-    ) -> list[TokenUsageDailyStatsModel]:
-        """Get daily token usage statistics aggregated by day and model.
-
-        Uses ChatSessionTokenUsage.consumed_at for accurate temporal attribution.
-        Tokens are grouped by when they were consumed, not when the session was created.
-
-        Args:
-            month: Optional month filter (YYYY-MM format). Defaults to current month.
-        """
-        from sqlalchemy import func
-
-        # Default to current month if not provided
-        if not month:
-            month = utc_now().strftime("%Y-%m")
-
-        with self._session_scope(commit=False) as session:
-            dialect_name = (
-                getattr(session.bind.dialect, "name", "").lower()
-                if session.bind is not None
-                else ""
-            )
-
-            if dialect_name == "sqlite":
-                day_expr = func.strftime("%Y-%m-%d", ChatSessionTokenUsage.consumed_at)
-                month_filter_expr = func.strftime("%Y-%m", ChatSessionTokenUsage.consumed_at)
-            else:
-                day_expr = func.to_char(ChatSessionTokenUsage.consumed_at, "YYYY-MM-DD")
-                month_filter_expr = func.to_char(ChatSessionTokenUsage.consumed_at, "YYYY-MM")
-
-            stmt = (
-                select(
-                    day_expr.label("day"),
-                    ChatSessionTokenUsage.model_selection_id,
-                    func.sum(ChatSessionTokenUsage.tokens_inbound).label("inbound"),
-                    func.sum(ChatSessionTokenUsage.tokens_outbound).label("outbound"),
-                )
-                .where(ChatSessionTokenUsage.project_id == ensure_uuid(self._project_id))
-                .where(month_filter_expr == month)
-                .group_by("day", ChatSessionTokenUsage.model_selection_id)
-                .order_by(desc("day"))
-            )
-
-            results = session.execute(stmt).all()
-
-            stats = []
-            for row in results:
-                inbound = row.inbound or 0
-                outbound = row.outbound or 0
-
-                stats.append(
-                    TokenUsageDailyStatsModel(
-                        day=row.day,
-                        model_selection_id=row.model_selection_id,
-                        canonical_model_id=None,
-                        inbound_tokens=inbound,
-                        outbound_tokens=outbound,
-                        total_tokens=inbound + outbound,
-                    )
-                )
-
-            return stats
-
-    async def get_project_token_usage_stats_async(self) -> list[TokenUsageStatsModel]:
-        return await asyncio.to_thread(self.get_project_token_usage_stats)
-
-    async def get_project_daily_token_usage_stats_async(
-        self, month: str | None = None
-    ) -> list[TokenUsageDailyStatsModel]:
-        return await asyncio.to_thread(self.get_project_daily_token_usage_stats, month)
 
     def upsert_artifact_sync(
         self,

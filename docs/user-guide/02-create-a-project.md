@@ -7,10 +7,8 @@ one project at a time.
 ## Open a project
 
 The home page lists the projects you can access. Select a project name to open
-its overview, which gathers the data sources, files, notebooks, chats, and
-settings for that project. See
-[Project overview and usage](15-project-overview.md) for the stats and project
-details tabs.
+the project workspace, starting on **New Chat**. Project navigation gives you
+access to data sources, files, notebooks, chats, and settings.
 
 ## Find a project
 
@@ -26,13 +24,11 @@ the projects where you have a chosen role. **Clear** removes both filters.
 
 ## Create another project
 
-<!-- docs:capture 02-create-a-project hash=be53151575ac -->
+<!-- docs:capture 02-create-a-project hash=c28b7ea72749 -->
 1. Select **Create Project** on the home page.
    ![Select Create Project on the home page.](assets/02-create-a-project/open-create.png)
 2. Give the project a name. Kontext derives the project code from it, and the code appears in the project URL.
    ![Give the project a name. Kontext derives the project code from it, and the code appears in the project URL.](assets/02-create-a-project/name-project.png)
 3. Select **Create Project** in the dialog to open the new project.
    ![Select Create Project in the dialog to open the new project.](assets/02-create-a-project/confirm.png)
-4. The project overview collects data sources, files, notebooks, chats, and settings.
-   ![The project overview collects data sources, files, notebooks, chats, and settings.](assets/02-create-a-project/project-overview.png)
 <!-- /docs:capture -->

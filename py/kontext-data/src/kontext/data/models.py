@@ -59,11 +59,6 @@ class Project(Base):
     owner_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
     access_level: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
-    # Storage quota tracking
-    used_storage_bytes: Mapped[int] = mapped_column(
-        BigInteger, nullable=False, default=0, server_default="0"
-    )
-
     # Audit trail
     date_created: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     modified_by_user_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)

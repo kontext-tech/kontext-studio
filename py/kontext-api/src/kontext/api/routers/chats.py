@@ -39,9 +39,7 @@ from kontext.schema import (
     CreateChatSessionRequest,
     ExecutePythonScriptRequest,
     PaginatedChatSessionResponse,
-    ProjectDailyTokenUsageResponse,
     ProjectFeature,
-    ProjectTokenUsageResponse,
     PythonExecutionResult,
     SeedChatAttachmentContextRequest,
     StartChatUploadPreparationResponse,
@@ -69,8 +67,6 @@ from ..services.chats import (
     get_chat_session_resource_service,
     get_chat_upload_preparation_status_service,
     get_filtered_chat_sessions_service,
-    get_project_daily_token_usage_service,
-    get_project_token_usage_service,
     seed_chat_attachment_context_service,
     start_chat_upload_preparation_service,
     stream_chat_session_service,
@@ -119,41 +115,6 @@ ALLOW_OVERWRITE_QUERY: bool = Query(
 
 
 # ------------------------- AI Chat Endpoint -------------------------------
-@router.get(
-    "/chat/usage",
-    response_model=ProjectTokenUsageResponse,
-    operation_id="GetProjectTokenUsage",
-)
-async def get_project_token_usage(
-    project_id: PROJECT_ID_QUERY,
-    auth_context: AuthContext[ChatSessionModel] = CHAT_SESSION_LIST_AUTH,
-):
-    """
-    Get token usage statistics for the project,
-    aggregated by month and model.
-    """
-    _ = auth_context
-    return await get_project_token_usage_service(project_id)
-
-
-@router.get(
-    "/chat/usage/daily",
-    response_model=ProjectDailyTokenUsageResponse,
-    operation_id="GetProjectDailyTokenUsage",
-)
-async def get_project_daily_token_usage(
-    project_id: PROJECT_ID_QUERY,
-    month: str | None = None,
-    auth_context: AuthContext[ChatSessionModel] = CHAT_SESSION_LIST_AUTH,
-):
-    """
-    Get daily token usage statistics for the project for a specific month.
-    Defaults to the current month.
-    """
-    _ = auth_context
-    return await get_project_daily_token_usage_service(project_id, month)
-
-
 @router.post("/chat/stream", operation_id="AIChatStream", response_model=None)
 async def ai_chat_stream(
     request: ChatRequest,

@@ -2629,55 +2629,6 @@
         }
       }
     },
-    "/project/{projectId}/stats": {
-      "get": {
-        "tags": [
-          "Projects"
-        ],
-        "summary": "Get project statistics",
-        "description": "Get file and job statistics for a project including file count, total size, and job run duration.",
-        "operationId": "get_project_stats_project__projectId__stats_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Projectid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectStatsModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/jobs/types": {
       "get": {
         "tags": [
@@ -3569,118 +3520,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExecutionRunModel"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/ai/chat/usage": {
-      "get": {
-        "tags": [
-          "AI"
-        ],
-        "summary": "Get Project Token Usage",
-        "description": "Get token usage statistics for the project,\naggregated by month and model.",
-        "operationId": "GetProjectTokenUsage",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectTokenUsageResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/ai/chat/usage/daily": {
-      "get": {
-        "tags": [
-          "AI"
-        ],
-        "summary": "Get Project Daily Token Usage",
-        "description": "Get daily token usage statistics for the project for a specific month.\nDefaults to the current month.",
-        "operationId": "GetProjectDailyTokenUsage",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          },
-          {
-            "name": "month",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "title": "Month",
-              "type": "string",
-              "nullable": true
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectDailyTokenUsageResponse"
                 }
               }
             }
@@ -12276,14 +12115,6 @@
             "type": "array",
             "title": "Allowedfiletypes"
           },
-          "maxFileBytesSize": {
-            "type": "integer",
-            "title": "Maxfilebytessize"
-          },
-          "totalStorageAllocationBytes": {
-            "type": "integer",
-            "title": "Totalstorageallocationbytes"
-          },
           "features": {
             "items": {
               "$ref": "#/components/schemas/ProjectFeature"
@@ -12306,61 +12137,10 @@
         "type": "object",
         "required": [
           "allowedFileTypes",
-          "maxFileBytesSize",
-          "totalStorageAllocationBytes",
           "features"
         ],
         "title": "ProjectConfiguration",
         "description": "Project Configuration model from Kontext API"
-      },
-      "ProjectDailyTokenUsageResponse": {
-        "properties": {
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "title": "Projectid",
-            "description": "The project ID"
-          },
-          "month": {
-            "type": "string",
-            "title": "Month",
-            "description": "The month in YYYY-MM format"
-          },
-          "usages": {
-            "items": {
-              "$ref": "#/components/schemas/TokenUsageDailyStatsModel"
-            },
-            "type": "array",
-            "title": "Usages",
-            "description": "List of daily token usage statistics"
-          },
-          "totalInboundTokens": {
-            "type": "integer",
-            "title": "Totalinboundtokens",
-            "description": "Total inbound tokens"
-          },
-          "totalOutboundTokens": {
-            "type": "integer",
-            "title": "Totaloutboundtokens",
-            "description": "Total outbound tokens"
-          },
-          "totalTokens": {
-            "type": "integer",
-            "title": "Totaltokens",
-            "description": "Total tokens"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "projectId",
-          "month",
-          "usages",
-          "totalInboundTokens",
-          "totalOutboundTokens",
-          "totalTokens"
-        ],
-        "title": "ProjectDailyTokenUsageResponse"
       },
       "ProjectFeature": {
         "type": "string",
@@ -12491,90 +12271,6 @@
         ],
         "title": "ProjectResult",
         "description": "Result for project retrieval"
-      },
-      "ProjectStatsModel": {
-        "properties": {
-          "fileCount": {
-            "title": "Filecount",
-            "type": "integer",
-            "nullable": true
-          },
-          "totalSizeInBytes": {
-            "title": "Totalsizeinbytes",
-            "type": "integer",
-            "nullable": true
-          },
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "title": "Projectid"
-          },
-          "totalJobRunDurationMs": {
-            "title": "Totaljobrundurationms",
-            "type": "integer",
-            "nullable": true
-          },
-          "totalTokensInbound": {
-            "title": "Totaltokensinbound",
-            "type": "integer",
-            "nullable": true
-          },
-          "totalTokensOutbound": {
-            "title": "Totaltokensoutbound",
-            "type": "integer",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "projectId"
-        ],
-        "title": "ProjectStatsModel",
-        "description": "Project Stats Model model from Kontext API"
-      },
-      "ProjectTokenUsageResponse": {
-        "properties": {
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "title": "Projectid",
-            "description": "The project ID"
-          },
-          "usages": {
-            "items": {
-              "$ref": "#/components/schemas/TokenUsageStatsModel"
-            },
-            "type": "array",
-            "title": "Usages",
-            "description": "List of token usage statistics"
-          },
-          "totalInboundTokens": {
-            "type": "integer",
-            "title": "Totalinboundtokens",
-            "description": "Total inbound tokens"
-          },
-          "totalOutboundTokens": {
-            "type": "integer",
-            "title": "Totaloutboundtokens",
-            "description": "Total outbound tokens"
-          },
-          "totalTokens": {
-            "type": "integer",
-            "title": "Totaltokens",
-            "description": "Total tokens"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "projectId",
-          "usages",
-          "totalInboundTokens",
-          "totalOutboundTokens",
-          "totalTokens"
-        ],
-        "title": "ProjectTokenUsageResponse"
       },
       "PythonExecutionApprovalMode": {
         "type": "string",
@@ -13987,108 +13683,6 @@
           "tableName"
         ],
         "title": "TableStatsModel"
-      },
-      "TokenUsageDailyStatsModel": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "title": "Day",
-            "description": "Day in YYYY-MM-DD format"
-          },
-          "modelSelectionId": {
-            "title": "Modelselectionid",
-            "description": "Executable model selection",
-            "type": "string",
-            "nullable": true
-          },
-          "canonicalModelId": {
-            "title": "Canonicalmodelid",
-            "description": "Canonical model identifier",
-            "type": "string",
-            "nullable": true
-          },
-          "modelDisplayName": {
-            "title": "Modeldisplayname",
-            "description": "Human-readable model name resolved at aggregation time",
-            "type": "string",
-            "nullable": true
-          },
-          "inboundTokens": {
-            "type": "integer",
-            "title": "Inboundtokens",
-            "description": "Total inbound tokens"
-          },
-          "outboundTokens": {
-            "type": "integer",
-            "title": "Outboundtokens",
-            "description": "Total outbound tokens"
-          },
-          "totalTokens": {
-            "type": "integer",
-            "title": "Totaltokens",
-            "description": "Total tokens (inbound + outbound)"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "day",
-          "inboundTokens",
-          "outboundTokens",
-          "totalTokens"
-        ],
-        "title": "TokenUsageDailyStatsModel"
-      },
-      "TokenUsageStatsModel": {
-        "properties": {
-          "month": {
-            "type": "string",
-            "title": "Month",
-            "description": "Month in YYYY-MM format"
-          },
-          "modelSelectionId": {
-            "title": "Modelselectionid",
-            "description": "Executable model selection",
-            "type": "string",
-            "nullable": true
-          },
-          "canonicalModelId": {
-            "title": "Canonicalmodelid",
-            "description": "Canonical model identifier",
-            "type": "string",
-            "nullable": true
-          },
-          "modelDisplayName": {
-            "title": "Modeldisplayname",
-            "description": "Human-readable model name resolved at aggregation time",
-            "type": "string",
-            "nullable": true
-          },
-          "inboundTokens": {
-            "type": "integer",
-            "title": "Inboundtokens",
-            "description": "Total inbound tokens"
-          },
-          "outboundTokens": {
-            "type": "integer",
-            "title": "Outboundtokens",
-            "description": "Total outbound tokens"
-          },
-          "totalTokens": {
-            "type": "integer",
-            "title": "Totaltokens",
-            "description": "Total tokens (inbound + outbound)"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "month",
-          "inboundTokens",
-          "outboundTokens",
-          "totalTokens"
-        ],
-        "title": "TokenUsageStatsModel"
       },
       "ToolCall": {
         "properties": {

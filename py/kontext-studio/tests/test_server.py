@@ -19,6 +19,7 @@ def _use_temp_database(monkeypatch, tmp_path) -> None:
         "kontext.runtime.local.config.get_local_database_url",
         lambda: f"sqlite:///{tmp_path / 'kontext.db'}",
     )
+    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
     get_engine.cache_clear()
     get_session_factory.cache_clear()
 

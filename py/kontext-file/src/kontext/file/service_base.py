@@ -6,8 +6,6 @@ this core: one place for the service attributes every section shares.
 
 from __future__ import annotations
 
-import asyncio
-import logging
 import os
 from uuid import UUID
 
@@ -22,8 +20,8 @@ from kontext.common.utils.file_storage import (
     is_system_managed_project_file_prefix,
     split_project_file_path,
 )
-from kontext.data import FileDataService, get_sync_db_session
-from kontext.data.models import Project, ProjectFile
+from kontext.data import FileDataService
+from kontext.data.models import ProjectFile
 from kontext.schema import FileFormatType, FileModel, TriggerActorModel
 from kontext.storage.providers.base import BaseStorageProvider
 
@@ -32,8 +30,6 @@ from .helpers import (
 )
 from .navigation import FileNavigationService
 from .processing import FileProcessingService
-
-logger = logging.getLogger(__name__)
 
 
 class FileServiceCore(ProjectScopedService):
@@ -67,53 +63,6 @@ class FileServiceCore(ProjectScopedService):
         if actor_id:
             return user_actor(str(actor_id))
         return system_actor
-
-    async def _check_storage_quota(self, project_id: UUID, file_size_bytes: int) -> None:
-        """Check whether uploading a file would exceed project quota."""
-        self._validate_project_id(project_id)
-
-        def _get_quota_info() -> tuple[int | None, int | None]:
-            with get_sync_db_session() as session:
-                project = session.get(Project, project_id)
-                if not project:
-                    return None, None
-                config = project.configuration or {}
-                return project.used_storage_bytes, config.get("totalStorageAllocationBytes")
-
-        try:
-            used_bytes, limit_bytes = await asyncio.to_thread(_get_quota_info)
-            if used_bytes is None or limit_bytes is None:
-                logger.warning("Could not retrieve quota info for project %s", project_id)
-                return
-
-            if used_bytes + file_size_bytes > limit_bytes:
-                raise ValueError(
-                    "Storage quota exceeded. "
-                    f"Used: {used_bytes} bytes, "
-                    f"Limit: {limit_bytes} bytes, "
-                    f"Attempted: {file_size_bytes} bytes"
-                )
-        except ValueError:
-            raise
-        except Exception as exc:
-            logger.error("Failed to check storage quota for %s: %s", project_id, exc)
-            raise ValueError(f"Failed to check storage quota: {exc}") from exc
-
-    async def _update_used_storage(self, project_id: UUID, delta_bytes: int) -> None:
-        """Update project's used storage bytes."""
-        self._validate_project_id(project_id)
-
-        def _update() -> None:
-            with get_sync_db_session() as session:
-                project = session.get(Project, project_id)
-                if project:
-                    project.used_storage_bytes = max(0, project.used_storage_bytes + delta_bytes)
-                    session.commit()
-
-        try:
-            await asyncio.to_thread(_update)
-        except Exception as exc:
-            logger.error("Failed to update used storage for %s: %s", project_id, exc)
 
     @staticmethod
     def _get_file_extension(filename: str) -> str:

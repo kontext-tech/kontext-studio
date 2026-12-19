@@ -715,26 +715,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/{projectId}/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get project statistics
-         * @description Get file and job statistics for a project including file count, total size, and job run duration.
-         */
-        get: operations["get_project_stats_project__projectId__stats_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/jobs/types": {
         parameters: {
             query?: never;
@@ -978,48 +958,6 @@ export interface paths {
         put?: never;
         /** Cancel Run */
         post: operations["CancelRun"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ai/chat/usage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Project Token Usage
-         * @description Get token usage statistics for the project,
-         *     aggregated by month and model.
-         */
-        get: operations["GetProjectTokenUsage"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ai/chat/usage/daily": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Project Daily Token Usage
-         * @description Get daily token usage statistics for the project for a specific month.
-         *     Defaults to the current month.
-         */
-        get: operations["GetProjectDailyTokenUsage"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5626,10 +5564,6 @@ export interface components {
         ProjectConfiguration: {
             /** Allowedfiletypes */
             allowedFileTypes: components["schemas"]["FileTypeConfiguration"][];
-            /** Maxfilebytessize */
-            maxFileBytesSize: number;
-            /** Totalstorageallocationbytes */
-            totalStorageAllocationBytes: number;
             /** Features */
             features: components["schemas"]["ProjectFeature"][];
             /**
@@ -5637,39 +5571,6 @@ export interface components {
              * @default DuckDB
              */
             defaultQueryEngine: components["schemas"]["QueryEngineType"] | null;
-        };
-        /** ProjectDailyTokenUsageResponse */
-        ProjectDailyTokenUsageResponse: {
-            /**
-             * Projectid
-             * @description The project ID
-             */
-            projectId: string;
-            /**
-             * Month
-             * @description The month in YYYY-MM format
-             */
-            month: string;
-            /**
-             * Usages
-             * @description List of daily token usage statistics
-             */
-            usages: components["schemas"]["TokenUsageDailyStatsModel"][];
-            /**
-             * Totalinboundtokens
-             * @description Total inbound tokens
-             */
-            totalInboundTokens: number;
-            /**
-             * Totaloutboundtokens
-             * @description Total outbound tokens
-             */
-            totalOutboundTokens: number;
-            /**
-             * Totaltokens
-             * @description Total tokens
-             */
-            totalTokens: number;
         };
         /**
          * ProjectFeature
@@ -5745,52 +5646,6 @@ export interface components {
              */
             error?: string | null;
             project?: components["schemas"]["ProjectModel"] | null;
-        };
-        /**
-         * ProjectStatsModel
-         * @description Project Stats Model model from Kontext API
-         */
-        ProjectStatsModel: {
-            /** Filecount */
-            fileCount?: number | null;
-            /** Totalsizeinbytes */
-            totalSizeInBytes?: number | null;
-            /** Projectid */
-            projectId: string;
-            /** Totaljobrundurationms */
-            totalJobRunDurationMs?: number | null;
-            /** Totaltokensinbound */
-            totalTokensInbound?: number | null;
-            /** Totaltokensoutbound */
-            totalTokensOutbound?: number | null;
-        };
-        /** ProjectTokenUsageResponse */
-        ProjectTokenUsageResponse: {
-            /**
-             * Projectid
-             * @description The project ID
-             */
-            projectId: string;
-            /**
-             * Usages
-             * @description List of token usage statistics
-             */
-            usages: components["schemas"]["TokenUsageStatsModel"][];
-            /**
-             * Totalinboundtokens
-             * @description Total inbound tokens
-             */
-            totalInboundTokens: number;
-            /**
-             * Totaloutboundtokens
-             * @description Total outbound tokens
-             */
-            totalOutboundTokens: number;
-            /**
-             * Totaltokens
-             * @description Total tokens
-             */
-            totalTokens: number;
         };
         /**
          * PythonExecutionApprovalMode
@@ -6684,82 +6539,6 @@ export interface components {
             nullPercentage?: number | null;
             /** Columnstats */
             columnStats?: components["schemas"]["ColumnStatsModel"][] | null;
-        };
-        /** TokenUsageDailyStatsModel */
-        TokenUsageDailyStatsModel: {
-            /**
-             * Day
-             * @description Day in YYYY-MM-DD format
-             */
-            day: string;
-            /**
-             * Modelselectionid
-             * @description Executable model selection
-             */
-            modelSelectionId?: string | null;
-            /**
-             * Canonicalmodelid
-             * @description Canonical model identifier
-             */
-            canonicalModelId?: string | null;
-            /**
-             * Modeldisplayname
-             * @description Human-readable model name resolved at aggregation time
-             */
-            modelDisplayName?: string | null;
-            /**
-             * Inboundtokens
-             * @description Total inbound tokens
-             */
-            inboundTokens: number;
-            /**
-             * Outboundtokens
-             * @description Total outbound tokens
-             */
-            outboundTokens: number;
-            /**
-             * Totaltokens
-             * @description Total tokens (inbound + outbound)
-             */
-            totalTokens: number;
-        };
-        /** TokenUsageStatsModel */
-        TokenUsageStatsModel: {
-            /**
-             * Month
-             * @description Month in YYYY-MM format
-             */
-            month: string;
-            /**
-             * Modelselectionid
-             * @description Executable model selection
-             */
-            modelSelectionId?: string | null;
-            /**
-             * Canonicalmodelid
-             * @description Canonical model identifier
-             */
-            canonicalModelId?: string | null;
-            /**
-             * Modeldisplayname
-             * @description Human-readable model name resolved at aggregation time
-             */
-            modelDisplayName?: string | null;
-            /**
-             * Inboundtokens
-             * @description Total inbound tokens
-             */
-            inboundTokens: number;
-            /**
-             * Outboundtokens
-             * @description Total outbound tokens
-             */
-            outboundTokens: number;
-            /**
-             * Totaltokens
-             * @description Total tokens (inbound + outbound)
-             */
-            totalTokens: number;
         };
         /** ToolCall */
         ToolCall: {
@@ -8440,37 +8219,6 @@ export interface operations {
             };
         };
     };
-    get_project_stats_project__projectId__stats_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectStatsModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     GetProjectJobTypes: {
         parameters: {
             query: {
@@ -8933,71 +8681,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutionRunModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetProjectTokenUsage: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectTokenUsageResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetProjectDailyTokenUsage: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                month?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectDailyTokenUsageResponse"];
                 };
             };
             /** @description Validation Error */

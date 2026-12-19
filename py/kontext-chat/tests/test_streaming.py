@@ -32,8 +32,6 @@ def _project_model(project_id: uuid.UUID) -> ProjectModel:
         configuration=ProjectConfiguration(
             features=[],
             allowed_file_types=[],
-            max_file_bytes_size=0,
-            total_storage_allocation_bytes=0,
         ),
         owner_id=str(uuid.uuid4()),
         is_deleted=False,

@@ -38,4 +38,3 @@ jump to the page for the task you are doing.
 - [Python environment](12-python-environment.md) — Inspect the runtime that executes notebook and chat Python blocks, and prepare it.
 - [Project settings](13-project-settings.md) — Edit the project name and description.
 - [Jobs and run details](14-jobs.md) — Monitor background runs and inspect their parameters, logs, and timing.
-- [Project overview and usage](15-project-overview.md) — Inspect project details, token and storage usage, and the monthly token history.

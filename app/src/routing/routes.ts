@@ -35,9 +35,6 @@ const ChartDetailPage = lazy(
 const DataTableDetailPage = lazy(
    () => import("../features/files/screens/DataTableDetailPage")
 );
-const ProjectHomePage = lazy(
-   () => import("../features/projects/screens/ProjectHomePage")
-);
 const ProjectCatalogsPage = lazy(
    () => import("../features/projects/screens/ProjectCatalogsPage")
 );
@@ -184,21 +181,6 @@ export const ROUTE_CONFIG: {
       fullWidth: true,
       fullHeight: true
    },
-   [RouteNames.PROJECT_CONSOLE]: {
-      path: (context: RoutingContextInfo) =>
-         `/project/${context.project?.projectCode}/console`,
-      pathPattern: "/project/:projectCode/console",
-      name: RouteNames.PROJECT_CONSOLE,
-      key: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-console`,
-      label: "Overview",
-      icon: "DashboardOutlined",
-      layout: ProjectLayout,
-      element: () => withSuspense(ProjectHomePage),
-      isPublic: (context: RoutingContextInfo) =>
-         context.project?.accessLevel === AccessLevel.Public,
-      allowedPermissionClaims: [PERMISSION_CLAIMS.PROJECTS_READ]
-   },
    [RouteNames.PROJECT_CATALOGS]: {
       path: (context: RoutingContextInfo) =>
          `/project/${context.project?.projectCode}/catalogs`,
@@ -206,8 +188,6 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT_CATALOGS,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-catalogs`,
-      parentKey: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-console`,
       label: "Data Sources",
       icon: "DatabaseOutlined",
       layout: ProjectLayout,
@@ -222,8 +202,6 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT_SETTINGS,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-settings`,
-      parentKey: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-console`,
       label: "Settings",
       icon: "SettingOutlined",
       layout: ProjectLayout,
@@ -238,8 +216,6 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT_CHAT_SESSIONS,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-chats`,
-      parentKey: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-console`,
       label: "Chats",
       icon: "MessageOutlined",
       layout: ProjectLayout,
@@ -275,8 +251,6 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT_FILES,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-files`,
-      parentKey: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-console`,
       label: "Files",
       icon: "FileOutlined",
       layout: ProjectLayout,
@@ -292,8 +266,6 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT_KNOWLEDGE,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-knowledge`,
-      parentKey: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-console`,
       label: "Knowledge",
       icon: "BookOutlined",
       layout: ProjectLayout,
@@ -324,8 +296,6 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT_JOBS,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-jobs`,
-      parentKey: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-console`,
       label: "Jobs",
       icon: "PlayCircleOutlined",
       layout: ProjectLayout,

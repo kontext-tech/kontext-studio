@@ -1,7 +1,7 @@
 {
   "generatedFrom": "app/src/routing/routes.ts",
-  "sourceHash": "b89fa5a99af900706df8204ac5a8bfedd8e098f0686ab072b830c31d3e6fcbc0",
-  "routeCount": 22,
+  "sourceHash": "f17a18483f9f491602e0ccdd3fae3dd10cf155ece6de9c29b403c2e33327b72d",
+  "routeCount": 21,
   "routes": [
     {
       "name": "LOGIN",
@@ -98,21 +98,6 @@
       "name": "PROJECT",
       "pathPattern": "/project/:projectCode",
       "label": "New Chat",
-      "layout": "ProjectLayout",
-      "public": false,
-      "hidden": false,
-      "sidebar": true,
-      "adminOnly": false,
-      "permissions": [
-        "PROJECTS_READ"
-      ],
-      "features": [],
-      "dynamic": true
-    },
-    {
-      "name": "PROJECT_CONSOLE",
-      "pathPattern": "/project/:projectCode/console",
-      "label": "Overview",
       "layout": "ProjectLayout",
       "public": false,
       "hidden": false,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import cast
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
@@ -15,7 +15,10 @@ from kontext.common.pagination import total_pages as common_total_pages
 from kontext.common.utils.datetime_utils import normalize_datetime_utc, utc_now
 from kontext.data.database import get_sync_db_session
 from kontext.data.models import Project
-from kontext.data.project_configuration import normalize_project_configuration
+from kontext.data.project_configuration import (
+    normalize_project_configuration,
+    sanitize_project_configuration_payload,
+)
 from kontext.schema import (
     AccessLevel,
     CreateProjectRequest,
@@ -28,6 +31,7 @@ from kontext.schema import (
     QueryEngineType,
     UpdateProjectRequest,
 )
+from kontext.storage.engine.local import LocalStorageEngine
 
 logger = logging.getLogger(__name__)
 
@@ -194,8 +198,6 @@ def get_default_local_project_configuration() -> ProjectConfiguration:
     """Return the default project configuration used in local mode."""
     return ProjectConfiguration(
         allowed_file_types=get_default_local_file_types(),
-        max_file_bytes_size=536870912,
-        total_storage_allocation_bytes=10737418240,
         features=[
             ProjectFeature.CHAT,
             ProjectFeature.DATALAKE,
@@ -207,20 +209,63 @@ def get_default_local_project_configuration() -> ProjectConfiguration:
 
 def get_default_local_project_configuration_payload() -> dict[str, object]:
     """Return the serialized local project configuration for persistence."""
-    return get_default_local_project_configuration().model_dump()
+    return get_default_local_project_configuration().model_dump(by_alias=True)
+
+
+def _parse_local_project_configuration(raw: object) -> ProjectConfiguration | None:
+    if not isinstance(raw, dict):
+        return None
+    try:
+        parsed_config = ProjectConfiguration.from_dict(sanitize_project_configuration_payload(raw))
+        return normalize_project_configuration(parsed_config)
+    except Exception as exc:
+        logger.warning("Could not parse local project configuration: %s", exc)
+        return None
+
+
+def read_local_project_configuration_payload(project_id: str) -> dict[str, Any] | None:
+    try:
+        return LocalStorageEngine().read_project_config(project_id)
+    except Exception as exc:
+        logger.warning(
+            "Could not read lake project configuration for project %s: %s",
+            project_id,
+            exc,
+        )
+        return None
+
+
+def write_local_project_configuration(project_id: str, configuration: ProjectConfiguration) -> bool:
+    try:
+        LocalStorageEngine().write_project_config(
+            project_id, configuration.model_dump(by_alias=True)
+        )
+        return True
+    except Exception as exc:
+        logger.warning(
+            "Could not write lake project configuration for project %s: %s",
+            project_id,
+            exc,
+        )
+        return False
+
+
+def resolve_local_project_configuration(
+    project_id: str, raw_db_configuration: object = None
+) -> ProjectConfiguration | None:
+    file_payload = read_local_project_configuration_payload(project_id)
+    if file_payload is not None:
+        parsed_file_config = _parse_local_project_configuration(file_payload)
+        if parsed_file_config is not None:
+            return parsed_file_config
+    return _parse_local_project_configuration(raw_db_configuration)
 
 
 def to_project_model(row: Project) -> ProjectModel:
-    config: ProjectConfiguration = get_default_local_project_configuration()
-    raw_config = row.configuration
-    if isinstance(raw_config, dict):
-        try:
-            parsed_config = ProjectConfiguration.from_dict(raw_config)
-            normalized_config = normalize_project_configuration(parsed_config)
-            if normalized_config is not None:
-                config = normalized_config
-        except Exception:
-            pass
+    config: ProjectConfiguration = (
+        resolve_local_project_configuration(str(row.id), row.configuration)
+        or get_default_local_project_configuration()
+    )
 
     return ProjectModel(
         id=str(row.id),
@@ -240,12 +285,42 @@ def to_project_model(row: Project) -> ProjectModel:
 
 def ensure_lake_dirs(project_id: str) -> None:
     try:
-        from kontext.storage.engine.local import LocalStorageEngine
-
-        engine = LocalStorageEngine()
-        engine.ensure_project_structure(project_id)
+        LocalStorageEngine().ensure_project_structure(project_id)
     except Exception as exc:
         logger.warning("Could not create lake dirs for project %s: %s", project_id, exc)
+
+
+def migrate_local_project_configurations_to_lake() -> None:
+    """Move persisted DB project configurations into each project's lake folder."""
+    with get_sync_db_session() as session:
+        rows = (
+            session.execute(select(Project).where(Project.is_deleted == False))  # noqa: E712
+            .scalars()
+            .all()
+        )
+        changed = False
+        for row in rows:
+            project_id = str(row.id)
+            ensure_lake_dirs(project_id)
+            file_payload = read_local_project_configuration_payload(project_id)
+            if file_payload is not None:
+                parsed = _parse_local_project_configuration(file_payload)
+                if parsed is not None:
+                    desired_payload = parsed.model_dump(by_alias=True)
+                    if desired_payload != file_payload:
+                        write_local_project_configuration(project_id, parsed)
+                    if row.configuration is not None:
+                        row.configuration = None
+                        changed = True
+                    continue
+            parsed = _parse_local_project_configuration(row.configuration)
+            if parsed is None:
+                continue
+            if write_local_project_configuration(project_id, parsed):
+                row.configuration = None
+                changed = True
+        if changed:
+            session.commit()
 
 
 def get_project_by_code_service(code: str) -> ProjectModel:
@@ -316,7 +391,7 @@ def create_project_service(
             project_name=request.project_name,
             project_description=request.project_description,
             access_level=LOCAL_PROJECT_ACCESS_LEVEL.value,
-            configuration=get_default_local_project_configuration_payload(),
+            configuration=None,
             owner_id=owner_id,
             date_created=now,
             is_deleted=False,
@@ -324,9 +399,12 @@ def create_project_service(
         session.add(row)
         session.commit()
         session.refresh(row)
+        ensure_lake_dirs(str(project_id))
+        write_local_project_configuration(
+            str(project_id), get_default_local_project_configuration()
+        )
         result = to_project_model(row)
 
-    ensure_lake_dirs(str(project_id))
     return result
 
 
@@ -386,6 +464,7 @@ def seed_default_local_project() -> None:
     """
     from sqlalchemy.exc import IntegrityError
 
+    seeded_project_id: UUID | None = None
     with get_sync_db_session() as session:
         now = utc_now()
         existing_project = session.execute(
@@ -405,50 +484,75 @@ def seed_default_local_project() -> None:
 
         if existing_project is not None:
             repaired_existing_project = False
-            default_config = get_default_local_project_configuration_payload()
+            project_id_text = str(existing_project.id)
+            ensure_lake_dirs(project_id_text)
+            file_payload = read_local_project_configuration_payload(project_id_text)
+            source_payload = (
+                file_payload if file_payload is not None else existing_project.configuration
+            )
+            source_configuration = (
+                _parse_local_project_configuration(source_payload)
+                or get_default_local_project_configuration()
+            )
+            default_features = get_default_local_project_configuration().features or []
+            merged_features: list[ProjectFeature] = list(
+                dict.fromkeys([*default_features, *(source_configuration.features or [])])
+            )
+            desired_configuration = ProjectConfiguration(
+                allowed_file_types=source_configuration.allowed_file_types,
+                features=merged_features,
+                default_query_engine=source_configuration.default_query_engine,
+            )
+            desired_payload = desired_configuration.model_dump(by_alias=True)
+            file_written = False
+            if file_payload != desired_payload:
+                file_written = write_local_project_configuration(
+                    project_id_text, desired_configuration
+                )
+            file_available = file_payload is not None or file_written
+            if file_available:
+                if existing_project.configuration is not None:
+                    existing_project.configuration = None
+                    repaired_existing_project = True
+            elif desired_payload != existing_project.configuration:
+                existing_project.configuration = desired_payload
+                repaired_existing_project = True
             if existing_project.owner_id != owner_id:
                 existing_project.owner_id = owner_id
                 repaired_existing_project = True
             if existing_project.date_created is None:
                 existing_project.date_created = now
                 repaired_existing_project = True
-            existing_config = (
-                existing_project.configuration
-                if isinstance(existing_project.configuration, dict)
-                else {}
-            )
-            merged_config = {**default_config, **existing_config}
-            existing_features = cast(list[str], existing_config.get("features") or [])
-            merged_config["features"] = list(
-                dict.fromkeys([*cast(list[str], default_config["features"]), *existing_features])
-            )
-            if merged_config != existing_config:
-                existing_project.configuration = merged_config
-                repaired_existing_project = True
             if repaired_existing_project:
                 session.commit()
                 logger.info("Repaired default local project metadata for %s.", owner_id)
-            return
+        else:
+            project_id = uuid4()
+            project_record = Project(
+                id=project_id,
+                project_code=LOCAL_PROJECT_CODE,
+                project_name=LOCAL_PROJECT_NAME,
+                project_description=LOCAL_PROJECT_DESCRIPTION,
+                access_level=LOCAL_PROJECT_ACCESS_LEVEL.value,
+                configuration=None,
+                owner_id=owner_id,
+                date_created=now,
+            )
 
-        project_id = uuid4()
-        project_record = Project(
-            id=project_id,
-            project_code=LOCAL_PROJECT_CODE,
-            project_name=LOCAL_PROJECT_NAME,
-            project_description=LOCAL_PROJECT_DESCRIPTION,
-            access_level=LOCAL_PROJECT_ACCESS_LEVEL.value,
-            configuration=get_default_local_project_configuration_payload(),
-            owner_id=owner_id,
-            date_created=now,
+            session.add(project_record)
+            try:
+                session.commit()
+                seeded_project_id = project_id
+            except IntegrityError:
+                # A concurrent boot inserted the default project first.
+                session.rollback()
+                logger.info("Default local project was seeded concurrently; continuing.")
+
+    if seeded_project_id is not None:
+        ensure_lake_dirs(str(seeded_project_id))
+        write_local_project_configuration(
+            str(seeded_project_id), get_default_local_project_configuration()
         )
+        logger.info("Seeded default local project (id=%s) into SQLite database.", seeded_project_id)
 
-        session.add(project_record)
-        try:
-            session.commit()
-        except IntegrityError:
-            # A concurrent boot inserted the default project first.
-            session.rollback()
-            logger.info("Default local project was seeded concurrently; continuing.")
-            return
-
-    logger.info("Seeded default local project (id=%s) into SQLite database.", project_id)
+    migrate_local_project_configurations_to_lake()

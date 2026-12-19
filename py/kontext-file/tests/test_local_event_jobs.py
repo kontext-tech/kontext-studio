@@ -28,7 +28,7 @@ from kontext.file.helpers import InMemoryUploadFile, infer_file_type
 from kontext.file.service import FileService
 from kontext.jobs.runs import ExecutionRunService
 from kontext.runtime.local.bootstrap import initialize_local_mode
-from kontext.runtime.local.config import get_default_local_file_types
+from kontext.runtime.local.config import get_default_local_project_configuration
 from kontext.schema import (
     ChartDocument,
     DataRef,
@@ -40,6 +40,7 @@ from kontext.schema import (
     NotebookDocument,
 )
 from kontext.storage import clear_storage_provider_cache, get_storage_provider
+from kontext.storage.engine.local import LocalStorageEngine
 
 
 def _clear_runtime_caches() -> None:
@@ -54,6 +55,7 @@ def local_project_id(monkeypatch: pytest.MonkeyPatch, tmp_path):
     monkeypatch.setenv("KONTEXT_LOCAL_MODE", "true")
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("KONTEXT_LOCAL_STORAGE_PATH", str(tmp_path / "storage"))
+    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
 
     with (
         patch(
@@ -85,43 +87,24 @@ def _create_service(project_id: UUID) -> FileService:
     )
 
 
-def _update_project_upload_configuration(
-    project_id: UUID,
-    *,
-    max_file_bytes_size: int,
-) -> None:
-    with get_sync_db_session() as session:
-        project = session.get(Project, project_id)
-        assert project is not None
-        configuration = dict(project.configuration or {})
-        configuration.pop("allowedFileTypes", None)
-        configuration.pop("maxFileBytesSize", None)
-        configuration["allowed_file_types"] = [
-            file_type.model_dump() for file_type in get_default_local_file_types()
-        ]
-        configuration["max_file_bytes_size"] = max_file_bytes_size
-        project.configuration = configuration
-        session.commit()
-
-
 def _set_project_allowed_file_types(
     project_id: UUID,
     *,
     allowed_extensions: set[str],
-    max_file_bytes_size: int = 1024 * 1024 * 50,
 ) -> None:
-    with get_sync_db_session() as session:
-        project = session.get(Project, project_id)
-        assert project is not None
-        configuration = dict(project.configuration or {})
-        configuration["allowed_file_types"] = [
-            file_type.model_dump()
-            for file_type in get_default_local_file_types()
-            if file_type.file_extension in allowed_extensions
-        ]
-        configuration["max_file_bytes_size"] = max_file_bytes_size
-        project.configuration = configuration
-        session.commit()
+    configuration = get_default_local_project_configuration()
+    configuration = configuration.model_copy(
+        update={
+            "allowed_file_types": [
+                file_type
+                for file_type in configuration.allowed_file_types or []
+                if file_type.file_extension in allowed_extensions
+            ]
+        }
+    )
+    LocalStorageEngine().write_project_config(
+        str(project_id), configuration.model_dump(by_alias=True)
+    )
 
 
 @pytest.mark.asyncio
@@ -200,18 +183,6 @@ async def test_bulk_upload_supported_files_create_queued_run(local_project_id):
     assert len(runs) == 1
     for created_file in created_files:
         assert str(created_file.id) in (runs[0].parameters or "")
-
-
-@pytest.mark.asyncio
-async def test_upload_rejects_files_that_exceed_project_size_limit(local_project_id):
-    _update_project_upload_configuration(local_project_id, max_file_bytes_size=4)
-    service = _create_service(local_project_id)
-
-    with pytest.raises(ValueError, match="File size exceeds the project limit"):
-        await service.upload_single_file(
-            project_id=local_project_id,
-            upload_file=InMemoryUploadFile("orders.csv", b"id,total\n1,10\n", "text/csv"),
-        )
 
 
 @pytest.mark.asyncio

@@ -182,15 +182,4 @@ export const pages = [
       routes: ["PROJECT_JOBS"],
       flow: "account-settings"
    },
-   {
-      slug: "15-project-overview",
-      title: "Project overview and usage",
-      group: "workspace",
-      order: 15,
-      status: "published",
-      summary:
-         "Inspect project details, token and storage usage, and the monthly token history.",
-      routes: ["PROJECT_CONSOLE"],
-      flow: "first-project"
-   }
 ];

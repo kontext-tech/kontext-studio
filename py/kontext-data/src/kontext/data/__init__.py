@@ -57,7 +57,6 @@ from .models import (
 )
 from .query_service import QueryHistoryDataService
 from .query_session_service import QuerySessionDataService, QuerySessionNotFoundError
-from .types import FileStats
 
 __all__ = [
     "AgentRunStateDataService",
@@ -81,7 +80,6 @@ __all__ = [
     "ExecutionRunContext",
     "ExecutionRunContextDataService",
     "FileDataService",
-    "FileStats",
     "Job",
     "JobConverter",
     "JobDataService",

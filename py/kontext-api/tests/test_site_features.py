@@ -41,7 +41,12 @@ def _clear_db_caches() -> None:
 @contextmanager
 def _local_app(tmp_path, extra_env: dict[str, str] | None = None):
     database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
-    env = {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development", **(extra_env or {})}
+    env = {
+        "KONTEXT_LOCAL_MODE": "true",
+        "ENVIRONMENT": "development",
+        "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+        **(extra_env or {}),
+    }
 
     with (
         patch.dict(os.environ, env, clear=True),

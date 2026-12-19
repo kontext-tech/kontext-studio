@@ -9,7 +9,6 @@ TARGET_ROUTERS = [
     "files.py",
     "jobs.py",
     "job_runs.py",
-    "project.py",
     "projects.py",
     "query.py",
     "query_sessions.py",

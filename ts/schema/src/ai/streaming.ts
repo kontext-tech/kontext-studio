@@ -422,86 +422,6 @@ export const ChatRequestSchema = z.object({
 
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
-// Token usage statistics models
-export const TokenUsageStatsModelSchema = z.object({
-   month: z.string().describe("Month in YYYY-MM format"),
-   modelSelectionId: z
-      .string()
-      .optional()
-      .nullable()
-      .describe("Executable model selection"),
-   canonicalModelId: z
-      .string()
-      .optional()
-      .nullable()
-      .describe("Canonical model identifier"),
-   modelDisplayName: z
-      .string()
-      .optional()
-      .nullable()
-      .describe("Human-readable model name resolved at aggregation time"),
-   inboundTokens: z.number().int().describe("Total inbound tokens"),
-   outboundTokens: z.number().int().describe("Total outbound tokens"),
-   totalTokens: z.number().int().describe("Total tokens (inbound + outbound)")
-});
-
-export type TokenUsageStatsModel = z.infer<typeof TokenUsageStatsModelSchema>;
-
-export const TokenUsageDailyStatsModelSchema = z.object({
-   day: z.string().describe("Day in YYYY-MM-DD format"),
-   modelSelectionId: z
-      .string()
-      .optional()
-      .nullable()
-      .describe("Executable model selection"),
-   canonicalModelId: z
-      .string()
-      .optional()
-      .nullable()
-      .describe("Canonical model identifier"),
-   modelDisplayName: z
-      .string()
-      .optional()
-      .nullable()
-      .describe("Human-readable model name resolved at aggregation time"),
-   inboundTokens: z.number().int().describe("Total inbound tokens"),
-   outboundTokens: z.number().int().describe("Total outbound tokens"),
-   totalTokens: z.number().int().describe("Total tokens (inbound + outbound)")
-});
-
-export type TokenUsageDailyStatsModel = z.infer<
-   typeof TokenUsageDailyStatsModelSchema
->;
-
-export const ProjectTokenUsageResponseSchema = z.object({
-   projectId: z.guid().describe("The project ID"),
-   usages: z
-      .array(TokenUsageStatsModelSchema)
-      .describe("List of token usage statistics"),
-   totalInboundTokens: z.number().int().describe("Total inbound tokens"),
-   totalOutboundTokens: z.number().int().describe("Total outbound tokens"),
-   totalTokens: z.number().int().describe("Total tokens")
-});
-
-export type ProjectTokenUsageResponse = z.infer<
-   typeof ProjectTokenUsageResponseSchema
->;
-
-export const ProjectDailyTokenUsageResponseSchema = z.object({
-   projectId: z.guid().describe("The project ID"),
-   month: z.string().describe("The month in YYYY-MM format"),
-   usages: z
-      .array(TokenUsageDailyStatsModelSchema)
-      .describe("List of daily token usage statistics"),
-   totalInboundTokens: z.number().int().describe("Total inbound tokens"),
-   totalOutboundTokens: z.number().int().describe("Total outbound tokens"),
-   totalTokens: z.number().int().describe("Total tokens")
-});
-
-export type ProjectDailyTokenUsageResponse = z.infer<
-   typeof ProjectDailyTokenUsageResponseSchema
->;
-
 // Export all schemas for global registry
 // Discriminated union approach generates proper Pydantic models without RootModel wrappers
 export const AISchemas: Record<string, z.ZodTypeAny> = {
@@ -530,9 +450,5 @@ export const AISchemas: Record<string, z.ZodTypeAny> = {
    ChatObjectSegmentSchema,
    ChatMessageSegmentSchema,
    ChatMessageSchema,
-   ChatRequestSchema,
-   TokenUsageStatsModelSchema,
-   TokenUsageDailyStatsModelSchema,
-   ProjectTokenUsageResponseSchema,
-   ProjectDailyTokenUsageResponseSchema
+   ChatRequestSchema
 } as const;

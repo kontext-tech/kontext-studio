@@ -161,8 +161,6 @@ const project = {
    accessLevel: "Private",
    configuration: {
       allowedFileTypes: [],
-      maxFileBytesSize: 1024,
-      totalStorageAllocationBytes: 2048,
       features: []
    }
 } as unknown as ProjectModel;

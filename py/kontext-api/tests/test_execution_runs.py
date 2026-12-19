@@ -52,8 +52,6 @@ def _mock_project(project_id: str) -> ProjectModel:
         is_deleted=False,
         configuration=ProjectConfiguration(
             allowed_file_types=[],
-            max_file_bytes_size=0,
-            total_storage_allocation_bytes=0,
             features=[],
         ),
     )

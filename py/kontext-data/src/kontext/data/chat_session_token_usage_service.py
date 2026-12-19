@@ -11,13 +11,7 @@ import logging
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import desc, func, select
-
 from kontext.common.utils.datetime_utils import utc_now
-from kontext.schema import (
-    TokenUsageDailyStatsModel,
-    TokenUsageStatsModel,
-)
 
 from .base_service import ProjectDataService, ensure_uuid
 from .models import ChatSessionTokenUsage
@@ -77,16 +71,6 @@ class ChatSessionTokenUsageDataService(ProjectDataService):
             job_run_id=job_run_id,
             consumed_at=consumed_at,
         )
-
-    async def get_project_token_usage_stats_async(self) -> list[TokenUsageStatsModel]:
-        """Get monthly token usage stats aggregated by consumed_at."""
-        return await asyncio.to_thread(self.get_project_token_usage_stats)
-
-    async def get_project_daily_token_usage_stats_async(
-        self, month: str | None = None
-    ) -> list[TokenUsageDailyStatsModel]:
-        """Get daily token usage stats aggregated by consumed_at."""
-        return await asyncio.to_thread(self.get_project_daily_token_usage_stats, month)
 
     # =========================================================================
     # Sync Implementation
@@ -161,116 +145,3 @@ class ChatSessionTokenUsageDataService(ProjectDataService):
                 delta_outbound,
                 consumed_at,
             )
-
-    def get_project_token_usage_stats(self) -> list[TokenUsageStatsModel]:
-        """Get token usage statistics aggregated by month using consumed_at.
-
-        Returns monthly token totals grouped by consumption date, not session creation date.
-        """
-
-        with self._session_scope(commit=False) as session:
-            dialect_name = (
-                getattr(session.bind.dialect, "name", "").lower()
-                if session.bind is not None
-                else ""
-            )
-
-            if dialect_name == "sqlite":
-                month_expr = func.strftime("%Y-%m", ChatSessionTokenUsage.consumed_at)
-            else:
-                month_expr = func.to_char(ChatSessionTokenUsage.consumed_at, "YYYY-MM")
-
-            stmt = (
-                select(
-                    month_expr.label("month"),
-                    ChatSessionTokenUsage.model_selection_id,
-                    func.sum(ChatSessionTokenUsage.tokens_inbound).label("inbound"),
-                    func.sum(ChatSessionTokenUsage.tokens_outbound).label("outbound"),
-                )
-                .where(ChatSessionTokenUsage.project_id == ensure_uuid(self._project_id))
-                .group_by("month", ChatSessionTokenUsage.model_selection_id)
-                .order_by(desc("month"))
-            )
-
-            results = session.execute(stmt).all()
-
-            stats = []
-            for row in results:
-                # Handle potential None values from sum
-                inbound = row.inbound or 0
-                outbound = row.outbound or 0
-
-                stats.append(
-                    TokenUsageStatsModel(
-                        month=row.month,
-                        model_selection_id=row.model_selection_id,
-                        canonical_model_id=None,
-                        inbound_tokens=inbound,
-                        outbound_tokens=outbound,
-                        total_tokens=inbound + outbound,
-                    )
-                )
-
-            return stats
-
-    def get_project_daily_token_usage_stats(
-        self, month: str | None = None
-    ) -> list[TokenUsageDailyStatsModel]:
-        """Get daily token usage statistics aggregated by day using consumed_at.
-
-        Args:
-            month: Optional month filter (YYYY-MM format). Defaults to current month.
-
-        Returns daily token totals grouped by consumption date.
-        """
-
-        # Default to current month if not provided
-        if not month:
-            month = utc_now().strftime("%Y-%m")
-
-        with self._session_scope(commit=False) as session:
-            dialect_name = (
-                getattr(session.bind.dialect, "name", "").lower()
-                if session.bind is not None
-                else ""
-            )
-
-            if dialect_name == "sqlite":
-                day_expr = func.strftime("%Y-%m-%d", ChatSessionTokenUsage.consumed_at)
-                month_filter_expr = func.strftime("%Y-%m", ChatSessionTokenUsage.consumed_at)
-            else:
-                day_expr = func.to_char(ChatSessionTokenUsage.consumed_at, "YYYY-MM-DD")
-                month_filter_expr = func.to_char(ChatSessionTokenUsage.consumed_at, "YYYY-MM")
-
-            stmt = (
-                select(
-                    day_expr.label("day"),
-                    ChatSessionTokenUsage.model_selection_id,
-                    func.sum(ChatSessionTokenUsage.tokens_inbound).label("inbound"),
-                    func.sum(ChatSessionTokenUsage.tokens_outbound).label("outbound"),
-                )
-                .where(ChatSessionTokenUsage.project_id == ensure_uuid(self._project_id))
-                .where(month_filter_expr == month)
-                .group_by("day", ChatSessionTokenUsage.model_selection_id)
-                .order_by(desc("day"))
-            )
-
-            results = session.execute(stmt).all()
-
-            stats = []
-            for row in results:
-                inbound = row.inbound or 0
-                outbound = row.outbound or 0
-
-                stats.append(
-                    TokenUsageDailyStatsModel(
-                        day=row.day,
-                        model_selection_id=row.model_selection_id,
-                        canonical_model_id=None,
-                        inbound_tokens=inbound,
-                        outbound_tokens=outbound,
-                        total_tokens=inbound + outbound,
-                    )
-                )
-
-            return stats

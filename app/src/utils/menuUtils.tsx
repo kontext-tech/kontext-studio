@@ -64,7 +64,7 @@ const getMenuItem = (
  *
  * The sidebar is organised into labelled groups so users can scan by intent
  * rather than reading every entry:
- *  - Pinned top actions: Overview, New Chat
+ *  - Pinned top action: New Chat
  *  - Workspace: Files, Data Sources, Jobs
  *  - Settings: project configuration
  *
@@ -106,7 +106,7 @@ export const getProjectMenuItems = (
    const projectCode = project.projectCode;
 
    // Workspace-first project navigation:
-   // Top: Overview, New Chat
+   // Top: New Chat
    // Middle: Recent Chats, Files, Data Sources, Jobs, Activity, Settings
 
    // Helper to build a labelled group from route names, skipping any that are
@@ -141,24 +141,7 @@ export const getProjectMenuItems = (
       ];
    };
 
-   // 1. Route permission checks
-   const hasProjectPermission = hasRoutePermission(
-      RouteNames.PROJECT_CONSOLE,
-      routingContext
-   );
-
-   if (hasProjectPermission) {
-      const projectConsole = getMenuItem(
-         RouteNames.PROJECT_CONSOLE,
-         routingContext,
-         navigate
-      );
-      if (projectConsole) {
-         topItems.push(projectConsole);
-      }
-   }
-
-   // 2. New Chat (Top)
+   // 1. New Chat (Top)
    if (hasRoutePermission(RouteNames.PROJECT, routingContext)) {
       const newChat = getMenuItem(RouteNames.PROJECT, routingContext, navigate);
       if (newChat) {

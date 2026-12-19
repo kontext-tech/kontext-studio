@@ -1,3 +1,4 @@
+import json
 import os
 import sqlite3
 from datetime import datetime
@@ -176,7 +177,7 @@ def test_initialize_local_mode_seeds_local_admin_user(tmp_path):
     database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
 
     with (
-        patch.dict(os.environ, {}, clear=True),
+        patch.dict(os.environ, {"KONTEXT_LAKE_PATH": str(tmp_path / "lake")}, clear=True),
         patch(
             "kontext.runtime.local.config.get_local_database_url",
             return_value=database_url,
@@ -204,7 +205,11 @@ def test_local_mode_exposes_runtime_account_endpoints_only(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -264,7 +269,11 @@ def test_local_mode_installs_extra_python_packages(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -360,7 +369,11 @@ def test_default_local_admin_owns_default_project_in_account_info(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -405,7 +418,11 @@ def test_host_auth_bootstrap_and_me_use_local_dev_identity(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -467,7 +484,11 @@ def test_host_config_projects_and_culture_endpoints(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -539,7 +560,11 @@ def test_setup_succeeds_with_legacy_local_profile_schema(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -616,7 +641,11 @@ def test_legacy_profile_without_password_hash_can_login_after_bootstrap(tmp_path
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -650,7 +679,11 @@ def test_project_update_returns_timezone_aware_datetimes_in_local_mode(tmp_path)
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -675,6 +708,16 @@ def test_project_update_returns_timezone_aware_datetimes_in_local_mode(tmp_path)
                             Project.is_deleted.is_(False),
                         )
                     ).scalar_one()
+                    assert default_project.configuration is None
+
+                project_config_path = (
+                    tmp_path / "lake" / "projects" / str(default_project.id) / "project.json"
+                )
+                assert project_config_path.is_file()
+                stored_config = json.loads(project_config_path.read_text(encoding="utf-8"))
+                assert stored_config["defaultQueryEngine"] == "DuckDB"
+                assert "maxFileBytesSize" not in stored_config
+                assert "totalStorageAllocationBytes" not in stored_config
 
                 update_response = client.put(
                     f"/project/{default_project.id}",
@@ -710,7 +753,11 @@ def test_local_setup_endpoints_create_profile_and_enable_host_bootstrap(tmp_path
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -761,7 +808,11 @@ def test_local_setup_rejects_seeded_placeholder_identity(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -809,7 +860,11 @@ def test_local_setup_does_not_overwrite_existing_workspace_content(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -895,7 +950,11 @@ def test_setup_status_is_complete_when_workspace_has_content(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -953,7 +1012,11 @@ def test_local_file_list_normalizes_naive_created_timestamps(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(

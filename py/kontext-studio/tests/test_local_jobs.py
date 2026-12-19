@@ -142,6 +142,7 @@ def test_studio_upload_creates_run_and_worker_executes_it(tmp_path, monkeypatch)
     monkeypatch.setenv("KONTEXT_LOCAL_MODE", "true")
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("KONTEXT_LOCAL_STORAGE_PATH", str(tmp_path / "storage"))
+    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
 
     with (
         patch(
@@ -300,6 +301,7 @@ def test_studio_query_session_init_and_execute_use_local_worker(tmp_path, monkey
     monkeypatch.setenv("KONTEXT_LOCAL_MODE", "true")
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("KONTEXT_LOCAL_STORAGE_PATH", str(tmp_path / "storage"))
+    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
     # The worker runs as a subprocess and inherits the environment, so the DB
     # URL must be set here rather than only patched in this process.
     monkeypatch.setenv("PROJECT_DB_URL", db_url)
@@ -405,6 +407,7 @@ def test_studio_session_python_jobs_run_in_worker_and_share_namespace(tmp_path, 
     monkeypatch.setenv("KONTEXT_LOCAL_MODE", "true")
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("KONTEXT_LOCAL_STORAGE_PATH", str(tmp_path / "storage"))
+    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
     monkeypatch.setenv("PROJECT_DB_URL", db_url)
     monkeypatch.setenv("KONTEXT_LOCAL_WORKER_POLL_INTERVAL", "0.1")
 

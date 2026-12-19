@@ -552,6 +552,10 @@ def _sanitize_sqlite_project_configurations(conn) -> None:
         "allowedLlmModelIds",
         "is_local",
         "isLocal",
+        "max_file_bytes_size",
+        "maxFileBytesSize",
+        "total_storage_allocation_bytes",
+        "totalStorageAllocationBytes",
     }
 
     for row in rows:

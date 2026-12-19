@@ -3,7 +3,6 @@ export * from "./projectQueryKeys";
 export { CatalogService } from "./CatalogService";
 export { KnowledgeService, type OkfImportResult } from "./KnowledgeService";
 export { ProjectService } from "./ProjectService";
-export { DataProjectService } from "./DataProjectService";
 export { default as ProjectFilters } from "./ProjectFilters";
 export type { ProjectFiltersProps } from "./ProjectFilters";
 export { useProject } from "./useProject";

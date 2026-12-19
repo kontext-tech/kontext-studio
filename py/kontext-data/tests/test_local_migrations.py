@@ -231,6 +231,8 @@ def test_run_local_migrations_sanitizes_legacy_project_configuration(tmp_path) -
         assert "allowedModelSelectionIds" not in configuration
         assert "allowed_llm_model_ids" not in configuration
         assert "isLocal" not in configuration
+        assert "maxFileBytesSize" not in configuration
+        assert "totalStorageAllocationBytes" not in configuration
         assert configuration["features"] == []
     finally:
         upgraded_connection.close()

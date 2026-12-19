@@ -35,8 +35,6 @@ def _project() -> ProjectModel:
         access_level=AccessLevel.PRIVATE,
         configuration=ProjectConfiguration(
             allowed_file_types=[],
-            max_file_bytes_size=1,
-            total_storage_allocation_bytes=1,
             features=[],
         ),
         owner_id=str(USER_ID),
