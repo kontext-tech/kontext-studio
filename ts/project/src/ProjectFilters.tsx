@@ -1,26 +1,17 @@
-import { PROJECT_ROLE_FILTER_OPTIONS } from "@kontext-tech/auth";
-import { useUser } from "@kontext-tech/identity";
 import {
    FilterOutlined,
-   GlobalOutlined,
    ReloadOutlined,
    SearchOutlined
 } from "@kontext-tech/icons";
 import { DebouncedSearch } from "@kontext-tech/ui";
-import { Button, Card, Flex, Select, Space, Switch, theme } from "antd";
+import { Button, Card, Flex, Space, theme } from "antd";
 import type { ReactNode } from "react";
 
 export interface ProjectFiltersProps {
    searchText?: string;
-   roleFilters: string[] | undefined;
-   includePublic?: boolean;
    onSearch?: (value: string) => void;
-   onRoleFilterChange: (values: string[]) => void;
-   onIncludePublicChange?: (checked: boolean) => void;
    onResetFilters: () => void;
    showSearch?: boolean;
-   showPublicToggle?: boolean;
-   showRoleFilter?: boolean;
    title?: string;
    cardStyle?: React.CSSProperties;
    searchPrefix?: ReactNode;
@@ -29,24 +20,15 @@ export interface ProjectFiltersProps {
 
 const ProjectFilters = ({
    searchText = "",
-   roleFilters,
-   includePublic = false,
    onSearch,
-   onRoleFilterChange,
-   onIncludePublicChange,
    onResetFilters,
    showSearch = false,
-   showPublicToggle = false,
-   showRoleFilter,
    title = "Filters",
    cardStyle,
    searchPrefix = <SearchOutlined />,
    searchPlaceholder = "Search projects..."
 }: ProjectFiltersProps) => {
    const { token } = theme.useToken();
-   const { isAuthenticated } = useUser();
-   const shouldShowRoleFilter =
-      (showRoleFilter ?? isAuthenticated) && !!onRoleFilterChange;
 
    return (
       <Card
@@ -73,32 +55,6 @@ const ProjectFilters = ({
                   onSearch={onSearch}
                   defaultValue={searchText}
                   prefix={searchPrefix}
-               />
-            ) : null}
-
-            {showPublicToggle && onIncludePublicChange ? (
-               <Flex align="center" justify="space-between">
-                  <span style={{ display: "flex", alignItems: "center" }}>
-                     <GlobalOutlined style={{ marginRight: "8px" }} />
-                     Include Public
-                  </span>
-                  <Switch
-                     size="small"
-                     checked={includePublic}
-                     onChange={onIncludePublicChange}
-                  />
-               </Flex>
-            ) : null}
-
-            {shouldShowRoleFilter ? (
-               <Select
-                  mode="multiple"
-                  allowClear
-                  style={{ width: "100%", borderRadius: "8" }}
-                  placeholder="Filter by role"
-                  value={roleFilters || []}
-                  onChange={onRoleFilterChange}
-                  options={PROJECT_ROLE_FILTER_OPTIONS}
                />
             ) : null}
 

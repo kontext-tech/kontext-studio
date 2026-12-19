@@ -1,5 +1,3 @@
-export { default as AccessLevelTag } from "./AccessLevelTag";
-export type { AccessLevelTagProps } from "./AccessLevelTag";
 export { default as DebouncedSearch } from "./DebouncedSearch";
 export type { DebouncedSearchProps } from "./DebouncedSearch";
 export * from "./FileIcon";

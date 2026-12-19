@@ -7,7 +7,7 @@ import {
 } from "@/types";
 import { PERMISSION_CLAIMS } from "@kontext-tech/auth";
 import { getSafeIconByName } from "@kontext-tech/icons";
-import { AccessLevel, ProjectFeature, SiteFeature } from "@kontext-tech/schema";
+import { ProjectFeature, SiteFeature } from "@kontext-tech/schema";
 import { withSuspense } from "@kontext-tech/ui";
 import { lazy } from "react";
 import { RouteRegistry } from "./RouteRegistry";
@@ -175,8 +175,7 @@ export const ROUTE_CONFIG: {
       icon: "PlusOutlined",
       layout: ProjectLayout,
       element: () => withSuspense(ProjectNewChatPage),
-      isPublic: (context: RoutingContextInfo) =>
-         context.project?.accessLevel === AccessLevel.Public,
+      isPublic: false,
       allowedPermissionClaims: [PERMISSION_CLAIMS.PROJECTS_READ],
       fullWidth: true,
       fullHeight: true
@@ -255,8 +254,7 @@ export const ROUTE_CONFIG: {
       icon: "FileOutlined",
       layout: ProjectLayout,
       element: () => withSuspense(FileListPage),
-      isPublic: (context: RoutingContextInfo) =>
-         context.project?.accessLevel === AccessLevel.Public,
+      isPublic: false,
       allowedPermissionClaims: [PERMISSION_CLAIMS.RESOURCES_READ]
    },
    [RouteNames.PROJECT_KNOWLEDGE]: {
@@ -316,8 +314,7 @@ export const ROUTE_CONFIG: {
          context.additionalInfo?.fileName || "File Details",
       layout: ProjectLayout,
       element: () => withSuspense(FileDetailPage),
-      isPublic: (context: RoutingContextInfo) =>
-         context.project?.accessLevel === AccessLevel.Public,
+      isPublic: false,
       allowedPermissionClaims: [PERMISSION_CLAIMS.RESOURCES_READ],
       fullWidth: true,
       fullHeight: true

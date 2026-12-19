@@ -4319,10 +4319,7 @@
     "schemas": {
       "AccessLevel": {
         "type": "string",
-        "enum": [
-          "Private",
-          "Public"
-        ],
+        "const": "Private",
         "title": "AccessLevel",
         "description": "Access Level enum"
       },

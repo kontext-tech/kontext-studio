@@ -304,8 +304,7 @@
    "AccessLevel": {
     "type": "string",
     "enum": [
-     "Private",
-     "Public"
+     "Private"
     ],
     "x-enumValues": [
      {
@@ -313,17 +312,10 @@
       "pythonName": "PRIVATE",
       "value": 0,
       "wireValue": "Private"
-     },
-     {
-      "name": "Public",
-      "pythonName": "PUBLIC",
-      "value": 1,
-      "wireValue": "Public"
      }
     ],
     "x-enum-varnames": [
-     "PRIVATE",
-     "PUBLIC"
+     "PRIVATE"
     ],
     "description": "Access Level enum"
    },

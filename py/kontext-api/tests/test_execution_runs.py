@@ -43,7 +43,7 @@ def client(monkeypatch):
 
 def _mock_project(project_id: str) -> ProjectModel:
     return ProjectModel(
-        access_level=AccessLevel.PRIVATE,
+        access_level=AccessLevel("Private"),
         date_created=datetime.now(UTC),
         id=project_id,
         project_name="Test Project",

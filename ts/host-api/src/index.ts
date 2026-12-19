@@ -49,10 +49,6 @@ export interface HostProjectListParams {
    filter?: string;
    pageIndex?: number;
    pageSize?: number;
-   roleFilters?: string[];
-   includePublic?: boolean;
-   includePrivate?: boolean;
-   includeDeleted?: boolean;
 }
 
 export class HostClient {

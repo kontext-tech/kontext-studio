@@ -160,7 +160,6 @@ const FileDetailPage = () => {
                      onDelete={handleDelete}
                      showPreview
                      showDelete
-                     usePermissions
                   />
                }
             />

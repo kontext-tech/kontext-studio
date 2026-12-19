@@ -37,8 +37,7 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
    },
 
    AccessLevel: {
-      Private: 0,
-      Public: 1
+      Private: 0
    },
 
    ChannelType: {

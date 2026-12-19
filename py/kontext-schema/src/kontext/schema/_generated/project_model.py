@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, cast
 
 from pydantic import ConfigDict, Field
 
@@ -30,7 +30,9 @@ class ProjectModel(SchemaModel):
     ]
     project_name: Annotated[str, Field(alias="projectName", max_length=1024)]
     project_code: Annotated[str, Field(alias="projectCode", max_length=64)]
-    access_level: Annotated[AccessLevel, Field(alias="accessLevel")] = "Private"
+    access_level: Annotated[AccessLevel, Field(alias="accessLevel", validate_default=True)] = cast(
+        "AccessLevel", "Private"
+    )
     project_description: Annotated[
         str | None, Field(alias="projectDescription", max_length=4000)
     ] = None

@@ -41,7 +41,7 @@ def _project_model(project_id: uuid.UUID) -> ProjectModel:
         id=str(project_id),
         project_name="Test Project",
         project_code="test",
-        access_level=AccessLevel.PRIVATE,
+        access_level=AccessLevel("Private"),
         configuration=ProjectConfiguration(
             features=[],
             allowed_file_types=[],

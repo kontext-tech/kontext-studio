@@ -145,7 +145,7 @@ def test_configure_local_runtime_provides_settings_and_processes_env():
         assert settings.jwt_audience == "kontext-platform"
         assert settings.log_level == "debug"
         assert settings.log_format == "json"
-        assert LOCAL_PROJECT_ACCESS_LEVEL.value == "Private"
+        assert LOCAL_PROJECT_ACCESS_LEVEL == "Private"
 
 
 def test_configure_local_runtime_respects_preexisting_settings():

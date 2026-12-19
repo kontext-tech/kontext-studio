@@ -1,5 +1,3 @@
-import { PermissionSearch } from "@kontext-tech/auth";
-import { PermissionSelect } from "@kontext-tech/auth";
 import PageContainer from "@/components/layout/SeoPageContainer";
 import {
    DownloadProgressModal,
@@ -16,11 +14,6 @@ import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { UserAvatarById } from "@kontext-tech/identity";
 import { FolderOutlined } from "@ant-design/icons";
-import {
-   CommonRoleGroups,
-   PermissionButton,
-   ProjectRole
-} from "@kontext-tech/auth";
 import { PAGE_SIZE_OPTIONS, SEARCH_QUERY_PARAM } from "@kontext-tech/common";
 import { formatFileSize, formatTimeAgo } from "@kontext-tech/common";
 import {
@@ -30,11 +23,13 @@ import {
    UploadOutlined
 } from "@kontext-tech/icons";
 import { FileFormatType, type FileModel } from "@kontext-tech/schema";
-import { FileIcon, GeneratedByTag } from "@kontext-tech/ui";
+import { DebouncedSearch, FileIcon, GeneratedByTag } from "@kontext-tech/ui";
 import {
    Breadcrumb,
+   Button,
    Dropdown,
    Flex,
+   Select,
    Space,
    Table,
    Tooltip,
@@ -473,7 +468,6 @@ const FileListPageContent = ({
                   onDelete={handleDelete}
                   showViewDetails={false}
                   showDelete={true}
-                  usePermissions={true}
                />
             )
       }
@@ -507,25 +501,19 @@ const FileListPageContent = ({
          type="website"
          actions={
             <Space>
-               <PermissionButton
+               <Button
                   danger
                   onClick={handleBulkDelete}
                   disabled={selectedRowKeys.length === 0 || isBulkDeleting}
                   loading={isBulkDeleting}
-                  allowedProjectRoles={CommonRoleGroups.CONTENT_EDITORS}
-                  tooltipWhenDisabled="Select files to delete"
                >
                   Delete Selected
-               </PermissionButton>
+               </Button>
                <Dropdown menu={{ items: menuItems }} trigger={["click"]}>
-                  <PermissionButton
-                     type="primary"
-                     allowedProjectRoles={CommonRoleGroups.CONTENT_EDITORS}
-                     tooltipWhenDisabled="You need contributor permissions to manage files"
-                  >
+                  <Button type="primary">
                      <PlusOutlined />
                      Add <DownOutlined />
-                  </PermissionButton>
+                  </Button>
                </Dropdown>
             </Space>
          }
@@ -535,23 +523,15 @@ const FileListPageContent = ({
          </Flex>
 
          <Flex wrap="wrap" gap="small" style={{ marginBottom: 16 }}>
-            <PermissionSearch
+            <DebouncedSearch
                key={`search-${getSearchFromUrl()}`}
                placeholder="Search files"
                allowClear
                defaultValue={getSearchFromUrl()}
                onSearch={handleSearch}
                style={{ width: 200 }}
-               allowedProjectRoles={[
-                  ProjectRole.READER,
-                  ProjectRole.OWNER,
-                  ProjectRole.ADMIN,
-                  ProjectRole.CONTRIBUTOR
-               ]}
-               requireAuthenticated
-               tooltipWhenDisabled="You need to sign in to use search"
             />
-            <PermissionSelect
+            <Select
                mode="multiple"
                allowClear
                style={{ width: 300 }}
@@ -559,14 +539,6 @@ const FileListPageContent = ({
                onChange={handleFileFormatTypeChange}
                value={listState.selectedFileTypes}
                options={fileTypeOptions}
-               allowedProjectRoles={[
-                  ProjectRole.READER,
-                  ProjectRole.OWNER,
-                  ProjectRole.ADMIN,
-                  ProjectRole.CONTRIBUTOR
-               ]}
-               requireAuthenticated
-               tooltipWhenDisabled="You need to sign in to use filters"
             />
          </Flex>
 

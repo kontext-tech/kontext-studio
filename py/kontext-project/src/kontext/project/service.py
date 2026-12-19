@@ -71,7 +71,7 @@ class ProjectService(ProjectScopedService):
                     project.configuration = stored_configuration
                     project.project_description = model.project_description
                     project.owner_id = owner_uuid
-                    project.access_level = model.access_level.value if model.access_level else None
+                    project.access_level = model.access_level.root if model.access_level else None
                     project.date_created = created_at
                     project.modified_by_user_id = modified_by_uuid
                     project.date_modified = modified_at
@@ -86,7 +86,7 @@ class ProjectService(ProjectScopedService):
                         configuration=stored_configuration,
                         project_description=model.project_description,
                         owner_id=owner_uuid,
-                        access_level=model.access_level.value if model.access_level else None,
+                        access_level=model.access_level.root if model.access_level else None,
                         date_created=created_at,
                         modified_by_user_id=modified_by_uuid,
                         date_modified=modified_at,

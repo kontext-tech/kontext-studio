@@ -1,5 +1,3 @@
-import { PermissionButton } from "@kontext-tech/auth";
-import { PERMISSION_CLAIMS } from "@kontext-tech/auth";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import type { UiFeedback } from "@kontext-tech/ui";
 import {
@@ -628,22 +626,16 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
                      }}
                   >
                      {canCancelJobRun && (
-                        <PermissionButton
-                           allowedPermissionClaims={[
-                              PERMISSION_CLAIMS.JOBS_UPDATE
-                           ]}
+                        <Button
                            danger
                            loading={isCancelling}
                            onClick={() => void handleCancelJobRun()}
                         >
                            Cancel Run
-                        </PermissionButton>
+                        </Button>
                      )}
                      {canResetJobRun && (
-                        <PermissionButton
-                           allowedPermissionClaims={[
-                              PERMISSION_CLAIMS.JOBS_UPDATE
-                           ]}
+                        <Button
                            type="primary"
                            danger
                            onClick={() => {
@@ -654,7 +646,7 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
                            }}
                         >
                            Reset Job Run
-                        </PermissionButton>
+                        </Button>
                      )}
                   </div>
                )}

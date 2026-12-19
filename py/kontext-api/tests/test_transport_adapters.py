@@ -32,7 +32,7 @@ def _project() -> ProjectModel:
         id=str(PROJECT_ID),
         project_name="p",
         project_code="p",
-        access_level=AccessLevel.PRIVATE,
+        access_level=AccessLevel("Private"),
         configuration=ProjectConfiguration(
             allowed_file_types=[],
             features=[],

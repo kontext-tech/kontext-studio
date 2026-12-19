@@ -1149,9 +1149,9 @@ export interface components {
         /**
          * AccessLevel
          * @description Access Level enum
-         * @enum {string}
+         * @constant
          */
-        AccessLevel: "Private" | "Public";
+        AccessLevel: "Private";
         /**
          * AddJobRunLogRequest
          * @description Add Job Run Log Request

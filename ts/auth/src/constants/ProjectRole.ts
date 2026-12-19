@@ -34,23 +34,3 @@ export const PROJECT_ROLE_COLORS: Record<ProjectRole, string> = {
    [ProjectRole.CONTRIBUTOR]: "default",
    [ProjectRole.READER]: "default"
 };
-
-/**
- * Options for project role filters in Select components
- */
-export const PROJECT_ROLE_FILTER_OPTIONS = [
-   { label: "Owner", value: ProjectRole.OWNER },
-   { label: "Admin", value: ProjectRole.ADMIN },
-   { label: "Contributor", value: ProjectRole.CONTRIBUTOR },
-   { label: "Reader", value: ProjectRole.READER }
-];
-
-/**
- * Options for Table column filters
- */
-export const PROJECT_ROLE_TABLE_FILTERS = PROJECT_ROLE_FILTER_OPTIONS.map(
-   (option) => ({
-      text: option.label,
-      value: option.value
-   })
-);

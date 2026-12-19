@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 LOCAL_PROJECT_CODE = "local"
 LOCAL_PROJECT_NAME = "Local Project"
 LOCAL_PROJECT_DESCRIPTION = "Default local project created automatically."
-LOCAL_PROJECT_ACCESS_LEVEL = AccessLevel.PRIVATE
+LOCAL_PROJECT_ACCESS_LEVEL: Literal["Private"] = "Private"
 
 
 def get_default_local_file_types() -> list[FileTypeConfiguration]:
@@ -271,7 +271,7 @@ def to_project_model(row: Project) -> ProjectModel:
         id=str(row.id),
         project_name=row.project_name,
         project_code=row.project_code,
-        access_level=AccessLevel(row.access_level or "Private"),
+        access_level=AccessLevel(LOCAL_PROJECT_ACCESS_LEVEL),
         project_description=row.project_description,
         configuration=config,
         owner_id=str(row.owner_id) if row.owner_id else str(row.id),
@@ -390,7 +390,7 @@ def create_project_service(
             project_code=request.project_code,
             project_name=request.project_name,
             project_description=request.project_description,
-            access_level=LOCAL_PROJECT_ACCESS_LEVEL.value,
+            access_level=LOCAL_PROJECT_ACCESS_LEVEL,
             configuration=None,
             owner_id=owner_id,
             date_created=now,
@@ -533,7 +533,7 @@ def seed_default_local_project() -> None:
                 project_code=LOCAL_PROJECT_CODE,
                 project_name=LOCAL_PROJECT_NAME,
                 project_description=LOCAL_PROJECT_DESCRIPTION,
-                access_level=LOCAL_PROJECT_ACCESS_LEVEL.value,
+                access_level=LOCAL_PROJECT_ACCESS_LEVEL,
                 configuration=None,
                 owner_id=owner_id,
                 date_created=now,

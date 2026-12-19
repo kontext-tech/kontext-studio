@@ -33,7 +33,7 @@ def _clear_overrides():
 def _mock_auth(project_id: str) -> AuthContext:
     user_id = str(uuid.uuid4())
     project = ProjectModel(
-        access_level=AccessLevel.PRIVATE,
+        access_level=AccessLevel("Private"),
         date_created=datetime.now(UTC),
         id=project_id,
         project_name="Test Project",

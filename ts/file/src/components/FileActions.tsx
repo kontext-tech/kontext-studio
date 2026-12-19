@@ -4,10 +4,8 @@ import {
    EyeOutlined,
    InfoCircleOutlined
 } from "@kontext-tech/icons";
-import { CommonRoleGroups, PermissionContext } from "@kontext-tech/auth";
 import { type FileModel } from "@kontext-tech/schema";
 import { Button, Space, Tooltip } from "antd";
-import { useContext } from "react";
 import { isImageResource } from "../utils/fileUtils";
 
 export interface FileActionsProps {
@@ -23,7 +21,6 @@ export interface FileActionsProps {
    canDownload?: boolean;
    canViewDetails?: boolean;
    canDelete?: boolean;
-   usePermissions?: boolean;
    downloadDisabledReason?: string;
    viewDetailsDisabledReason?: string;
    deleteDisabledReason?: string;
@@ -42,44 +39,14 @@ const FileActions = ({
    canDownload,
    canViewDetails,
    canDelete,
-   usePermissions = false,
    downloadDisabledReason,
    viewDetailsDisabledReason,
    deleteDisabledReason
 }: FileActionsProps) => {
-   const permissionContext = useContext(PermissionContext);
    const showPreviewButton = showPreview && isImageResource(file) && onPreview;
-   const isAuthenticated = permissionContext?.isAuthenticated ?? false;
-   const resolvedCanDownload =
-      canDownload ??
-      (!usePermissions
-         ? true
-         : Boolean(
-              permissionContext?.hasPermission({
-                 allowedProjectRoles: CommonRoleGroups.ALL_USERS
-              })
-           ));
-   const resolvedCanViewDetails =
-      canViewDetails ??
-      (!usePermissions
-         ? true
-         : Boolean(
-              permissionContext?.hasPermission({
-                 allowedProjectRoles: CommonRoleGroups.ALL_USERS
-              })
-           ));
-   const resolvedCanDelete =
-      canDelete ??
-      (!usePermissions
-         ? true
-         : Boolean(
-              permissionContext?.hasPermission({
-                 allowedProjectRoles: CommonRoleGroups.CONTENT_EDITORS
-              })
-           ));
-   const authRequiredReason = isAuthenticated
-      ? undefined
-      : "You need to sign in to access this action";
+   const resolvedCanDownload = canDownload ?? true;
+   const resolvedCanViewDetails = canViewDetails ?? true;
+   const resolvedCanDelete = canDelete ?? true;
 
    return (
       <Space size="small">
@@ -96,9 +63,7 @@ const FileActions = ({
             <Tooltip
                title={
                   !resolvedCanDownload
-                     ? downloadDisabledReason ||
-                       authRequiredReason ||
-                       "You need appropriate permissions to download files"
+                     ? downloadDisabledReason || "Download is unavailable"
                      : undefined
                }
             >
@@ -117,8 +82,7 @@ const FileActions = ({
                title={
                   !resolvedCanViewDetails
                      ? viewDetailsDisabledReason ||
-                       authRequiredReason ||
-                       "You need appropriate permissions to view file details"
+                       "File details are unavailable"
                      : undefined
                }
             >
@@ -136,9 +100,7 @@ const FileActions = ({
             <Tooltip
                title={
                   !resolvedCanDelete
-                     ? deleteDisabledReason ||
-                       authRequiredReason ||
-                       "You need appropriate permissions to delete files"
+                     ? deleteDisabledReason || "Delete is unavailable"
                      : undefined
                }
             >

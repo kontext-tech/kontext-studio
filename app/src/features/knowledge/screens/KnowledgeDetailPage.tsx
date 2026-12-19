@@ -13,13 +13,13 @@ import {
 } from "@/features/knowledge/utils/conceptPresentation";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
-import { CommonRoleGroups, PermissionButton } from "@kontext-tech/auth";
 import { DeleteOutlined, EditOutlined } from "@kontext-tech/icons";
 import { useProject } from "@kontext-tech/project";
 import { MarkdownRenderer } from "@kontext-tech/chat";
 import { LoadingSpinner, useUiApp } from "@kontext-tech/ui";
 import {
    Alert,
+   Button,
    Card,
    Descriptions,
    Divider,
@@ -83,24 +83,22 @@ const KnowledgeDetailPage = () => {
          actions={
             concept ? (
                <Space>
-                  <PermissionButton
+                  <Button
                      icon={<EditOutlined />}
-                     allowedProjectRoles={CommonRoleGroups.CONTENT_EDITORS}
                      onClick={() => setEditorOpen(true)}
                   >
                      Edit
-                  </PermissionButton>
-                  <PermissionButton
+                  </Button>
+                  <Button
                      danger
                      icon={<DeleteOutlined />}
                      loading={deleteConcept.isPending}
-                     allowedProjectRoles={CommonRoleGroups.CONTENT_EDITORS}
                      onClick={() =>
                         handleDelete(concept.id || "", getConceptTitle(concept))
                      }
                   >
                      Delete
-                  </PermissionButton>
+                  </Button>
                </Space>
             ) : undefined
          }

@@ -15,16 +15,6 @@ export {
 export { default as AuthenticatedRoute } from "./components/AuthenticatedRoute";
 export { default as AccessDeniedAlert } from "./components/AccessDeniedAlert";
 export type { AccessDeniedAlertProps } from "./components/AccessDeniedAlert";
-export { default as PermissionButton } from "./components/PermissionButton";
-export { default as PermissionGate } from "./components/PermissionGate";
-export { default as PermissionSearch } from "./components/PermissionSearch";
-export type { PermissionSearchProps } from "./components/PermissionSearch";
-export { default as PermissionSelect } from "./components/PermissionSelect";
-export type { PermissionSelectProps } from "./components/PermissionSelect";
-export { default as ProjectRoleTag } from "./components/ProjectRoleTag";
-export type { ProjectRoleTagProps } from "./components/ProjectRoleTag";
-export { default as ProjectRoleTags } from "./components/ProjectRoleTags";
-export type { ProjectRoleTagsProps } from "./components/ProjectRoleTags";
 export { default as SignInButton } from "./components/SignInButton";
 export type { SignInButtonProps } from "./components/SignInButton";
 
@@ -33,8 +23,6 @@ export type { PermissionProps } from "./permissionTypes";
 
 // Utils
 export {
-   allowsUnauthenticatedAccess,
-   allowsUnauthenticatedProjectRoleAccess,
    evaluateExplicitUserAccess,
    evaluatePermission,
    evaluatePermissionClaims,

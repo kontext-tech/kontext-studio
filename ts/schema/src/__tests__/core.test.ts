@@ -9,7 +9,7 @@ describe("Core API Schemas", () => {
       it("should validate enum schemas correctly", () => {
          // Test AccessLevel enum
          expect(CoreAPI.AccessLevelSchema.parse("Private")).toBe("Private");
-         expect(CoreAPI.AccessLevelSchema.parse("Public")).toBe("Public");
+         expect(() => CoreAPI.AccessLevelSchema.parse("Public")).toThrow();
          expect(() => CoreAPI.AccessLevelSchema.parse("Invalid")).toThrow();
       });
    });

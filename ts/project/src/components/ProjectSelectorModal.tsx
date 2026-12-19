@@ -1,4 +1,3 @@
-import type { ProjectRole } from "@kontext-tech/auth";
 import type { ApiErrorResult } from "@kontext-tech/common";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { Modal } from "antd";
@@ -16,8 +15,6 @@ export interface ProjectSelectorModalProps {
    onOpenProject?: (project: ProjectModel) => void;
    onOpenChat?: (project: ProjectModel) => void;
    onOpenSettings?: (project: ProjectModel) => void;
-   getProjectRoles?: (project: ProjectModel) => ProjectRole[];
-   canOpenSettings?: (project: ProjectModel) => boolean;
 }
 
 export const ProjectSelectorModal = ({
@@ -28,9 +25,7 @@ export const ProjectSelectorModal = ({
    onSelectProject,
    onOpenProject,
    onOpenChat,
-   onOpenSettings,
-   getProjectRoles,
-   canOpenSettings
+   onOpenSettings
 }: ProjectSelectorModalProps) => {
    const [isOpen, setIsOpen] = useState(false);
 
@@ -69,8 +64,6 @@ export const ProjectSelectorModal = ({
                onOpenProject={onOpenProject}
                onOpenChat={onOpenChat}
                onOpenSettings={onOpenSettings}
-               getProjectRoles={getProjectRoles}
-               canOpenSettings={canOpenSettings}
                loadingFallbackStyle={
                   inSidebar ? { padding: "16px 24px" } : { marginLeft: "16px" }
                }

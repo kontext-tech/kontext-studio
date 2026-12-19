@@ -1,18 +1,13 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { PlusOutlined } from "@kontext-tech/icons";
 import { useService } from "@kontext-tech/app-runtime/hooks";
-import type {
-   AccessLevel,
-   CreateProjectRequest,
-   ProjectModel
-} from "@kontext-tech/schema";
+import type { CreateProjectRequest, ProjectModel } from "@kontext-tech/schema";
 import {
    Button,
    Collapse,
    Form,
    Input,
    Modal,
-   Select,
    Space,
    theme,
    Typography
@@ -39,8 +34,6 @@ export interface ProjectCreateModalProps {
    errorHandler?: (error: ApiErrorResult) => Promise<void>;
    notifySuccess?: (content: string) => void;
    notifyError?: (content: string) => void;
-   defaultAccessLevel?: AccessLevel;
-   showAccessLevel?: boolean;
 }
 
 export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
@@ -49,9 +42,7 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
    onSuccess,
    errorHandler,
    notifySuccess,
-   notifyError,
-   defaultAccessLevel = "Private",
-   showAccessLevel = true
+   notifyError
 }) => {
    const [form] = Form.useForm();
    const [loading, setLoading] = useState(false);
@@ -66,11 +57,7 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
       try {
          const values = showAdvanced
             ? await form.validateFields()
-            : await form.validateFields([
-                 "projectName",
-                 "accessLevel",
-                 "projectDescription"
-              ]);
+            : await form.validateFields(["projectName", "projectDescription"]);
          setLoading(true);
 
          const projectCode = showAdvanced
@@ -84,7 +71,7 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
             projectName: values.projectName.trim(),
             projectCode,
             projectDescription: values.projectDescription?.trim() || null,
-            accessLevel: values.accessLevel || defaultAccessLevel
+            accessLevel: "Private"
          };
 
          const result = await projectService.createProject(projectData);
@@ -115,7 +102,6 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
       if (!nextOpen) return;
 
       setShowAdvanced(false);
-      form.setFieldValue("accessLevel", defaultAccessLevel);
    };
 
    const handleProjectNameChange = (
@@ -157,9 +143,6 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
                layout="vertical"
                requiredMark={false}
                autoComplete="off"
-               initialValues={{
-                  accessLevel: defaultAccessLevel
-               }}
             >
                <Form.Item
                   name="projectName"
@@ -182,35 +165,6 @@ export const ProjectCreateModal: React.FC<ProjectCreateModalProps> = ({
                      showCount
                   />
                </Form.Item>
-
-               {showAccessLevel && (
-                  <Form.Item
-                     name="accessLevel"
-                     label="Access Level"
-                     rules={[
-                        {
-                           required: true,
-                           message: "Please select access level"
-                        }
-                     ]}
-                  >
-                     <Select
-                        placeholder="Select access level"
-                        options={[
-                           {
-                              value: "Private",
-                              label: "Private",
-                              description: "Only project members can access"
-                           },
-                           {
-                              value: "Public",
-                              label: "Public",
-                              description: "Anyone can view project content"
-                           }
-                        ]}
-                     />
-                  </Form.Item>
-               )}
 
                <Form.Item
                   name="projectDescription"

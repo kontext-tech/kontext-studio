@@ -71,19 +71,11 @@ export class ProjectService extends HttpApiService {
    async getFilteredProjects(
       filter?: string,
       pageIndex: number = 1,
-      pageSize: number = 10,
-      roleFilters?: string[],
-      includePublic: boolean = true,
-      includePrivate: boolean = true,
-      includeDeleted: boolean = false
+      pageSize: number = 10
    ): Promise<ApiResult<PaginatedListOfProjectModel>> {
       return this.wrap(async () => {
          const result = await this.createHostClient().getProjects({
             filter,
-            roleFilters,
-            includePublic,
-            includePrivate,
-            includeDeleted,
             pageIndex,
             pageSize
          });
