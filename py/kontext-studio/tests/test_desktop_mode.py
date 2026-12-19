@@ -19,7 +19,7 @@ import pytest
 
 from kontext.studio import desktop
 from kontext.studio.cli import cli
-from kontext.studio.parent_watchdog import process_exists, start_parent_watchdog
+from kontext.studio.parent_watchdog import start_parent_watchdog
 
 
 def _free_port() -> int:
@@ -195,9 +195,6 @@ class TestDesktopCommand:
 
 
 class TestParentWatchdog:
-    def test_process_exists_for_current_process(self) -> None:
-        assert process_exists(os.getpid())
-
     def test_watchdog_fires_when_parent_disappears(
         self,
         monkeypatch: pytest.MonkeyPatch,

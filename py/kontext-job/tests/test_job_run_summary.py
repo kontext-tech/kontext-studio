@@ -95,24 +95,18 @@ def test_build_display_summary_returns_requested_field():
     assert summary == "SELECT 1"
 
 
-def test_build_display_summary_unknown_type_returns_none():
-    assert build_display_summary("python.jobs.UnknownJob", '{"sql": "SELECT 1"}') is None
-
-
-def test_build_display_summary_invalid_json_returns_none():
-    assert build_display_summary(_SummaryProbeJob.get_job_type(), "not-json") is None
-
-
-def test_build_display_summary_non_object_returns_none():
-    assert build_display_summary(_SummaryProbeJob.get_job_type(), '"just a string"') is None
-
-
-def test_build_display_summary_missing_value_returns_none():
-    assert build_display_summary(_SummaryProbeJob.get_job_type(), '{"code": "print(1)"}') is None
-
-
-def test_build_display_summary_blank_value_returns_none():
-    assert build_display_summary(_SummaryProbeJob.get_job_type(), '{"sql": "   "}') is None
+@pytest.mark.parametrize(
+    ("job_type", "parameters"),
+    [
+        ("python.jobs.UnknownJob", '{"sql": "SELECT 1"}'),
+        (_SummaryProbeJob.get_job_type(), "not-json"),
+        (_SummaryProbeJob.get_job_type(), '"just a string"'),
+        (_SummaryProbeJob.get_job_type(), '{"code": "print(1)"}'),
+        (_SummaryProbeJob.get_job_type(), '{"sql": "   "}'),
+    ],
+)
+def test_build_display_summary_returns_none_for_unusable_input(job_type, parameters):
+    assert build_display_summary(job_type, parameters) is None
 
 
 def test_enrich_job_run_display_summary_sets_field_from_run_parameters():

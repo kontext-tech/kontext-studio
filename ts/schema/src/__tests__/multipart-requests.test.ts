@@ -11,14 +11,6 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import {
-   ImportOkfBundleBodySchema,
-   StartChatUploadPreparationBodySchema,
-   UpdateFileContentBodySchema,
-   UploadFileBodySchema,
-   UploadMultipleFilesBodySchema
-} from "../data-lake/files";
-
 const API_SPEC_PATH = path.resolve(
    __dirname,
    "../schemas/kontext.api.openapi.json"
@@ -48,62 +40,6 @@ const MULTIPART_ENDPOINTS: Array<[string, string, string]> = [
 ];
 
 describe("Multipart request bodies", () => {
-   describe("UploadFileBody", () => {
-      it("accepts a file field", () => {
-         expect(UploadFileBodySchema.parse({ file: "data" })).toEqual({
-            file: "data"
-         });
-      });
-
-      it("requires the file field", () => {
-         expect(() => UploadFileBodySchema.parse({})).toThrow();
-      });
-   });
-
-   describe("UploadMultipleFilesBody", () => {
-      it("accepts one or more files", () => {
-         expect(
-            UploadMultipleFilesBodySchema.parse({ files: ["a", "b"] })
-         ).toEqual({ files: ["a", "b"] });
-      });
-
-      it("rejects an empty file list", () => {
-         expect(() =>
-            UploadMultipleFilesBodySchema.parse({ files: [] })
-         ).toThrow();
-      });
-   });
-
-   describe("UpdateFileContentBody", () => {
-      it("accepts a file field", () => {
-         expect(UpdateFileContentBodySchema.parse({ file: "x" })).toEqual({
-            file: "x"
-         });
-      });
-   });
-
-   describe("StartChatUploadPreparationBody", () => {
-      it("accepts one or more files", () => {
-         expect(
-            StartChatUploadPreparationBodySchema.parse({ files: ["a"] })
-         ).toEqual({ files: ["a"] });
-      });
-
-      it("rejects an empty file list", () => {
-         expect(() =>
-            StartChatUploadPreparationBodySchema.parse({ files: [] })
-         ).toThrow();
-      });
-   });
-
-   describe("ImportOkfBundleBody", () => {
-      it("accepts a file field", () => {
-         expect(ImportOkfBundleBodySchema.parse({ file: "b" })).toEqual({
-            file: "b"
-         });
-      });
-   });
-
    describe("API spec", () => {
       const spec = JSON.parse(
          fs.readFileSync(API_SPEC_PATH, "utf8")

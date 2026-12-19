@@ -59,49 +59,27 @@ describe("Notebook schemas", () => {
          ]
       });
 
-   it("accepts an empty paragraph block", () => {
-      expect(() => parseWithBlock({ text: "" }, "paragraph")).not.toThrow();
-   });
-
-   it("accepts an empty header block", () => {
-      expect(() =>
-         parseWithBlock({ text: "", level: 2 }, "header")
-      ).not.toThrow();
-   });
-
-   it("accepts an empty quote block", () => {
-      expect(() => parseWithBlock({ text: "" }, "quote")).not.toThrow();
-   });
-
-   it("accepts an empty code (python) block", () => {
-      expect(() =>
-         parseWithBlock({ code: "", language: "python" }, "code")
-      ).not.toThrow();
-   });
-
-   it("accepts an empty SQL block", () => {
-      expect(() =>
-         parseWithBlock({ title: "SQL Query", code: "" }, "sql")
-      ).not.toThrow();
-   });
-
-   it("accepts an empty mermaid block", () => {
-      expect(() => parseWithBlock({ code: "" }, "mermaid")).not.toThrow();
-   });
-
-   it("accepts an empty list block", () => {
-      expect(() =>
-         parseWithBlock({ style: "unordered", items: [], meta: {} }, "list")
-      ).not.toThrow();
-   });
-
-   it("accepts an empty table block", () => {
-      expect(() => parseWithBlock({ content: [] }, "table")).not.toThrow();
-   });
-
-   it("accepts an image block without a caption", () => {
-      expect(() =>
-         parseWithBlock({ file: { url: "https://example.com/a.png" } }, "image")
-      ).not.toThrow();
-   });
+   const emptyBlockCases: Array<
+      [label: string, data: Record<string, unknown>, type: string]
+   > = [
+      ["paragraph", { text: "" }, "paragraph"],
+      ["header", { text: "", level: 2 }, "header"],
+      ["quote", { text: "" }, "quote"],
+      ["code (python)", { code: "", language: "python" }, "code"],
+      ["SQL", { title: "SQL Query", code: "" }, "sql"],
+      ["mermaid", { code: "" }, "mermaid"],
+      ["list", { style: "unordered", items: [], meta: {} }, "list"],
+      ["table", { content: [] }, "table"],
+      [
+         "image without a caption",
+         { file: { url: "https://example.com/a.png" } },
+         "image"
+      ]
+   ];
+   it.each(emptyBlockCases)(
+      "accepts an empty %s block",
+      (_label, data, type) => {
+         expect(() => parseWithBlock(data, type)).not.toThrow();
+      }
+   );
 });

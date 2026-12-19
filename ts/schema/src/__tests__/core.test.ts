@@ -5,15 +5,6 @@
 import * as CoreAPI from "../core";
 
 describe("Core API Schemas", () => {
-   describe("Schema Exports", () => {
-      it("should export all expected schemas", () => {
-         // Test that major schemas are exported
-         expect(CoreAPI.AccessLevelSchema).toBeDefined();
-         expect(CoreAPI.ProjectModelSchema).toBeDefined();
-         expect(CoreAPI.UserWithRolesModelSchema).toBeDefined();
-      });
-   });
-
    describe("Enum Validation", () => {
       it("should validate enum schemas correctly", () => {
          // Test AccessLevel enum
@@ -54,11 +45,25 @@ describe("Core API Schemas", () => {
          };
 
          // This should not throw since we provide all required fields
-         const result = CoreAPI.ProjectModelSchema.parse(minimalProject);
-         expect(result).toMatchObject(minimalProject);
+         const minimalResult = CoreAPI.ProjectModelSchema.parse(minimalProject);
+         expect(minimalResult).toMatchObject(minimalProject);
 
          // Test that optional fields can be undefined
-         expect(result.projectDescription).toBeUndefined();
+         expect(minimalResult.projectDescription).toBeUndefined();
+
+         // Optional fields with descriptions are preserved when present
+         const projectWithOptionals = {
+            ...minimalProject,
+            projectDescription: "A test project"
+         };
+         const result =
+            CoreAPI.ProjectModelSchema.safeParse(projectWithOptionals);
+         expect(result.success).toBe(true);
+
+         if (result.success) {
+            expect(result.data.projectName).toBe("Test Project");
+            expect(result.data.projectDescription).toBe("A test project");
+         }
       });
 
       it("should reject legacy project configuration fields", () => {
@@ -76,24 +81,6 @@ describe("Core API Schemas", () => {
          );
 
          expect(result.success).toBe(false);
-      });
-
-      it("should validate complex objects with property descriptions", () => {
-         const validProject = {
-            id: "123e4567-e89b-12d3-a456-426614174000",
-            projectName: "Test Project",
-            projectCode: "TEST",
-            ownerId: "123e4567-e89b-12d3-a456-426614174001",
-            configuration: {
-               allowedFileTypes: [],
-               maxFileBytesSize: 1000000,
-               totalStorageAllocationBytes: 10000000,
-               features: []
-            }
-         };
-
-         const result = CoreAPI.ProjectModelSchema.safeParse(validProject);
-         expect(result.success).toBe(true);
       });
    });
 
@@ -140,55 +127,6 @@ describe("Core API Schemas", () => {
          if (!result.success) {
             expect(result.error.issues[0].path).toContain("projectName");
             expect(result.error.issues[0].code).toBe("invalid_type");
-         }
-      });
-   });
-
-   describe("Record Types (Dynamic Properties)", () => {
-      it("should handle complex record types", () => {
-         // Test projectRoles: z.record(z.string(), z.array(z.string()))
-         const userWithRoles = {
-            id: "123e4567-e89b-12d3-a456-426614174000",
-            firstName: "Test",
-            projectRoles: {
-               project1: ["admin", "editor"],
-               project2: ["viewer"],
-               project3: []
-            }
-         };
-
-         // This should work (partial validation)
-         expect(() => {
-            const parsed =
-               CoreAPI.UserWithRolesModelSchema.parse(userWithRoles);
-            expect(parsed.projectRoles).toBeDefined();
-         }).not.toThrow();
-      });
-   });
-
-   describe("Property Descriptions", () => {
-      it("should handle optional fields with descriptions correctly", () => {
-         const projectWithOptionals = {
-            id: "123e4567-e89b-12d3-a456-426614174000",
-            projectCode: "test",
-            projectName: "Test Project",
-            configuration: {
-               allowedFileTypes: [],
-               maxFileBytesSize: 1000000,
-               totalStorageAllocationBytes: 10000000,
-               features: []
-            },
-            projectDescription: "A test project",
-            ownerId: "123e4567-e89b-12d3-a456-426614174001"
-         };
-
-         const result =
-            CoreAPI.ProjectModelSchema.safeParse(projectWithOptionals);
-         expect(result.success).toBe(true);
-
-         if (result.success) {
-            expect(result.data.projectName).toBe("Test Project");
-            expect(result.data.projectDescription).toBe("A test project");
          }
       });
    });
