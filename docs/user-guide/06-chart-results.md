@@ -19,7 +19,6 @@ configuration and data together, so a chart reopens exactly as you left it.
 | Histogram | The distribution of one numeric field |
 | Box | Median, quartiles, and outliers per category |
 | Radar | Profiles across several dimensions |
-| Stock | Open, close, low, and high per period |
 | Map | Coloring geographic regions by a joined value |
 
 ## Adjust a chart
@@ -100,6 +99,4 @@ table, so the chart is readable without running the notebook.
    ![A histogram shows the distribution of one numeric field.](assets/06-chart-results/histogram-chart.png)
 12. A **radar** chart compares profiles across several dimensions.
    ![A radar chart compares profiles across several dimensions.](assets/06-chart-results/radar-chart.png)
-13. A **stock** chart shows open, close, low, and high for each period.
-   ![A stock chart shows open, close, low, and high for each period.](assets/06-chart-results/stock-chart.png)
 <!-- /docs:capture -->

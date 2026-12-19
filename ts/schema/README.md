@@ -18,7 +18,7 @@ OpenAPI/Pydantic artifacts are generated from them.
   query sessions/execution.
 - **Charts** (`src/charts/`): 13 chart configuration types via the
   `CHART_SCHEMAS` registry (`line`, `bar`, `column`, `area`, `pie`, `scatter`,
-  `dualAxes`, `funnel`, `heatmap`, `histogram`, `box`, `radar`, `stock`) plus the
+  `dualAxes`, `funnel`, `heatmap`, `histogram`, `box`, `radar`, `map`) plus the
   unified `ChartSpec`.
 - **Notebook** (`src/notebook/`): notebook document schema and the block
   registry (`paragraph`, `header`, `list`, `code`, `quote`, `table`, `delimiter`,

@@ -372,7 +372,7 @@ async def test_notebook_spec_can_disable_charts(sample_project, mock_service_pro
 
     assert "add_line_chart" in enabled_names
     assert "import_chart" in enabled_names
-    for chart_tool in ("add_line_chart", "add_bar_chart", "add_stock_chart", "import_chart"):
+    for chart_tool in ("add_line_chart", "add_bar_chart", "add_radar_chart", "import_chart"):
         assert chart_tool not in disabled_names
     # Only the chart tools are gated: block content and CRUD stay exposed.
     for block_tool in ("add_paragraph", "add_data_table", "delete_blocks", "get_notebook"):

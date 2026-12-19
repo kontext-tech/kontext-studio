@@ -137,14 +137,6 @@ def main() -> None:
         row[0] for row in cur.execute("select round(Total, 2) from Invoice order by InvoiceId")
     ]
 
-    stock = []
-    previous = cumulative[-7][1]
-    for month, close in cumulative[-6:]:
-        low = round(min(previous, close) * 0.98, 2)
-        high = round(max(previous, close) * 1.02, 2)
-        stock.append([month, previous, close, low, high])
-        previous = close
-
     # ---------------------------------------------------------------- gallery
     monthly_data = table(
         [("month", "varchar"), ("revenue", "decimal"), ("invoices", "int")],
@@ -165,16 +157,6 @@ def main() -> None:
     )
     scatter_data = table([("lines", "int"), ("total", "decimal")], [list(row) for row in scatter])
     totals_data = table([("total", "decimal")], [[value] for value in totals])
-    stock_data = table(
-        [
-            ("month", "varchar"),
-            ("open", "decimal"),
-            ("close", "decimal"),
-            ("low", "decimal"),
-            ("high", "decimal"),
-        ],
-        stock,
-    )
 
     gallery_charts = [
         (
@@ -313,18 +295,6 @@ def main() -> None:
                 "colorPalette": "kontext",
             },
             genre_country_data,
-        ),
-        (
-            "stock",
-            {
-                "chartType": "stock",
-                "title": "Monthly revenue range",
-                "height": 320,
-                "xField": "month",
-                "yField": ["open", "close", "low", "high"],
-                "colorPalette": "kontext",
-            },
-            stock_data,
         ),
     ]
 

@@ -20,7 +20,6 @@ from .map_chart_config import MapChartConfig
 from .pie_chart_config import PieChartConfig
 from .radar_chart_config import RadarChartConfig
 from .scatter_chart_config import ScatterChartConfig
-from .stock_chart_config import StockChartConfig
 
 
 class ChartConfig(
@@ -37,7 +36,6 @@ class ChartConfig(
         | HistogramChartConfig
         | BoxChartConfig
         | RadarChartConfig
-        | StockChartConfig
         | MapChartConfig
     ]
 ):
@@ -54,9 +52,8 @@ class ChartConfig(
         | HistogramChartConfig
         | BoxChartConfig
         | RadarChartConfig
-        | StockChartConfig
         | MapChartConfig,
         Field(
-            description="Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
+            description="Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
         ),
     ]

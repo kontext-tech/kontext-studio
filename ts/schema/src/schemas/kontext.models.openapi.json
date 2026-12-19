@@ -14060,7 +14060,6 @@
      "histogram",
      "box",
      "radar",
-     "stock",
      "map"
     ],
     "x-enumValues": [
@@ -14137,15 +14136,9 @@
       "wireValue": "radar"
      },
      {
-      "name": "Stock",
-      "pythonName": "STOCK",
-      "value": 12,
-      "wireValue": "stock"
-     },
-     {
       "name": "Map",
       "pythonName": "MAP",
-      "value": 13,
+      "value": 12,
       "wireValue": "map"
      }
     ],
@@ -14162,7 +14155,6 @@
      "HISTOGRAM",
      "BOX",
      "RADAR",
-     "STOCK",
      "MAP"
     ],
     "description": "Supported chart types: Ant Design Charts plus 'map' (choropleth, rendered natively)"
@@ -15303,87 +15295,6 @@
     "additionalProperties": false,
     "description": "Radar chart config (flat object, chartType: 'radar'). Required: title, height, xField, yField. Keys are camelCase (xField, never x/y)."
    },
-   "StockChartConfig": {
-    "type": "object",
-    "properties": {
-     "chartType": {
-      "default": "stock",
-      "enum": [
-       "stock"
-      ],
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/ChartType"
-       }
-      ]
-     },
-     "title": {
-      "type": "string",
-      "description": "Chart title"
-     },
-     "height": {
-      "type": "number",
-      "description": "Chart height in pixels"
-     },
-     "colorPalette": {
-      "$ref": "#/components/schemas/ColorPalette"
-     },
-     "numberFormat": {
-      "$ref": "#/components/schemas/NumberFormat"
-     },
-     "data": {
-      "description": "Chart data array - populated at runtime",
-      "type": "array",
-      "items": {
-       "type": "object",
-       "additionalProperties": {},
-       "description": "Single row of tabular data"
-      }
-     },
-     "label": {
-      "description": "Label configuration for chart elements",
-      "type": "object",
-      "additionalProperties": true
-     },
-     "xField": {
-      "type": "string",
-      "description": "X-axis field name"
-     },
-     "yField": {
-      "minItems": 4,
-      "maxItems": 4,
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "Ordered stock value fields: [open field, close field, low field, high field]"
-     },
-     "lineStyle": {
-      "description": "Optional stock line style configuration",
-      "type": "object",
-      "additionalProperties": true
-     },
-     "style": {
-      "description": "Optional stock style configuration",
-      "type": "object",
-      "additionalProperties": true
-     },
-     "tooltip": {
-      "description": "Optional stock tooltip configuration",
-      "type": "object",
-      "additionalProperties": true
-     }
-    },
-    "required": [
-     "chartType",
-     "title",
-     "height",
-     "xField",
-     "yField"
-    ],
-    "additionalProperties": false,
-    "description": "Stock chart config (flat object, chartType: 'stock'). Required: title, height, xField, yField where yField is a list of 4 columns in [open field, close field, low field, high field] order."
-   },
    "MapChartConfig": {
     "type": "object",
     "properties": {
@@ -15492,13 +15403,10 @@
       "$ref": "#/components/schemas/RadarChartConfig"
      },
      {
-      "$ref": "#/components/schemas/StockChartConfig"
-     },
-     {
       "$ref": "#/components/schemas/MapChartConfig"
      }
     ],
-    "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
+    "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
    },
    "ChartSpec": {
     "type": "object",

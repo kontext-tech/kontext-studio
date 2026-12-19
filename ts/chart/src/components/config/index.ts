@@ -12,8 +12,7 @@ import type {
    MapChartConfig as MapChartConfigType,
    PieChartConfig as PieChartConfigType,
    RadarChartConfig as RadarChartConfigType,
-   ScatterChartConfig as ScatterChartConfigType,
-   StockChartConfig as StockChartConfigType
+   ScatterChartConfig as ScatterChartConfigType
 } from "@kontext-tech/schema";
 import React from "react";
 import type { ChartConfig, Field } from "../../types";
@@ -30,7 +29,6 @@ import { MapChartConfig } from "./MapChartConfig";
 import { PieChartConfig } from "./PieChartConfig";
 import { RadarChartConfig } from "./RadarChartConfig";
 import { ScatterChartConfig } from "./ScatterChartConfig";
-import { StockChartConfig } from "./StockChartConfig";
 
 /**
  * Type-safe factory function to create chart configuration components
@@ -151,15 +149,6 @@ export function createChartConfigComponent(
             availableColumns,
             onChange: onChange as (
                updates: Partial<RadarChartConfigType>
-            ) => void,
-            readonly
-         });
-      case "stock":
-         return React.createElement(StockChartConfig, {
-            config: config as StockChartConfigType,
-            availableColumns,
-            onChange: onChange as (
-               updates: Partial<StockChartConfigType>
             ) => void,
             readonly
          });

@@ -14,8 +14,7 @@ import type {
    MapChartConfig,
    PieChartConfig,
    RadarChartConfig,
-   ScatterChartConfig,
-   StockChartConfig
+   ScatterChartConfig
 } from "@kontext-tech/schema";
 
 export type { ChartConfig };
@@ -48,8 +47,7 @@ export type {
    MapChartConfig,
    PieChartConfig,
    RadarChartConfig,
-   ScatterChartConfig,
-   StockChartConfig
+   ScatterChartConfig
 };
 
 /**
@@ -68,7 +66,6 @@ export const CHART_TYPE_NAMES: Record<ChartType, string> = {
    histogram: "Histogram",
    box: "Box Chart",
    radar: "Radar Chart",
-   stock: "Stock Chart",
    map: "Map Chart"
 };
 
@@ -88,6 +85,5 @@ export const CHART_TYPE_ICONS: Record<ChartType, string> = {
    histogram: "BarChartOutlined",
    box: "ChartNoAxesCombinedOutlined",
    radar: "DotChartOutlined",
-   stock: "StockOutlined",
    map: "GlobalOutlined"
 };

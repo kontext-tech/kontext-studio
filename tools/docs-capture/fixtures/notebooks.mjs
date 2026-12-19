@@ -26,7 +26,6 @@ export const blockIds = {
       heatmap: "db388068-5580-56e8-88af-a3eb84342bc6",
       histogram: "d9983f79-f8cd-53db-82a1-b88a19f45bca",
       radar: "d678b4ee-f7c8-57e1-af53-ee4a4f3774bf",
-      stock: "00a9ae51-e0b4-58a8-ad86-26e6916954e9",
    },
    python: {
       header: "82a78339-ae3e-5300-b60c-21b21867844d",
@@ -361,42 +360,6 @@ export const featureTourNotebook = {
             ]
          }
       }
-   ]
-};
-
-const featureTourBlock = (id) => {
-   const block = featureTourNotebook.blocks.find((candidate) => candidate.id === id);
-   if (!block) throw new Error(`Missing feature tour block ${id}`);
-   return block;
-};
-
-/**
- * The notebook the recorded chat hands back: one document with the SQL query,
- * the chart, and the Python share calculation.
- */
-export const revenueNotebook = {
-   title: "Revenue by country notebook",
-   created: 1771232400000,
-   modified: 1771232400000,
-   blocks: [
-      {
-         id: "a3f1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
-         type: "header",
-         data: {
-            text: "Revenue by country",
-            level: 2
-         }
-      },
-      {
-         id: "b4e2d3c5-6f70-4b8c-9d0e-1f2a3b4c5d6e",
-         type: "paragraph",
-         data: {
-            text: "The query, the chart, and the Python share calculation live in one document. Reopen it and rerun any block."
-         }
-      },
-      featureTourBlock(blockIds.featureTour.sql),
-      featureTourBlock(blockIds.featureTour.chart),
-      featureTourBlock(blockIds.featureTour.code)
    ]
 };
 
@@ -2705,97 +2668,6 @@ export const chartsGalleryNotebook = {
                      ]
                   ],
                   "rowCount": 24
-               }
-            }
-         }
-      },
-      {
-         "id": "00a9ae51-e0b4-58a8-ad86-26e6916954e9",
-         "type": "chart",
-         "data": {
-            "config": {
-               "chartType": "stock",
-               "title": "Monthly revenue range",
-               "height": 320,
-               "xField": "month",
-               "yField": [
-                  "open",
-                  "close",
-                  "low",
-                  "high"
-               ],
-               "colorPalette": "kontext"
-            },
-            "inlineData": {
-               "title": "Monthly revenue range",
-               "table": {
-                  "columns": [
-                     {
-                        "name": "month",
-                        "type": "varchar"
-                     },
-                     {
-                        "name": "open",
-                        "type": "decimal"
-                     },
-                     {
-                        "name": "close",
-                        "type": "decimal"
-                     },
-                     {
-                        "name": "low",
-                        "type": "decimal"
-                     },
-                     {
-                        "name": "high",
-                        "type": "decimal"
-                     }
-                  ],
-                  "rows": [
-                     [
-                        "2025-07",
-                        211.86,
-                        249.48,
-                        207.62,
-                        254.47
-                     ],
-                     [
-                        "2025-08",
-                        249.48,
-                        287.1,
-                        244.49,
-                        292.84
-                     ],
-                     [
-                        "2025-09",
-                        287.1,
-                        324.72,
-                        281.36,
-                        331.21
-                     ],
-                     [
-                        "2025-10",
-                        324.72,
-                        362.34,
-                        318.23,
-                        369.59
-                     ],
-                     [
-                        "2025-11",
-                        362.34,
-                        411.96,
-                        355.09,
-                        420.2
-                     ],
-                     [
-                        "2025-12",
-                        411.96,
-                        450.58,
-                        403.72,
-                        459.59
-                     ]
-                  ],
-                  "rowCount": 6
                }
             }
          }

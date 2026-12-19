@@ -2304,9 +2304,9 @@ export interface components {
         };
         /**
          * ChartConfig
-         * @description Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only.
+         * @description Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only.
          */
-        ChartConfig: components["schemas"]["LineChartConfig"] | components["schemas"]["BarChartConfig"] | components["schemas"]["ColumnChartConfig"] | components["schemas"]["AreaChartConfig"] | components["schemas"]["PieChartConfig"] | components["schemas"]["ScatterChartConfig"] | components["schemas"]["DualAxesChartConfig"] | components["schemas"]["FunnelChartConfig"] | components["schemas"]["HeatmapChartConfig"] | components["schemas"]["HistogramChartConfig"] | components["schemas"]["BoxChartConfig"] | components["schemas"]["RadarChartConfig"] | components["schemas"]["StockChartConfig"] | components["schemas"]["MapChartConfig"];
+        ChartConfig: components["schemas"]["LineChartConfig"] | components["schemas"]["BarChartConfig"] | components["schemas"]["ColumnChartConfig"] | components["schemas"]["AreaChartConfig"] | components["schemas"]["PieChartConfig"] | components["schemas"]["ScatterChartConfig"] | components["schemas"]["DualAxesChartConfig"] | components["schemas"]["FunnelChartConfig"] | components["schemas"]["HeatmapChartConfig"] | components["schemas"]["HistogramChartConfig"] | components["schemas"]["BoxChartConfig"] | components["schemas"]["RadarChartConfig"] | components["schemas"]["MapChartConfig"];
         /**
          * ChartDocument
          * @description Chart document for .chart files with configuration and data table specification. The file ID serves as the chart identifier.
@@ -6901,76 +6901,6 @@ export interface components {
             successCount: number;
             /** Failurecount */
             failureCount: number;
-        };
-        /**
-         * StockChartConfig
-         * @description Stock chart config (flat object, chartType: 'stock'). Required: title, height, xField, yField where yField is a list of 4 columns in [open field, close field, low field, high field] order.
-         */
-        StockChartConfig: {
-            /**
-             * Charttype
-             * @default stock
-             * @constant
-             */
-            chartType: "stock";
-            /**
-             * Title
-             * @description Chart title
-             */
-            title: string;
-            /**
-             * Height
-             * @description Chart height in pixels
-             */
-            height: number;
-            colorPalette?: components["schemas"]["ColorPalette"] | null;
-            /** @default short */
-            numberFormat: components["schemas"]["NumberFormat"] | null;
-            /**
-             * Data
-             * @description Chart data array - populated at runtime
-             */
-            data?: {
-                [key: string]: unknown;
-            }[] | null;
-            /**
-             * Label
-             * @description Label configuration for chart elements
-             */
-            label?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Xfield
-             * @description X-axis field name
-             */
-            xField: string;
-            /**
-             * Yfield
-             * @description Ordered stock value fields: [open field, close field, low field, high field]
-             */
-            yField: string[];
-            /**
-             * Linestyle
-             * @description Optional stock line style configuration
-             */
-            lineStyle?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Style
-             * @description Optional stock style configuration
-             */
-            style?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Tooltip
-             * @description Optional stock tooltip configuration
-             */
-            tooltip?: {
-                [key: string]: unknown;
-            } | null;
         };
         /**
          * TableBlock

@@ -125,11 +125,9 @@ export const ChartBuilder: React.FC<ChartBuilderProps> = ({
               ? { coordinateType: "polar" }
               : newChartType === "histogram"
                 ? { binField: undefined }
-                : newChartType === "stock"
-                  ? { yField: undefined }
-                  : newChartType === "map"
-                    ? { sourceCode: "au", levelCode: "sa3" }
-                    : {};
+                : newChartType === "map"
+                  ? { sourceCode: "au", levelCode: "sa3" }
+                  : {};
 
       // Create the updated data with the new chart type
       const newData = {

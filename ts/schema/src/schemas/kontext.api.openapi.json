@@ -6946,14 +6946,11 @@
             "$ref": "#/components/schemas/RadarChartConfig"
           },
           {
-            "$ref": "#/components/schemas/StockChartConfig"
-          },
-          {
             "$ref": "#/components/schemas/MapChartConfig"
           }
         ],
         "title": "ChartConfig",
-        "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
+        "description": "Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only."
       },
       "ChartDocument": {
         "properties": {
@@ -14909,106 +14906,6 @@
         ],
         "title": "StartChatUploadPreparationResponse",
         "description": "Response returned when chat upload preparation starts"
-      },
-      "StockChartConfig": {
-        "properties": {
-          "chartType": {
-            "type": "string",
-            "const": "stock",
-            "title": "Charttype",
-            "default": "stock"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title",
-            "description": "Chart title"
-          },
-          "height": {
-            "type": "number",
-            "title": "Height",
-            "description": "Chart height in pixels"
-          },
-          "colorPalette": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ColorPalette"
-              }
-            ],
-            "nullable": true
-          },
-          "numberFormat": {
-            "default": "short",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NumberFormat"
-              }
-            ],
-            "nullable": true
-          },
-          "data": {
-            "title": "Data",
-            "description": "Chart data array - populated at runtime",
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "type": "array",
-            "nullable": true
-          },
-          "label": {
-            "title": "Label",
-            "description": "Label configuration for chart elements",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
-          },
-          "xField": {
-            "type": "string",
-            "title": "Xfield",
-            "description": "X-axis field name"
-          },
-          "yField": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 4,
-            "minItems": 4,
-            "title": "Yfield",
-            "description": "Ordered stock value fields: [open field, close field, low field, high field]"
-          },
-          "lineStyle": {
-            "title": "Linestyle",
-            "description": "Optional stock line style configuration",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
-          },
-          "style": {
-            "title": "Style",
-            "description": "Optional stock style configuration",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
-          },
-          "tooltip": {
-            "title": "Tooltip",
-            "description": "Optional stock tooltip configuration",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "title",
-          "height",
-          "xField",
-          "yField"
-        ],
-        "title": "StockChartConfig",
-        "description": "Stock chart config (flat object, chartType: 'stock'). Required: title, height, xField, yField where yField is a list of 4 columns in [open field, close field, low field, high field] order."
       },
       "TableBlock": {
         "properties": {

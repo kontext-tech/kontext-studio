@@ -26,7 +26,6 @@ from kontext.schema import (
     RadarCoordinateType,
     ScatterChartConfig,
     SourceCode,
-    StockChartConfig,
 )
 
 
@@ -310,28 +309,6 @@ class ChartService:
             **kwargs,
         )
         return ChartConfig(radar_config)
-
-    @staticmethod
-    def create_stock_chart_config(
-        title: str,
-        x_field: str,
-        open_field: str,
-        close_field: str,
-        low_field: str,
-        high_field: str,
-        height: float = 400.0,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a stock chart configuration."""
-        stock_config = StockChartConfig(
-            chart_type="stock",
-            title=title,
-            height=height,
-            x_field=x_field,
-            y_field=[open_field, close_field, low_field, high_field],
-            **kwargs,
-        )
-        return ChartConfig(stock_config)
 
     @staticmethod
     def create_map_chart_config(

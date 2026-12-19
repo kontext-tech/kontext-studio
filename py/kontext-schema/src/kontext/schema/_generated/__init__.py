@@ -346,7 +346,6 @@ from .sql_validation_batch_result import SqlValidationBatchResult
 from .sql_validation_result import SqlValidationResult
 from .start_chat_upload_preparation_body import StartChatUploadPreparationBody
 from .start_chat_upload_preparation_response import StartChatUploadPreparationResponse
-from .stock_chart_config import StockChartConfig
 from .success_result_data import SuccessResultData
 from .suggest_object_name_request import SuggestObjectNameRequest
 from .suggest_object_name_result_model import SuggestObjectNameResultModel
@@ -733,7 +732,6 @@ __all__ = [
     "SqlValidationResult",
     "StartChatUploadPreparationBody",
     "StartChatUploadPreparationResponse",
-    "StockChartConfig",
     "SuccessResultData",
     "SuggestObjectNameRequest",
     "SuggestObjectNameResultModel",

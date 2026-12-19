@@ -94,8 +94,7 @@ const CHART_TYPE_LABELS: Record<string, string> = {
    map: "map",
    pie: "pie chart",
    radar: "radar chart",
-   scatter: "scatter plot",
-   stock: "stock chart"
+   scatter: "scatter plot"
 };
 
 const describeChart = (result: JsonRecord): string => {

@@ -12,7 +12,6 @@ import { type MapChartConfig } from "./mapChart";
 import { type PieChartConfig } from "./pieChart";
 import { type RadarChartConfig } from "./radarChart";
 import { type ScatterChartConfig } from "./scatterChart";
-import { type StockChartConfig, type StockYField } from "./stockChart";
 
 export type {
    AreaChartConfig,
@@ -29,9 +28,7 @@ export type {
    MapChartConfig,
    PieChartConfig,
    RadarChartConfig,
-   ScatterChartConfig,
-   StockChartConfig,
-   StockYField
+   ScatterChartConfig
 };
 
 export { MARK_TYPES };
@@ -119,11 +116,6 @@ export {
    scatterChartSchema as ScatterChartConfigSchema,
    scatterChartSchema
 } from "./scatterChart";
-export {
-   stockChartSchema as StockChartConfigSchema,
-   stockChartSchema,
-   StockYFieldSchema
-} from "./stockChart";
 
 export * from "./document";
 export { DualAxesChartType, DualAxesChartTypeSchema } from "./dualAxesChart";

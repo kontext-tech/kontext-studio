@@ -17,8 +17,7 @@ import type {
    NumberFormat,
    PieChartConfig,
    RadarChartConfig,
-   ScatterChartConfig,
-   StockChartConfig
+   ScatterChartConfig
 } from "@kontext-tech/schema";
 import { aggregateData } from "@kontext-tech/common/utils";
 import { getChartAggregatedData } from "../utils/dataAggregation";
@@ -371,22 +370,6 @@ export function convertRadarChartConfig(config: RadarChartConfig) {
 }
 
 /**
- * Convert stock chart config to Ant Design Charts StockOptions
- */
-export function convertStockChartConfig(config: StockChartConfig) {
-   return {
-      ...convertBaseConfig(config),
-      data: config.data || [],
-      xField: config.xField,
-      yField: config.yField,
-      lineStyle: config.lineStyle,
-      style: config.style,
-      tooltip: config.tooltip,
-      scale: createNumberScale(config.yField, config.numberFormat)
-   };
-}
-
-/**
  * Main converter function that routes to appropriate converter based on chart type
  */
 export function convertChartConfig(config: ChartConfig): unknown {
@@ -415,8 +398,6 @@ export function convertChartConfig(config: ChartConfig): unknown {
          return convertBoxChartConfig(config as BoxChartConfig);
       case "radar":
          return convertRadarChartConfig(config as RadarChartConfig);
-      case "stock":
-         return convertStockChartConfig(config as StockChartConfig);
       case "map":
          // The map adapter consumes the Kontext config directly (no AntV
          // conversion); pass the whole config through as render props so
