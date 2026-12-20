@@ -5,10 +5,13 @@ from uuid import UUID, uuid4
 from kontext.data.catalog_service import CatalogDataService, _connection_from_row
 from kontext.data.models import CatalogConnection as CatalogConnectionRecord
 from kontext.schema import (
+    CatalogConnectionAuthType,
     CatalogConnectionCapabilities,
     CatalogConnectionConfig,
     CatalogConnectionKind,
     CatalogConnectionRequest,
+    CatalogExecutionMode,
+    CatalogSourceCategory,
     CatalogSourceKind,
 )
 
@@ -105,6 +108,79 @@ def test_connection_from_row_marks_secret_as_configured_when_value_is_present() 
     connection = _connection_from_row(row)
 
     assert connection.secret_configured is True
+
+
+def test_connection_from_row_falls_back_from_removed_metadata_values() -> None:
+    row = CatalogConnectionRecord(
+        id=uuid4(),
+        project_id=uuid4(),
+        provider_kind="sqlite_external",
+        connection_kind="external",
+        source_category="api",
+        auth_type="username_password",
+        execution_mode="legacy_mode",
+        display_name="Legacy SQLite",
+        enabled=True,
+        connection_config_json={"databasePath": "/tmp/demo.db"},
+        secret_configured=False,
+        capabilities_json={},
+    )
+
+    connection = _connection_from_row(row)
+
+    assert connection.source_category == CatalogSourceCategory.SQL
+    assert connection.auth_type == CatalogConnectionAuthType.NONE
+    assert connection.execution_mode == CatalogExecutionMode.DUCKDBFEDERATED
+
+
+def test_list_connections_skips_rows_with_removed_provider_kind() -> None:
+    project_id = str(uuid4())
+    service = CatalogDataService(project_id)
+    supported = CatalogConnectionRecord(
+        id=uuid4(),
+        project_id=UUID(project_id),
+        provider_kind="sqlite_external",
+        connection_kind="external",
+        display_name="SQLite",
+        enabled=True,
+        connection_config_json={"databasePath": "/tmp/demo.db"},
+        secret_configured=False,
+        capabilities_json={},
+    )
+    removed = CatalogConnectionRecord(
+        id=uuid4(),
+        project_id=UUID(project_id),
+        provider_kind="teradata_external",
+        connection_kind="external",
+        display_name="Legacy Teradata",
+        enabled=True,
+        connection_config_json={"host": "localhost"},
+        secret_configured=False,
+        capabilities_json={},
+    )
+
+    class FakeScalars:
+        def all(self):
+            return [supported, removed]
+
+    class FakeResult:
+        def scalars(self):
+            return FakeScalars()
+
+    class FakeSession:
+        def execute(self, _stmt):
+            return FakeResult()
+
+    @contextmanager
+    def fake_session_scope(*, commit: bool = True):
+        _ = commit
+        yield FakeSession()
+
+    service._session_scope = fake_session_scope  # type: ignore[method-assign]
+
+    connections = service.list_connections()
+
+    assert [connection.id for connection in connections] == [str(supported.id)]
 
 
 def test_connection_from_row_keeps_internal_connection_query_ready() -> None:

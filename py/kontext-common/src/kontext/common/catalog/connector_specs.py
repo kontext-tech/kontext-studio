@@ -148,6 +148,7 @@ CATALOG_CONNECTOR_SPECS = MappingProxyType(
             query_engine_type=QueryEngineType.ORACLE,
             sqlalchemy_driver="oracle+oracledb",
             default_port=1521,
+            validation_query="SELECT 1 FROM DUAL",
             schema_exclusions=_ORACLE_SYSTEM_SCHEMAS,
             default_namespace="SYSTEM",
         ),

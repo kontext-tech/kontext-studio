@@ -449,6 +449,8 @@ class SqlTools(KontextToolkit):
             if not self.runtime_provider:
                 raise ValueError("Runtime provider is required for SQL validation")
 
+            await self.hydrate_query_scope_from_chat_session()
+
             # Resolve enum from sticky context
             q_engine_type = parse_query_engine_type(self.engine_type)
             if q_engine_type is None:

@@ -11,6 +11,7 @@ import logging
 from pydantic import Field
 
 from kontext.common.query.engine import QueryEngineRequest
+from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.jobs.base import BaseJobParams, BasePythonJob
 from kontext.jobs.decorators import job
 from kontext.jobs.job_context import JobContext
@@ -83,9 +84,21 @@ class InitializeSessionJob(BasePythonJob[InitializeSessionParams]):
                 session_id=session_id, project_id=project_id
             )
             session_name = session_vm.session_name if session_vm else session_id
+            if session_vm is not None:
+                catalog_connection_id = catalog_connection_id or (
+                    str(session_vm.catalog_connection_id)
+                    if session_vm.catalog_connection_id
+                    else None
+                )
+                default_namespace = default_namespace or session_vm.default_namespace
+                default_entity_id = default_entity_id or (
+                    str(session_vm.default_entity_id) if session_vm.default_entity_id else None
+                )
+            engine_type = parse_query_engine_type(session_vm.engine_type) if session_vm else None
+            engine_type = engine_type or parameters.engine_type
 
             engine = await resolve_engine_for_session(
-                engine_type=parameters.engine_type,
+                engine_type=engine_type,
                 runtime_provider=runtime_provider,
                 request=QueryEngineRequest(
                     project_id=str(project_id),

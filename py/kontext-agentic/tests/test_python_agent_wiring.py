@@ -236,17 +236,31 @@ async def test_sql_spec_instructions_expose_active_catalog_scope(
 
 
 @pytest.mark.asyncio
-async def test_sql_spec_uses_live_engine_dialect(sample_project, mock_service_provider) -> None:
+@pytest.mark.parametrize(
+    ("engine_type", "expected_dialect"),
+    [
+        ("SQLServer", "T-SQL"),
+        ("sqlserver", "T-SQL"),
+        ("Oracle", "Oracle SQL"),
+        ("oracle", "Oracle SQL"),
+    ],
+)
+async def test_sql_spec_uses_live_engine_dialect(
+    sample_project,
+    mock_service_provider,
+    engine_type: str,
+    expected_dialect: str,
+) -> None:
     spec = await build_sql_spec(
         _context(
             sample_project,
             mock_service_provider,
-            engine_type="SQLServer",
+            engine_type=engine_type,
         )
     )
     instructions = _instructions(spec)
 
-    assert "using T-SQL." in instructions
+    assert f"using {expected_dialect}." in instructions
 
 
 @pytest.mark.asyncio

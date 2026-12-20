@@ -14,6 +14,7 @@ from kontext.catalog.connections.providers import (
 )
 from kontext.common.catalog.connector_specs import (
     build_sqlalchemy_connection_url,
+    get_catalog_connector_spec,
     resolve_query_engine_type_for_connection,
 )
 from kontext.common.utils.path_policy import PathAccessDeniedError
@@ -534,6 +535,10 @@ def test_oracle_connection_url_uses_service_name_and_native_driver() -> None:
 
     assert url == (
         "oracle+oracledb://analytics:p%40ss%20word@oracle.example.com:1521/?service_name=FREEPDB1"
+    )
+    assert (
+        get_catalog_connector_spec(CatalogSourceKind.ORACLEEXTERNAL).validation_query
+        == "SELECT 1 FROM DUAL"
     )
 
 

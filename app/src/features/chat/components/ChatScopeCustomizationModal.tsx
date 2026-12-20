@@ -24,7 +24,9 @@ const CATALOG_PROVIDER_LABELS: Record<string, string> = {
    iceberg_internal: "Internal Iceberg",
    duckdb_external: "DuckDB",
    mysql_external: "MySQL",
+   oracle_external: "Oracle",
    postgresql_external: "PostgreSQL",
+   sqlserver_external: "SQL Server",
    sqlite_external: "SQLite"
 };
 
