@@ -3,6 +3,7 @@ import {
    getReadinessStatusFor
 } from "@/features/projects/components/data-sources/presentation";
 import { useCatalogScope } from "@/features/chat/hooks/useCatalogScope";
+import type { CatalogSourceKind } from "@kontext-tech/schema";
 import { TagOutlined } from "@kontext-tech/icons";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import {
@@ -20,7 +21,7 @@ import {
 const { useToken } = antdTheme;
 import { useMemo, useState } from "react";
 
-const CATALOG_PROVIDER_LABELS: Record<string, string> = {
+const CATALOG_PROVIDER_LABELS: Record<CatalogSourceKind, string> = {
    iceberg_internal: "Internal Iceberg",
    duckdb_external: "DuckDB",
    mysql_external: "MySQL",
@@ -30,8 +31,13 @@ const CATALOG_PROVIDER_LABELS: Record<string, string> = {
    sqlite_external: "SQLite"
 };
 
+const isCatalogSourceKind = (value: string): value is CatalogSourceKind =>
+   value in CATALOG_PROVIDER_LABELS;
+
 const getCatalogProviderLabel = (providerKind?: string) =>
-   CATALOG_PROVIDER_LABELS[providerKind ?? ""] || providerKind || "Data Source";
+   providerKind && isCatalogSourceKind(providerKind)
+      ? CATALOG_PROVIDER_LABELS[providerKind]
+      : providerKind || "Data Source";
 
 interface SelectableCardProps {
    title: string;
