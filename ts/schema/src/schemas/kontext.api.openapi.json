@@ -4993,6 +4993,7 @@
               "supportsSync": true,
               "supportsSearch": true,
               "supportsQuery": false,
+              "supportsQueryPushdown": false,
               "supportsDuckdbFederation": false,
               "supportsMaterialization": false,
               "supportsWrite": false
@@ -5101,6 +5102,11 @@
             "title": "Supportsquery",
             "default": false
           },
+          "supportsQueryPushdown": {
+            "type": "boolean",
+            "title": "Supportsquerypushdown",
+            "default": false
+          },
           "supportsDuckdbFederation": {
             "type": "boolean",
             "title": "Supportsduckdbfederation",
@@ -5151,6 +5157,16 @@
           },
           "username": {
             "title": "Username",
+            "type": "string",
+            "nullable": true
+          },
+          "instanceName": {
+            "title": "Instancename",
+            "type": "string",
+            "nullable": true
+          },
+          "serviceName": {
+            "title": "Servicename",
             "type": "string",
             "nullable": true
           },
@@ -5546,6 +5562,7 @@
       "CatalogExecutionMode": {
         "type": "string",
         "enum": [
+          "native_pushdown",
           "duckdb_federated",
           "materialized"
         ],
@@ -5679,6 +5696,7 @@
               "supportsSync": true,
               "supportsSearch": true,
               "supportsQuery": false,
+              "supportsQueryPushdown": false,
               "supportsDuckdbFederation": false,
               "supportsMaterialization": false,
               "supportsWrite": false
@@ -5816,7 +5834,9 @@
           "iceberg_internal",
           "duckdb_external",
           "mysql_external",
+          "oracle_external",
           "postgresql_external",
+          "sqlserver_external",
           "sqlite_external"
         ],
         "title": "CatalogSourceKind"
@@ -12467,7 +12487,11 @@
       },
       "QueryEngineType": {
         "type": "string",
-        "const": "DuckDB",
+        "enum": [
+          "DuckDB",
+          "SQLServer",
+          "Oracle"
+        ],
         "title": "QueryEngineType",
         "description": "Supported query execution engines"
       },

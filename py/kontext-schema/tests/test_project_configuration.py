@@ -23,7 +23,7 @@ def test_from_dict_accepts_current_project_configuration_shape():
 
     assert config is not None
     assert config.default_query_engine is not None
-    assert config.default_query_engine.root == "DuckDB"
+    assert config.default_query_engine == "DuckDB"
 
 
 @pytest.mark.parametrize(

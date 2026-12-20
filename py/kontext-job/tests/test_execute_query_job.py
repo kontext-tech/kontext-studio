@@ -277,6 +277,65 @@ class TestExecuteQueryJob:
 
     @pytest.mark.asyncio
     @patch("kontext.query.jobs.execute_query_job.resolve_engine_for_session")
+    async def test_execute_job_hydrates_live_sql_session_scope(
+        self, mock_resolve_engine, job, mock_context, mock_data_table
+    ):
+        mock_engine = AsyncMock()
+        mock_engine.connect = AsyncMock()
+        mock_engine.fetch_data_table = AsyncMock(return_value=mock_data_table)
+        mock_engine.dispose = AsyncMock()
+        mock_resolve_engine.return_value = mock_engine
+        session_id = str(uuid.uuid4())
+        connection_id = str(uuid.uuid4())
+
+        query_session_service = MagicMock()
+        query_session_service.get_query_session = AsyncMock(
+            return_value=QuerySessionModel.model_construct(
+                id=session_id,
+                session_name="Live SQL",
+                project_id=mock_context.project_id,
+                catalog_connection_id=connection_id,
+                default_namespace="sales",
+                status="Active",
+                engine_type=QueryEngineType.SQLSERVER,
+            )
+        )
+        mock_context.get_query_session_service.return_value = query_session_service
+
+        result = await job.execute(mock_context, {"sql": "SELECT 1", "session_id": session_id})
+
+        assert result.success is True
+        _, call_kwargs = mock_resolve_engine.call_args
+        assert call_kwargs["engine_type"] == QueryEngineType.SQLSERVER
+        assert call_kwargs["request"].catalog_connection_id == connection_id
+
+    @pytest.mark.asyncio
+    @patch("kontext.query.jobs.execute_query_job.resolve_engine_for_session")
+    async def test_execute_job_returns_clear_error_for_broken_live_sql_scope(
+        self, mock_resolve_engine, job, mock_context
+    ):
+        session_id = str(uuid.uuid4())
+        query_session_service = MagicMock()
+        query_session_service.get_query_session = AsyncMock(
+            return_value=QuerySessionModel.model_construct(
+                id=session_id,
+                session_name="Broken Live SQL",
+                project_id=mock_context.project_id,
+                catalog_connection_id=None,
+                status="Active",
+                engine_type=QueryEngineType.SQLSERVER,
+            )
+        )
+        mock_context.get_query_session_service.return_value = query_session_service
+
+        result = await job.execute(mock_context, {"sql": "SELECT 1", "session_id": session_id})
+
+        assert result.success is False
+        assert "missing catalog_connection_id" in result.message
+        mock_resolve_engine.assert_not_called()
+
+    @pytest.mark.asyncio
+    @patch("kontext.query.jobs.execute_query_job.resolve_engine_for_session")
     async def test_execute_job_ddl_statement(self, mock_resolve_engine, job, mock_context):
         """Test execution of a DDL statement."""
         mock_engine = AsyncMock()

@@ -1706,24 +1706,32 @@
    "CatalogExecutionMode": {
     "type": "string",
     "enum": [
+     "native_pushdown",
      "duckdb_federated",
      "materialized"
     ],
     "x-enumValues": [
      {
+      "name": "NativePushdown",
+      "pythonName": "NATIVEPUSHDOWN",
+      "value": 0,
+      "wireValue": "native_pushdown"
+     },
+     {
       "name": "DuckdbFederated",
       "pythonName": "DUCKDBFEDERATED",
-      "value": 0,
+      "value": 1,
       "wireValue": "duckdb_federated"
      },
      {
       "name": "Materialized",
       "pythonName": "MATERIALIZED",
-      "value": 1,
+      "value": 2,
       "wireValue": "materialized"
      }
     ],
     "x-enum-varnames": [
+     "NATIVEPUSHDOWN",
      "DUCKDBFEDERATED",
      "MATERIALIZED"
     ]
@@ -1734,7 +1742,9 @@
      "iceberg_internal",
      "duckdb_external",
      "mysql_external",
+     "oracle_external",
      "postgresql_external",
+     "sqlserver_external",
      "sqlite_external"
     ],
     "x-enumValues": [
@@ -1757,15 +1767,27 @@
       "wireValue": "mysql_external"
      },
      {
+      "name": "OracleExternal",
+      "pythonName": "ORACLEEXTERNAL",
+      "value": 3,
+      "wireValue": "oracle_external"
+     },
+     {
       "name": "PostgresqlExternal",
       "pythonName": "POSTGRESQLEXTERNAL",
-      "value": 3,
+      "value": 4,
       "wireValue": "postgresql_external"
+     },
+     {
+      "name": "SqlserverExternal",
+      "pythonName": "SQLSERVEREXTERNAL",
+      "value": 5,
+      "wireValue": "sqlserver_external"
      },
      {
       "name": "SqliteExternal",
       "pythonName": "SQLITEEXTERNAL",
-      "value": 4,
+      "value": 6,
       "wireValue": "sqlite_external"
      }
     ],
@@ -1773,7 +1795,9 @@
      "ICEBERGINTERNAL",
      "DUCKDBEXTERNAL",
      "MYSQLEXTERNAL",
+     "ORACLEEXTERNAL",
      "POSTGRESQLEXTERNAL",
+     "SQLSERVEREXTERNAL",
      "SQLITEEXTERNAL"
     ]
    },
@@ -1817,6 +1841,10 @@
       "default": false,
       "type": "boolean"
      },
+     "supportsQueryPushdown": {
+      "default": false,
+      "type": "boolean"
+     },
      "supportsDuckdbFederation": {
       "default": false,
       "type": "boolean"
@@ -1834,6 +1862,7 @@
      "supportsSync",
      "supportsSearch",
      "supportsQuery",
+     "supportsQueryPushdown",
      "supportsDuckdbFederation",
      "supportsMaterialization",
      "supportsWrite"
@@ -1865,6 +1894,14 @@
       "type": "string"
      },
      "username": {
+      "nullable": true,
+      "type": "string"
+     },
+     "instanceName": {
+      "nullable": true,
+      "type": "string"
+     },
+     "serviceName": {
       "nullable": true,
       "type": "string"
      },
@@ -1964,6 +2001,7 @@
        "supportsSync": true,
        "supportsSearch": true,
        "supportsQuery": false,
+       "supportsQueryPushdown": false,
        "supportsDuckdbFederation": false,
        "supportsMaterialization": false,
        "supportsWrite": false
@@ -2411,6 +2449,7 @@
        "supportsSync": true,
        "supportsSearch": true,
        "supportsQuery": false,
+       "supportsQueryPushdown": false,
        "supportsDuckdbFederation": false,
        "supportsMaterialization": false,
        "supportsWrite": false
@@ -4978,7 +5017,9 @@
    "QueryEngineType": {
     "type": "string",
     "enum": [
-     "DuckDB"
+     "DuckDB",
+     "SQLServer",
+     "Oracle"
     ],
     "x-enumValues": [
      {
@@ -4986,10 +5027,24 @@
       "pythonName": "DUCKDB",
       "value": 0,
       "wireValue": "DuckDB"
+     },
+     {
+      "name": "SQLServer",
+      "pythonName": "SQLSERVER",
+      "value": 1,
+      "wireValue": "SQLServer"
+     },
+     {
+      "name": "Oracle",
+      "pythonName": "ORACLE",
+      "value": 2,
+      "wireValue": "Oracle"
      }
     ],
     "x-enum-varnames": [
-     "DUCKDB"
+     "DUCKDB",
+     "SQLSERVER",
+     "ORACLE"
     ],
     "description": "Supported query execution engines"
    },

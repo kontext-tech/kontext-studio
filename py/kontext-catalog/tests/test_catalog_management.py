@@ -12,7 +12,10 @@ from kontext.catalog.connections.providers import (
     DuckDbExternalCatalogProvider,
     SqlAlchemyExternalCatalogProvider,
 )
-from kontext.common.catalog.connector_specs import build_sqlalchemy_connection_url
+from kontext.common.catalog.connector_specs import (
+    build_sqlalchemy_connection_url,
+    resolve_query_engine_type_for_connection,
+)
 from kontext.common.utils.path_policy import PathAccessDeniedError
 from kontext.data.catalog_service import CatalogEntitySnapshot
 from kontext.schema import (
@@ -365,8 +368,31 @@ async def test_list_provider_definitions_excludes_unavailable_providers():
     assert CatalogSourceKind.ICEBERGINTERNAL in provider_kinds
     assert CatalogSourceKind.DUCKDBEXTERNAL in provider_kinds
     assert CatalogSourceKind.MYSQLEXTERNAL in provider_kinds
+    assert CatalogSourceKind.ORACLEEXTERNAL in provider_kinds
     assert CatalogSourceKind.POSTGRESQLEXTERNAL in provider_kinds
+    assert CatalogSourceKind.SQLSERVEREXTERNAL in provider_kinds
     assert CatalogSourceKind.SQLITEEXTERNAL in provider_kinds
+
+
+@pytest.mark.asyncio
+async def test_list_provider_definitions_hides_providers_with_missing_drivers(monkeypatch):
+    import kontext.catalog.connections.providers as providers_module
+
+    real_find_spec = providers_module.find_spec
+
+    def fake_find_spec(name: str):
+        if name in {"pyodbc", "oracledb"}:
+            return None
+        return real_find_spec(name)
+
+    monkeypatch.setattr(providers_module, "find_spec", fake_find_spec)
+    service = CatalogManagementService("00000000-0000-0000-0000-000000000001")
+
+    provider_kinds = {item.provider_kind for item in await service.list_provider_definitions()}
+
+    assert CatalogSourceKind.SQLSERVEREXTERNAL not in provider_kinds
+    assert CatalogSourceKind.ORACLEEXTERNAL not in provider_kinds
+    assert CatalogSourceKind.POSTGRESQLEXTERNAL in provider_kinds
 
 
 @pytest.mark.asyncio
@@ -449,3 +475,81 @@ async def test_create_connection_rejects_unsupported_execution_mode():
         match=("PostgreSQL does not support execution mode materialized"),
     ):
         await service.create_connection(request)
+
+
+def _provider_connection(
+    provider_kind: CatalogSourceKind,
+    config: CatalogConnectionConfig,
+) -> CatalogConnection:
+    return CatalogConnection(
+        id="00000000-0000-0000-0000-00000000000a",
+        provider_kind=provider_kind,
+        connection_kind=CatalogConnectionKind.EXTERNAL,
+        display_name="External",
+        config=config,
+        capabilities=CatalogConnectionCapabilities(),
+    )
+
+
+def test_sqlserver_connection_url_escapes_odbc_values() -> None:
+    connection = _provider_connection(
+        CatalogSourceKind.SQLSERVEREXTERNAL,
+        CatalogConnectionConfig(
+            host="db.example.com",
+            port=1433,
+            database_name="analytics",
+            username="sa",
+            instance_name="SQLEXPRESS",
+            options={
+                "driver": "ODBC Driver 18 for SQL Server",
+                "encrypt": "yes",
+                "trustServerCertificate": "yes",
+            },
+        ),
+    )
+
+    url = build_sqlalchemy_connection_url(connection, "pa;ss}word")
+
+    assert url.startswith("mssql+pyodbc:///?odbc_connect=")
+    from urllib.parse import unquote
+
+    odbc = unquote(url.split("odbc_connect=", 1)[1])
+    assert "SERVER={db.example.com\\SQLEXPRESS}" in odbc
+    assert "PWD={pa;ss}}word}" in odbc
+    assert "DATABASE={analytics}" in odbc
+
+
+def test_oracle_connection_url_uses_service_name_and_native_driver() -> None:
+    connection = _provider_connection(
+        CatalogSourceKind.ORACLEEXTERNAL,
+        CatalogConnectionConfig(
+            host="oracle.example.com",
+            port=1521,
+            username="analytics",
+            service_name="FREEPDB1",
+        ),
+    )
+
+    url = build_sqlalchemy_connection_url(connection, "p@ss word")
+
+    assert url == (
+        "oracle+oracledb://analytics:p%40ss%20word@oracle.example.com:1521/?service_name=FREEPDB1"
+    )
+
+
+def test_restored_native_providers_resolve_pushdown_engine_and_capabilities() -> None:
+    for provider_kind, engine_type in (
+        (CatalogSourceKind.SQLSERVEREXTERNAL, "SQLServer"),
+        (CatalogSourceKind.ORACLEEXTERNAL, "Oracle"),
+    ):
+        connection = _provider_connection(provider_kind, CatalogConnectionConfig())
+        assert resolve_query_engine_type_for_connection(connection).value == engine_type
+
+        profile = next(
+            item for item in SUPPORTED_EXTERNAL_PROFILES if item.provider_kind == provider_kind
+        )
+        provider = SqlAlchemyExternalCatalogProvider(
+            "00000000-0000-0000-0000-000000000001", profile
+        )
+        assert provider.capabilities.supports_query_pushdown is True
+        assert provider.capabilities.supports_duckdb_federation is False

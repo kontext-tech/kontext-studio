@@ -12,6 +12,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from kontext.agent import AgentDescriptor, AgentKind, AgentSpec, create_kontext_session_state
+from kontext.common.utils.enum_utils import enum_value
 
 from ..tools.catalog_tool import CatalogTools
 from ..tools.knowledge_tool import KnowledgeTools
@@ -37,6 +38,16 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def resolve_sql_dialect(engine_type: object | None, default_dialect: str) -> str:
+    """Use the active live engine's SQL dialect instead of the global default."""
+    value = enum_value(engine_type)
+    if value == "Oracle":
+        return "Oracle SQL"
+    if value == "SQLServer":
+        return "T-SQL"
+    return default_dialect
+
+
 SQL_AGENT_DESCRIPTOR = AgentDescriptor(
     id=AgentKind.SQL,
     name="SQL Agent",
@@ -59,7 +70,7 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
     scope = ToolkitScope.from_context(context)
     config = context.config
     default_sample_limit = config.default_sample_limit
-    sql_dialect = config.sql_dialect
+    sql_dialect = resolve_sql_dialect(context.engine_type, config.sql_dialect)
 
     catalog_tool = CatalogTools(scope=scope)
     sql_tool = SqlTools(scope=scope, default_sample_limit=default_sample_limit)

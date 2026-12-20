@@ -5,6 +5,7 @@ const defaultCapabilities = {
    supportsSync: true,
    supportsSearch: true,
    supportsQuery: false,
+   supportsQueryPushdown: false,
    supportsDuckdbFederation: false,
    supportsMaterialization: false,
    supportsWrite: false
@@ -23,6 +24,7 @@ export type CatalogConnectionAuthType = z.infer<
 export const CatalogConnectionAuthType = CatalogConnectionAuthTypeSchema.enum;
 
 export const CatalogExecutionModeSchema = z.enum([
+   "native_pushdown",
    "duckdb_federated",
    "materialized"
 ]);
@@ -43,7 +45,9 @@ export const CatalogSourceKindSchema = z.enum([
    "iceberg_internal",
    "duckdb_external",
    "mysql_external",
+   "oracle_external",
    "postgresql_external",
+   "sqlserver_external",
    "sqlite_external"
 ]);
 
@@ -60,6 +64,7 @@ export const CatalogConnectionCapabilitiesSchema = z
       supportsSync: z.boolean().default(true),
       supportsSearch: z.boolean().default(true),
       supportsQuery: z.boolean().default(false),
+      supportsQueryPushdown: z.boolean().default(false),
       supportsDuckdbFederation: z.boolean().default(false),
       supportsMaterialization: z.boolean().default(false),
       supportsWrite: z.boolean().default(false)
@@ -78,6 +83,8 @@ export const CatalogConnectionConfigSchema = z
       port: z.number().int().nullable().optional(),
       databaseName: z.string().nullable().optional(),
       username: z.string().nullable().optional(),
+      instanceName: z.string().nullable().optional(),
+      serviceName: z.string().nullable().optional(),
       defaultNamespace: z.string().nullable().optional(),
       options: unknownRecordSchema.default({})
    })

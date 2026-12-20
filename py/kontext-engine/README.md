@@ -5,6 +5,7 @@ Concrete in-process compute implementations for Kontext.
 ## What This Package Owns
 
 - DuckDB-backed query engines (`DuckDBQueryEngine`)
+- Native live-SQL pushdown engines (`LiveSqlQueryEngine`)
 - In-process chat and job-run adapters, and the in-process task dispatcher
 
 The provider chosen at runtime is `LocalRuntimeProvider`, which lives in

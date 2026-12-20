@@ -10,5 +10,7 @@ class CatalogSourceKind(StrEnum):
     ICEBERGINTERNAL = "iceberg_internal"
     DUCKDBEXTERNAL = "duckdb_external"
     MYSQLEXTERNAL = "mysql_external"
+    ORACLEEXTERNAL = "oracle_external"
     POSTGRESQLEXTERNAL = "postgresql_external"
+    SQLSERVEREXTERNAL = "sqlserver_external"
     SQLITEEXTERNAL = "sqlite_external"

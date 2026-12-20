@@ -94,10 +94,10 @@ run the target interpreter.
 The desktop wheel is built with `--profile desktop`
 (`scripts/uv/build-kontext-studio-wheel.py`). It drops these external deps:
 
-`psycopg`, `psycopg-binary`, `pymysql`.
+`psycopg`, `psycopg-binary`, `pymysql`, `pyodbc`, `oracledb`.
 
-The code paths remain, but the external-database connectors are unavailable in
-the desktop build. The PyPI wheel keeps every dependency.
+The code paths remain, but providers whose driver is unavailable are hidden
+from the data-source picker. The PyPI wheel keeps every dependency.
 
 ## Offline kernel environment
 

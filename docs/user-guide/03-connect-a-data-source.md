@@ -20,6 +20,8 @@ before you connect anything else.
 | SQLite | SQL, file-based | Point it at a `.db` file |
 | PostgreSQL | SQL, server | Host, port, database, credentials |
 | MySQL | SQL, server | Host, port, database, credentials |
+| SQL Server | SQL, server | Host, port, database, credentials; requires ODBC Driver 18 |
+| Oracle | SQL, server | Host, port, service name, credentials |
 
 ## What the page shows
 

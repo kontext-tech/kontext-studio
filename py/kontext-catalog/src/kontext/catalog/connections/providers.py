@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from datetime import UTC, datetime
+from importlib.util import find_spec
 
 import duckdb
 from sqlalchemy import create_engine, inspect, text
@@ -42,6 +43,7 @@ def _internal_capabilities() -> CatalogConnectionCapabilities:
         supports_sync=True,
         supports_search=True,
         supports_query=True,
+        supports_query_pushdown=False,
         supports_duckdb_federation=True,
         supports_materialization=True,
         supports_write=True,
@@ -51,11 +53,13 @@ def _internal_capabilities() -> CatalogConnectionCapabilities:
 def _external_capabilities(
     *,
     supports_duckdb_federation: bool,
+    supports_query_pushdown: bool,
 ) -> CatalogConnectionCapabilities:
     return CatalogConnectionCapabilities(
         supports_sync=True,
         supports_search=True,
         supports_query=True,
+        supports_query_pushdown=supports_query_pushdown,
         supports_duckdb_federation=supports_duckdb_federation,
         supports_materialization=False,
         supports_write=False,
@@ -160,6 +164,7 @@ class SqlAlchemyExternalCatalogProvider(CatalogProvider):
         self.execution_modes = profile.execution_modes
         self.capabilities = _external_capabilities(
             supports_duckdb_federation=profile.supports_duckdb_federation,
+            supports_query_pushdown=profile.supports_native_pushdown,
         )
         self._profile = profile
         self._catalog_data_service = CatalogDataService(self.project_id)
@@ -306,6 +311,7 @@ class DuckDbExternalCatalogProvider(CatalogProvider):
         self.execution_modes = profile.execution_modes
         self.capabilities = _external_capabilities(
             supports_duckdb_federation=True,
+            supports_query_pushdown=False,
         )
         self._profile = profile
 
@@ -435,6 +441,18 @@ class DuckDbExternalCatalogProvider(CatalogProvider):
 
 SUPPORTED_EXTERNAL_PROFILES = tuple(list_catalog_connector_specs(include_internal=False))
 
+_PROVIDER_DRIVER_MODULES: dict[CatalogSourceKind, str] = {
+    CatalogSourceKind.MYSQLEXTERNAL: "pymysql",
+    CatalogSourceKind.ORACLEEXTERNAL: "oracledb",
+    CatalogSourceKind.POSTGRESQLEXTERNAL: "psycopg",
+    CatalogSourceKind.SQLSERVEREXTERNAL: "pyodbc",
+}
+
+
+def _is_profile_available(profile: CatalogConnectorSpec) -> bool:
+    module_name = _PROVIDER_DRIVER_MODULES.get(profile.provider_kind)
+    return module_name is None or find_spec(module_name) is not None
+
 
 class CatalogProviderRegistry:
     """Factory/registry for catalog providers."""
@@ -445,6 +463,8 @@ class CatalogProviderRegistry:
             CatalogSourceKind.ICEBERGINTERNAL: InternalIcebergCatalogProvider(self.project_id),
         }
         for profile in SUPPORTED_EXTERNAL_PROFILES:
+            if not _is_profile_available(profile):
+                continue
             if profile.provider_kind == CatalogSourceKind.DUCKDBEXTERNAL:
                 provider: CatalogProvider = DuckDbExternalCatalogProvider(
                     self.project_id,

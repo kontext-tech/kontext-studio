@@ -236,6 +236,20 @@ async def test_sql_spec_instructions_expose_active_catalog_scope(
 
 
 @pytest.mark.asyncio
+async def test_sql_spec_uses_live_engine_dialect(sample_project, mock_service_provider) -> None:
+    spec = await build_sql_spec(
+        _context(
+            sample_project,
+            mock_service_provider,
+            engine_type="SQLServer",
+        )
+    )
+    instructions = _instructions(spec)
+
+    assert "using T-SQL." in instructions
+
+
+@pytest.mark.asyncio
 async def test_chart_spec_instructions_keep_sql_persistence_internal(
     sample_project, mock_service_provider
 ) -> None:

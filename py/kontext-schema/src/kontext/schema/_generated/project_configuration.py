@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, cast
+from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
@@ -29,6 +29,5 @@ class ProjectConfiguration(SchemaModel):
         Field(
             alias="defaultQueryEngine",
             description="Default query engine for the project",
-            validate_default=True,
         ),
-    ] = cast("QueryEngineType | None", "DuckDB")
+    ] = "DuckDB"

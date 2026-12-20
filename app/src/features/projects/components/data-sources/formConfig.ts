@@ -19,6 +19,8 @@ export type CatalogFormValues = {
    databaseName?: string;
    username?: string;
    databasePath?: string;
+   serviceName?: string;
+   instanceName?: string;
    secretRef?: string;
    secretValue?: string;
 };
@@ -35,6 +37,7 @@ export type ConfigFieldDefinition = {
 type ProviderFormRegistryEntry = {
    defaults: Partial<CatalogFormValues>;
    fields: ConfigFieldDefinition[];
+   configOptions?: Record<string, string>;
 };
 
 const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
@@ -102,6 +105,50 @@ const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
          }
       ]
    },
+   oracle_external: {
+      defaults: {
+         host: "localhost",
+         port: 1521,
+         username: "system",
+         serviceName: "FREEPDB1",
+         defaultNamespace: "SYSTEM"
+      },
+      fields: [
+         {
+            name: "host",
+            label: "Host",
+            required: true,
+            placeholder: "localhost",
+            columnSpan: 12
+         },
+         {
+            name: "port",
+            label: "Port",
+            type: "number",
+            placeholder: "1521",
+            columnSpan: 12
+         },
+         {
+            name: "serviceName",
+            label: "Service Name",
+            required: true,
+            placeholder: "FREEPDB1",
+            columnSpan: 12
+         },
+         {
+            name: "username",
+            label: "Username",
+            placeholder: "system",
+            columnSpan: 12
+         },
+         {
+            name: "defaultNamespace",
+            label: "Default Namespace",
+            placeholder: "SYSTEM",
+            columnSpan: 12
+         }
+      ]
+   },
    postgresql_external: {
       defaults: {
          host: "localhost",
@@ -146,6 +193,62 @@ const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
          }
       ]
    },
+   sqlserver_external: {
+      defaults: {
+         host: "localhost",
+         port: 1433,
+         databaseName: "master",
+         username: "sa",
+         instanceName: "",
+         defaultNamespace: "dbo"
+      },
+      configOptions: {
+         driver: "ODBC Driver 18 for SQL Server",
+         encrypt: "yes",
+         trustServerCertificate: "yes"
+      },
+      fields: [
+         {
+            name: "host",
+            label: "Host",
+            required: true,
+            placeholder: "localhost",
+            columnSpan: 12
+         },
+         {
+            name: "port",
+            label: "Port",
+            type: "number",
+            placeholder: "1433",
+            columnSpan: 12
+         },
+         {
+            name: "databaseName",
+            label: "Database",
+            required: true,
+            placeholder: "master",
+            columnSpan: 12
+         },
+         {
+            name: "username",
+            label: "Username",
+            placeholder: "sa",
+            columnSpan: 12
+         },
+         {
+            name: "instanceName",
+            label: "Instance Name",
+            placeholder: "SQLEXPRESS",
+            columnSpan: 12
+         },
+         {
+            name: "defaultNamespace",
+            label: "Default Namespace",
+            placeholder: "dbo",
+            columnSpan: 12
+         }
+      ]
+   },
    sqlite_external: {
       defaults: {
          databasePath: "",
@@ -172,6 +275,7 @@ const getProviderRegistryEntry = (providerKind?: string) =>
    providerKind ? PROVIDER_FORM_REGISTRY[providerKind] : undefined;
 
 const EXECUTION_MODE_LABELS: Record<string, string> = {
+   native_pushdown: "Native pushdown",
    duckdb_federated: "DuckDB federation",
    materialized: "Materialized"
 };
@@ -213,6 +317,8 @@ export const getFormValues = (
       databaseName: config?.databaseName || defaults.databaseName || undefined,
       username: config?.username || defaults.username || undefined,
       databasePath: config?.databasePath || defaults.databasePath || undefined,
+      serviceName: config?.serviceName || defaults.serviceName || undefined,
+      instanceName: config?.instanceName || defaults.instanceName || undefined,
       defaultNamespace:
          config?.defaultNamespace || defaults.defaultNamespace || undefined,
       secretRef: connection?.secretRef || undefined,
@@ -224,14 +330,17 @@ export const buildConnectionRequest = (
    values: CatalogFormValues,
    provider: CatalogProviderDefinition
 ): CatalogConnectionRequest => {
+   const registryEntry = getProviderRegistryEntry(provider.providerKind);
    const config = {
       host: values.host || undefined,
       port: values.port ?? undefined,
       databaseName: values.databaseName || undefined,
       username: values.username || undefined,
       databasePath: values.databasePath || undefined,
+      serviceName: values.serviceName || undefined,
+      instanceName: values.instanceName || undefined,
       defaultNamespace: values.defaultNamespace || undefined,
-      options: {}
+      options: registryEntry?.configOptions || {}
    };
 
    return {

@@ -18,6 +18,7 @@ from kontext.auth import JobPermissions, QuerySessionPermissions
 from kontext.common.constants import QueryConstants
 from kontext.common.query.engine import QueryEngineRequest
 from kontext.common.query.result_materialization import should_persist_result
+from kontext.common.query.session_compatibility import requires_catalog_connection
 from kontext.common.query.session_locks import session_execution_lock
 from kontext.common.query.session_scope import hydrate_session_scope
 from kontext.jobs.base import BaseJobParams, BasePythonJob
@@ -137,6 +138,12 @@ class ExecuteQueryJob(BasePythonJob[ExecuteQueryParams]):
                 engine_type=parameters.engine_type,
             )
             engine_type = hydrated_engine_type
+
+            if requires_catalog_connection(engine_type) and not catalog_connection_id:
+                return JobResult.error_result(
+                    "Session error: missing catalog_connection_id "
+                    "for the current live SQL session scope"
+                )
 
             scope_parts = []
             if catalog_connection_id:

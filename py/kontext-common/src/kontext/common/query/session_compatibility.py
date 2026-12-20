@@ -21,12 +21,25 @@ def normalize_engine_value(engine_type: QueryEngineType | str | None) -> str | N
     return value.lower() if value is not None else None
 
 
+def requires_catalog_connection(
+    engine_type: QueryEngineType | str | None,
+) -> bool:
+    """Return whether the engine requires a catalog-backed live SQL scope."""
+    return normalize_engine_value(engine_type) in {
+        normalize_engine_value(QueryEngineType.SQLSERVER),
+        normalize_engine_value(QueryEngineType.ORACLE),
+    }
+
+
 def parse_query_engine_type(engine_type: QueryEngineType | str | None) -> QueryEngineType | None:
     """Return a validated QueryEngineType for supported values, else ``None``."""
     normalized = normalize_engine_value(engine_type)
-    if normalized is None or normalized.strip().lower() != "duckdb":
+    if normalized is None:
         return None
-    return QueryEngineType("DuckDB")
+    for candidate in QueryEngineType:
+        if normalize_engine_value(candidate) == normalized:
+            return candidate
+    return None
 
 
 def get_session_timestamp(session: QuerySessionModel) -> float:
@@ -63,6 +76,13 @@ def is_session_compatible(
         return False
 
     if expected_session_id and str(session.id) != str(expected_session_id):
+        return False
+
+    effective_engine = engine_type or session.engine_type
+    if (
+        requires_catalog_connection(effective_engine)
+        and not str(session.catalog_connection_id or "").strip()
+    ):
         return False
 
     # A session materializes the catalog at initialization time. If the catalog

@@ -245,6 +245,35 @@ class TestSqlToolsBasic:
 
     @pytest.mark.unit
     @pytest.mark.asyncio
+    async def test_validate_sql_passes_live_sql_scope_to_engine_request(
+        self, mock_service_provider, sample_project
+    ):
+        mock_engine = AsyncMock()
+        mock_engine.validate_sql.return_value = (True, None)
+        mock_service_provider.get_query_execution_engine.return_value = mock_engine
+        connection_id = "550e8400-e29b-41d4-a716-446655440099"
+
+        sql_tool = SqlTools(
+            project=sample_project,
+            runtime_provider=mock_service_provider,
+            catalog_connection_id=connection_id,
+            default_namespace="dbo",
+            engine_type="SQLServer",
+        )
+
+        result_json = await sql_tool.validate_sql(sql="SELECT 1")
+        result = json.loads(result_json)
+
+        assert result["success"] is True
+        mock_service_provider.get_query_execution_engine.assert_called_once()
+        args, kwargs = mock_service_provider.get_query_execution_engine.call_args
+        assert args[0] == QueryEngineType.SQLSERVER
+        request = kwargs["request"]
+        assert request.catalog_connection_id == connection_id
+        assert request.default_namespace == "dbo"
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
     async def test_validate_sql_returns_failure_for_invalid_sql(
         self, mock_service_provider, sample_project
     ):

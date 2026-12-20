@@ -29,6 +29,8 @@ DESKTOP_EXCLUDED_PACKAGES = frozenset(
         "psycopg",
         "psycopg-binary",
         "pymysql",
+        "pyodbc",
+        "oracledb",
     }
 )
 

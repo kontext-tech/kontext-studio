@@ -464,6 +464,9 @@ class SqlTools(KontextToolkit):
                 q_engine_type,
                 request=QueryEngineRequest(
                     project_id=self.project_id,
+                    catalog_connection_id=self.catalog_connection_id,
+                    default_namespace=self.default_namespace,
+                    default_entity_id=self.default_entity_id,
                     shadow=True,
                 ),
             )

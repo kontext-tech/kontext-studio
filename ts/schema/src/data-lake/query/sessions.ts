@@ -26,7 +26,7 @@ export type QuerySessionStatus = z.infer<typeof QuerySessionStatusSchema>;
 // ============================================================================
 
 export const QueryEngineTypeSchema = z
-   .enum(["DuckDB"])
+   .enum(["DuckDB", "SQLServer", "Oracle"])
    .describe("Supported query execution engines");
 
 export const QueryEngineType = QueryEngineTypeSchema.enum;

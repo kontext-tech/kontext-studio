@@ -19,7 +19,9 @@ type DataSourceReviewPanelProps = {
 
 const getReviewLocationLabel = (values?: Partial<CatalogFormValues>) =>
    values?.databasePath ||
-   [values?.host, values?.databaseName].filter(Boolean).join(" / ") ||
+   [values?.host, values?.databaseName || values?.serviceName]
+      .filter(Boolean)
+      .join(" / ") ||
    "Connection details will be saved";
 
 const DataSourceReviewPanel = ({

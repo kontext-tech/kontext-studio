@@ -221,7 +221,7 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
                 method_project_id=str(request.project_id),
             )
 
-        if engine_type == QueryEngineType("DuckDB"):
+        if engine_type == QueryEngineType.DUCKDB:
             from kontext.engine.session.duckdb import DuckDBQueryEngine, SessionConfig
 
             return DuckDBQueryEngine(
@@ -237,6 +237,30 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
                     shadow=request.shadow,
                 ),
                 runtime_provider=self,
+                query_session_service=query_session_service,
+            )
+
+        if engine_type in {QueryEngineType.SQLSERVER, QueryEngineType.ORACLE}:
+            from kontext.engine.session.live_sql import (
+                LiveSqlQueryEngine,
+                LiveSqlSessionConfig,
+            )
+
+            if request.catalog_connection_id is None:
+                raise ValueError(
+                    "Live SQL engines resolve a connection: the engine request "
+                    "must carry catalog_connection_id."
+                )
+
+            return LiveSqlQueryEngine(
+                config=LiveSqlSessionConfig(
+                    project_id=request.project_id,
+                    catalog_connection_id=request.catalog_connection_id,
+                    default_namespace=request.default_namespace,
+                    default_entity_id=request.default_entity_id,
+                    session_id=request.session_id,
+                    shadow=request.shadow,
+                ),
                 query_session_service=query_session_service,
             )
 

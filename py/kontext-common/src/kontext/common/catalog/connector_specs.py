@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from kontext.common.utils.path_policy import ensure_within_allowed_roots
 from kontext.schema import (
@@ -43,9 +43,34 @@ class CatalogConnectorSpec:
     def supports_duckdb_federation(self) -> bool:
         return CatalogExecutionMode.DUCKDBFEDERATED in self.execution_modes
 
+    @property
+    def supports_native_pushdown(self) -> bool:
+        return CatalogExecutionMode.NATIVEPUSHDOWN in self.execution_modes
+
 
 _POSTGRES_SYSTEM_SCHEMAS = frozenset({"information_schema", "pg_catalog"})
 _MYSQL_SYSTEM_SCHEMAS = frozenset({"information_schema", "mysql", "performance_schema", "sys"})
+_SQLSERVER_SYSTEM_SCHEMAS = frozenset({"information_schema", "sys"})
+_ORACLE_SYSTEM_SCHEMAS = frozenset(
+    {
+        "ANONYMOUS",
+        "APPQOSSYS",
+        "AUDSYS",
+        "CTXSYS",
+        "DBSNMP",
+        "DIP",
+        "GSMADMIN_INTERNAL",
+        "LBACSYS",
+        "MDSYS",
+        "OJVMSYS",
+        "OLAPSYS",
+        "OUTLN",
+        "SYS",
+        "SYSTEM",
+        "WMSYS",
+        "XDB",
+    }
+)
 
 
 CATALOG_CONNECTOR_SPECS = MappingProxyType(
@@ -104,6 +129,28 @@ CATALOG_CONNECTOR_SPECS = MappingProxyType(
             schema_exclusions=_MYSQL_SYSTEM_SCHEMAS,
             default_namespace="default",
         ),
+        CatalogSourceKind.ORACLEEXTERNAL: CatalogConnectorSpec(
+            provider_kind=CatalogSourceKind.ORACLEEXTERNAL,
+            display_name="Oracle",
+            connection_kind=CatalogConnectionKind.EXTERNAL,
+            source_category=CatalogSourceCategory.SQL,
+            auth_types=(CatalogConnectionAuthType.SECRETREF,),
+            execution_modes=(CatalogExecutionMode.NATIVEPUSHDOWN,),
+            default_config=MappingProxyType(
+                {
+                    "host": "localhost",
+                    "port": 1521,
+                    "username": "system",
+                    "serviceName": "FREEPDB1",
+                    "defaultNamespace": "SYSTEM",
+                }
+            ),
+            query_engine_type=QueryEngineType.ORACLE,
+            sqlalchemy_driver="oracle+oracledb",
+            default_port=1521,
+            schema_exclusions=_ORACLE_SYSTEM_SCHEMAS,
+            default_namespace="SYSTEM",
+        ),
         CatalogSourceKind.POSTGRESQLEXTERNAL: CatalogConnectorSpec(
             provider_kind=CatalogSourceKind.POSTGRESQLEXTERNAL,
             display_name="PostgreSQL",
@@ -127,6 +174,34 @@ CATALOG_CONNECTOR_SPECS = MappingProxyType(
             duckdb_attach_type="postgres",
             schema_exclusions=_POSTGRES_SYSTEM_SCHEMAS,
             default_namespace="public",
+        ),
+        CatalogSourceKind.SQLSERVEREXTERNAL: CatalogConnectorSpec(
+            provider_kind=CatalogSourceKind.SQLSERVEREXTERNAL,
+            display_name="SQL Server",
+            connection_kind=CatalogConnectionKind.EXTERNAL,
+            source_category=CatalogSourceCategory.SQL,
+            auth_types=(CatalogConnectionAuthType.SECRETREF,),
+            execution_modes=(CatalogExecutionMode.NATIVEPUSHDOWN,),
+            default_config=MappingProxyType(
+                {
+                    "host": "localhost",
+                    "port": 1433,
+                    "databaseName": "master",
+                    "username": "sa",
+                    "instanceName": "",
+                    "defaultNamespace": "dbo",
+                    "options": {
+                        "driver": "ODBC Driver 18 for SQL Server",
+                        "encrypt": "yes",
+                        "trustServerCertificate": "yes",
+                    },
+                }
+            ),
+            query_engine_type=QueryEngineType.SQLSERVER,
+            sqlalchemy_driver="mssql+pyodbc",
+            default_port=1433,
+            schema_exclusions=_SQLSERVER_SYSTEM_SCHEMAS,
+            default_namespace="dbo",
         ),
         CatalogSourceKind.SQLITEEXTERNAL: CatalogConnectorSpec(
             provider_kind=CatalogSourceKind.SQLITEEXTERNAL,
@@ -201,6 +276,44 @@ def build_sqlalchemy_connection_url(
             f"{config.port or spec.default_port}/{quote(config.database_name or '', safe='')}"
         )
 
+    if connection.provider_kind == CatalogSourceKind.SQLSERVEREXTERNAL:
+        _require_host_and_database(connection)
+        options = dict(config.options or {})
+        driver = str(options.pop("driver", "ODBC Driver 18 for SQL Server"))
+        server = str(config.host)
+        if config.instance_name:
+            server = f"{server}\\{config.instance_name}"
+        elif config.port:
+            server = f"{server},{config.port}"
+        odbc_pairs = [
+            ("DRIVER", _format_odbc_value(driver)),
+            ("SERVER", _format_odbc_value(server)),
+            ("DATABASE", _format_odbc_value(str(config.database_name))),
+        ]
+        if config.username:
+            odbc_pairs.append(("UID", _format_odbc_value(str(config.username))))
+        if secret_value:
+            odbc_pairs.append(("PWD", _format_odbc_value(secret_value)))
+        for key, value in options.items():
+            if value not in (None, ""):
+                odbc_pairs.append((str(key), _format_odbc_value(str(value))))
+        odbc_str = ";".join(f"{key}={value}" for key, value in odbc_pairs)
+        return f"{spec.sqlalchemy_driver}:///?odbc_connect={quote(odbc_str, safe='')}"
+
+    if connection.provider_kind == CatalogSourceKind.ORACLEEXTERNAL:
+        if not config.host:
+            raise ValueError("Oracle catalog connections require host")
+        service_name = config.service_name or config.database_name
+        if not service_name:
+            raise ValueError(
+                "Oracle catalog connections require config.serviceName or databaseName"
+            )
+        base = (
+            f"{spec.sqlalchemy_driver}://{username}:{password}@{config.host}:"
+            f"{config.port or spec.default_port}/"
+        )
+        return f"{base}?{urlencode({'service_name': service_name})}"
+
     if connection.provider_kind == CatalogSourceKind.SQLITEEXTERNAL:
         if not config.database_path:
             raise ValueError("SQLite catalog connections require config.databasePath")
@@ -210,6 +323,11 @@ def build_sqlalchemy_connection_url(
         return f"sqlite:///{resolved}"
 
     raise ValueError(f"SQLAlchemy connection URLs are not supported for {connection.provider_kind}")
+
+
+def _format_odbc_value(value: str) -> str:
+    """Quote an ODBC connection-string value, escaping literal braces."""
+    return "{" + value.replace("}", "}}") + "}"
 
 
 def filter_catalog_schema_names(
@@ -256,7 +374,7 @@ def get_catalog_location(
         return f"{config.database_path}#{schema_name}.{entity_name}"
     return (
         f"{config.host}:{config.port or get_catalog_connector_spec(connection.provider_kind).default_port}/"
-        f"{config.database_name or ''}#{schema_name}.{entity_name}"
+        f"{config.database_name or config.service_name or ''}#{schema_name}.{entity_name}"
     )
 
 
