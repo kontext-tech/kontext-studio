@@ -33,7 +33,6 @@ _OPENAI_COMPATIBLE_KINDS = frozenset(
         "mistral",
         "lm_studio",
         "ollama",
-        "ollama_cloud",
     }
 )
 
@@ -50,6 +49,14 @@ class ModelConnectionTestResult:
     message: str | None = None
 
 
+@dataclass(frozen=True)
+class _ProbeRequest:
+    method: str
+    url: str
+    headers: dict[str, str]
+    json: dict[str, object] | None = None
+
+
 def _resolve_endpoint(connection: ModelConnection, kind: str) -> str | None:
     configured = connection.endpoint_base_url or (
         connection.provider_config.endpoint_base_url if connection.provider_config else None
@@ -61,11 +68,25 @@ def _resolve_endpoint(connection: ModelConnection, kind: str) -> str | None:
 def _request_for(
     connection: ModelConnection,
     credentials: dict[str, str],
-) -> tuple[str, dict[str, str]] | None:
-    """Return the probe URL and headers, or ``None`` when no probe applies."""
+) -> _ProbeRequest | None:
+    """Return the probe request, or ``None`` when no probe applies."""
     kind = enum_value(connection.connection_kind) or ""
     api_key = (credentials.get("apiKey") or "").strip()
     endpoint = _resolve_endpoint(connection, kind)
+
+    if kind == "ollama_cloud":
+        if not endpoint or not api_key:
+            return None
+        # Ollama Cloud's native API authenticates /api/balance; this checks
+        # reachability and credentials without generating a completion.
+        return _ProbeRequest(
+            method="GET",
+            url=f"{endpoint}/api/balance",
+            headers={
+                "Accept": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+        )
 
     if kind in _OPENAI_COMPATIBLE_KINDS:
         if not endpoint:
@@ -73,16 +94,19 @@ def _request_for(
         headers = {"Accept": "application/json"}
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
-        if kind == "ollama_cloud" and not api_key:
-            return None
-        return f"{endpoint}/models", headers
+        return _ProbeRequest(
+            method="GET",
+            url=f"{endpoint}/models",
+            headers=headers,
+        )
 
     if kind == "anthropic":
         if not api_key:
             return None
-        return (
-            "https://api.anthropic.com/v1/models",
-            {
+        return _ProbeRequest(
+            method="GET",
+            url="https://api.anthropic.com/v1/models",
+            headers={
                 "Accept": "application/json",
                 "x-api-key": api_key,
                 "anthropic-version": ANTHROPIC_VERSION,
@@ -92,9 +116,10 @@ def _request_for(
     if kind == "gemini":
         if not api_key:
             return None
-        return (
-            f"{GOOGLE_GENERATIVE_LANGUAGE_BASE}/v1beta/models",
-            {"Accept": "application/json", "x-goog-api-key": api_key},
+        return _ProbeRequest(
+            method="GET",
+            url=f"{GOOGLE_GENERATIVE_LANGUAGE_BASE}/v1beta/models",
+            headers={"Accept": "application/json", "x-goog-api-key": api_key},
         )
 
     if kind == "azure_openai":
@@ -103,9 +128,10 @@ def _request_for(
         api_version = (
             connection.provider_config.api_version if connection.provider_config else None
         ) or AZURE_DEFAULT_API_VERSION
-        return (
-            f"{endpoint}/openai/models?api-version={api_version}",
-            {"Accept": "application/json", "api-key": api_key},
+        return _ProbeRequest(
+            method="GET",
+            url=f"{endpoint}/openai/models?api-version={api_version}",
+            headers={"Accept": "application/json", "api-key": api_key},
         )
 
     return None
@@ -167,11 +193,16 @@ async def test_model_connection(
             "This connection needs more configuration before it can be checked.",
         )
 
-    url, headers = request
+    url = request.url
     owns_client = client is None
     http_client = client or httpx.AsyncClient(timeout=TIMEOUT_SECONDS)
     try:
-        response = await http_client.get(url, headers=headers)
+        response = await http_client.request(
+            request.method,
+            request.url,
+            headers=request.headers,
+            json=request.json,
+        )
         return _status_for_response(response, url)
     except httpx.TimeoutException:
         return ModelConnectionTestResult(
