@@ -43,7 +43,6 @@ _EXPORTS: dict[str, str] = {
     "PaginatedResult": "pagination",
     "ProjectIdMismatchError": "project_scoped",
     "ProjectScopedService": "project_scoped",
-    "CronParser": "jobs.scheduling",
     # shared runtime data contracts
     "AgentConfig": "contracts",
     "CamelCaseModel": "pydantic",
@@ -91,7 +90,6 @@ if TYPE_CHECKING:
         NotFoundError,
         UnauthorizedError,
     )
-    from .jobs.scheduling import CronParser
     from .jobs.trigger_actor import (
         agent_actor,
         chat_session_actor,

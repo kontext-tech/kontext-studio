@@ -90,32 +90,6 @@ async def search_okf_concepts(
     return await service.search_concepts(query, limit=limit)
 
 
-@router.get("/proposals", operation_id="ListOkfProposals")
-async def list_okf_proposals(
-    project_id: PROJECT_ID_QUERY,
-    auth_context: AuthContext[Any] = CATALOG_READ_AUTH,
-) -> list[OkfConcept]:
-    """List agent-proposed concepts awaiting human approval."""
-    service = await _service(auth_context)
-    return await service.list_proposals()
-
-
-@router.post("/proposals/{concept_id:path}/approve", operation_id="ApproveOkfProposal")
-async def approve_okf_proposal(
-    project_id: PROJECT_ID_QUERY,
-    concept_id: str,
-    auth_context: AuthContext[Any] = CATALOG_WRITE_AUTH,
-) -> OkfConcept:
-    """Approve a proposed concept, activating it and recording verification."""
-    service = await _service(auth_context)
-    # Record who verified it using the OKF actor convention (``human:<id>``).
-    approved_by = auth_context.actor_label if auth_context.user is not None else "human:unknown"
-    approved = await service.approve_concept(concept_id, approved_by=approved_by)
-    if approved is None:
-        raise HTTPException(status_code=404, detail=f"OKF concept '{concept_id}' not found")
-    return approved
-
-
 @router.get("/concepts/{concept_id:path}", operation_id="GetOkfConcept")
 async def get_okf_concept(
     project_id: PROJECT_ID_QUERY,

@@ -1,4 +1,7 @@
-from kontext.data.project_configuration import normalize_project_configuration
+from kontext.data.project_configuration import (
+    normalize_project_configuration,
+    sanitize_project_configuration_payload,
+)
 from kontext.schema import (
     FileFormatType,
     FileTypeConfiguration,
@@ -47,3 +50,14 @@ def test_normalize_project_configuration_only_backfills_notebook_without_datalak
         file_type.file_extension for file_type in normalized.allowed_file_types
     }
     assert normalized_extensions == {".md", ".kontext"}
+
+
+def test_sanitize_project_configuration_drops_removed_feature_values():
+    payload = sanitize_project_configuration_payload(
+        {
+            "features": ["Chat", "DataLake", "Search", "Documentation"],
+            "allowedFileTypes": [],
+        }
+    )
+
+    assert payload["features"] == ["Chat", "DataLake"]

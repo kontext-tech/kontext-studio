@@ -6,8 +6,6 @@ asyncio.to_thread() for async compatibility.
 
 import asyncio
 import logging
-from collections.abc import Sequence
-from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -269,144 +267,6 @@ class JobTriggerDataService(ProjectDataService):
                 for trigger in triggers
             ]
 
-    async def get_scheduled_triggers_async(
-        self, include_paused: bool = False
-    ) -> list[JobTriggerModel]:
-        """Get all scheduled (CRON) triggers that are active (async wrapper)."""
-        return await asyncio.to_thread(
-            self._get_scheduled_triggers_sync, include_paused=include_paused
-        )
-
-    def _get_scheduled_triggers_sync(self, include_paused: bool = False) -> list[JobTriggerModel]:
-        """Get all scheduled (CRON) triggers that are active.
-
-        Args:
-            include_paused: Whether to include paused triggers.
-
-        Returns:
-            List of scheduled JobTriggerModels with their jobs loaded.
-        """
-        with self._session_scope(commit=False) as session:
-            stmt = (
-                select(JobTrigger)
-                .join(Job)
-                .where(
-                    JobTrigger.trigger_type == JobTriggerType.SCHEDULED.value,
-                    JobTrigger.is_deleted == False,  # noqa: E712
-                    Job.project_id == self.project_uuid,
-                )
-                .options(selectinload(JobTrigger.job))
-            )
-            if not include_paused:
-                stmt = stmt.where(JobTrigger.is_paused == False)  # noqa: E712
-            result = session.execute(stmt)
-            triggers = result.scalars().all()
-
-            return [
-                JobTriggerConverter.to_view_model(
-                    trigger,
-                    include_job=True,
-                    project_id=self._project_id,
-                    project_name=self._project_name,
-                )
-                for trigger in triggers
-            ]
-
-    async def get_due_triggers_async(
-        self, before_time: datetime | None = None
-    ) -> list[JobTriggerModel]:
-        """Get scheduled triggers that are due for execution (async wrapper)."""
-        return await asyncio.to_thread(self._get_due_triggers_sync, before_time=before_time)
-
-    def _get_due_triggers_sync(self, before_time: datetime | None = None) -> list[JobTriggerModel]:
-        """Get scheduled triggers that are due for execution.
-
-        This returns triggers where:
-        - trigger_type is "Scheduled"
-        - is_paused is False
-        - is_deleted is False
-        - last_scheduled_run_at is None OR before the specified time
-
-        The actual CRON evaluation should be done in the scheduling module.
-
-        Args:
-            before_time: Optional time threshold for last_scheduled_run_at.
-
-        Returns:
-            List of potentially due JobTriggerModels with jobs loaded.
-        """
-        with self._session_scope(commit=False) as session:
-            stmt = (
-                select(JobTrigger)
-                .join(Job)
-                .where(
-                    JobTrigger.trigger_type == JobTriggerType.SCHEDULED.value,
-                    JobTrigger.is_paused == False,  # noqa: E712
-                    JobTrigger.is_deleted == False,  # noqa: E712
-                    Job.project_id == self.project_uuid,
-                )
-                .options(selectinload(JobTrigger.job))
-            )
-
-            if before_time is not None:
-                # Include triggers never run or last run before threshold
-                # Note: Using == None is intentional for SQLAlchemy column comparison
-                stmt = stmt.where(
-                    (JobTrigger.last_scheduled_run_at == None)  # noqa: E711
-                    | (JobTrigger.last_scheduled_run_at < before_time)
-                )
-
-            result = session.execute(stmt)
-            triggers = result.scalars().all()
-
-            return [
-                JobTriggerConverter.to_view_model(
-                    trigger,
-                    include_job=True,
-                    project_id=self._project_id,
-                    project_name=self._project_name,
-                )
-                for trigger in triggers
-            ]
-
-    async def update_last_scheduled_run_async(
-        self, trigger_id: UUID, run_time: datetime | None = None
-    ) -> JobTriggerModel | None:
-        """Update a trigger's last scheduled run time (async wrapper)."""
-        return await asyncio.to_thread(
-            self._update_last_scheduled_run_sync, trigger_id, run_time=run_time
-        )
-
-    def _update_last_scheduled_run_sync(
-        self, trigger_id: UUID, run_time: datetime | None = None
-    ) -> JobTriggerModel | None:
-        """Update a trigger's last scheduled run time.
-
-        Args:
-            trigger_id: The trigger ID.
-            run_time: The run time to set (defaults to now).
-
-        Returns:
-            The updated JobTriggerModel or None if not found.
-        """
-        with self._session_scope() as session:
-            stmt = select(JobTrigger).where(
-                JobTrigger.id == trigger_id,
-                JobTrigger.is_deleted == False,  # noqa: E712
-            )
-            result = session.execute(stmt)
-            trigger = result.scalar_one_or_none()
-
-            if trigger is None:
-                return None
-
-            trigger.last_scheduled_run_at = run_time or utc_now()
-            session.flush()
-
-            return JobTriggerConverter.to_view_model(
-                trigger, project_id=self._project_id, project_name=self._project_name
-            )
-
     async def pause_trigger_async(self, trigger_id: UUID) -> JobTriggerModel | None:
         """Pause a trigger (async wrapper)."""
         return await asyncio.to_thread(self._pause_trigger_sync, trigger_id)
@@ -577,46 +437,6 @@ class JobTriggerDataService(ProjectDataService):
             if trigger:
                 return self._make_detached(session, trigger)
             return None
-
-    async def _get_scheduled_trigger_entities_async(
-        self, include_paused: bool = False
-    ) -> Sequence[JobTrigger]:
-        """Get all scheduled trigger entities (async wrapper for internal use)."""
-        return await asyncio.to_thread(
-            self._get_scheduled_trigger_entities_sync, include_paused=include_paused
-        )
-
-    def _get_scheduled_trigger_entities_sync(
-        self, include_paused: bool = False
-    ) -> Sequence[JobTrigger]:
-        """Get all scheduled trigger entities (for internal use).
-
-        Args:
-            include_paused: Whether to include paused triggers.
-
-        Returns:
-            Sequence of JobTrigger entities.
-        """
-        with self._session_scope(commit=False) as session:
-            # Only load scheduled triggers that belong to this project
-            stmt = (
-                select(JobTrigger)
-                .join(Job)
-                .where(
-                    JobTrigger.trigger_type == JobTriggerType.SCHEDULED.value,
-                    JobTrigger.is_deleted == False,  # noqa: E712
-                    Job.project_id == self.project_uuid,
-                )
-                .options(selectinload(JobTrigger.job))
-            )
-            if not include_paused:
-                stmt = stmt.where(JobTrigger.is_paused == False)  # noqa: E712
-            result = session.execute(stmt)
-            triggers = result.scalars().all()
-            # Detach all entities
-            for trigger in triggers:
-                self._make_detached(session, trigger)
-            return triggers
 
     async def _get_or_create_trigger_entity_async(
         self,

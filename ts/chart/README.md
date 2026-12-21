@@ -104,7 +104,7 @@ export**. It does **not** own host-specific concerns:
 | --- | --- |
 | Chart rendering / component tree | `@kontext-tech/chart` |
 | Config validation (Zod) | `@kontext-tech/chart` (schemas from `@kontext-tech/schema`) |
-| Chart data aggregation (`useChartDataAggregation`) | `@kontext-tech/chart` |
+| Chart data aggregation (`dataAggregation` utilities) | `@kontext-tech/chart` |
 | Remote data loading via file service | App / host layer |
 | `DataRef` resolution + React Query | App / host layer |
 

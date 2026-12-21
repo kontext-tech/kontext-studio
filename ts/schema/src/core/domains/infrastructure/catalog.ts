@@ -25,8 +25,7 @@ export const CatalogConnectionAuthType = CatalogConnectionAuthTypeSchema.enum;
 
 export const CatalogExecutionModeSchema = z.enum([
    "native_pushdown",
-   "duckdb_federated",
-   "materialized"
+   "duckdb_federated"
 ]);
 
 export type CatalogExecutionMode = z.infer<typeof CatalogExecutionModeSchema>;

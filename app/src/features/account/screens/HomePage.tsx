@@ -6,7 +6,6 @@ import { PAGE_SIZE_OPTIONS } from "@kontext-tech/common";
 import {
    ArrowRightOutlined,
    CheckCircleOutlined,
-   CodeOutlined,
    DatabaseOutlined,
    ExclamationCircleOutlined,
    MessageOutlined,
@@ -29,7 +28,6 @@ import {
    Flex,
    Modal,
    Pagination,
-   Segmented,
    Skeleton,
    Space,
    Typography,
@@ -45,10 +43,6 @@ import {
    useWorkspaceReadiness,
    type ReadinessItem
 } from "../hooks/useHomeData";
-import {
-   useOnboardingMode,
-   type OnboardingMode
-} from "../hooks/useOnboardingMode";
 
 dayjs.extend(relativeTime);
 
@@ -64,7 +58,6 @@ const HomePage = () => {
       getProjectCatalogsPath,
       getProjectChatPath,
       getProjectChatSessionDetailPath,
-      getProjectHomePath,
       getProjectSettingsPath
    } = useRoute();
    const { token } = theme.useToken();
@@ -75,7 +68,6 @@ const HomePage = () => {
       siteConfig?.features?.includes(SiteFeature.LOCAL_MODE) ?? false;
    const [showCreateModal, setShowCreateModal] = useState(false);
    const [showDemoModal, setShowDemoModal] = useState(false);
-   const { mode, setMode, isGuided } = useOnboardingMode();
 
    const {
       projects,
@@ -101,20 +93,17 @@ const HomePage = () => {
       latestProject,
       needsSetup,
       modelLabel,
-      dataLabel,
-      pythonLabel
+      dataLabel
    } = useWorkspaceReadiness(projects);
 
-   // Optional tooling stays visible but comes last, and guided mode drops the
-   // row once it is ready so the checklist only lists what needs attention.
+   // Optional tooling stays visible but comes last, and drops out of the
+   // checklist once it is ready so the checklist only lists what needs attention.
    const visibleReadinessItems = useMemo(() => {
       const ordered = [...readinessItems].sort(
          (a, b) => Number(Boolean(a.optional)) - Number(Boolean(b.optional))
       );
-      return isGuided
-         ? ordered.filter((item) => !item.optional || item.state !== "ready")
-         : ordered;
-   }, [isGuided, readinessItems]);
+      return ordered.filter((item) => !item.optional || item.state !== "ready");
+   }, [readinessItems]);
 
    const hasOptionalSetup = visibleReadinessItems.some(
       (item) => item.optional && item.state !== "ready"
@@ -156,7 +145,7 @@ const HomePage = () => {
 
    const openProject = (project: ProjectModel) => {
       setCurrentProject(project);
-      navigate(getProjectHomePath(project));
+      navigate(getProjectChatPath(project));
    };
 
    const openProjectChat = (project: ProjectModel) => {
@@ -184,7 +173,7 @@ const HomePage = () => {
       setShowCreateModal(false);
       if (project) {
          setCurrentProject(project);
-         navigate(getProjectHomePath(project));
+         navigate(getProjectChatPath(project));
       }
    };
 
@@ -303,25 +292,9 @@ const HomePage = () => {
                      {dataLabel}
                   </span>
                )}
-               {pythonLabel && !isGuided && (
-                  <span className="home-status-chip">
-                     <CodeOutlined />
-                     {pythonLabel}
-                  </span>
-               )}
             </div>
          </div>
          <Flex className="home-hero__actions" gap="small" wrap align="center">
-            <Segmented
-               size="small"
-               value={mode}
-               onChange={(value) => setMode(value as OnboardingMode)}
-               options={[
-                  { label: "Guided", value: "guided" },
-                  { label: "Expert", value: "expert" }
-               ]}
-               aria-label="Interface mode"
-            />
             <Button
                type="primary"
                icon={<PlusOutlined />}

@@ -14,7 +14,7 @@ export const AccessLevel = AccessLevelSchema.enum;
  * Project Feature enum
  */
 export const ProjectFeatureSchema = z
-   .enum(["Documentation", "DataLake", "Search", "Chat"])
+   .enum(["DataLake", "Chat"])
    .describe("Project Feature enum");
 
 export type ProjectFeature = z.infer<typeof ProjectFeatureSchema>;

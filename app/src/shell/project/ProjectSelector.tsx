@@ -16,12 +16,11 @@ const ProjectSelector = ({
    const apiErrorHandler = useApiErrorHandler();
    const { currentProject, setCurrentProject } = useProject();
    const navigate = useNavigate();
-   const { getProjectChatPath, getProjectHomePath, getProjectSettingsPath } =
-      useRoute();
+   const { getProjectChatPath, getProjectSettingsPath } = useRoute();
 
    const handleSelectProject = (project: ProjectModel) => {
       setCurrentProject(project);
-      navigate(getProjectHomePath(project));
+      navigate(getProjectChatPath(project));
    };
 
    return (
@@ -31,7 +30,7 @@ const ProjectSelector = ({
          collapsed={collapsed}
          errorHandler={apiErrorHandler}
          onSelectProject={handleSelectProject}
-         onOpenProject={(project) => navigate(getProjectHomePath(project))}
+         onOpenProject={(project) => navigate(getProjectChatPath(project))}
          onOpenChat={(project) => navigate(getProjectChatPath(project))}
          onOpenSettings={(project) => navigate(getProjectSettingsPath(project))}
       />

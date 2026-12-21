@@ -27,7 +27,7 @@ const BreadcrumbNav: React.FC<BreadcrumbNavProps> = ({
    routeName,
    project
 }) => {
-   const { getProjectHomePath } = useRoute();
+   const { getProjectChatPath } = useRoute();
    const context = { project };
 
    // Get route hierarchy (from root to current page)
@@ -52,7 +52,7 @@ const BreadcrumbNav: React.FC<BreadcrumbNavProps> = ({
          return {
             title: (
                <Link
-                  to={getProjectHomePath(project)}
+                  to={getProjectChatPath(project)}
                   title={`${project?.projectName}`}
                >
                   <ProjectOutlined />

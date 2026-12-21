@@ -2,6 +2,7 @@ import { useLogoutAction } from "@/hooks/useLogoutAction";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import {
+   CodeOutlined,
    DownOutlined,
    HomeOutlined,
    LogoutOutlined,
@@ -95,7 +96,7 @@ const AppSidebarFooter = ({ collapsed }: AppSidebarFooterProps) => {
             ? [
                  {
                     key: "python-environment",
-                    icon: <SunMoonOutlined />,
+                    icon: <CodeOutlined />,
                     label: "Python Environment",
                     onClick: () =>
                        navigate(

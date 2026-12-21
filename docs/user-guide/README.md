@@ -29,11 +29,11 @@ jump to the page for the task you are doing.
 ## Chat and models
 
 - [Chat with an agent](08-chat-with-an-agent.md) — Start a conversation and revisit previous sessions.
-- [Ground an agent in knowledge](09-ground-an-agent-in-knowledge.md) — Curate the business definitions the analyst cites, and review suggested definitions.
+- [Ground an agent in knowledge](09-ground-an-agent-in-knowledge.md) — Curate the business definitions the analyst cites, including concepts agents save during chat.
 - [Connect an AI model](10-connect-a-model-provider.md) — Add a local or cloud model and choose the default.
 
 ## Workspace settings
 
 - [Python environment](12-python-environment.md) — Inspect the runtime that executes notebook and chat Python blocks, and prepare it.
 - [Project settings](13-project-settings.md) — Edit the project name and description.
-- [Jobs and run details](14-jobs.md) — Monitor background runs and inspect their parameters, logs, and timing.
+- [Jobs and run details](14-jobs.md) — Inspect background run details, parameters, logs, and timing from notebooks and chat.

@@ -17,7 +17,7 @@ imported here. It is organised by concern:
 | `config.py`, `logging.py`, `exceptions.py`, `messaging.py`, `pagination.py`, `project_scoped.py` | Cross-cutting infrastructure |
 | `catalog/` | `connector_specs.py` and `revision.py` — pure catalog helpers shared by catalog, data, engine, and query |
 | `artifacts/` | `sequencing.py` and `provenance.py` — shared artifact action/provenance helpers |
-| `jobs/` | `scheduling.py`, `transport.py`, and `trigger_actor.py` — shared job primitives |
+| `jobs/` | `transport.py` and `trigger_actor.py` — shared job primitives |
 | `notebook_aliases.py`, `utils/` | Notebook alias binding and generic utilities (dates, enums, environment, storage paths, JSON, async polling) |
 
 The public facades (`kontext.common`, `kontext.common.protocols`,

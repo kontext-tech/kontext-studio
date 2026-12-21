@@ -1,4 +1,3 @@
-import type { OnboardingMode } from "@/features/account/hooks/useOnboardingMode";
 import { getRouteConfig, routeRegistry } from "@/routing";
 import { RouteNames, type RoutingContextInfo } from "@/types";
 import type { RouteVisibilityContext } from "@/types/routeTypes";
@@ -65,7 +64,7 @@ const getMenuItem = (
  * The sidebar is organised into labelled groups so users can scan by intent
  * rather than reading every entry:
  *  - Pinned top action: New Chat
- *  - Workspace: Files, Data Sources, Jobs
+ *  - Workspace: Files, Data Sources, Knowledge
  *  - Settings: project configuration
  *
  * @param project project data
@@ -87,8 +86,7 @@ export const getProjectMenuItems = (
    context?: RoutingContextInfo,
    recentChatSessions: ChatSessionModel[] = [],
    _totalChatSessions: number = 0,
-   collapsed: boolean = false,
-   _onboardingMode: OnboardingMode = "expert"
+   collapsed: boolean = false
 ): ProjectMenuResult => {
    if (!project) {
       return { topItems: [], middleItems: [] };
@@ -107,7 +105,7 @@ export const getProjectMenuItems = (
 
    // Workspace-first project navigation:
    // Top: New Chat
-   // Middle: Recent Chats, Files, Data Sources, Jobs, Activity, Settings
+   // Middle: Recent Chats, Files, Data Sources, Knowledge, Settings
 
    // Helper to build a labelled group from route names, skipping any that are
    // not permitted so feature/role-gated entries never leave an empty group.
@@ -202,13 +200,11 @@ export const getProjectMenuItems = (
       } as MenuItem);
    }
 
-   // 4. Workspace surfaces (Middle), grouped by intent. Jobs stay listed in
-   // both modes; this menu is the only navigation into the run history.
+   // 4. Workspace surfaces (Middle), grouped by intent.
    const workspaceRoutes = [
       RouteNames.PROJECT_FILES,
       RouteNames.PROJECT_CATALOGS,
-      RouteNames.PROJECT_KNOWLEDGE,
-      RouteNames.PROJECT_JOBS
+      RouteNames.PROJECT_KNOWLEDGE
    ];
    middleItems.push(
       ...buildGroup("group-workspace", "Workspace", workspaceRoutes)
@@ -238,8 +234,7 @@ export const getProjectMenuItems = (
  */
 export const getUserMenuItems = (
    navigate: (path: string) => void,
-   siteConfig?: SiteConfigResponse | null,
-   onboardingMode: OnboardingMode = "expert"
+   siteConfig?: SiteConfigResponse | null
 ): MenuItem[] => {
    // Build visibility context from server-advertised features.
    const visibilityCtx: RouteVisibilityContext = {
@@ -268,19 +263,8 @@ export const getUserMenuItems = (
    );
    if (modelConnectionsMenuItem) settingsItems.push(modelConnectionsMenuItem);
 
-   // Analysis tools are optional, so guided mode keeps them out of the menu
-   // until the user asks for them (the setup checklist links there directly).
-   if (onboardingMode === "expert") {
-      const pythonEnvironmentMenuItem = getMenuItem(
-         RouteNames.USER_PYTHON_ENVIRONMENT,
-         {},
-         navigate,
-         visibilityCtx
-      );
-      if (pythonEnvironmentMenuItem) {
-         settingsItems.push(pythonEnvironmentMenuItem);
-      }
-   }
+   // Analysis tools are optional and reachable from the setup checklist and
+   // account menu, so they stay out of the main user menu.
 
    // Join non-empty sections with dividers (no leading/trailing dividers)
    const sections = [workspaceItems, settingsItems].filter(

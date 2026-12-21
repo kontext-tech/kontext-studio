@@ -1,4 +1,3 @@
-import { useOnboardingMode } from "@/features/account/hooks/useOnboardingMode";
 import { useLogoutAction } from "@/hooks/useLogoutAction";
 import { useRoute } from "@/hooks/useRoute";
 import { SignInButton } from "@kontext-tech/auth";
@@ -20,12 +19,11 @@ const UserNav = ({ includeNavigationItems = true }: UserNavProps) => {
    const { getRoutePath } = useRoute();
    const handleLogoff = useLogoutAction();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
-   const { mode } = useOnboardingMode();
 
    // For authenticated users, show their profile dropdown
    if (isAuthenticated && user) {
       const userMenuItems = includeNavigationItems
-         ? getUserMenuItems(navigate, siteConfig, mode)
+         ? getUserMenuItems(navigate, siteConfig)
          : [];
 
       // Add user name and logout button

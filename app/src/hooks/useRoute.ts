@@ -104,13 +104,6 @@ export const useRoute = () => {
    );
 
    // Project-specific routing helpers
-   const getProjectHomePath = useCallback(
-      (project?: ProjectNavModel | ProjectModel | null) => {
-         return getRoutePath(RouteNames.PROJECT, project);
-      },
-      [getRoutePath]
-   );
-
    const getProjectSettingsPath = useCallback(
       (project?: ProjectNavModel | ProjectModel | null) => {
          return getRoutePath(RouteNames.PROJECT_SETTINGS, project);
@@ -125,16 +118,9 @@ export const useRoute = () => {
       [getRoutePath]
    );
 
-   const getProjectJobsPath = useCallback(
-      (project?: ProjectNavModel | ProjectModel | null) => {
-         return getRoutePath(RouteNames.PROJECT_JOBS, project);
-      },
-      [getRoutePath]
-   );
-
    // Chat-specific routing helpers
    const getProjectChatPath = useCallback(
-      (project: ProjectNavModel | ProjectModel | null) => {
+      (project?: ProjectNavModel | ProjectModel | null) => {
          return getRoutePath(RouteNames.PROJECT, project);
       },
       [getRoutePath]
@@ -211,9 +197,7 @@ export const useRoute = () => {
       getFileDetailPath,
       getFilesOverviewPath,
       // Project-specific helpers
-      getProjectHomePath,
       getProjectCatalogsPath,
-      getProjectJobsPath,
       getProjectSettingsPath,
       getKnowledgePath,
       getKnowledgeDetailPath,

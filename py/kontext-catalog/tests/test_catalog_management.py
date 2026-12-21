@@ -462,7 +462,7 @@ async def test_create_connection_rejects_unsupported_execution_mode():
         provider_kind=CatalogSourceKind.POSTGRESQLEXTERNAL,
         connection_kind=CatalogConnectionKind.EXTERNAL,
         display_name="Postgres",
-        execution_mode=CatalogExecutionMode.MATERIALIZED,
+        execution_mode=CatalogExecutionMode.NATIVEPUSHDOWN,
         config=CatalogConnectionConfig(
             host="localhost",
             port=5432,
@@ -473,7 +473,7 @@ async def test_create_connection_rejects_unsupported_execution_mode():
 
     with pytest.raises(
         ValueError,
-        match=("PostgreSQL does not support execution mode materialized"),
+        match=("PostgreSQL does not support execution mode native_pushdown"),
     ):
         await service.create_connection(request)
 

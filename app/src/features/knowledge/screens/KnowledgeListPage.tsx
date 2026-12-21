@@ -1,12 +1,10 @@
 import PageContainer from "@/components/layout/SeoPageContainer";
 import ConceptEditorModal from "@/features/knowledge/components/ConceptEditorModal";
 import ConceptStatusTag from "@/features/knowledge/components/ConceptStatusTag";
-import ProposalsInbox from "@/features/knowledge/components/ProposalsInbox";
 import {
    useExportBundle,
    useImportBundle,
-   useKnowledgeConcepts,
-   useKnowledgeProposals
+   useKnowledgeConcepts
 } from "@/features/knowledge/hooks/useKnowledge";
 import {
    formatConceptDate,
@@ -31,15 +29,12 @@ import {
    Flex,
    Space,
    Table,
-   Tabs,
    Tag,
    Typography
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-type KnowledgeTab = "concepts" | "proposals";
 
 const KnowledgeListPage = () => {
    const { currentProject } = useProject();
@@ -49,7 +44,6 @@ const KnowledgeListPage = () => {
    const { getKnowledgeDetailPath } = useRoute();
    const fileInputRef = useRef<HTMLInputElement>(null);
 
-   const [activeTab, setActiveTab] = useState<KnowledgeTab>("concepts");
    const [searchText, setSearchText] = useState("");
    const [editorOpen, setEditorOpen] = useState(false);
    const [editingConcept, setEditingConcept] = useState<OkfConcept | null>(
@@ -57,7 +51,6 @@ const KnowledgeListPage = () => {
    );
 
    const conceptsQuery = useKnowledgeConcepts(projectId);
-   const proposalsQuery = useKnowledgeProposals(projectId);
    const exportBundle = useExportBundle(projectId);
    const importBundle = useImportBundle(projectId);
 
@@ -133,8 +126,6 @@ const KnowledgeListPage = () => {
    if (!currentProject) {
       return null;
    }
-
-   const proposalCount = proposalsQuery.data?.length ?? 0;
 
    const columns: ColumnsType<OkfConcept> = [
       {
@@ -279,7 +270,6 @@ const KnowledgeListPage = () => {
                   loading={conceptsQuery.isFetching}
                   onClick={() => {
                      void conceptsQuery.refetch();
-                     void proposalsQuery.refetch();
                   }}
                >
                   Refresh
@@ -327,8 +317,8 @@ const KnowledgeListPage = () => {
                style={{ marginBottom: 0, maxWidth: 760 }}
             >
                Curated concepts (metric definitions, join semantics, golden
-               queries) that agents reference. Agent-drafted proposals stay
-               hidden until a human approves them.
+               queries) that agents reference. Agents can also save concepts
+               directly during a chat.
             </Typography.Paragraph>
          }
       >
@@ -340,27 +330,7 @@ const KnowledgeListPage = () => {
                style={{ maxWidth: 320 }}
             />
 
-            <Tabs
-               activeKey={activeTab}
-               onChange={(key) => setActiveTab(key as KnowledgeTab)}
-               items={[
-                  {
-                     key: "concepts",
-                     label: `Concepts (${conceptsQuery.data?.length ?? 0})`,
-                     children: conceptsTab
-                  },
-                  {
-                     key: "proposals",
-                     label: `Proposals (${proposalCount})`,
-                     children: (
-                        <ProposalsInbox
-                           projectId={projectId}
-                           onOpenConcept={openConcept}
-                        />
-                     )
-                  }
-               ]}
-            />
+            {conceptsTab}
          </Flex>
 
          <ConceptEditorModal

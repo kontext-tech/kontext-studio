@@ -284,29 +284,15 @@
    "ProjectFeature": {
     "type": "string",
     "enum": [
-     "Documentation",
      "DataLake",
-     "Search",
      "Chat"
     ],
     "x-enumValues": [
-     {
-      "name": "Documentation",
-      "pythonName": "DOCUMENTATION",
-      "value": 0,
-      "wireValue": "Documentation"
-     },
      {
       "name": "DataLake",
       "pythonName": "DATALAKE",
       "value": 1,
       "wireValue": "DataLake"
-     },
-     {
-      "name": "Search",
-      "pythonName": "SEARCH",
-      "value": 2,
-      "wireValue": "Search"
      },
      {
       "name": "Chat",
@@ -316,9 +302,7 @@
      }
     ],
     "x-enum-varnames": [
-     "DOCUMENTATION",
      "DATALAKE",
-     "SEARCH",
      "CHAT"
     ],
     "description": "Project Feature enum"
@@ -1707,8 +1691,7 @@
     "type": "string",
     "enum": [
      "native_pushdown",
-     "duckdb_federated",
-     "materialized"
+     "duckdb_federated"
     ],
     "x-enumValues": [
      {
@@ -1722,18 +1705,11 @@
       "pythonName": "DUCKDBFEDERATED",
       "value": 1,
       "wireValue": "duckdb_federated"
-     },
-     {
-      "name": "Materialized",
-      "pythonName": "MATERIALIZED",
-      "value": 2,
-      "wireValue": "materialized"
      }
     ],
     "x-enum-varnames": [
      "NATIVEPUSHDOWN",
-     "DUCKDBFEDERATED",
-     "MATERIALIZED"
+     "DUCKDBFEDERATED"
     ]
    },
    "CatalogSourceKind": {
@@ -5535,13 +5511,13 @@
     "additionalProperties": false,
     "description": "Result for curated knowledge search"
    },
-   "KnowledgeProposalResult": {
+   "KnowledgeSaveResult": {
     "type": "object",
     "properties": {
      "type": {
-      "default": "knowledge_proposal",
+      "default": "knowledge_save",
       "enum": [
-       "knowledge_proposal"
+       "knowledge_save"
       ],
       "allOf": [
        {
@@ -5563,7 +5539,7 @@
       "type": "string"
      },
      "concept": {
-      "description": "The proposed concept awaiting user approval",
+      "description": "The saved concept",
       "nullable": true,
       "allOf": [
        {
@@ -5578,7 +5554,7 @@
      "message"
     ],
     "additionalProperties": false,
-    "description": "Result for proposing a new curated knowledge concept"
+    "description": "Result for saving a curated knowledge concept"
    },
    "CreateQueryRequest": {
     "type": "object",
@@ -8776,7 +8752,7 @@
      "notebook_data_list",
      "catalog_search",
      "knowledge_search",
-     "knowledge_proposal"
+     "knowledge_save"
     ],
     "x-enumValues": [
      {
@@ -8924,10 +8900,10 @@
       "wireValue": "knowledge_search"
      },
      {
-      "name": "KnowledgeProposal",
-      "pythonName": "KNOWLEDGEPROPOSAL",
+      "name": "KnowledgeSave",
+      "pythonName": "KNOWLEDGESAVE",
       "value": 24,
-      "wireValue": "knowledge_proposal"
+      "wireValue": "knowledge_save"
      }
     ],
     "x-enum-varnames": [
@@ -8955,7 +8931,7 @@
      "NOTEBOOKDATALIST",
      "CATALOGSEARCH",
      "KNOWLEDGESEARCH",
-     "KNOWLEDGEPROPOSAL"
+     "KNOWLEDGESAVE"
     ]
    },
    "ArtifactAction": {
@@ -10618,7 +10594,7 @@
       "$ref": "#/components/schemas/KnowledgeSearchResult"
      },
      {
-      "$ref": "#/components/schemas/KnowledgeProposalResult"
+      "$ref": "#/components/schemas/KnowledgeSaveResult"
      },
      {
       "$ref": "#/components/schemas/PythonValidationResult"

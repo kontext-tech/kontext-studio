@@ -65,8 +65,6 @@ export const manifest = {
       page: "12-python-environment"
    },
    PROJECT_SETTINGS: { kind: "documented", page: "13-project-settings" },
-   PROJECT_JOBS: { kind: "documented", page: "14-jobs" },
 
-   PROJECTS: { kind: "excluded", reason: "internal-redirect" },
    NOT_FOUND: { kind: "excluded", reason: "not-found" }
 };

@@ -16,8 +16,8 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
 #: Concept statuses that should never surface to retrieval because they are
-#: awaiting human review (agent proposals / drafts) or explicitly retired.
-#: ``proposed`` is Kontext's legacy alias for the OKF ``draft`` lifecycle value.
+#: drafts, pending review, or explicitly retired. ``proposed`` is Kontext's
+#: legacy alias for the OKF ``draft`` lifecycle value.
 _UNVERIFIED_OR_RETIRED_STATUSES = frozenset(
     {"proposed", "draft", "pending", "deprecated", "retired", "archived"}
 )
@@ -32,7 +32,7 @@ def is_concept_fresh(
 
     A concept is considered unusable when:
 
-    * ``status`` is a proposal awaiting review or a deprecated lifecycle value, or
+    * ``status`` is a draft/pending value or a deprecated lifecycle value, or
     * ``stale_after`` is set and in the past relative to ``now``.
 
     Concepts without these fields are treated as fresh (the OKF spec makes them

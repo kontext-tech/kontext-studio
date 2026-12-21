@@ -1,9 +1,8 @@
 """Knowledge (OKF) tools for curated business context.
 
 Agents use these tools to look up curated concepts (metric definitions, join
-semantics, golden queries) and to *propose* new concepts. Proposals are stored
-with ``status='proposed'`` and are hidden from retrieval by the OKF trust gate
-until a human approves them, closing the chat -> curation loop.
+semantics, golden queries) and to save new concepts directly into the project's
+knowledge store.
 """
 
 from __future__ import annotations
@@ -14,7 +13,7 @@ from typing import TYPE_CHECKING
 from kontext.agent import RuntimeToolContext
 from kontext.agent.tools import tool_meta
 from kontext.schema import (
-    KnowledgeProposalResult,
+    KnowledgeSaveResult,
     KnowledgeSearchResult,
     OkfConcept,
 )
@@ -27,7 +26,7 @@ if TYPE_CHECKING:
 
 
 class KnowledgeTools(KontextToolkit):
-    """Toolkit for searching and proposing curated OKF knowledge."""
+    """Toolkit for searching and saving curated OKF knowledge."""
 
     def __init__(
         self,
@@ -44,7 +43,7 @@ class KnowledgeTools(KontextToolkit):
             session_id=session_id,
             chat_session_id=chat_session_id,
             scope=scope,
-            tools=[self.search_knowledge, self.propose_knowledge_concept],
+            tools=[self.search_knowledge, self.save_knowledge_concept],
         )
 
     def _knowledge_service(self):
@@ -91,8 +90,8 @@ class KnowledgeTools(KontextToolkit):
                 error=str(exc),
             )
 
-    @tool_meta(KnowledgeProposalResult, display_name="Propose Curated Concept")
-    async def propose_knowledge_concept(
+    @tool_meta(KnowledgeSaveResult, display_name="Save Curated Concept")
+    async def save_knowledge_concept(
         self,
         title: str,
         body: str,
@@ -101,12 +100,11 @@ class KnowledgeTools(KontextToolkit):
         tags: list[str] | None = None,
         run_context: RuntimeToolContext | None = None,
     ) -> str:
-        """Propose a new curated knowledge concept for the user to approve.
+        """Save a new curated knowledge concept.
 
         Use this when you and the user have agreed on a durable business
         definition (e.g. a metric formula or an approved join path). The concept
-        is stored as a proposal and only becomes searchable after the user
-        approves it.
+        is saved as active and becomes searchable immediately.
 
         :param title: Short human-readable concept title.
         :param body: Markdown body with the definition, formula, or notes.
@@ -128,22 +126,22 @@ class KnowledgeTools(KontextToolkit):
                 body=body,
                 tags=tags or [],
             )
-            proposed = await service.propose_concept(
-                draft=draft,
+            saved = await service.save_agent_concept(
+                concept=draft,
                 # OKF actor convention: ``<producer>/<version>`` for agents.
-                proposed_by="kontext-agent/1.0",
+                agent="kontext-agent/1.0",
                 chat_session_id=self.chat_session_id,
             )
             return self._create_result(
                 success=True,
-                result_class=KnowledgeProposalResult,
-                message=(f"Proposed concept '{proposed.title}'. Awaiting user approval."),
-                concept=proposed,
+                result_class=KnowledgeSaveResult,
+                message=f"Saved concept '{saved.title}'.",
+                concept=saved,
             )
         except Exception as exc:
             return self._create_result(
                 success=False,
-                result_class=KnowledgeProposalResult,
-                message="Knowledge proposal failed",
+                result_class=KnowledgeSaveResult,
+                message="Knowledge save failed",
                 error=str(exc),
             )

@@ -1,7 +1,7 @@
 {
   "generatedFrom": "app/src/routing/routes.ts",
-  "sourceHash": "c2dfdc0fe49e5c8d2f69111bb24fe91ded0a2ef81c5009835da31a68927cc4d3",
-  "routeCount": 20,
+  "sourceHash": "1dd0d7b355efd03da788891d7d75dd9955ab7681bf1cc365d634ca6b99999204",
+  "routeCount": 18,
   "routes": [
     {
       "name": "LOGIN",
@@ -36,19 +36,6 @@
       "layout": "UserLayout",
       "public": false,
       "hidden": false,
-      "sidebar": true,
-      "adminOnly": false,
-      "permissions": [],
-      "features": [],
-      "dynamic": false
-    },
-    {
-      "name": "PROJECTS",
-      "pathPattern": "/projects",
-      "label": "Projects",
-      "layout": "UserLayout",
-      "public": false,
-      "hidden": true,
       "sidebar": true,
       "adminOnly": false,
       "permissions": [],
@@ -201,21 +188,6 @@
       "adminOnly": false,
       "permissions": [
         "PROJECTS_READ"
-      ],
-      "features": [],
-      "dynamic": true
-    },
-    {
-      "name": "PROJECT_JOBS",
-      "pathPattern": "/project/:projectCode/jobs",
-      "label": "Jobs",
-      "layout": "ProjectLayout",
-      "public": false,
-      "hidden": false,
-      "sidebar": true,
-      "adminOnly": false,
-      "permissions": [
-        "JOBS_READ"
       ],
       "features": [],
       "dynamic": true

@@ -106,8 +106,8 @@ import {
    DiscoveryResultSchema,
    DocumentSearchItemSchema,
    ExternalExecutionRequirementSchema,
-   KnowledgeProposalResultSchema,
    KnowledgeSearchResultSchema,
+   KnowledgeSaveResultSchema,
    NotebookBatchResultSchema,
    NotebookBlockBatchResultSchema,
    NotebookBlockListResultSchema,
@@ -373,8 +373,8 @@ function registerDefinitions() {
    z.globalRegistry.add(KnowledgeSearchResultSchema, {
       id: "KnowledgeSearchResult"
    });
-   z.globalRegistry.add(KnowledgeProposalResultSchema, {
-      id: "KnowledgeProposalResult"
+   z.globalRegistry.add(KnowledgeSaveResultSchema, {
+      id: "KnowledgeSaveResult"
    });
    // Register query schemas
    z.globalRegistry.add(CreateQueryRequestSchema, {

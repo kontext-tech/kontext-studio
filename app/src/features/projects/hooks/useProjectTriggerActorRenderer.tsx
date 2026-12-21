@@ -8,7 +8,7 @@ import { useRoute } from "@/hooks/useRoute";
 /**
  * Renders a job trigger actor as a link to the owning notebook/chat session/
  * file within the current project, falling back to its plain label. Shared by
- * the job runs page and any host that opens job run details (e.g. notebooks).
+ * hosts that open job run details (e.g. notebooks and chat artifacts).
  */
 export function useProjectTriggerActorRenderer(): (
    actor: TriggerActorModel

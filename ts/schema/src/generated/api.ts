@@ -248,46 +248,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/catalog/okf/proposals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Okf Proposals
-         * @description List agent-proposed concepts awaiting human approval.
-         */
-        get: operations["ListOkfProposals"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/catalog/okf/proposals/{concept_id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve Okf Proposal
-         * @description Approve a proposed concept, activating it and recording verification.
-         */
-        post: operations["ApproveOkfProposal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/catalog/okf/concepts/{concept_id}": {
         parameters: {
             query?: never;
@@ -1832,7 +1792,7 @@ export interface components {
          * CatalogExecutionMode
          * @enum {string}
          */
-        CatalogExecutionMode: "native_pushdown" | "duckdb_federated" | "materialized";
+        CatalogExecutionMode: "native_pushdown" | "duckdb_federated";
         /**
          * CatalogListingResult
          * @description Result for catalog namespace or entity listing
@@ -4409,16 +4369,16 @@ export interface components {
          */
         JobTriggerType: "Scheduled" | "Event" | "Manual" | "Dependency" | "Retry" | "Interactive";
         /**
-         * KnowledgeProposalResult
-         * @description Result for proposing a new curated knowledge concept
+         * KnowledgeSaveResult
+         * @description Result for saving a curated knowledge concept
          */
-        KnowledgeProposalResult: {
+        KnowledgeSaveResult: {
             /**
              * Type
-             * @default knowledge_proposal
+             * @default knowledge_save
              * @constant
              */
-            type: "knowledge_proposal";
+            type: "knowledge_save";
             /**
              * Success
              * @description Whether the operation succeeded
@@ -4434,7 +4394,7 @@ export interface components {
              * @description Error details if any
              */
             error?: string | null;
-            /** @description The proposed concept awaiting user approval */
+            /** @description The saved concept */
             concept?: components["schemas"]["OkfConcept"] | null;
         };
         /**
@@ -5588,7 +5548,7 @@ export interface components {
          * @description Project Feature enum
          * @enum {string}
          */
-        ProjectFeature: "Documentation" | "DataLake" | "Search" | "Chat";
+        ProjectFeature: "DataLake" | "Chat";
         /**
          * ProjectModel
          * @description Project Model
@@ -6579,12 +6539,12 @@ export interface components {
             result?: components["schemas"]["ToolCallResult"] | null;
         };
         /** ToolCallResult */
-        ToolCallResult: string | components["schemas"]["SqlExecutionResult"] | components["schemas"]["SqlExecutionBatchResult"] | components["schemas"]["SqlValidationResult"] | components["schemas"]["SqlValidationBatchResult"] | components["schemas"]["CatalogSearchResult"] | components["schemas"]["KnowledgeSearchResult"] | components["schemas"]["KnowledgeProposalResult"] | components["schemas"]["PythonValidationResult"] | components["schemas"]["PythonExecutionResult"] | components["schemas"]["CatalogListingResult"] | components["schemas"]["CatalogEntityStatsResult"] | components["schemas"]["CatalogEntityStatsBatchResult"] | components["schemas"]["DiscoveryResult"] | components["schemas"]["ProjectResult"] | components["schemas"]["ChartResult"] | components["schemas"]["ChartBatchResult"] | components["schemas"]["NotebookResult"] | components["schemas"]["NotebookBatchResult"] | components["schemas"]["NotebookListResult"] | components["schemas"]["NotebookMutationResult"] | components["schemas"]["NotebookBlockResult"] | components["schemas"]["NotebookBlockBatchResult"] | components["schemas"]["NotebookBlockListResult"] | components["schemas"]["NotebookMultiBlockResult"] | components["schemas"]["NotebookDataResult"] | components["schemas"]["BaseToolResult"];
+        ToolCallResult: string | components["schemas"]["SqlExecutionResult"] | components["schemas"]["SqlExecutionBatchResult"] | components["schemas"]["SqlValidationResult"] | components["schemas"]["SqlValidationBatchResult"] | components["schemas"]["CatalogSearchResult"] | components["schemas"]["KnowledgeSearchResult"] | components["schemas"]["KnowledgeSaveResult"] | components["schemas"]["PythonValidationResult"] | components["schemas"]["PythonExecutionResult"] | components["schemas"]["CatalogListingResult"] | components["schemas"]["CatalogEntityStatsResult"] | components["schemas"]["CatalogEntityStatsBatchResult"] | components["schemas"]["DiscoveryResult"] | components["schemas"]["ProjectResult"] | components["schemas"]["ChartResult"] | components["schemas"]["ChartBatchResult"] | components["schemas"]["NotebookResult"] | components["schemas"]["NotebookBatchResult"] | components["schemas"]["NotebookListResult"] | components["schemas"]["NotebookMutationResult"] | components["schemas"]["NotebookBlockResult"] | components["schemas"]["NotebookBlockBatchResult"] | components["schemas"]["NotebookBlockListResult"] | components["schemas"]["NotebookMultiBlockResult"] | components["schemas"]["NotebookDataResult"] | components["schemas"]["BaseToolResult"];
         /**
          * ToolCallResultType
          * @enum {string}
          */
-        ToolCallResultType: "sql_execution" | "sql_execution_batch" | "sql_validation" | "sql_validation_batch" | "python_validation" | "python_execution" | "catalog_listing" | "catalog_entity_stats" | "catalog_entity_stats_batch" | "discovery" | "project_retrieval" | "chart_mutation" | "chart_batch" | "notebook_info" | "notebook_batch" | "notebook_list" | "notebook_mutation" | "notebook_block_mutation" | "notebook_block_batch" | "notebook_block_list" | "notebook_multi_block_mutation" | "notebook_data_list" | "catalog_search" | "knowledge_search" | "knowledge_proposal";
+        ToolCallResultType: "sql_execution" | "sql_execution_batch" | "sql_validation" | "sql_validation_batch" | "python_validation" | "python_execution" | "catalog_listing" | "catalog_entity_stats" | "catalog_entity_stats_batch" | "discovery" | "project_retrieval" | "chart_mutation" | "chart_batch" | "notebook_info" | "notebook_batch" | "notebook_list" | "notebook_mutation" | "notebook_block_mutation" | "notebook_block_batch" | "notebook_block_list" | "notebook_multi_block_mutation" | "notebook_data_list" | "catalog_search" | "knowledge_search" | "knowledge_save";
         /**
          * ToolCallStatus
          * @enum {string}
@@ -7257,72 +7217,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OkfConcept"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ListOkfProposals: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OkfConcept"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ApproveOkfProposal: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                concept_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OkfConcept"];
                 };
             };
             /** @description Validation Error */

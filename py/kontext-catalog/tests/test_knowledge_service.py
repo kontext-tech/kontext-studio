@@ -10,7 +10,6 @@ from kontext.catalog.indexing.embedding import LocalHashEmbedding
 from kontext.catalog.indexing.lancedb_index import LanceDBKnowledgeIndex
 from kontext.catalog.knowledge_service import (
     ACTIVE_STATUS,
-    PROPOSED_STATUS,
     OKFKnowledgeService,
 )
 from kontext.okf import OkfConceptStore
@@ -44,32 +43,19 @@ async def test_upsert_and_get_concept(service):
 
 
 @pytest.mark.asyncio
-async def test_propose_creates_hidden_proposal_then_approve_activates(service):
+async def test_save_agent_concept_is_active_and_searchable(service):
     draft = OkfConcept(id="", type="Metric", title="Weekly Active Users", body="WAU = ...")
-    proposal = await service.propose_concept(
-        draft=draft, proposed_by="agent", chat_session_id="chat-1"
+    saved = await service.save_agent_concept(
+        concept=draft, agent="kontext-agent/1.0", chat_session_id="chat-1"
     )
-    assert proposal.status == PROPOSED_STATUS
-    assert proposal.attestation is not None
-    assert proposal.attestation.generated is not None
-    assert proposal.attestation.generated.by == "agent"
+    assert saved.status == ACTIVE_STATUS
+    assert saved.attestation is not None
+    assert saved.attestation.generated is not None
+    assert saved.attestation.generated.by == "kontext-agent/1.0"
+    assert saved.metadata["chat_session_id"] == "chat-1"
 
-    proposals = await service.list_proposals()
-    assert [p.id for p in proposals] == [proposal.id]
-
-    # A proposal must not surface through retrieval until approved.
-    hidden = await service.search_concepts("Weekly Active Users")
-    assert all(c.id != proposal.id for c in hidden)
-
-    approved = await service.approve_concept(proposal.id, approved_by="User:abc")
-    assert approved is not None
-    assert approved.status == ACTIVE_STATUS
-    assert approved.attestation is not None
-    assert approved.attestation.verified
-    # "User:<id>" is normalized to the OKF ``human:<id>`` actor convention.
-    assert approved.attestation.verified[0].by == "human:abc"
-
-    assert await service.list_proposals() == []
+    found = await service.search_concepts("Weekly Active Users")
+    assert any(c.id == saved.id for c in found)
 
 
 @pytest.mark.asyncio
