@@ -2,7 +2,7 @@
  * Screen: project data sources.
  *
  * The fixture seeds one external SQLite connection and syncs it, so the page
- * shows a ready connection instead of an empty state. The wizard is opened and
+ * shows a ready connection instead of an empty state. The dialog is opened and
  * captured but never submitted, so the screenshot cannot create a duplicate.
  */
 export default {
@@ -30,7 +30,7 @@ export default {
       {
          id: "choose-provider",
          caption:
-            "Choose a provider. External databases and file-based sources share the same wizard: provider, details, and review.",
+            "Choose a provider and enter its connection settings in the same form.",
          target: (page) => page.getByRole("dialog").getByLabel("Provider")
       },
       {

@@ -80,15 +80,15 @@ export const KnowledgeSearchResultSchema = BaseToolResultSchema.extend({
       .describe("Curated OKF concepts relevant to the request")
 }).describe("Result for curated knowledge search");
 
-export const KnowledgeProposalResultSchema = BaseToolResultSchema.extend({
+export const KnowledgeSaveResultSchema = BaseToolResultSchema.extend({
    type: z
-      .literal(ToolCallResultType.knowledge_proposal)
-      .default(ToolCallResultType.knowledge_proposal),
+      .literal(ToolCallResultType.knowledge_save)
+      .default(ToolCallResultType.knowledge_save),
    concept: z
       .lazy(() => OkfConceptSchema)
       .nullish()
-      .describe("The proposed concept awaiting user approval")
-}).describe("Result for proposing a new curated knowledge concept");
+      .describe("The saved concept")
+}).describe("Result for saving a curated knowledge concept");
 
 /**
  * Python Tool Results
@@ -430,7 +430,7 @@ export const ToolCallResultSchema = z.union([
    SqlValidationBatchResultSchema,
    CatalogSearchResultSchema,
    KnowledgeSearchResultSchema,
-   KnowledgeProposalResultSchema,
+   KnowledgeSaveResultSchema,
    PythonValidationResultSchema,
    PythonExecutionResultSchema,
    CatalogListingResultSchema,
@@ -464,9 +464,7 @@ export type SqlValidationBatchResult = z.infer<
 >;
 export type CatalogSearchResult = z.infer<typeof CatalogSearchResultSchema>;
 export type KnowledgeSearchResult = z.infer<typeof KnowledgeSearchResultSchema>;
-export type KnowledgeProposalResult = z.infer<
-   typeof KnowledgeProposalResultSchema
->;
+export type KnowledgeSaveResult = z.infer<typeof KnowledgeSaveResultSchema>;
 export type PythonValidationResult = z.infer<
    typeof PythonValidationResultSchema
 >;

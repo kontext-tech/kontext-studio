@@ -11,9 +11,9 @@ is why an agent can use it as context for SQL, charts, and explanations.
 
 ## Browse concepts
 
-Open **Knowledge** in the project sidebar. The **Concepts** tab lists every
-concept with its type, status, tags, and last verification date. The search box
-filters by title, id, type, description, and tags.
+Open **Knowledge** in the project sidebar. The list shows every concept with
+its type, status, tags, and last verification date. The search box filters by
+title, id, type, description, and tags.
 
 <!-- docs:capture 09-ground-an-agent-in-knowledge hash=b734c17a101c -->
 1. **Knowledge** holds the curated concepts an agent can cite: metric definitions, entities, joins, and golden queries. Each concept carries a type, status, tags, and the last verification date.
@@ -35,23 +35,12 @@ filters by title, id, type, description, and tags.
   that date shows as **stale** even if its status is still `stable`.
 
 Every save updates the durable concept store and the knowledge index together, so
-an agent sees the change on its next run.
+an agent sees the change on its next run. Agents can also save concepts directly
+during a chat; saved concepts appear in the list immediately.
 
 <!-- docs:capture 09-ground-an-agent-in-knowledge#2 hash=a3ae21d44d31 -->
 1. **New Concept** opens the editor: id, type, status, title, description, resource, tags, body, and the freshness window. The id is the stable path agents and links use.
    ![New Concept opens the editor: id, type, status, title, description, resource, tags, body, and the freshness window. The id is the stable path agents and links use.](assets/09-ground-an-agent-in-knowledge/concept-editor.png)
-<!-- /docs:capture -->
-
-## Review agent proposals
-
-Agents can draft concepts. A draft waits in the **Proposals** tab until a person
-approves it. **Review** opens the concept, **Approve** activates it, and
-**Reject** deletes it. The proposal keeps the generating actor and timestamp so
-you can see where it came from.
-
-<!-- docs:capture 09-ground-an-agent-in-knowledge#3 hash=f39780f7be29 -->
-1. The **Proposals** tab is the review queue for agent-drafted concepts. **Review** opens the concept, **Approve** publishes it, and **Reject** removes it.
-   ![The Proposals tab is the review queue for agent-drafted concepts. Review opens the concept, Approve publishes it, and Reject removes it.](assets/09-ground-an-agent-in-knowledge/knowledge-proposals.png)
 <!-- /docs:capture -->
 
 ## Read a concept

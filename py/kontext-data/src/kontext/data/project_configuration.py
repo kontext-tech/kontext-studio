@@ -29,9 +29,16 @@ REMOVED_PROJECT_CONFIGURATION_KEYS = frozenset(
 
 def sanitize_project_configuration_payload(raw: dict[str, object]) -> dict[str, object]:
     """Remove legacy and removed fields from a persisted project configuration blob."""
-    return {
+    payload = {
         key: value for key, value in raw.items() if key not in REMOVED_PROJECT_CONFIGURATION_KEYS
     }
+    features = payload.get("features")
+    if isinstance(features, list):
+        valid_features = {feature.value for feature in ProjectFeature}
+        payload["features"] = [
+            value for value in features if isinstance(value, str) and value in valid_features
+        ]
+    return payload
 
 
 _PLATFORM_REQUIRED_FILE_TYPES: tuple[

@@ -17,9 +17,8 @@ export interface JobRunDetailsDrawerHostProps {
 }
 
 /**
- * Job run details drawer wired directly to the job data services — the same
- * drawer JobRunsPanel embeds, minus the runs table. Hosts render it (e.g.
- * notebook pages) to inspect a single run without navigating away.
+ * Job run details drawer wired directly to the job data services. Hosts render
+ * it (e.g. notebook pages) to inspect a single run without navigating away.
  */
 const JobRunDetailsDrawerHost: React.FC<JobRunDetailsDrawerHostProps> = ({
    runId,

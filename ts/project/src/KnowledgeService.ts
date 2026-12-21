@@ -17,8 +17,8 @@ type UpsertConceptBody =
 
 /**
  * Wraps the OKF endpoints behind the `ApiResult` contract used across the app.
- * Covers the full OKF v0.2 curation surface: list/get/search, agent proposals
- * + approval, upsert/delete, and portable bundle export/import.
+ * Covers the OKF v0.2 curation surface: list/get, upsert/delete, and portable
+ * bundle export/import.
  */
 export class KnowledgeService extends DataApiBaseService {
    constructor(
@@ -39,23 +39,6 @@ export class KnowledgeService extends DataApiBaseService {
       });
    }
 
-   async searchConcepts(
-      projectId: string,
-      query: string,
-      limit = 10
-   ): Promise<ApiResult<OkfConcept[]>> {
-      return this.wrap(async () => {
-         const result = await this.request(
-            this.apiClient.GET("/catalog/okf/concepts/search", {
-               params: {
-                  query: { projectId, query, limit }
-               }
-            })
-         );
-         return result as OkfConcept[];
-      });
-   }
-
    async getConcept(
       projectId: string,
       conceptId: string
@@ -63,34 +46,6 @@ export class KnowledgeService extends DataApiBaseService {
       return this.wrapOptional(async () => {
          const result = await this.request(
             this.apiClient.GET("/catalog/okf/concepts/{concept_id}", {
-               params: {
-                  path: { concept_id: conceptId },
-                  query: { projectId }
-               }
-            })
-         );
-         return result as OkfConcept;
-      });
-   }
-
-   async listProposals(projectId: string): Promise<ApiResult<OkfConcept[]>> {
-      return this.wrap(async () => {
-         const result = await this.request(
-            this.apiClient.GET("/catalog/okf/proposals", {
-               params: { query: { projectId } }
-            })
-         );
-         return result as OkfConcept[];
-      });
-   }
-
-   async approveProposal(
-      projectId: string,
-      conceptId: string
-   ): Promise<ApiResult<OkfConcept>> {
-      return this.wrap(async () => {
-         const result = await this.request(
-            this.apiClient.POST("/catalog/okf/proposals/{concept_id}/approve", {
                params: {
                   path: { concept_id: conceptId },
                   query: { projectId }

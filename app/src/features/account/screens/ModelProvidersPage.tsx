@@ -1,5 +1,4 @@
 import PageContainer from "@/components/layout/SeoPageContainer";
-import { useOnboardingMode } from "@/features/account/hooks/useOnboardingMode";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { RouteNames } from "@/types";
 import {
@@ -24,7 +23,6 @@ const ModelProvidersPage = () => {
    const ui = useUiFeedback();
    const projectService = useService(ProjectService, apiErrorHandler);
    const panelRef = useRef<ModelProviderSettingsPanelHandle>(null);
-   const { isGuided } = useOnboardingMode();
    const loadFoundationModels = useCallback(async () => {
       const response = await projectService.getFoundationModels();
       if (!response.succeed || !response.data) {
@@ -66,7 +64,7 @@ const ModelProvidersPage = () => {
             ui={ui}
             showDescription={false}
             displayMode="plain"
-            advancedCollapsed={isGuided}
+            advancedCollapsed
          />
       </PageContainer>
    );

@@ -30,9 +30,7 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
    },
 
    ProjectFeature: {
-      Documentation: 0,
       DataLake: 1,
-      Search: 2,
       Chat: 3
    },
 

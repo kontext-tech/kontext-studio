@@ -1,12 +1,15 @@
 import { normalizeText } from "../../lib/browser.mjs";
+import { blockIds } from "../../fixtures/notebooks.mjs";
 
 /**
  * Screen: a completed job run's details, parameters, and logs.
  *
- * The Python execution story runs before this one, so the fixture has a real
- * successful run with logs to inspect.
+ * Opens the drawer from a notebook block's Run details link, matching how
+ * users reach a run after the standalone Jobs page was removed.
  */
 const drawer = (page) => page.locator(".ant-drawer-content-wrapper");
+const codeBlock = (page) =>
+   page.locator(`[data-id="${blockIds.pythonExecution.code}"]`);
 
 const normalizeRun = async (page) => {
    await normalizeText(page, ".ant-drawer-content-wrapper", [
@@ -30,26 +33,22 @@ export default {
    requires: ["screen:python-execution"],
    order: 141,
    slot: 2,
-   goto: "/project/local/jobs",
+   collapseSidebar: true,
+   goto: "/project/local/files",
    steps: [
       {
          id: "job-details",
          caption:
-            "Select the eye icon on a run to open **Job Run Details**. **Details** shows the status, timing, trigger, attempt count, execution id, and worker. The same drawer opens from a notebook block's **Run details** link.",
+            "Select **Run details** on a notebook block to open **Job Run Details**. **Details** shows the status, timing, trigger, attempt count, execution id, and worker.",
          before: async (page) => {
-            // Full captures run the Python execution story first; a page-only
-            // capture falls back to the seeded catalog run. Wait for the table
-            // so the check does not run against an empty list.
-            await page.getByText("External Catalog Initial Sync").first().waitFor();
-            const runName =
-               (await page.getByText("Execute Notebook Python").count()) > 0
-                  ? "Execute Notebook Python"
-                  : "External Catalog Initial Sync";
-            const row = page
-               .getByText(runName)
-               .first()
-               .locator("xpath=ancestor::tr");
-            await row.getByRole("button").first().click();
+            await page.getByText("python-execution.kontext").first().click();
+            await page.waitForURL((url) => url.pathname.includes("/notebook/"));
+            const block = codeBlock(page);
+            await block.scrollIntoViewIfNeeded();
+            await block.locator("button").first().click();
+            const runDetails = block.getByText("Run details", { exact: true });
+            await runDetails.waitFor({ timeout: 180_000 });
+            await runDetails.click();
             await drawer(page).waitFor({ state: "visible" });
             await page.waitForTimeout(800);
          },

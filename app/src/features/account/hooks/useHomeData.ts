@@ -351,7 +351,6 @@ export function useWorkspaceReadiness(projects: ProjectModel[] = []) {
          (item) => item.state === "missing" && !item.optional
       ),
       modelLabel: model?.state === "ready" ? model.detail : undefined,
-      dataLabel: dataItem.state === "ready" ? dataItem.detail : undefined,
-      pythonLabel: pythonItem?.state === "ready" ? pythonItem.detail : undefined
+      dataLabel: dataItem.state === "ready" ? dataItem.detail : undefined
    };
 }

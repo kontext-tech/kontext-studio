@@ -127,7 +127,7 @@ export const pages = [
       order: 9,
       status: "published",
       summary:
-         "Curate the business definitions the analyst cites, and review suggested definitions.",
+         "Curate the business definitions the analyst cites, including concepts agents save during chat.",
       routes: ["PROJECT_KNOWLEDGE", "PROJECT_KNOWLEDGE_DETAIL"],
       flow: "knowledge"
    },
@@ -168,8 +168,9 @@ export const pages = [
       group: "workspace",
       order: 14,
       status: "published",
-      summary: "Monitor background runs and inspect their parameters, logs, and timing.",
-      routes: ["PROJECT_JOBS"],
+      summary:
+         "Inspect background run details, parameters, logs, and timing from notebooks and chat.",
+      routes: [],
       flow: "workspace-settings"
    },
 ];

@@ -231,17 +231,25 @@ export async function startServer({ apiPort, appPort } = {}) {
       await waitForHttp(`${apiUrl}/health`, { label: "kontext-studio", process: api });
       launchToken = await readLaunchToken();
 
+      execFileSync("pnpm", ["--filter", "@kontext-tech/app", "run", "build:config"], {
+         cwd: repoRoot,
+         stdio: "inherit"
+      });
+
       const app = spawnLogged({
          name: "app",
          command: "pnpm",
          args: [
             "--filter",
             "@kontext-tech/app",
-            "dev",
-            "--",
+            "exec",
+            "vite",
             "--port",
             String(resolvedAppPort),
-            "--strictPort"
+            "--strictPort",
+            // Capture runs an isolated API/state stack; allow it beside a
+            // developer's already-running Vite dev server.
+            "--bypass-lock"
          ],
          env: {
             ...sharedEnv,
@@ -327,7 +335,7 @@ export async function startServer({ apiPort, appPort } = {}) {
    }
 
    async function setupStatus() {
-      const { body } = await fetchJson(`${apiUrl}/setup/status`);
+      const { body } = await fetchJson(`${apiUrl}/host/setup/status`);
       return Boolean(body?.isSetupComplete);
    }
 
@@ -341,7 +349,7 @@ export async function startServer({ apiPort, appPort } = {}) {
    }
 
    async function completeSetup() {
-      const response = await fetchJson(`${apiUrl}/setup`, {
+      const response = await fetchJson(`${apiUrl}/host/setup`, {
          method: "POST",
          headers: { "content-type": "application/json", ...launchHeaders() },
          body: JSON.stringify(SETUP_PROFILE)

@@ -211,17 +211,6 @@ class _FakeKnowledgeService:
     async def get_concept(self, concept_id):
         return self._concepts.get(concept_id)
 
-    async def list_proposals(self):
-        return [c for c in self._concepts.values() if c.status in {"draft", "proposed"}]
-
-    async def approve_concept(self, concept_id, *, approved_by):
-        concept = self._concepts.get(concept_id)
-        if concept is None:
-            return None
-        approved = concept.model_copy(update={"status": "stable"})
-        self._concepts[concept_id] = approved
-        return approved
-
     async def upsert_concept(self, concept):
         self._concepts[concept.id] = concept
         return concept
@@ -275,25 +264,3 @@ def test_get_unknown_concept_returns_404(monkeypatch):
         params={"projectId": project_id},
     )
     assert response.status_code == 404
-
-
-def test_proposal_approve_flow(monkeypatch):
-    project_id = str(uuid.uuid4())
-    _patch_knowledge_service(
-        monkeypatch,
-        [OkfConcept(id="concepts/wau", type="Metric", title="WAU", status="proposed")],
-    )
-    app.dependency_overrides[CATALOG_READ_AUTH.dependency] = lambda: _mock_auth(project_id)
-    app.dependency_overrides[CATALOG_WRITE_AUTH.dependency] = lambda: _mock_auth(project_id)
-    client = TestClient(app)
-
-    proposals = client.get("/catalog/okf/proposals", params={"projectId": project_id})
-    assert proposals.status_code == 200
-    assert [c["id"] for c in proposals.json()] == ["concepts/wau"]
-
-    approved = client.post(
-        "/catalog/okf/proposals/concepts/wau/approve",
-        params={"projectId": project_id},
-    )
-    assert approved.status_code == 200
-    assert approved.json()["status"] == "stable"

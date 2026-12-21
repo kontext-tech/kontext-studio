@@ -3,10 +3,12 @@ import {
    BarChartOutlined,
    ChartNoAxesCombinedOutlined,
    ColumnChartOutlined,
+   DashboardOutlined,
    DotChartOutlined,
+   FilterOutlined,
+   GlobalOutlined,
    LineChartOutlined,
-   PieChartOutlined,
-   StockOutlined
+   PieChartOutlined
 } from "@kontext-tech/icons";
 import type { TabularData } from "@kontext-tech/schema";
 import { Card, Col, Input, Row, Select, Space, Typography, theme } from "antd";
@@ -34,8 +36,10 @@ const getChartIcon = (iconName: string) => {
       AreaChartOutlined: <AreaChartOutlined />,
       PieChartOutlined: <PieChartOutlined />,
       DotChartOutlined: <DotChartOutlined />,
-      StockOutlined: <StockOutlined />,
-      ChartNoAxesCombinedOutlined: <ChartNoAxesCombinedOutlined />
+      ChartNoAxesCombinedOutlined: <ChartNoAxesCombinedOutlined />,
+      FilterOutlined: <FilterOutlined />,
+      DashboardOutlined: <DashboardOutlined />,
+      GlobalOutlined: <GlobalOutlined />
    };
    return iconMap[iconName as keyof typeof iconMap] || null;
 };

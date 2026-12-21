@@ -22,7 +22,7 @@ export default {
          caption:
             "**New Chat** opens an empty conversation. The composer chooses the data source, the model, and the Python approval mode before the first message.",
          before: async (page) => {
-            await page.getByRole("heading", { name: /^Hello, / }).waitFor();
+            await page.getByText("Ask your data", { exact: true }).waitFor();
             await page.waitForTimeout(800);
          }
       },

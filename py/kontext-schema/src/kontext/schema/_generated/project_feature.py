@@ -11,7 +11,5 @@ class ProjectFeature(StrEnum):
     Project Feature enum
     """
 
-    DOCUMENTATION = "Documentation"
     DATALAKE = "DataLake"
-    SEARCH = "Search"
     CHAT = "Chat"

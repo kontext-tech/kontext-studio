@@ -363,6 +363,155 @@ export const featureTourNotebook = {
    ]
 };
 
+export const revenueNotebook = {
+   "title": "Revenue by country notebook",
+   "created": 1771232400000,
+   "modified": 1771232400000,
+   "blocks": [
+      {
+         "id": "a3f1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+         "type": "header",
+         "data": {
+            "text": "Revenue by country",
+            "level": 2
+         }
+      },
+      {
+         "id": "b4e2d3c5-6f70-4b8c-9d0e-1f2a3b4c5d6e",
+         "type": "paragraph",
+         "data": {
+            "text": "The query, the chart, and the Python share calculation live in one document. Reopen it and rerun any block."
+         }
+      },
+      {
+         "id": "ca85b25c-1458-536d-a197-e3b146e1f5ff",
+         "type": "sql",
+         "data": {
+            "title": "Revenue by country",
+            "alias": "revenue_by_country",
+            "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
+            "showResults": true,
+            "lastExecuted": 1771232400000,
+            "inlineData": {
+               "title": "Revenue by country",
+               "table": {
+                  "columns": [
+                     {
+                        "name": "country",
+                        "type": "varchar"
+                     },
+                     {
+                        "name": "revenue",
+                        "type": "decimal"
+                     }
+                  ],
+                  "rows": [
+                     [
+                        "USA",
+                        523.06
+                     ],
+                     [
+                        "Canada",
+                        303.96
+                     ],
+                     [
+                        "France",
+                        195.1
+                     ],
+                     [
+                        "Brazil",
+                        190.1
+                     ],
+                     [
+                        "Germany",
+                        156.48
+                     ],
+                     [
+                        "United Kingdom",
+                        112.86
+                     ]
+                  ],
+                  "rowCount": 6
+               }
+            }
+         }
+      },
+      {
+         "id": "521de204-c9bb-5186-9182-641b6a0e8238",
+         "type": "chart",
+         "data": {
+            "config": {
+               "chartType": "column",
+               "title": "Revenue by country",
+               "height": 320,
+               "xField": "country",
+               "yField": "revenue",
+               "colorPalette": "kontext"
+            },
+            "inlineData": {
+               "title": "Revenue by country",
+               "table": {
+                  "columns": [
+                     {
+                        "name": "country",
+                        "type": "varchar"
+                     },
+                     {
+                        "name": "revenue",
+                        "type": "decimal"
+                     }
+                  ],
+                  "rows": [
+                     [
+                        "USA",
+                        523.06
+                     ],
+                     [
+                        "Canada",
+                        303.96
+                     ],
+                     [
+                        "France",
+                        195.1
+                     ],
+                     [
+                        "Brazil",
+                        190.1
+                     ],
+                     [
+                        "Germany",
+                        156.48
+                     ],
+                     [
+                        "United Kingdom",
+                        112.86
+                     ]
+                  ],
+                  "rowCount": 6
+               }
+            }
+         }
+      },
+      {
+         "id": "5ac396ec-fa1a-5176-9584-bc7c675479c2",
+         "type": "code",
+         "data": {
+            "code": "revenue = await kontext.load_data(\"revenue_by_country\")\nprint(revenue.head(3).to_string(index=False))",
+            "language": "python",
+            "runtimePreference": "server",
+            "showCode": true,
+            "outputs": [
+               {
+                  "type": "text",
+                  "mimeType": "text/plain",
+                  "content": "  country  revenue\n      USA   523.06\n   Canada   303.96\n   France   195.10"
+               }
+            ]
+         }
+      }
+   ]
+};
+
 export const chartsGalleryNotebook = {
    "title": "Chart gallery",
    "created": 1771232400000,

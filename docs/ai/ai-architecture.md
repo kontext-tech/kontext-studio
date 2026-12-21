@@ -77,7 +77,7 @@ Tools are typed methods on toolkit classes in
 | `NotebookTools` | Block mutation, data tables, embedded charts, notebook persistence |
 | `NotebookPythonTools` | Execution and persistence of notebook Python blocks |
 | `PythonTools` | Standalone managed Python execution |
-| `KnowledgeTools` | OKF concept search and knowledge proposals |
+| `KnowledgeTools` | OKF concept search and concept saving |
 
 Tool results cross the HTTP boundary, so their shapes are defined once in
 `ts/schema/src/ai/tool-results.ts` and generated into Pydantic models.

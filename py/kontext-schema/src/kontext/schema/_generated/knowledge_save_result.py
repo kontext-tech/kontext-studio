@@ -12,19 +12,16 @@ from kontext.schema.base import SchemaModel
 from .okf_concept import OkfConcept
 
 
-class KnowledgeProposalResult(SchemaModel):
+class KnowledgeSaveResult(SchemaModel):
     """
-    Result for proposing a new curated knowledge concept
+    Result for saving a curated knowledge concept
     """
 
     model_config = ConfigDict(
         extra="forbid",
     )
-    type: Literal["knowledge_proposal"] = "knowledge_proposal"
+    type: Literal["knowledge_save"] = "knowledge_save"
     success: Annotated[bool, Field(description="Whether the operation succeeded")]
     message: Annotated[str, Field(description="Operation result message")]
     error: Annotated[str | None, Field(description="Error details if any")] = None
-    concept: Annotated[
-        OkfConcept | None,
-        Field(description="The proposed concept awaiting user approval"),
-    ] = None
+    concept: Annotated[OkfConcept | None, Field(description="The saved concept")] = None

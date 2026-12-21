@@ -111,10 +111,7 @@ class InternalIcebergCatalogProvider(CatalogProvider):
     display_name = "Internal Iceberg"
     source_category = CatalogSourceCategory.LAKEHOUSE
     auth_types = (CatalogConnectionAuthType.NONE,)
-    execution_modes = (
-        CatalogExecutionMode.DUCKDBFEDERATED,
-        CatalogExecutionMode.MATERIALIZED,
-    )
+    execution_modes = (CatalogExecutionMode.DUCKDBFEDERATED,)
     capabilities = _internal_capabilities()
 
     def __init__(self, project_id: str) -> None:

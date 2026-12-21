@@ -17,9 +17,6 @@ const LoginPage = lazy(() => import("../features/auth/screens/LoginPage"));
 const LocalSetupPage = lazy(
    () => import("../features/auth/screens/LocalSetupPage")
 );
-const ProjectsRedirectPage = lazy(
-   () => import("../features/projects/screens/ProjectsRedirectPage")
-);
 const FileListPage = lazy(
    () => import("../features/files/screens/FileListPage")
 );
@@ -49,9 +46,6 @@ const ProjectNewChatPage = lazy(
 );
 const ProjectSettingsPage = lazy(
    () => import("../features/projects/screens/ProjectSettingsPage")
-);
-const ProjectJobsPage = lazy(
-   () => import("../features/projects/screens/ProjectJobsPage")
 );
 const ChatSessionListPage = lazy(
    () => import("../features/chat/screens/ChatSessionListPage")
@@ -106,19 +100,6 @@ export const ROUTE_CONFIG: {
       element: () => withSuspense(HomePage),
       isPublic: false,
       fullWidth: false
-   },
-   [RouteNames.PROJECTS]: {
-      path: "/projects",
-      pathPattern: "/projects",
-      name: RouteNames.PROJECTS,
-      key: "projects",
-      label: "Projects",
-      icon: "ProjectsOutlined",
-      parentKey: "home",
-      layout: UserLayout,
-      element: () => withSuspense(ProjectsRedirectPage),
-      isPublic: false,
-      visible: () => false
    },
    [RouteNames.USER_MODEL_CONNECTIONS]: {
       path: "/llm-providers",
@@ -270,20 +251,6 @@ export const ROUTE_CONFIG: {
       element: () => withSuspense(KnowledgeDetailPage),
       isPublic: false,
       allowedPermissionClaims: [PERMISSION_CLAIMS.PROJECTS_READ]
-   },
-   [RouteNames.PROJECT_JOBS]: {
-      path: (context: RoutingContextInfo) =>
-         `/project/${context.project?.projectCode}/jobs`,
-      pathPattern: "/project/:projectCode/jobs",
-      name: RouteNames.PROJECT_JOBS,
-      key: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-jobs`,
-      label: "Jobs",
-      icon: "PlayCircleOutlined",
-      layout: ProjectLayout,
-      element: () => withSuspense(ProjectJobsPage),
-      isPublic: false,
-      allowedPermissionClaims: [PERMISSION_CLAIMS.JOBS_READ]
    },
    [RouteNames.PROJECT_FILE_DETAIL]: {
       path: (context: RoutingContextInfo) =>

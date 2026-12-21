@@ -201,7 +201,6 @@ def get_default_local_project_configuration() -> ProjectConfiguration:
         features=[
             ProjectFeature.CHAT,
             ProjectFeature.DATALAKE,
-            ProjectFeature.SEARCH,
         ],
         default_query_engine=QueryEngineType("DuckDB"),
     )

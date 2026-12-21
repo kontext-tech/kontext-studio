@@ -1,8 +1,8 @@
 """Kontext Jobs package.
 
 One package for the whole job lifecycle: the harness-neutral framework in this
-package (job classes, registry, execution, scheduling) and the orchestration
-services that create, dispatch, poll and project job/execution runs, former
+package (job classes, registry, execution) and the orchestration services that
+create, dispatch, poll and project job/execution runs, former
 ``kontext.execution``, now ``kontext.jobs``.
 
 Exports are loaded lazily so importing ``kontext.jobs`` never pulls heavy
@@ -57,7 +57,6 @@ if TYPE_CHECKING:
         map_job_run_status,
         project_execution_run,
     )
-    from .scheduling import CronParser, JobSchedulerService
     from .workflows import (
         WorkflowJobStepDefinition,
         WorkflowOrchestrationService,
@@ -71,7 +70,7 @@ if TYPE_CHECKING:
 
 
 _EXPORTS = {
-    # Framework (job classes, registry, execution, CRON scheduling).
+    # Framework (job classes, registry, execution).
     "BasePythonJob": "kontext.jobs.base",
     "IPythonJob": "kontext.jobs.base",
     "job": "kontext.jobs.decorators",
@@ -79,8 +78,6 @@ _EXPORTS = {
     "build_job_execution_message": "kontext.jobs.dispatch",
     "JobExecutionService": "kontext.jobs.job_execution_service",
     "JobRequiredPermissions": "kontext.jobs.permissions",
-    "CronParser": "kontext.jobs.scheduling",
-    "JobSchedulerService": "kontext.jobs.scheduling",
     # Orchestration (job metadata).
     "get_job_type_service": "kontext.jobs.job_management",
     "list_job_types_service": "kontext.jobs.job_management",
@@ -130,7 +127,6 @@ _EXPORTS = {
 
 __all__ = [
     "BasePythonJob",
-    "CronParser",
     "EventService",
     "ExecutionLifecycleService",
     "ExecutionRunInputValidationError",
@@ -139,7 +135,6 @@ __all__ = [
     "JobExecutionService",
     "JobRequiredPermissions",
     "JobRunPollingResult",
-    "JobSchedulerService",
     "NotebookPythonExecutionError",  # pyright: ignore[reportUnsupportedDunderAll]
     "NotebookPythonExecutionService",  # pyright: ignore[reportUnsupportedDunderAll]
     "PythonExecutionService",  # pyright: ignore[reportUnsupportedDunderAll]

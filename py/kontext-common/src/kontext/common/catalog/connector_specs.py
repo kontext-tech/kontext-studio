@@ -81,10 +81,7 @@ CATALOG_CONNECTOR_SPECS = MappingProxyType(
             connection_kind=CatalogConnectionKind.INTERNAL,
             source_category=CatalogSourceCategory.LAKEHOUSE,
             auth_types=(CatalogConnectionAuthType.NONE,),
-            execution_modes=(
-                CatalogExecutionMode.DUCKDBFEDERATED,
-                CatalogExecutionMode.MATERIALIZED,
-            ),
+            execution_modes=(CatalogExecutionMode.DUCKDBFEDERATED,),
             default_config=MappingProxyType(
                 {
                     "defaultNamespace": "bronze",

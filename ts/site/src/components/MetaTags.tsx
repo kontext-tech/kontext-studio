@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import type { FC } from "react";
 
 export interface MetaTagsProps {
    title: string;
@@ -9,10 +9,9 @@ export interface MetaTagsProps {
    type?: "website" | "article" | "project";
    canonicalUrl?: string;
    projectName?: string;
-   lang?: string;
 }
 
-const MetaTags: React.FC<MetaTagsProps> = ({
+const MetaTags: FC<MetaTagsProps> = ({
    title,
    description,
    keywords,
@@ -20,7 +19,6 @@ const MetaTags: React.FC<MetaTagsProps> = ({
    type = "website",
    canonicalUrl,
    projectName,
-   lang = "en",
    subTitle
 }) => {
    let constructedTitle = title;
@@ -31,12 +29,6 @@ const MetaTags: React.FC<MetaTagsProps> = ({
       constructedTitle = `${constructedTitle} - ${projectName}`;
    }
    const fullTitle = `${constructedTitle} - Kontext`;
-
-   useEffect(() => {
-      if (lang && document.documentElement.lang !== lang) {
-         document.documentElement.lang = lang;
-      }
-   }, [lang]);
 
    return (
       <>

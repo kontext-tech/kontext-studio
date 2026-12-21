@@ -2,7 +2,6 @@ import type {
    CatalogConnection,
    CatalogConnectionAuthType,
    CatalogConnectionRequest,
-   CatalogExecutionMode,
    CatalogProviderDefinition
 } from "@kontext-tech/schema";
 
@@ -12,7 +11,6 @@ export type CatalogFormValues = {
    description?: string;
    enabled: boolean;
    authType?: CatalogConnectionAuthType;
-   executionMode?: CatalogExecutionMode;
    defaultNamespace?: string;
    host?: string;
    port?: number;
@@ -274,19 +272,8 @@ const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
 const getProviderRegistryEntry = (providerKind?: string) =>
    providerKind ? PROVIDER_FORM_REGISTRY[providerKind] : undefined;
 
-const EXECUTION_MODE_LABELS: Record<string, string> = {
-   native_pushdown: "Native pushdown",
-   duckdb_federated: "DuckDB federation",
-   materialized: "Materialized"
-};
-
 export const getProviderFields = (providerKind?: string) =>
    getProviderRegistryEntry(providerKind)?.fields || [];
-
-export const getExecutionModeLabel = (executionMode?: string | null) =>
-   EXECUTION_MODE_LABELS[executionMode ?? ""] ||
-   executionMode?.split("_").join(" ") ||
-   null;
 
 export const getAuthTypeLabel = (authType?: CatalogConnectionAuthType) => {
    if (!authType) {
@@ -310,8 +297,6 @@ export const getFormValues = (
       description: connection?.description || undefined,
       enabled: connection?.enabled ?? true,
       authType: connection?.authType || provider?.authTypes[0] || undefined,
-      executionMode:
-         connection?.executionMode || provider?.executionModes[0] || undefined,
       host: config?.host || defaults.host || undefined,
       port: config?.port || defaults.port || undefined,
       databaseName: config?.databaseName || defaults.databaseName || undefined,
@@ -351,8 +336,7 @@ export const buildConnectionRequest = (
       enabled: values.enabled,
       sourceCategory: provider.sourceCategory,
       authType: values.authType || provider.authTypes[0] || undefined,
-      executionMode:
-         values.executionMode || provider.executionModes[0] || undefined,
+      executionMode: provider.executionModes[0] || undefined,
       config,
       secretRef: values.secretRef?.trim() || undefined,
       secretValue: values.secretValue?.trim() || undefined,

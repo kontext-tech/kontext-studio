@@ -5,7 +5,7 @@ Job framework and durable run orchestration for Kontext Python jobs.
 ## Overview
 
 One package for the whole job lifecycle: the harness-neutral framework
-(job classes, registry, execution, CRON scheduling) and the durable-run
+(job classes, registry, execution) and the durable-run
 orchestration services (`ExecutionRun` projection, status/event/log shaping,
 run lifecycle helpers, worker coordination) that were previously in
 `kontext-execution`.

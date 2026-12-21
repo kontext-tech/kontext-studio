@@ -189,7 +189,7 @@ from .job_run_model import JobRunModel
 from .job_run_status import JobRunStatus
 from .job_trigger_model import JobTriggerModel
 from .job_trigger_type import JobTriggerType
-from .knowledge_proposal_result import KnowledgeProposalResult
+from .knowledge_save_result import KnowledgeSaveResult
 from .knowledge_search_result import KnowledgeSearchResult
 from .kontext_base_model import KontextBaseModel
 from .level_code import LevelCode
@@ -552,7 +552,7 @@ __all__ = [
     "JobRunStatus",
     "JobTriggerModel",
     "JobTriggerType",
-    "KnowledgeProposalResult",
+    "KnowledgeSaveResult",
     "KnowledgeSearchResult",
     "KontextBaseModel",
     "LevelCode",

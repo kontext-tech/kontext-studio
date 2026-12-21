@@ -446,6 +446,30 @@ def main() -> None:
         },
     ]
 
+    feature_by_id = {block["id"]: block for block in feature_blocks}
+    revenue_notebook = {
+        "title": "Revenue by country notebook",
+        "created": EPOCH,
+        "modified": EPOCH,
+        "blocks": [
+            {
+                "id": "a3f1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                "type": "header",
+                "data": {"text": "Revenue by country", "level": 2},
+            },
+            {
+                "id": "b4e2d3c5-6f70-4b8c-9d0e-1f2a3b4c5d6e",
+                "type": "paragraph",
+                "data": {
+                    "text": "The query, the chart, and the Python share calculation live in one document. Reopen it and rerun any block."
+                },
+            },
+            feature_by_id[uid(106)],
+            feature_by_id[uid(108)],
+            feature_by_id[uid(107)],
+        ],
+    }
+
     # ---------------------------------------------------------- python workflow
     python_rows = [
         [
@@ -625,6 +649,7 @@ def main() -> None:
             "modified": EPOCH,
             "blocks": feature_blocks,
         },
+        "revenueNotebook": revenue_notebook,
         "chartsGalleryNotebook": {
             "title": "Chart gallery",
             "created": EPOCH,

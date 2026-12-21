@@ -9,4 +9,3 @@ from enum import StrEnum
 class CatalogExecutionMode(StrEnum):
     NATIVEPUSHDOWN = "native_pushdown"
     DUCKDBFEDERATED = "duckdb_federated"
-    MATERIALIZED = "materialized"

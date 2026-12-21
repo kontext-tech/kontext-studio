@@ -31,4 +31,4 @@ class ToolCallResultType(StrEnum):
     NOTEBOOKDATALIST = "notebook_data_list"
     CATALOGSEARCH = "catalog_search"
     KNOWLEDGESEARCH = "knowledge_search"
-    KNOWLEDGEPROPOSAL = "knowledge_proposal"
+    KNOWLEDGESAVE = "knowledge_save"

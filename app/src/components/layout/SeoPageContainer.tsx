@@ -54,11 +54,6 @@ interface PageContainerProps {
    customCanonicalUrl?: string;
 
    /**
-    * Optional language code
-    */
-   lang?: string;
-
-   /**
     * Action buttons or other elements to display on the right side of the header
     */
    actions?: ReactNode;
@@ -118,7 +113,6 @@ const PageContainer: React.FC<PageContainerProps> = ({
    imageUrl,
    type = "website",
    customCanonicalUrl,
-   lang,
    actions,
    subContent,
    showBreadcrumb = false,
@@ -197,7 +191,6 @@ const PageContainer: React.FC<PageContainerProps> = ({
                   type={type}
                   canonicalUrl={canonicalUrl}
                   projectName={project?.projectName}
-                  lang={lang}
                />
             </>
          }

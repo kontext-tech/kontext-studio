@@ -61,7 +61,7 @@ export const ToolCallResultTypeSchema = z.enum([
    "notebook_data_list",
    "catalog_search",
    "knowledge_search",
-   "knowledge_proposal"
+   "knowledge_save"
 ]);
 export type ToolCallResultType = z.infer<typeof ToolCallResultTypeSchema>;
 export const ToolCallResultType = ToolCallResultTypeSchema.enum;

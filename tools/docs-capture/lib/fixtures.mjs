@@ -1,7 +1,7 @@
 /**
  * Seed and assert the fixture workspace.
  *
- * Runs after `POST /setup` and before any `configured` story. The dataset is
+ * Runs after `POST /host/setup` and before any `configured` story. The dataset is
  * Chinook: a real SQLite database plus CSV exports of the same tables, so every
  * screen in the guide tells one coherent story.
  */
@@ -217,7 +217,7 @@ async function findFixtureProject(server, token) {
    const page = await api(
       server,
       token,
-      `/project/filtered?${qs({ pageIndex: 1, pageSize: 100 })}`
+      `/host/projects?${qs({ pageIndex: 1, pageSize: 100 })}`
    );
    const project = page.items.find(
       (candidate) => candidate.projectCode === FIXTURE_PROJECT_CODE

@@ -1,10 +1,8 @@
 import PageContainer from "@/components/layout/SeoPageContainer";
 import ConnectionSettingsFields from "@/features/projects/components/data-sources/ConnectionSettingsFields";
-import DataSourceReviewPanel from "@/features/projects/components/data-sources/DataSourceReviewPanel";
 import {
    buildConnectionRequest,
    getAuthTypeLabel,
-   getExecutionModeLabel,
    getFormValues,
    getProviderFields,
    type CatalogFormValues
@@ -46,30 +44,12 @@ import {
    Row,
    Select,
    Space,
-   Steps,
    Switch,
    Tabs,
    Tag,
    Typography
 } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
-
-const getSubmitFieldNames = ({
-   formFields,
-   hasCredentialStep,
-   isEditing
-}: {
-   formFields: ReturnType<typeof getProviderFields>;
-   hasCredentialStep: boolean;
-   isEditing: boolean;
-}) => [
-   ...(isEditing ? [] : ["providerKind"]),
-   "displayName",
-   ...formFields.map((field) => field.name),
-   ...(hasCredentialStep
-      ? ["authType", "executionMode", "secretValue", "secretRef"]
-      : [])
-];
 
 const ProjectCatalogsPage = () => {
    const { currentProject } = useProject();
@@ -91,7 +71,6 @@ const ProjectCatalogsPage = () => {
    const [activeConnectionId, setActiveConnectionId] = useState<string | null>(
       null
    );
-   const [modalStep, setModalStep] = useState(0);
    const [modalProviderKind, setModalProviderKind] = useState<string>("");
 
    const watchedValues = Form.useWatch([], form);
@@ -122,51 +101,6 @@ const ProjectCatalogsPage = () => {
       editingConnection?.secretConfigured ||
       editingConnection?.secretRef
    );
-   const submitFieldNames = useMemo(
-      () =>
-         getSubmitFieldNames({
-            formFields,
-            hasCredentialStep,
-            isEditing: Boolean(editingConnection)
-         }),
-      [editingConnection, formFields, hasCredentialStep]
-   );
-   const modalSteps = [
-      {
-         key: "provider",
-         title: "Provider",
-         description: "Choose the database type",
-         fields: ["providerKind"]
-      },
-      {
-         key: "details",
-         title: "Details",
-         description: "Add connection settings",
-         fields: ["displayName", ...formFields.map((field) => field.name)]
-      },
-      ...(hasCredentialStep
-         ? [
-              {
-                 key: "access",
-                 title: "Access",
-                 description: "Review auth and secrets",
-                 fields: [
-                    "authType",
-                    "executionMode",
-                    "secretValue",
-                    "secretRef"
-                 ]
-              }
-           ]
-         : []),
-      {
-         key: "review",
-         title: "Review",
-         description: "Confirm before saving",
-         fields: [] as string[]
-      }
-   ];
-   const isLastModalStep = modalStep === modalSteps.length - 1;
    const providerTabs = useMemo(
       () => [
          {
@@ -245,7 +179,6 @@ const ProjectCatalogsPage = () => {
       const defaultProvider = createableProviders[0];
       form.setFieldsValue(getFormValues(defaultProvider));
       setModalProviderKind(defaultProvider?.providerKind || "");
-      setModalStep(0);
       setEditingConnection(null);
       setIsModalOpen(true);
    };
@@ -256,7 +189,6 @@ const ProjectCatalogsPage = () => {
       );
       form.setFieldsValue(getFormValues(provider, connection));
       setModalProviderKind(connection.providerKind);
-      setModalStep(1);
       setEditingConnection(connection);
       setIsModalOpen(true);
    };
@@ -264,7 +196,6 @@ const ProjectCatalogsPage = () => {
    const closeModal = () => {
       setIsModalOpen(false);
       setModalProviderKind("");
-      setModalStep(0);
       setEditingConnection(null);
       form.resetFields();
    };
@@ -285,20 +216,6 @@ const ProjectCatalogsPage = () => {
       });
    };
 
-   const handleNextStep = async () => {
-      try {
-         const fieldsToValidate = modalSteps[modalStep]?.fields;
-         if (fieldsToValidate && fieldsToValidate.length > 0) {
-            await form.validateFields(fieldsToValidate);
-         }
-         setModalStep((current) =>
-            Math.min(current + 1, modalSteps.length - 1)
-         );
-      } catch {
-         return;
-      }
-   };
-
    const handleSubmit = async () => {
       if (!currentProject?.id || !selectedProvider) {
          return;
@@ -307,28 +224,12 @@ const ProjectCatalogsPage = () => {
       let values: CatalogFormValues;
 
       try {
-         const validatedValues = await form.validateFields(submitFieldNames);
+         const validatedValues = await form.validateFields();
          values = {
             ...form.getFieldsValue(true),
             ...validatedValues
          } as CatalogFormValues;
-      } catch (error) {
-         const firstErrorField = (
-            error as {
-               errorFields?: Array<{ name?: Array<string | number> }>;
-            }
-         )?.errorFields?.[0]?.name?.[0];
-
-         if (typeof firstErrorField === "string") {
-            const stepIndex = modalSteps.findIndex((step) =>
-               step.fields.includes(firstErrorField)
-            );
-
-            if (stepIndex >= 0) {
-               setModalStep(stepIndex);
-            }
-         }
-
+      } catch {
          return;
       }
 
@@ -679,41 +580,15 @@ const ProjectCatalogsPage = () => {
             footer={
                <Flex justify="space-between" gap="small">
                   <Button onClick={closeModal}>Cancel</Button>
-                  <Space>
-                     {modalStep > 0 && (
-                        <Button
-                           onClick={() => {
-                              setModalStep((current) =>
-                                 Math.max(current - 1, 0)
-                              );
-                           }}
-                        >
-                           Back
-                        </Button>
-                     )}
-                     {isLastModalStep ? (
-                        <Button
-                           type="primary"
-                           loading={submitting}
-                           onClick={() => {
-                              void handleSubmit();
-                           }}
-                        >
-                           {editingConnection
-                              ? "Save Changes"
-                              : "Create Data Source"}
-                        </Button>
-                     ) : (
-                        <Button
-                           type="primary"
-                           onClick={() => {
-                              void handleNextStep();
-                           }}
-                        >
-                           Next
-                        </Button>
-                     )}
-                  </Space>
+                  <Button
+                     type="primary"
+                     loading={submitting}
+                     onClick={() => {
+                        void handleSubmit();
+                     }}
+                  >
+                     {editingConnection ? "Save Changes" : "Create Data Source"}
+                  </Button>
                </Flex>
             }
             destroyOnHidden
@@ -725,148 +600,97 @@ const ProjectCatalogsPage = () => {
             >
                <Space
                   orientation="vertical"
-                  size="large"
+                  size="middle"
                   style={{ width: "100%" }}
                >
-                  <Steps
-                     current={modalStep}
-                     size="small"
-                     items={modalSteps.map((step) => ({
-                        title: step.title,
-                        content: step.description
-                     }))}
-                  />
+                  {!editingConnection && (
+                     <Form.Item
+                        label="Provider"
+                        name="providerKind"
+                        rules={[
+                           { required: true, message: "Select a provider" }
+                        ]}
+                     >
+                        <Select
+                           options={createableProviders.map((provider) => ({
+                              label: provider.displayName,
+                              value: provider.providerKind
+                           }))}
+                           onChange={handleProviderChange}
+                        />
+                     </Form.Item>
+                  )}
 
-                  {modalStep === 0 && (
+                  <Space
+                     orientation="vertical"
+                     size="small"
+                     style={{ width: "100%" }}
+                  >
+                     <Row gutter={[12, 0]}>
+                        <Col span={18}>
+                           <Form.Item
+                              label="Display Name"
+                              name="displayName"
+                              style={{ marginBottom: 12 }}
+                              rules={[
+                                 {
+                                    required: true,
+                                    message: "Enter a data source name"
+                                 }
+                              ]}
+                           >
+                              <Input disabled={isEditingManagedConnection} />
+                           </Form.Item>
+                        </Col>
+                        <Col span={6}>
+                           <Form.Item
+                              label="Enabled"
+                              name="enabled"
+                              valuePropName="checked"
+                              style={{ marginBottom: 12 }}
+                           >
+                              <Switch disabled={isEditingManagedConnection} />
+                           </Form.Item>
+                        </Col>
+                        <Col span={24}>
+                           <Form.Item
+                              label="Description"
+                              name="description"
+                              style={{ marginBottom: 12 }}
+                           >
+                              <Input.TextArea
+                                 rows={2}
+                                 disabled={isEditingManagedConnection}
+                              />
+                           </Form.Item>
+                        </Col>
+                     </Row>
+
+                     <ConnectionSettingsFields
+                        fields={formFields}
+                        disabled={isEditingManagedConnection}
+                     />
+                  </Space>
+
+                  {hasCredentialStep && formProvider && (
                      <Space
                         orientation="vertical"
-                        size="middle"
+                        size="small"
                         style={{ width: "100%" }}
                      >
-                        <Typography.Paragraph type="secondary">
-                           Pick the kind of database you want this project to
-                           connect to.
-                        </Typography.Paragraph>
-
                         <Form.Item
-                           label="Provider"
-                           name="providerKind"
-                           rules={[
-                              { required: true, message: "Select a provider" }
-                           ]}
+                           label="Authentication"
+                           name="authType"
+                           style={{ marginBottom: 12 }}
                         >
                            <Select
-                              disabled={Boolean(editingConnection)}
-                              options={createableProviders.map((provider) => ({
-                                 label: provider.displayName,
-                                 value: provider.providerKind
+                              disabled={isEditingManagedConnection}
+                              options={formProvider.authTypes.map((value) => ({
+                                 label: getAuthTypeLabel(value),
+                                 value
                               }))}
-                              onChange={handleProviderChange}
                            />
                         </Form.Item>
-                     </Space>
-                  )}
-
-                  {modalStep === 1 && (
-                     <Space
-                        orientation="vertical"
-                        size="small"
-                        style={{ width: "100%" }}
-                     >
-                        <Row gutter={[12, 0]}>
-                           <Col span={18}>
-                              <Form.Item
-                                 label="Display Name"
-                                 name="displayName"
-                                 style={{ marginBottom: 12 }}
-                                 rules={[
-                                    {
-                                       required: true,
-                                       message: "Enter a data source name"
-                                    }
-                                 ]}
-                              >
-                                 <Input disabled={isEditingManagedConnection} />
-                              </Form.Item>
-                           </Col>
-                           <Col span={6}>
-                              <Form.Item
-                                 label="Enabled"
-                                 name="enabled"
-                                 valuePropName="checked"
-                                 style={{ marginBottom: 12 }}
-                              >
-                                 <Switch
-                                    disabled={isEditingManagedConnection}
-                                 />
-                              </Form.Item>
-                           </Col>
-                           <Col span={24}>
-                              <Form.Item
-                                 label="Description"
-                                 name="description"
-                                 style={{ marginBottom: 12 }}
-                              >
-                                 <Input.TextArea
-                                    rows={2}
-                                    disabled={isEditingManagedConnection}
-                                 />
-                              </Form.Item>
-                           </Col>
-                        </Row>
-
-                        <ConnectionSettingsFields
-                           fields={formFields}
-                           disabled={isEditingManagedConnection}
-                        />
-                     </Space>
-                  )}
-
-                  {modalStep === 2 && hasCredentialStep && formProvider && (
-                     <Space
-                        orientation="vertical"
-                        size="small"
-                        style={{ width: "100%" }}
-                     >
-                        <Row gutter={[12, 0]}>
-                           <Col span={12}>
-                              <Form.Item
-                                 label="Authentication"
-                                 name="authType"
-                                 style={{ marginBottom: 12 }}
-                              >
-                                 <Select
-                                    disabled={isEditingManagedConnection}
-                                    options={formProvider.authTypes.map(
-                                       (value) => ({
-                                          label: getAuthTypeLabel(value),
-                                          value
-                                       })
-                                    )}
-                                 />
-                              </Form.Item>
-                           </Col>
-
-                           <Col span={12}>
-                              <Form.Item
-                                 label="Execution Mode"
-                                 name="executionMode"
-                                 style={{ marginBottom: 12 }}
-                              >
-                                 <Select
-                                    disabled={isEditingManagedConnection}
-                                    options={formProvider.executionModes.map(
-                                       (value) => ({
-                                          label:
-                                             getExecutionModeLabel(value) ||
-                                             value,
-                                          value
-                                       })
-                                    )}
-                                 />
-                              </Form.Item>
-                           </Col>
-                        </Row>
 
                         {editingConnection && (
                            <Alert
@@ -920,14 +744,6 @@ const ProjectCatalogsPage = () => {
                            </Col>
                         </Row>
                      </Space>
-                  )}
-
-                  {modalStep === modalSteps.length - 1 && (
-                     <DataSourceReviewPanel
-                        values={watchedValues}
-                        provider={formProvider}
-                        editingConnection={editingConnection}
-                     />
                   )}
                </Space>
             </Form>

@@ -16,22 +16,13 @@ class IKnowledgeServiceProtocol(Protocol):
 
     async def search_concepts(self, query: str, limit: int = 10) -> list[OkfConcept]: ...
 
-    async def list_proposals(self) -> list[OkfConcept]: ...
-
-    async def propose_concept(
+    async def save_agent_concept(
         self,
         *,
-        draft: OkfConcept,
-        proposed_by: str,
+        concept: OkfConcept,
+        agent: str,
         chat_session_id: str | None = None,
     ) -> OkfConcept: ...
-
-    async def approve_concept(
-        self,
-        concept_id: str,
-        *,
-        approved_by: str,
-    ) -> OkfConcept | None: ...
 
     async def upsert_concept(self, concept: OkfConcept) -> OkfConcept: ...
 

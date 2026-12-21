@@ -32,7 +32,7 @@ Those layers are complementary, not competing:
 | `kontext-file` | File, chart, and notebook domain logic | File services, notebook/chart editing, file-owned jobs | Generic query orchestration, auth concerns |
 | `kontext-project` | Project domain logic | Project services, project stats/events, project-owned jobs | Shared auth/config primitives |
 | `kontext-query` | Query sessions and query orchestration | Query submission, session services, SQL validation, session storage, the in-process query-session adapter | FastAPI routing, generic auth, importing `kontext-engine` |
-| `kontext-job` | Job framework and durable run orchestration | Job contracts, context, scheduling, registry, execution service, definitions home, run projection, events/logs, lifecycle | DuckDB engines, API bootstrap, home for domain jobs |
+| `kontext-job` | Job framework and durable run orchestration | Job contracts, context, registry, execution service, definitions home, run projection, events/logs, lifecycle | DuckDB engines, API bootstrap, home for domain jobs |
 | `kontext-engine` | In-process compute implementations | DuckDB engines, live-SQL engine, in-process chat/job adapters, in-process dispatchers | Deployment bootstrap, API transport, importing `kontext-query`/`kontext-catalog` |
 | `kontext-kernel` | Separate-process Python execution topology | Execution contracts, validation policy, child harness, wire protocol, kernel manager/pool, runner backends | Deployment composition, other Kontext domain deps, provider selection |
 | `kontext-runtime` | Deployment composition/bootstrap | Provider/backend selection, local process composition, managed Python environment, startup glue | Domain logic, heavy compute engines, API router logic |

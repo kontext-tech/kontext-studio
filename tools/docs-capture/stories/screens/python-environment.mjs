@@ -1,18 +1,21 @@
 const contentClip = async (page) => {
    // The card ends well above the fold, so a viewport shot is mostly
    // whitespace. The header carries Refresh and Prepare Environment, so crop to
-   // the header plus the content rather than to the card alone.
+   // the header plus the Runtime Details card rather than the whole page.
    const container = await page.locator(".ant-layout-content").boundingBox();
    const heading = await page
       .getByRole("heading", { name: "Python Environment" })
       .boundingBox();
-   const tabs = await page.locator(".ant-tabs").first().boundingBox();
-   if (!container || !heading || !tabs) {
+   const card = await page
+      .locator(".ant-layout-content .ant-card")
+      .first()
+      .boundingBox();
+   if (!container || !heading || !card) {
       throw new Error("Python environment layout is not measurable.");
    }
    const top = heading.y - 12;
    const bottom = Math.min(
-      tabs.y + tabs.height + 24,
+      card.y + card.height + 24,
       container.y + container.height
    );
    return {
@@ -35,20 +38,9 @@ export default {
       {
          id: "python-environment",
          caption:
-            "**Python Environment** reports the runtime identity, backend, Python version, profile, and preparation status, with actions to prepare or refresh the runtime.",
+            "**Python Environment** reports the runtime identity, backend, Python version, profile, package count, and preparation status, with actions to prepare or refresh the runtime and install extra packages.",
          before: async (page) => {
             await page.getByText("Runtime Details").first().waitFor();
-         },
-         screenshotClip: contentClip
-      },
-      {
-         id: "managed-packages",
-         caption:
-            "**Managed Packages** lists the packages that come with the selected runtime profile and the version and spec Kontext resolved for each one.",
-         before: async (page) => {
-            await page.getByRole("tab", { name: "Managed Packages" }).click();
-            await page.locator(".ant-table").first().waitFor();
-            await page.waitForTimeout(400);
          },
          screenshotClip: contentClip
       }

@@ -32,13 +32,13 @@ which tables and columns exist.
 
 ## Add an external source
 
-<!-- docs:capture 03-connect-a-data-source hash=53d22ff66f7d -->
+<!-- docs:capture 03-connect-a-data-source hash=0a2f7ec2caad -->
 1. Each connected source shows its provider, readiness, and connection details. **Sync Now** refreshes its schema.
    ![Each connected source shows its provider, readiness, and connection details. Sync Now refreshes its schema.](assets/03-connect-a-data-source/connection-list.png)
 2. Select **New Data Source** to add another connection.
    ![Select New Data Source to add another connection.](assets/03-connect-a-data-source/open-wizard.png)
-3. Choose a provider. External databases and file-based sources share the same wizard: provider, details, and review.
-   ![Choose a provider. External databases and file-based sources share the same wizard: provider, details, and review.](assets/03-connect-a-data-source/choose-provider.png)
+3. Choose a provider and enter its connection settings in the same form.
+   ![Choose a provider and enter its connection settings in the same form.](assets/03-connect-a-data-source/choose-provider.png)
 4. **Edit** reopens the connection form with its saved values. Leave a stored secret blank to keep it.
    ![Edit reopens the connection form with its saved values. Leave a stored secret blank to keep it.](assets/03-connect-a-data-source/edit-source.png)
 5. **Delete** removes the saved connection and its synced metadata after a confirmation, without touching the database itself.

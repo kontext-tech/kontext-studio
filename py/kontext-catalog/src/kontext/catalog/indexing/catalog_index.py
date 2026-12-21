@@ -208,7 +208,7 @@ class CatalogIndexService:
         Reads from the project's durable OKF concept store (the ``.okf`` bundle
         directory) and projects each concept into the knowledge index via
         :func:`concept_to_index_document`. This is the single knowledge source
-        for human-authored and agent-proposed concepts.
+        for human-authored and agent-written concepts.
 
         When ``recreate`` is set, the entire ``knowledge`` scope is cleared first
         so the index is rebuilt from scratch. Returns the number of documents

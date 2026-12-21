@@ -15,9 +15,7 @@ export const knowledgeQueryKeys = {
    concepts: (projectId: string) =>
       [...knowledgeQueryKeys.all(projectId), "concepts"] as const,
    concept: (projectId: string, conceptId: string) =>
-      [...knowledgeQueryKeys.all(projectId), "concept", conceptId] as const,
-   proposals: (projectId: string) =>
-      [...knowledgeQueryKeys.all(projectId), "proposals"] as const
+      [...knowledgeQueryKeys.all(projectId), "concept", conceptId] as const
 };
 
 const unwrap = <T>(
@@ -70,18 +68,6 @@ export const useKnowledgeConcept = (
    });
 };
 
-export const useKnowledgeProposals = (projectId?: string | null) => {
-   const service = useKnowledgeService();
-   return useQuery({
-      queryKey: knowledgeQueryKeys.proposals(projectId ?? ""),
-      enabled: Boolean(projectId),
-      queryFn: async () => {
-         const result = await service.listProposals(projectId as string);
-         return unwrap(result, "Failed to load knowledge proposals");
-      }
-   });
-};
-
 const useInvalidateKnowledge = (projectId?: string | null) => {
    const queryClient = useQueryClient();
    return useCallback(() => {
@@ -129,23 +115,6 @@ export const useDeleteConcept = (
                result.error?.title || "Failed to delete knowledge concept"
             );
          }
-      },
-      onSuccess: invalidate
-   });
-};
-
-export const useApproveProposal = (
-   projectId?: string | null
-): UseMutationResult<OkfConcept, Error, string> => {
-   const service = useKnowledgeService();
-   const invalidate = useInvalidateKnowledge(projectId);
-   return useMutation({
-      mutationFn: async (conceptId: string) => {
-         const result = await service.approveProposal(
-            projectId as string,
-            conceptId
-         );
-         return unwrap(result, "Failed to approve proposal");
       },
       onSuccess: invalidate
    });

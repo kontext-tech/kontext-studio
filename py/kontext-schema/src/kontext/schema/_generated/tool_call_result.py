@@ -13,7 +13,7 @@ from .catalog_search_result import CatalogSearchResult
 from .chart_batch_result import ChartBatchResult
 from .chart_result import ChartResult
 from .discovery_result import DiscoveryResult
-from .knowledge_proposal_result import KnowledgeProposalResult
+from .knowledge_save_result import KnowledgeSaveResult
 from .knowledge_search_result import KnowledgeSearchResult
 from .notebook_batch_result import NotebookBatchResult
 from .notebook_block_batch_result import NotebookBlockBatchResult
@@ -42,7 +42,7 @@ class ToolCallResult(
         | SqlValidationBatchResult
         | CatalogSearchResult
         | KnowledgeSearchResult
-        | KnowledgeProposalResult
+        | KnowledgeSaveResult
         | PythonValidationResult
         | PythonExecutionResult
         | CatalogListingResult
@@ -72,7 +72,7 @@ class ToolCallResult(
         | SqlValidationBatchResult
         | CatalogSearchResult
         | KnowledgeSearchResult
-        | KnowledgeProposalResult
+        | KnowledgeSaveResult
         | PythonValidationResult
         | PythonExecutionResult
         | CatalogListingResult

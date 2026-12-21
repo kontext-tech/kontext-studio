@@ -53,7 +53,6 @@ export * from "./utils/themeUtils";
 export * from "./components";
 
 // Export chart hooks
-export * from "./hooks/useChartDataAggregation";
 export {
    useChartFileHelpers,
    useChartFileWorkflow,

@@ -838,121 +838,6 @@
         }
       }
     },
-    "/catalog/okf/proposals": {
-      "get": {
-        "tags": [
-          "Catalog"
-        ],
-        "summary": "List Okf Proposals",
-        "description": "List agent-proposed concepts awaiting human approval.",
-        "operationId": "ListOkfProposals",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/OkfConcept"
-                  },
-                  "title": "Response Listokfproposals"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/catalog/okf/proposals/{concept_id}/approve": {
-      "post": {
-        "tags": [
-          "Catalog"
-        ],
-        "summary": "Approve Okf Proposal",
-        "description": "Approve a proposed concept, activating it and recording verification.",
-        "operationId": "ApproveOkfProposal",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "concept_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Concept Id"
-            }
-          },
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OkfConcept"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/catalog/okf/concepts/{concept_id}": {
       "get": {
         "tags": [
@@ -5563,8 +5448,7 @@
         "type": "string",
         "enum": [
           "native_pushdown",
-          "duckdb_federated",
-          "materialized"
+          "duckdb_federated"
         ],
         "title": "CatalogExecutionMode"
       },
@@ -10207,13 +10091,13 @@
         "title": "JobTriggerType",
         "description": "Job Trigger Type enum"
       },
-      "KnowledgeProposalResult": {
+      "KnowledgeSaveResult": {
         "properties": {
           "type": {
             "type": "string",
-            "const": "knowledge_proposal",
+            "const": "knowledge_save",
             "title": "Type",
-            "default": "knowledge_proposal"
+            "default": "knowledge_save"
           },
           "success": {
             "type": "boolean",
@@ -10232,7 +10116,7 @@
             "nullable": true
           },
           "concept": {
-            "description": "The proposed concept awaiting user approval",
+            "description": "The saved concept",
             "allOf": [
               {
                 "$ref": "#/components/schemas/OkfConcept"
@@ -10247,8 +10131,8 @@
           "success",
           "message"
         ],
-        "title": "KnowledgeProposalResult",
-        "description": "Result for proposing a new curated knowledge concept"
+        "title": "KnowledgeSaveResult",
+        "description": "Result for saving a curated knowledge concept"
       },
       "KnowledgeSearchResult": {
         "properties": {
@@ -12162,9 +12046,7 @@
       "ProjectFeature": {
         "type": "string",
         "enum": [
-          "Documentation",
           "DataLake",
-          "Search",
           "Chat"
         ],
         "title": "ProjectFeature",
@@ -13770,7 +13652,7 @@
             "$ref": "#/components/schemas/KnowledgeSearchResult"
           },
           {
-            "$ref": "#/components/schemas/KnowledgeProposalResult"
+            "$ref": "#/components/schemas/KnowledgeSaveResult"
           },
           {
             "$ref": "#/components/schemas/PythonValidationResult"
@@ -13859,7 +13741,7 @@
           "notebook_data_list",
           "catalog_search",
           "knowledge_search",
-          "knowledge_proposal"
+          "knowledge_save"
         ],
         "title": "ToolCallResultType"
       },
