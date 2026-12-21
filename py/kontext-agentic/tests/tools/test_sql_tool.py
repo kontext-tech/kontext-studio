@@ -274,6 +274,50 @@ class TestSqlToolsBasic:
 
     @pytest.mark.unit
     @pytest.mark.asyncio
+    async def test_validate_sql_hydrates_live_scope_from_chat_session(
+        self, mock_service_provider, sample_project
+    ):
+        mock_engine = AsyncMock()
+        mock_engine.validate_sql.return_value = (True, None)
+        mock_service_provider.get_query_execution_engine.return_value = mock_engine
+        connection_id = "550e8400-e29b-41d4-a716-446655440098"
+        entity_id = "550e8400-e29b-41d4-a716-446655440097"
+        chat_session_service = MagicMock()
+        chat_session_service.get_session = AsyncMock(
+            return_value=ChatSessionModel.model_construct(
+                id="550e8400-e29b-41d4-a716-446655440010",
+                project_id=sample_project.id,
+                session_name="Chat Session",
+                date_created=datetime.now(UTC),
+                python_execution_approval_mode="auto",
+                is_deleted=False,
+                default_catalog_connection_id=connection_id,
+                default_namespace="dbo",
+                default_entity_id=entity_id,
+                engine_type="sqlserver",
+            )
+        )
+        mock_service_provider.get_chat_session_service.return_value = chat_session_service
+
+        sql_tool = SqlTools(
+            project=sample_project,
+            runtime_provider=mock_service_provider,
+            chat_session_id="550e8400-e29b-41d4-a716-446655440010",
+        )
+
+        result_json = await sql_tool.validate_sql(sql="SELECT 1")
+        result = json.loads(result_json)
+
+        assert result["success"] is True
+        args, kwargs = mock_service_provider.get_query_execution_engine.call_args
+        assert args[0] == QueryEngineType.SQLSERVER
+        request = kwargs["request"]
+        assert request.catalog_connection_id == connection_id
+        assert request.default_namespace == "dbo"
+        assert request.default_entity_id == entity_id
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
     async def test_validate_sql_returns_failure_for_invalid_sql(
         self, mock_service_provider, sample_project
     ):

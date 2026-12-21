@@ -346,6 +346,14 @@ class InProcessQuerySessionService(IQuerySessionServiceProtocol):
             default_entity_id=default_entity_id,
             engine_type=engine_type,
         )
+        effective_session = await self.get_query_session(effective_session_id, project_id)
+        if effective_session is not None:
+            catalog_connection_id = catalog_connection_id or effective_session.catalog_connection_id
+            default_namespace = default_namespace or effective_session.default_namespace
+            default_entity_id = default_entity_id or effective_session.default_entity_id
+            resolved_engine = (
+                parse_query_engine_type(effective_session.engine_type) or resolved_engine
+            )
 
         engine = None
         query_timed_out = False

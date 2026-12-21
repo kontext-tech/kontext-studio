@@ -19,7 +19,12 @@ import pytest
 
 from kontext.common.constants import QueryConstants
 from kontext.query.in_process_query_session_service import InProcessQuerySessionService
-from kontext.schema import DataTable, QuerySessionStatus
+from kontext.schema import (
+    DataTable,
+    QueryEngineType,
+    QuerySessionModel,
+    QuerySessionStatus,
+)
 
 _PROJECT_ID = str(uuid.uuid4())
 
@@ -151,3 +156,51 @@ async def test_happy_path_does_not_call_interrupt(resolve_engine: Any) -> None:
     success_call = session_update.await_args
     assert success_call is not None
     assert success_call.kwargs["status"] == QuerySessionStatus.ACTIVE
+
+
+@pytest.mark.asyncio
+@patch("kontext.query.in_process_query_session_service.resolve_engine_for_session")
+async def test_session_only_execution_hydrates_live_sql_scope(
+    resolve_engine: Any,
+) -> None:
+    table = DataTable(columns=[], rows=[], row_count=0)
+    engine = SimpleNamespace(
+        connect=AsyncMock(),
+        fetch_data_table=AsyncMock(return_value=table),
+        dispose=AsyncMock(),
+        get_session_file_size=lambda: None,
+    )
+    resolve_engine.side_effect = _resolve_engine_side_effect(engine)
+
+    session_id = str(uuid.uuid4())
+    connection_id = str(uuid.uuid4())
+    entity_id = str(uuid.uuid4())
+    session = QuerySessionModel.model_construct(
+        id=session_id,
+        project_id=_PROJECT_ID,
+        session_name="Live SQL",
+        status=QuerySessionStatus.ACTIVE,
+        engine_type=QueryEngineType.SQLSERVER,
+        catalog_connection_id=connection_id,
+        default_namespace="dbo",
+        default_entity_id=entity_id,
+    )
+    session_update = AsyncMock(return_value=None)
+    service = _make_service(session_update=session_update)
+    service._service.get_query_session = AsyncMock(return_value=session)
+    service.get_or_create_session = AsyncMock(return_value=session_id)  # type: ignore[method-assign]
+
+    response = await service.execute_sql_with_session_management(
+        project_id=_PROJECT_ID,
+        sql_query="SELECT 1",
+        session_id=session_id,
+    )
+
+    assert response.success is True
+    assert resolve_engine.await_args is not None
+    resolve_kwargs = resolve_engine.await_args.kwargs
+    assert resolve_kwargs["engine_type"] == QueryEngineType.SQLSERVER
+    request = resolve_kwargs["request"]
+    assert request.catalog_connection_id == connection_id
+    assert request.default_namespace == "dbo"
+    assert request.default_entity_id == entity_id

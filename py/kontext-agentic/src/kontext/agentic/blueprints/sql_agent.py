@@ -12,7 +12,8 @@ import logging
 from typing import TYPE_CHECKING
 
 from kontext.agent import AgentDescriptor, AgentKind, AgentSpec, create_kontext_session_state
-from kontext.common.utils.enum_utils import enum_value
+from kontext.common.query.session_compatibility import parse_query_engine_type
+from kontext.schema import QueryEngineType
 
 from ..tools.catalog_tool import CatalogTools
 from ..tools.knowledge_tool import KnowledgeTools
@@ -38,12 +39,12 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def resolve_sql_dialect(engine_type: object | None, default_dialect: str) -> str:
+def resolve_sql_dialect(engine_type: QueryEngineType | str | None, default_dialect: str) -> str:
     """Use the active live engine's SQL dialect instead of the global default."""
-    value = enum_value(engine_type)
-    if value == "Oracle":
+    resolved_engine = parse_query_engine_type(engine_type)
+    if resolved_engine is QueryEngineType.ORACLE:
         return "Oracle SQL"
-    if value == "SQLServer":
+    if resolved_engine is QueryEngineType.SQLSERVER:
         return "T-SQL"
     return default_dialect
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID, uuid4
@@ -44,6 +45,8 @@ from .models import (
 from .models import (
     CatalogConnection as CatalogConnectionRecord,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -152,6 +155,15 @@ def _derive_query_readiness(
     return False, "not_synced"
 
 
+def _parse_enum_or_default(enum_cls: type[Any], raw: object, default: Any) -> Any:
+    if not raw:
+        return default
+    try:
+        return enum_cls(raw)
+    except ValueError:
+        return default
+
+
 def _connection_from_row(row: CatalogConnectionRecord) -> CatalogConnection:
     provider_kind = CatalogSourceKind(row.provider_kind)
     connection_kind = CatalogConnectionKind(row.connection_kind)
@@ -169,20 +181,20 @@ def _connection_from_row(row: CatalogConnectionRecord) -> CatalogConnection:
         description=row.description,
         enabled=row.enabled,
         owner_id=str(row.owner_id) if row.owner_id else None,
-        source_category=(
-            CatalogSourceCategory(row.source_category)
-            if row.source_category
-            else _default_source_category(provider_kind)
+        source_category=_parse_enum_or_default(
+            CatalogSourceCategory,
+            row.source_category,
+            _default_source_category(provider_kind),
         ),
-        auth_type=(
-            CatalogConnectionAuthType(row.auth_type)
-            if row.auth_type
-            else _default_auth_type(provider_kind)
+        auth_type=_parse_enum_or_default(
+            CatalogConnectionAuthType,
+            row.auth_type,
+            _default_auth_type(provider_kind),
         ),
-        execution_mode=(
-            CatalogExecutionMode(row.execution_mode)
-            if row.execution_mode
-            else _default_execution_mode(provider_kind)
+        execution_mode=_parse_enum_or_default(
+            CatalogExecutionMode,
+            row.execution_mode,
+            _default_execution_mode(provider_kind),
         ),
         config=model_validate_stored(CatalogConnectionConfig, row.connection_config_json or {}),
         secret_ref=row.secret_ref,
@@ -200,6 +212,18 @@ def _connection_from_row(row: CatalogConnectionRecord) -> CatalogConnection:
         is_query_ready=is_query_ready,
         readiness_reason=readiness_reason,
     )
+
+
+def _try_connection_from_row(row: CatalogConnectionRecord) -> CatalogConnection | None:
+    try:
+        return _connection_from_row(row)
+    except ValueError as exc:
+        logger.warning(
+            "Skipping catalog connection %s with unsupported metadata: %s",
+            row.id,
+            exc,
+        )
+        return None
 
 
 def _entity_summary(
@@ -243,7 +267,11 @@ class CatalogDataService(ProjectDataService):
                 .scalars()
                 .all()
             )
-            return [_connection_from_row(row) for row in rows]
+            return [
+                connection
+                for row in rows
+                if (connection := _try_connection_from_row(row)) is not None
+            ]
 
     async def get_connection_async(self, connection_id: UUID | str) -> CatalogConnection | None:
         return await asyncio.to_thread(self.get_connection, connection_id)
@@ -257,7 +285,7 @@ class CatalogDataService(ProjectDataService):
                     CatalogConnectionRecord.is_deleted == False,  # noqa: E712
                 )
             ).scalar_one_or_none()
-            return _connection_from_row(row) if row else None
+            return _try_connection_from_row(row) if row else None
 
     async def get_connection_secret_async(self, connection_id: UUID | str) -> str | None:
         return await asyncio.to_thread(self.get_connection_secret, connection_id)
