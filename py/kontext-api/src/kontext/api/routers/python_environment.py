@@ -28,7 +28,7 @@ from ..dependencies.local_auth import get_current_user
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
-    prefix="/account",
+    prefix="/host/account",
     tags=["Account"],
     dependencies=[require_site_feature(SiteFeature.PYTHON_ENVIRONMENT)],
 )

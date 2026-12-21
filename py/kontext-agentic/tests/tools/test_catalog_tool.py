@@ -78,7 +78,7 @@ async def test_catalog_tools_prefer_chat_default_connection(
             is_deleted=False,
             default_catalog_connection_id="550e8400-e29b-41d4-a716-446655440021",
             default_namespace="crm",
-            engine_type="sqlserver",
+            engine_type="duckdb",
         )
     )
     mock_service_provider.get_chat_session_service.return_value = chat_session_service

@@ -71,7 +71,6 @@ _ORACLE_SYSTEM_SCHEMAS = frozenset(
         "XDB",
     }
 )
-_TERADATA_SYSTEM_SCHEMAS = frozenset({"dbc", "sysadmin", "sys_calendar"})
 
 
 CATALOG_CONNECTOR_SPECS = MappingProxyType(
@@ -91,7 +90,7 @@ CATALOG_CONNECTOR_SPECS = MappingProxyType(
                     "defaultNamespace": "bronze",
                 }
             ),
-            query_engine_type=QueryEngineType.DUCKDB,
+            query_engine_type=QueryEngineType("DuckDB"),
             default_namespace="bronze",
         ),
         CatalogSourceKind.DUCKDBEXTERNAL: CatalogConnectorSpec(
@@ -102,7 +101,7 @@ CATALOG_CONNECTOR_SPECS = MappingProxyType(
             auth_types=(CatalogConnectionAuthType.NONE,),
             execution_modes=(CatalogExecutionMode.DUCKDBFEDERATED,),
             default_config=MappingProxyType({"databasePath": "", "defaultNamespace": "main"}),
-            query_engine_type=QueryEngineType.DUCKDB,
+            query_engine_type=QueryEngineType("DuckDB"),
             duckdb_attach_type="duckdb",
             default_namespace="main",
         ),
@@ -122,7 +121,7 @@ CATALOG_CONNECTOR_SPECS = MappingProxyType(
                     "defaultNamespace": "default",
                 }
             ),
-            query_engine_type=QueryEngineType.DUCKDB,
+            query_engine_type=QueryEngineType("DuckDB"),
             sqlalchemy_driver="mysql+pymysql",
             default_port=3306,
             duckdb_extension="mysql",
@@ -168,7 +167,7 @@ CATALOG_CONNECTOR_SPECS = MappingProxyType(
                     "defaultNamespace": "public",
                 }
             ),
-            query_engine_type=QueryEngineType.DUCKDB,
+            query_engine_type=QueryEngineType("DuckDB"),
             sqlalchemy_driver="postgresql+psycopg",
             default_port=5432,
             duckdb_extension="postgres",
@@ -204,28 +203,6 @@ CATALOG_CONNECTOR_SPECS = MappingProxyType(
             schema_exclusions=_SQLSERVER_SYSTEM_SCHEMAS,
             default_namespace="dbo",
         ),
-        CatalogSourceKind.TERADATAEXTERNAL: CatalogConnectorSpec(
-            provider_kind=CatalogSourceKind.TERADATAEXTERNAL,
-            display_name="Teradata",
-            connection_kind=CatalogConnectionKind.EXTERNAL,
-            source_category=CatalogSourceCategory.SQL,
-            auth_types=(CatalogConnectionAuthType.SECRETREF,),
-            execution_modes=(CatalogExecutionMode.NATIVEPUSHDOWN,),
-            default_config=MappingProxyType(
-                {
-                    "host": "localhost",
-                    "username": "dbc",
-                    "databaseName": "dbc",
-                    "defaultNamespace": "dbc",
-                    "options": {"logmech": "TD2"},
-                }
-            ),
-            query_engine_type=QueryEngineType.TERADATA,
-            sqlalchemy_driver="teradata+teradatasql",
-            default_port=1025,
-            schema_exclusions=_TERADATA_SYSTEM_SCHEMAS,
-            default_namespace="dbc",
-        ),
         CatalogSourceKind.SQLITEEXTERNAL: CatalogConnectorSpec(
             provider_kind=CatalogSourceKind.SQLITEEXTERNAL,
             display_name="SQLite",
@@ -234,7 +211,7 @@ CATALOG_CONNECTOR_SPECS = MappingProxyType(
             auth_types=(CatalogConnectionAuthType.NONE,),
             execution_modes=(CatalogExecutionMode.DUCKDBFEDERATED,),
             default_config=MappingProxyType({"databasePath": "", "defaultNamespace": "main"}),
-            query_engine_type=QueryEngineType.DUCKDB,
+            query_engine_type=QueryEngineType("DuckDB"),
             sqlalchemy_driver="sqlite",
             duckdb_extension="sqlite",
             duckdb_attach_type="sqlite",
@@ -272,7 +249,7 @@ def resolve_query_engine_type_for_connection(
     connection: CatalogConnection | None,
 ) -> QueryEngineType:
     if connection is None:
-        return QueryEngineType.DUCKDB
+        return QueryEngineType("DuckDB")
     spec = get_catalog_connector_spec(connection.provider_kind)
     return spec.query_engine_type
 
@@ -309,17 +286,17 @@ def build_sqlalchemy_connection_url(
         elif config.port:
             server = f"{server},{config.port}"
         odbc_pairs = [
-            ("DRIVER", f"{{{driver}}}"),
-            ("SERVER", server),
-            ("DATABASE", str(config.database_name)),
+            ("DRIVER", _format_odbc_value(driver)),
+            ("SERVER", _format_odbc_value(server)),
+            ("DATABASE", _format_odbc_value(str(config.database_name))),
         ]
         if config.username:
-            odbc_pairs.append(("UID", config.username))
+            odbc_pairs.append(("UID", _format_odbc_value(str(config.username))))
         if secret_value:
-            odbc_pairs.append(("PWD", secret_value))
+            odbc_pairs.append(("PWD", _format_odbc_value(secret_value)))
         for key, value in options.items():
             if value not in (None, ""):
-                odbc_pairs.append((str(key), str(value)))
+                odbc_pairs.append((str(key), _format_odbc_value(str(value))))
         odbc_str = ";".join(f"{key}={value}" for key, value in odbc_pairs)
         return f"{spec.sqlalchemy_driver}:///?odbc_connect={quote(odbc_str, safe='')}"
 
@@ -337,17 +314,6 @@ def build_sqlalchemy_connection_url(
         )
         return f"{base}?{urlencode({'service_name': service_name})}"
 
-    if connection.provider_kind == CatalogSourceKind.TERADATAEXTERNAL:
-        _require_host_and_database(connection)
-        query = dict(config.options or {})
-        if config.port:
-            query.setdefault("dbs_port", str(config.port))
-        query_string = f"?{urlencode(query)}" if query else ""
-        return (
-            f"{spec.sqlalchemy_driver}://{username}:{password}@{config.host}/"
-            f"{quote(config.database_name or '', safe='')}{query_string}"
-        )
-
     if connection.provider_kind == CatalogSourceKind.SQLITEEXTERNAL:
         if not config.database_path:
             raise ValueError("SQLite catalog connections require config.databasePath")
@@ -357,6 +323,11 @@ def build_sqlalchemy_connection_url(
         return f"sqlite:///{resolved}"
 
     raise ValueError(f"SQLAlchemy connection URLs are not supported for {connection.provider_kind}")
+
+
+def _format_odbc_value(value: str) -> str:
+    """Quote an ODBC connection-string value, escaping literal braces."""
+    return "{" + value.replace("}", "}}") + "}"
 
 
 def filter_catalog_schema_names(

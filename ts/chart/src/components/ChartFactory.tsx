@@ -66,9 +66,6 @@ const chartComponents: Record<ChartType, React.ElementType> = {
    radar: React.lazy(() =>
       import("@ant-design/plots").then((m) => ({ default: m.Radar }))
    ),
-   stock: React.lazy(() =>
-      import("@ant-design/plots").then((m) => ({ default: m.Stock }))
-   ),
    map: React.lazy(() =>
       import("./MapChart").then((m) => ({ default: m.MapChart }))
    )

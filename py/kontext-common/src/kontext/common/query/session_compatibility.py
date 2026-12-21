@@ -11,16 +11,14 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
+from kontext.common.utils.enum_utils import enum_value
 from kontext.schema import QueryEngineType, QuerySessionModel, QuerySessionStatus
 
 
 def normalize_engine_value(engine_type: QueryEngineType | str | None) -> str | None:
     """Normalize enum and string engine values for comparisons."""
-    if engine_type is None:
-        return None
-    if isinstance(engine_type, QueryEngineType):
-        return str(engine_type.value).lower()
-    return str(engine_type).lower()
+    value = enum_value(engine_type)
+    return value.lower() if value is not None else None
 
 
 def requires_catalog_connection(
@@ -30,8 +28,18 @@ def requires_catalog_connection(
     return normalize_engine_value(engine_type) in {
         normalize_engine_value(QueryEngineType.SQLSERVER),
         normalize_engine_value(QueryEngineType.ORACLE),
-        normalize_engine_value(QueryEngineType.TERADATA),
     }
+
+
+def parse_query_engine_type(engine_type: QueryEngineType | str | None) -> QueryEngineType | None:
+    """Return a validated QueryEngineType for supported values, else ``None``."""
+    normalized = normalize_engine_value(engine_type)
+    if normalized is None:
+        return None
+    for candidate in QueryEngineType:
+        if normalize_engine_value(candidate) == normalized:
+            return candidate
+    return None
 
 
 def get_session_timestamp(session: QuerySessionModel) -> float:
@@ -70,6 +78,13 @@ def is_session_compatible(
     if expected_session_id and str(session.id) != str(expected_session_id):
         return False
 
+    effective_engine = engine_type or session.engine_type
+    if (
+        requires_catalog_connection(effective_engine)
+        and not str(session.catalog_connection_id or "").strip()
+    ):
+        return False
+
     # A session materializes the catalog at initialization time. If the catalog
     # has since changed, its DuckDB views/attachments are stale: reject reuse so
     # a fresh session is built (and the stale file is cleaned up by the caller).
@@ -77,13 +92,6 @@ def is_session_compatible(
         expected_catalog_revision
         and getattr(session, "catalog_revision", None)
         and session.catalog_revision != expected_catalog_revision
-    ):
-        return False
-
-    effective_engine = engine_type or session.engine_type
-    if (
-        requires_catalog_connection(effective_engine)
-        and not str(session.catalog_connection_id or "").strip()
     ):
         return False
 

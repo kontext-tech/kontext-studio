@@ -9,7 +9,7 @@ describe("Core API Schemas", () => {
       it("should validate enum schemas correctly", () => {
          // Test AccessLevel enum
          expect(CoreAPI.AccessLevelSchema.parse("Private")).toBe("Private");
-         expect(CoreAPI.AccessLevelSchema.parse("Public")).toBe("Public");
+         expect(() => CoreAPI.AccessLevelSchema.parse("Public")).toThrow();
          expect(() => CoreAPI.AccessLevelSchema.parse("Invalid")).toThrow();
       });
    });
@@ -34,8 +34,6 @@ describe("Core API Schemas", () => {
          const minimalProject = {
             configuration: {
                allowedFileTypes: [],
-               maxFileBytesSize: 1000000,
-               totalStorageAllocationBytes: 10000000,
                features: []
             },
             id: "123e4567-e89b-12d3-a456-426614174000",
@@ -69,8 +67,6 @@ describe("Core API Schemas", () => {
       it("should reject legacy project configuration fields", () => {
          const configWithLegacyFields = {
             allowedFileTypes: [],
-            maxFileBytesSize: 1000000,
-            totalStorageAllocationBytes: 10000000,
             features: [],
             allowed_llm_model_ids: ["legacy-model"],
             is_local: true
@@ -116,8 +112,7 @@ describe("Core API Schemas", () => {
             projectCode: "TEST",
             configuration: {
                allowedFileTypes: [],
-               maxFileBytesSize: 1000000,
-               totalStorageAllocationBytes: 10000000
+               features: []
             }
          };
 

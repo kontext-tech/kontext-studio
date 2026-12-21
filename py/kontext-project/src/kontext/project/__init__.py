@@ -13,7 +13,6 @@ from .local_data import (
     load_local_project_model,
 )
 from .service import ProjectService
-from .stats import get_project_stats
 
 __all__ = [
     "ProjectService",
@@ -23,7 +22,6 @@ __all__ = [
     "get_local_project_roles_for_user",
     "get_project_by_code_service",
     "get_project_service",
-    "get_project_stats",
     "load_local_project_model",
     "update_project_service",
 ]

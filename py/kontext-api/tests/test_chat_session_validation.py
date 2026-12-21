@@ -30,7 +30,7 @@ def client(mock_jwt_secret):
 def test_create_chat_session_resolves_model_without_project_allowlist(client):
     project_id = str(uuid.uuid4())
     mock_project = ProjectModel(
-        access_level=AccessLevel.PRIVATE,
+        access_level=AccessLevel("Private"),
         date_created=datetime.now(UTC),
         id=project_id,
         project_name="Test Project",
@@ -39,8 +39,6 @@ def test_create_chat_session_resolves_model_without_project_allowlist(client):
         is_deleted=False,
         configuration=ProjectConfiguration(
             allowed_file_types=[],
-            max_file_bytes_size=0,
-            total_storage_allocation_bytes=0,
             features=[],
         ),
     )
@@ -94,7 +92,7 @@ def test_create_chat_session_resolves_model_without_project_allowlist(client):
 def test_update_chat_session_forbidden_model(client):
     project_id = str(uuid.uuid4())
     mock_project = ProjectModel(
-        access_level=AccessLevel.PRIVATE,
+        access_level=AccessLevel("Private"),
         date_created=datetime.now(UTC),
         id=project_id,
         project_name="Test Project",
@@ -103,8 +101,6 @@ def test_update_chat_session_forbidden_model(client):
         is_deleted=False,
         configuration=ProjectConfiguration(
             allowed_file_types=[],
-            max_file_bytes_size=0,
-            total_storage_allocation_bytes=0,
             features=[],
         ),
     )

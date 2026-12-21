@@ -596,43 +596,6 @@ class NotebookChartsMixin(NotebookCoreMixin):
 
     @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
     @validate_guids("notebook_id", "data_table_id")
-    async def add_stock_chart(
-        self,
-        notebook_id: str,
-        data_table_id: str,
-        x_field: str,
-        open_field: str,
-        close_field: str,
-        low_field: str,
-        high_field: str,
-        title: str = "Stock Chart",
-        position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
-    ) -> str:
-        """Add stock chart to notebook."""
-        return await self._add_chart_block(
-            chart_kind="stock",
-            notebook_id=notebook_id,
-            data_table_id=data_table_id,
-            fields={
-                "x_field": x_field,
-                "y_field": [open_field, close_field, low_field, high_field],
-            },
-            title=title,
-            position=position,
-            run_context=run_context,
-            build_config=lambda: ChartService.create_stock_chart_config(
-                title=title,
-                x_field=x_field,
-                open_field=open_field,
-                close_field=close_field,
-                low_field=low_field,
-                high_field=high_field,
-            ),
-        )
-
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id", "data_table_id")
     async def add_map_chart(
         self,
         notebook_id: str,
@@ -847,7 +810,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
 
         ``config`` is a flat camelCase chart configuration object with an
         explicit ``chartType`` (line, bar, column, area, pie, scatter, dualAxes,
-        funnel, heatmap, histogram, box, radar, stock, map), ``title`` and
+        funnel, heatmap, histogram, box, radar, map), ``title`` and
         ``height``, then the kind's field keys. The block keeps its id,
         position, and data reference - prefer this over delete-and-re-add for
         small changes.

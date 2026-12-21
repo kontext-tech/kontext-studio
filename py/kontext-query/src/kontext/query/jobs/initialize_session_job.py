@@ -3,7 +3,7 @@ Initialize Session Job
 
 Initializes a query session with catalog context, creates cloud storage
 connections, and sets up Iceberg-backed relations for data querying.
-Supports multiple engines including DuckDB, Snowflake, and others.
+Executes a query session initialization for the DuckDB engine.
 """
 
 import logging
@@ -35,8 +35,8 @@ class InitializeSessionParams(BaseJobParams):
     user_id: str | None = Field(default=None, description="User ID who owns the session")
     persistent: bool = Field(default=True, description="Whether the session is persistent")
     engine_type: QueryEngineType = Field(
-        default=QueryEngineType.DUCKDB,
-        description="The query engine type (e.g. DuckDB, Snowflake)",
+        default=QueryEngineType("DuckDB"),
+        description="The query engine type",
     )
 
 

@@ -1055,7 +1055,7 @@ class DuckDBQueryEngine:
             table_schema = TableSchemaModel(table_name=table_name, columns=columns)
 
             return TableDiscoveryModel(
-                engine_type=QueryEngineType.DUCKDB,
+                engine_type=QueryEngineType("DuckDB"),
                 catalog_name="default",
                 schema_name=schema_name,
                 table=table_schema,
@@ -1273,7 +1273,7 @@ class DuckDBQueryEngine:
             default_entity_id=self.config.default_entity_id,
             owner_id=self.config.user_id,
             status=QuerySessionStatus.ACTIVE,
-            engine_type=QueryEngineType.DUCKDB,
+            engine_type=QueryEngineType("DuckDB"),
             created_at=self.created_at,
             last_accessed_at=self.created_at,
             is_persistent=self.config.persistent,

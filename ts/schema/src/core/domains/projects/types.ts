@@ -4,7 +4,7 @@ import { z } from "zod";
  * Access Level enum
  */
 export const AccessLevelSchema = z
-   .enum(["Private", "Public"])
+   .enum(["Private"])
    .describe("Access Level enum");
 
 export type AccessLevel = z.infer<typeof AccessLevelSchema>;

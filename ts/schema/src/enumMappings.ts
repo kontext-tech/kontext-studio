@@ -37,8 +37,7 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
    },
 
    AccessLevel: {
-      Private: 0,
-      Public: 1
+      Private: 0
    },
 
    ChannelType: {
@@ -46,23 +45,6 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
       Web: 1,
       Mobile: 2,
       Api: 3
-   },
-
-   JobRunSortBy: {
-      DateCreated: 0,
-      StartedAt: 1,
-      CompletedAt: 2,
-      Duration: 3,
-      Status: 4,
-      JobName: 5
-   },
-
-   JobSortBy: {
-      DateCreated: 0,
-      Name: 1,
-      DateModified: 2,
-      Type: 3,
-      LastRunDate: 4
    },
 
    UserType: {

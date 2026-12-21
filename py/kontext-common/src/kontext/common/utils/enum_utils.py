@@ -18,7 +18,10 @@ def enum_value(value: object | None) -> str | None:
     if isinstance(value, str):
         return value
     member_value = getattr(value, "value", None)
-    return member_value if isinstance(member_value, str) else None
+    if isinstance(member_value, str):
+        return member_value
+    root_value = getattr(value, "root", None)
+    return root_value if isinstance(root_value, str) else None
 
 
 @overload

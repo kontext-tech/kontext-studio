@@ -137,55 +137,6 @@ export type LogLevel = z.infer<typeof LogLevelSchema>;
 export const LogLevel = LogLevelSchema.enum;
 
 /**
- * Job Run Sort By enum - for sorting job run lists
- */
-const JobRunSortByEnumSchema = z.enum([
-   "DateCreated",
-   "StartedAt",
-   "CompletedAt",
-   "Duration",
-   "Status",
-   "JobName"
-]);
-export const JobRunSortBy = JobRunSortByEnumSchema.enum;
-
-export const JobRunSortBySchema = JobRunSortByEnumSchema.default(
-   "DateCreated"
-).describe("Job Run Sort By model from Kontext API");
-
-export type JobRunSortBy = z.infer<typeof JobRunSortBySchema>;
-
-/**
- * Job Sort By enum - for sorting job lists
- */
-const JobSortByEnumSchema = z.enum([
-   "DateCreated",
-   "Name",
-   "DateModified",
-   "Type",
-   "LastRunDate"
-]);
-export const JobSortBy = JobSortByEnumSchema.enum;
-
-export const JobSortBySchema = JobSortByEnumSchema.default(
-   "DateCreated"
-).describe("Job Sort By model from Kontext API");
-
-export type JobSortBy = z.infer<typeof JobSortBySchema>;
-
-/**
- * Execute Job Now Request - for immediate job execution
- */
-export const ExecuteJobNowRequestSchema = z
-   .object({
-      parameters: z.object({}).nullable().optional(),
-      executionId: z.string().nullable().optional()
-   })
-   .describe("Execute Job Now Request model from Kontext API");
-
-export type ExecuteJobNowRequest = z.infer<typeof ExecuteJobNowRequestSchema>;
-
-/**
  * Reset Job Runs Request - reset specific job runs
  */
 export const ResetJobRunsRequestSchema = z
@@ -196,31 +147,3 @@ export const ResetJobRunsRequestSchema = z
    .describe("Reset Job Runs Request model from Kontext API");
 
 export type ResetJobRunsRequest = z.infer<typeof ResetJobRunsRequestSchema>;
-
-/**
- * Reset All Failed Jobs Request - reset all failed jobs in a project
- */
-export const ResetAllFailedJobsRequestSchema = z
-   .object({
-      projectId: z.guid().nullable().optional(),
-      reason: z.string().min(1).max(500)
-   })
-   .describe("Reset All Failed Jobs Request model from Kontext API");
-
-export type ResetAllFailedJobsRequest = z.infer<
-   typeof ResetAllFailedJobsRequestSchema
->;
-
-/**
- * Update Job Run Parameters Request - update parameters for a job run
- */
-export const UpdateJobRunParametersRequestSchema = z
-   .object({
-      parameters: z.string(),
-      reason: z.string().min(3).max(500)
-   })
-   .describe("Update Job Run Parameters Request model from Kontext API");
-
-export type UpdateJobRunParametersRequest = z.infer<
-   typeof UpdateJobRunParametersRequestSchema
->;

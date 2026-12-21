@@ -6,91 +6,42 @@ import asyncio
 import logging
 from uuid import UUID
 
+from kontext.common.config import get_config
 from kontext.common.project_scoped import ProjectScopedService
-from kontext.data import JobRunDataService, get_sync_db_session
+from kontext.data import get_sync_db_session
 from kontext.data.models import Project
 from kontext.data.project_configuration import normalize_project_configuration
-from kontext.file import FileService
-from kontext.schema import (
-    ProjectConfiguration,
-    ProjectModel,
-    ProjectStatsModel,
-)
-from kontext.storage import get_storage_provider
-from kontext.storage.providers.base import BaseStorageProvider
+from kontext.schema import ProjectConfiguration, ProjectModel
 
-from .local import to_project_model
+from .local import (
+    resolve_local_project_configuration,
+    to_project_model,
+    write_local_project_configuration,
+)
 
 logger = logging.getLogger(__name__)
 
 
 class ProjectService(ProjectScopedService):
-    """Business service for project-level operations and statistics."""
+    """Business service for project-level operations."""
 
     def __init__(self, project_id: UUID):
         super().__init__(project_id)
-        self._storage_provider: BaseStorageProvider | None = None
-        self._file_service = None
-        self._job_run_service = None
-
-    @property
-    def storage_provider(self) -> BaseStorageProvider:
-        if self._storage_provider is None:
-            self._storage_provider = get_storage_provider()
-        return self._storage_provider
-
-    @property
-    def file_service(self) -> FileService:
-        if self._file_service is None:
-            self._file_service = FileService(
-                project_id=self.project_id, storage_provider=self.storage_provider
-            )
-        return self._file_service
-
-    @property
-    def job_run_service(self) -> JobRunDataService:
-        if self._job_run_service is None:
-            self._job_run_service = JobRunDataService(project_id=self.project_id)
-        return self._job_run_service
-
-    async def get_project_stats_async(self) -> ProjectStatsModel:
-        try:
-            file_stats = await self.file_service.get_project_file_stats(UUID(self.project_id))
-            total_duration_ms = await self.job_run_service.get_total_completed_duration_ms_async()
-            return ProjectStatsModel(
-                project_id=str(self.project_id),
-                file_count=file_stats.file_count,
-                total_size_in_bytes=file_stats.total_size_in_bytes,
-                total_job_run_duration_ms=int(total_duration_ms or 0),
-            )
-        except Exception as exc:
-            logger.error(
-                "Failed to get project stats for project %s: %s",
-                self.project_id,
-                exc,
-            )
-            raise
-
-    async def _get_used_storage_bytes(self) -> int:
-        def _get():
-            with get_sync_db_session() as session:
-                project = session.get(Project, self.project_uuid)
-                if project:
-                    return project.used_storage_bytes
-                return 0
-
-        try:
-            return await asyncio.to_thread(_get)
-        except Exception as exc:
-            logger.error(
-                "Failed to get used storage bytes for %s: %s",
-                self.project_id,
-                exc,
-            )
-            return 0
 
     async def sync_project_async(self, model: ProjectModel) -> None:
-        def _sync():
+        def _sync() -> None:
+            configuration = normalize_project_configuration(model.configuration)
+            is_local = get_config().local_mode
+            if is_local and configuration is not None:
+                write_local_project_configuration(str(self.project_id), configuration)
+            stored_configuration = (
+                None
+                if is_local
+                else (
+                    configuration.model_dump(by_alias=True) if configuration is not None else None
+                )
+            )
+
             with get_sync_db_session() as session:
                 project = session.get(Project, self.project_uuid)
                 created_at = model.date_created
@@ -115,15 +66,12 @@ class ProjectService(ProjectScopedService):
                         )
 
                 if project:
-                    configuration = (
-                        normalize_project_configuration(model.configuration) or model.configuration
-                    )
                     project.project_name = model.project_name
                     project.project_code = model.project_code
-                    project.configuration = configuration.model_dump(by_alias=True)
+                    project.configuration = stored_configuration
                     project.project_description = model.project_description
                     project.owner_id = owner_uuid
-                    project.access_level = model.access_level.value if model.access_level else None
+                    project.access_level = model.access_level.root if model.access_level else None
                     project.date_created = created_at
                     project.modified_by_user_id = modified_by_uuid
                     project.date_modified = modified_at
@@ -131,17 +79,14 @@ class ProjectService(ProjectScopedService):
                     project.date_deleted = deleted_at
                     logger.info("Updated project %s", self.project_id)
                 else:
-                    configuration = (
-                        normalize_project_configuration(model.configuration) or model.configuration
-                    )
                     project = Project(
                         id=self.project_id,
                         project_name=model.project_name,
                         project_code=model.project_code,
-                        configuration=configuration.model_dump(by_alias=True),
+                        configuration=stored_configuration,
                         project_description=model.project_description,
                         owner_id=owner_uuid,
-                        access_level=model.access_level.value if model.access_level else None,
+                        access_level=model.access_level.root if model.access_level else None,
                         date_created=created_at,
                         modified_by_user_id=modified_by_uuid,
                         date_modified=modified_at,
@@ -160,14 +105,15 @@ class ProjectService(ProjectScopedService):
             raise
 
     async def get_project_configuration_async(self) -> ProjectConfiguration | None:
-        def _get():
+        def _get() -> ProjectConfiguration | None:
             with get_sync_db_session() as session:
                 project = session.get(Project, self.project_uuid)
-                if project and project.configuration:
-                    return normalize_project_configuration(
-                        ProjectConfiguration.from_dict(project.configuration)
-                    )
-                return None
+                if not project:
+                    return None
+                resolved = resolve_local_project_configuration(
+                    str(self.project_id), project.configuration
+                )
+                return normalize_project_configuration(resolved)
 
         try:
             return await asyncio.to_thread(_get)
@@ -182,29 +128,11 @@ class ProjectService(ProjectScopedService):
     async def get_project_async(self, project_id: str | None = None) -> ProjectModel | None:
         self._validate_project_id(project_id)
 
-        def _get_project():
+        def _get_project() -> ProjectModel | None:
             with get_sync_db_session() as session:
                 project = session.get(Project, self.project_uuid)
                 if not project:
                     return None
-
-                config = None
-                if project.configuration:
-                    try:
-                        config = normalize_project_configuration(
-                            ProjectConfiguration.from_dict(project.configuration)
-                        )
-                    except Exception as exc:
-                        logger.warning(
-                            "Failed to parse configuration for project %s: %s",
-                            self.project_id,
-                            exc,
-                        )
-                        config = None
-
-                if not config:
-                    return None
-
                 return to_project_model(project)
 
         try:

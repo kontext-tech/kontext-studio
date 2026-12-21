@@ -22,6 +22,8 @@ from uuid import UUID
 
 from kontext.common.python_execution.runner import PythonRunnerHostBridge
 from kontext.common.query.engine import QueryEngineRequest, QueryEngineType
+from kontext.common.query.session_compatibility import parse_query_engine_type
+from kontext.common.utils.enum_utils import enum_value
 from kontext.jobs.job_context import JobContext
 from kontext.schema import (
     ArtifactOrigin,
@@ -88,12 +90,9 @@ def normalize_read_only_sql(sql: str) -> str:
 
 def resolve_query_engine_type(engine_type: str | None) -> QueryEngineType:
     if not engine_type:
-        return QueryEngineType.DUCKDB
+        return QueryEngineType("DuckDB")
 
-    try:
-        return QueryEngineType(engine_type)
-    except ValueError:
-        return QueryEngineType.DUCKDB
+    return parse_query_engine_type(engine_type) or QueryEngineType("DuckDB")
 
 
 class ManagedPythonBridge(PythonRunnerHostBridge):
@@ -163,7 +162,7 @@ class ManagedPythonBridge(PythonRunnerHostBridge):
             default_namespace=parameters.default_namespace,
             default_entity_id=parameters.default_entity_id,
             session_name="Managed Python SQL",
-            engine_type=effective_engine_type.value,
+            engine_type=enum_value(effective_engine_type),
         )
 
         engine = runtime_provider.get_query_execution_engine(
@@ -187,7 +186,7 @@ class ManagedPythonBridge(PythonRunnerHostBridge):
             {
                 "Title": title,
                 "QuerySessionId": effective_session_id,
-                "EngineType": effective_engine_type.value,
+                "EngineType": enum_value(effective_engine_type),
             },
         )
 

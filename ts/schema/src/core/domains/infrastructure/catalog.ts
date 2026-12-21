@@ -11,19 +11,12 @@ const defaultCapabilities = {
    supportsWrite: false
 } as const;
 
-export const CatalogSourceCategorySchema = z.enum(["lakehouse", "sql", "api"]);
+export const CatalogSourceCategorySchema = z.enum(["lakehouse", "sql"]);
 
 export type CatalogSourceCategory = z.infer<typeof CatalogSourceCategorySchema>;
 export const CatalogSourceCategory = CatalogSourceCategorySchema.enum;
 
-export const CatalogConnectionAuthTypeSchema = z.enum([
-   "none",
-   "username_password",
-   "secret_ref",
-   "api_key",
-   "oauth_client_credentials",
-   "service_account"
-]);
+export const CatalogConnectionAuthTypeSchema = z.enum(["none", "secret_ref"]);
 
 export type CatalogConnectionAuthType = z.infer<
    typeof CatalogConnectionAuthTypeSchema
@@ -55,11 +48,7 @@ export const CatalogSourceKindSchema = z.enum([
    "oracle_external",
    "postgresql_external",
    "sqlserver_external",
-   "snowflake_external",
-   "bigquery_external",
-   "teradata_external",
-   "sqlite_external",
-   "http_api_external"
+   "sqlite_external"
 ]);
 
 export type CatalogSourceKind = z.infer<typeof CatalogSourceKindSchema>;
@@ -96,11 +85,6 @@ export const CatalogConnectionConfigSchema = z
       username: z.string().nullable().optional(),
       instanceName: z.string().nullable().optional(),
       serviceName: z.string().nullable().optional(),
-      account: z.string().nullable().optional(),
-      warehouse: z.string().nullable().optional(),
-      role: z.string().nullable().optional(),
-      project: z.string().nullable().optional(),
-      location: z.string().nullable().optional(),
       defaultNamespace: z.string().nullable().optional(),
       options: unknownRecordSchema.default({})
    })

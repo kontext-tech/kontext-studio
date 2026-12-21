@@ -11,11 +11,11 @@ import type {
 
 export class LocalSetupService {
    async getStatus(): Promise<SetupStatusResponse> {
-      return this.request<SetupStatusResponse>("/setup/status");
+      return this.request<SetupStatusResponse>("/host/setup/status");
    }
 
    async completeSetup(request: SetupRequest): Promise<AccessTokenResponse> {
-      return this.request<AccessTokenResponse>("/setup", {
+      return this.request<AccessTokenResponse>("/host/setup", {
          method: "POST",
          headers: {
             "Content-Type": "application/json"

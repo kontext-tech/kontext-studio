@@ -8,7 +8,6 @@ integration against a real local storage back-end (temporary directory).
 from __future__ import annotations
 
 import asyncio
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
@@ -19,73 +18,6 @@ from kontext.schema import (
     CatalogEntitySummary,
     CatalogEntityType,
 )
-from kontext.storage.engine.local import LocalStorageEngine, _write_json
-
-
-@pytest.fixture()
-def _local_engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """Spin up a LocalStorageEngine backed by *tmp_path* and register it."""
-    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
-    monkeypatch.setenv("PROJECT_DB_URL", f"sqlite:///{tmp_path}/kontext.db")
-
-    from kontext.data.database import Base, get_session_factory
-    from kontext.data.database import get_engine as get_db_engine
-
-    get_db_engine.cache_clear()
-    get_session_factory.cache_clear()
-    Base.metadata.create_all(get_db_engine())
-
-    engine = LocalStorageEngine()
-    yield engine
-
-    get_db_engine.cache_clear()
-    get_session_factory.cache_clear()
-
-
-def _seed_project(engine: LocalStorageEngine) -> str:
-    """Create a minimal project and return its id."""
-    pid = str(uuid4())
-    engine.ensure_project_structure(pid)
-    project_data = {
-        "id": pid,
-        "project_name": "test-project",
-        "project_code": "test",
-        "project_description": "",
-        "access_level": "Private",
-        "configuration": {},
-        "owner_id": str(uuid4()),
-        "date_created": "2025-01-01T00:00:00Z",
-        "is_deleted": False,
-    }
-    project_dir = engine._project_dir(pid)
-    _write_json(project_dir / "config" / "project.json", project_data)
-    engine.put_global(
-        "projects-index",
-        [{"id": pid, "project_code": "test", "project_name": "test-project"}],
-    )
-    return pid
-
-
-class TestLocalRuntimeProvider:
-    """Integration tests for LocalRuntimeProvider."""
-
-    def test_get_live_sql_query_engine(self, _local_engine):
-        from kontext.common.query.engine import QueryEngineRequest
-        from kontext.runtime.providers.local import LocalRuntimeProvider
-        from kontext.schema import QueryEngineType
-
-        pid = _seed_project(_local_engine)
-        provider = LocalRuntimeProvider(project_id=pid)
-        engine = provider.get_query_execution_engine(
-            QueryEngineType.SQLSERVER,
-            request=QueryEngineRequest(
-                project_id=pid,
-                catalog_connection_id=str(uuid4()),
-            ),
-        )
-
-        assert engine is not None
-        assert engine.__class__.__name__ == "LiveSqlQueryEngine"
 
 
 class TestJobRegistry:

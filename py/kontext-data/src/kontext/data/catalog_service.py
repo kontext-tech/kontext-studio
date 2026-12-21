@@ -65,46 +65,18 @@ class CatalogEntitySnapshot:
 def _default_source_category(
     provider_kind: CatalogSourceKind,
 ) -> CatalogSourceCategory:
-    try:
-        return get_catalog_connector_spec(provider_kind).source_category
-    except KeyError:
-        if provider_kind == CatalogSourceKind.HTTPAPIEXTERNAL:
-            return CatalogSourceCategory.API
-        return CatalogSourceCategory.SQL
+    return get_catalog_connector_spec(provider_kind).source_category
 
 
 def _default_auth_type(provider_kind: CatalogSourceKind) -> CatalogConnectionAuthType:
-    try:
-        spec = get_catalog_connector_spec(provider_kind)
-    except KeyError:
-        if provider_kind in {
-            CatalogSourceKind.ICEBERGINTERNAL,
-            CatalogSourceKind.SQLITEEXTERNAL,
-        }:
-            return CatalogConnectionAuthType.NONE
-        if provider_kind == CatalogSourceKind.BIGQUERYEXTERNAL:
-            return CatalogConnectionAuthType.SERVICEACCOUNT
-        if provider_kind == CatalogSourceKind.HTTPAPIEXTERNAL:
-            return CatalogConnectionAuthType.APIKEY
-        return CatalogConnectionAuthType.SECRETREF
+    spec = get_catalog_connector_spec(provider_kind)
     return spec.auth_types[0] if spec.auth_types else CatalogConnectionAuthType.NONE
 
 
 def _default_execution_mode(
     provider_kind: CatalogSourceKind,
 ) -> CatalogExecutionMode:
-    try:
-        spec = get_catalog_connector_spec(provider_kind)
-    except KeyError:
-        if provider_kind in {
-            CatalogSourceKind.ICEBERGINTERNAL,
-            CatalogSourceKind.POSTGRESQLEXTERNAL,
-            CatalogSourceKind.SQLITEEXTERNAL,
-        }:
-            return CatalogExecutionMode.DUCKDBFEDERATED
-        if provider_kind == CatalogSourceKind.HTTPAPIEXTERNAL:
-            return CatalogExecutionMode.MATERIALIZED
-        return CatalogExecutionMode.NATIVEPUSHDOWN
+    spec = get_catalog_connector_spec(provider_kind)
     return spec.execution_modes[0] if spec.execution_modes else CatalogExecutionMode.DUCKDBFEDERATED
 
 
@@ -127,18 +99,7 @@ def _capabilities_from_row(
 def _default_capabilities(
     provider_kind: CatalogSourceKind,
 ) -> CatalogConnectionCapabilities:
-    try:
-        spec = get_catalog_connector_spec(provider_kind)
-    except KeyError:
-        return CatalogConnectionCapabilities(
-            supports_sync=False,
-            supports_search=False,
-            supports_query=False,
-            supports_query_pushdown=False,
-            supports_duckdb_federation=False,
-            supports_materialization=False,
-            supports_write=False,
-        )
+    spec = get_catalog_connector_spec(provider_kind)
     if provider_kind == CatalogSourceKind.ICEBERGINTERNAL:
         return CatalogConnectionCapabilities(
             supports_sync=True,

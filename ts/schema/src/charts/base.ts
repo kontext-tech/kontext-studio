@@ -104,7 +104,6 @@ export const ChartTypeSchema = z
       "histogram",
       "box",
       "radar",
-      "stock",
       "map"
    ])
    .describe(

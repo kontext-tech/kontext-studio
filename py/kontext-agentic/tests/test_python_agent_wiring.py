@@ -224,7 +224,7 @@ async def test_sql_spec_instructions_expose_active_catalog_scope(
             catalog_connection_id="550e8400-e29b-41d4-a716-446655440000",
             default_namespace="sales",
             default_entity_id="550e8400-e29b-41d4-a716-446655440001",
-            engine_type="sqlserver",
+            engine_type="duckdb",
         )
     )
     instructions = _instructions(spec)
@@ -233,6 +233,20 @@ async def test_sql_spec_instructions_expose_active_catalog_scope(
     assert '"defaultCatalogConnectionId": "550e8400-e29b-41d4-a716-446655440000"' in instructions
     assert "treat that connection as already configured for this chat" in instructions
     assert "Do not ask the user for a connection ID" in instructions
+
+
+@pytest.mark.asyncio
+async def test_sql_spec_uses_live_engine_dialect(sample_project, mock_service_provider) -> None:
+    spec = await build_sql_spec(
+        _context(
+            sample_project,
+            mock_service_provider,
+            engine_type="SQLServer",
+        )
+    )
+    instructions = _instructions(spec)
+
+    assert "using T-SQL." in instructions
 
 
 @pytest.mark.asyncio
@@ -372,7 +386,7 @@ async def test_notebook_spec_can_disable_charts(sample_project, mock_service_pro
 
     assert "add_line_chart" in enabled_names
     assert "import_chart" in enabled_names
-    for chart_tool in ("add_line_chart", "add_bar_chart", "add_stock_chart", "import_chart"):
+    for chart_tool in ("add_line_chart", "add_bar_chart", "add_radar_chart", "import_chart"):
         assert chart_tool not in disabled_names
     # Only the chart tools are gated: block content and CRUD stay exposed.
     for block_tool in ("add_paragraph", "add_data_table", "delete_blocks", "get_notebook"):

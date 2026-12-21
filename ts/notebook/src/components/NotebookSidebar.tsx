@@ -1,5 +1,4 @@
 import { FileTextOutlined } from "@kontext-tech/icons";
-import type { CultureInfoModel } from "@kontext-tech/schema";
 import type {
    NotebookMetadata,
    SidebarTabExtension
@@ -13,7 +12,6 @@ const { Text, Title } = Typography;
 interface NotebookSidebarProps {
    metadata: NotebookMetadata;
    onMetadataChange?: (metadata: NotebookMetadata) => void;
-   cultures?: CultureInfoModel[];
    readonly?: boolean;
    showArticleFields?: boolean;
    /** Whether to show the "Save as draft" option in article fields - defaults to true */
@@ -24,7 +22,6 @@ interface NotebookSidebarProps {
 const NotebookSidebar: React.FC<NotebookSidebarProps> = ({
    metadata,
    onMetadataChange,
-   cultures = [],
    readonly = false,
    showArticleFields = false,
    showSaveAsDraft = true,
@@ -86,7 +83,6 @@ const NotebookSidebar: React.FC<NotebookSidebarProps> = ({
                   </div>
                   <div>
                      <PropertiesTab
-                        cultures={cultures}
                         readonly={readonly}
                         showArticleFields={showArticleFields}
                         showSaveAsDraft={showSaveAsDraft}

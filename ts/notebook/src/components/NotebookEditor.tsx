@@ -130,7 +130,6 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    onDirtyChange,
    readonly = false,
    previewMode = false,
-   cultures = [],
    saveButtonText = "Save",
    saveButtonIcon = <SaveOutlined />,
    enableSqlBlock: enableDataBlocks = false,
@@ -1812,7 +1811,6 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                      }}
                   >
                      <NotebookSidebar
-                        cultures={cultures}
                         metadata={document?.metadata || {}}
                         onMetadataChange={
                            effectivePreviewMode
@@ -1846,7 +1844,6 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                placement="right"
             >
                <NotebookSidebar
-                  cultures={cultures}
                   metadata={document?.metadata || {}}
                   onMetadataChange={
                      effectivePreviewMode ? undefined : handleMetadataChange

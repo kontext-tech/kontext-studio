@@ -1,7 +1,5 @@
-import { ProjectRoleTags, type ProjectRole } from "@kontext-tech/auth";
 import { MessageOutlined, SettingOutlined } from "@kontext-tech/icons";
 import { ProjectFeature, type ProjectModel } from "@kontext-tech/schema";
-import { AccessLevelTag } from "@kontext-tech/ui";
 import { Button, Tooltip, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -11,8 +9,6 @@ dayjs.extend(relativeTime);
 
 export interface HomeProjectCardProps {
    project: ProjectModel;
-   projectRoles?: ProjectRole[];
-   canOpenSettings?: boolean;
    onOpenProject: (project: ProjectModel) => void;
    onOpenChat?: (project: ProjectModel) => void;
    onOpenSettings?: (project: ProjectModel) => void;
@@ -32,8 +28,6 @@ const getInitials = (name: string) => {
 
 export const HomeProjectCard: React.FC<HomeProjectCardProps> = ({
    project,
-   projectRoles = [],
-   canOpenSettings = false,
    onOpenProject,
    onOpenChat,
    onOpenSettings
@@ -75,15 +69,7 @@ export const HomeProjectCard: React.FC<HomeProjectCardProps> = ({
             <span className="home-project-mark" aria-hidden="true">
                {getInitials(project.projectName)}
             </span>
-            <div className="home-project-card__tags">
-               {project.accessLevel && (
-                  <AccessLevelTag accessLevel={project.accessLevel} />
-               )}
-               {projectRoles.length > 0 && (
-                  <ProjectRoleTags roles={projectRoles} />
-               )}
-            </div>
-            {canOpenSettings && onOpenSettings && (
+            {onOpenSettings && (
                <Tooltip title="Project settings">
                   <Button
                      type="text"

@@ -13,6 +13,7 @@ from kontext.common.catalog.connector_specs import (
     resolve_query_engine_type_for_connection,
 )
 from kontext.common.project_scoped import ProjectScopedService
+from kontext.common.query.session_compatibility import requires_catalog_connection
 from kontext.data import CatalogDataService, QuerySessionDataService
 from kontext.schema import (
     CreateQuerySessionRequest,
@@ -36,6 +37,8 @@ class QuerySessionService(ProjectScopedService):
     async def create_session_async(
         self, request: CreateQuerySessionRequest, user_id: str | None
     ) -> QuerySessionModel:
+        if requires_catalog_connection(request.engine_type) and not request.catalog_connection_id:
+            raise ValueError(f"{request.engine_type} query sessions require a catalog connection.")
         if not request.catalog_connection_id:
             connection = await LakehouseService(str(self.project_id)).ensure_internal_connection()
             request.catalog_connection_id = str(connection.id) if connection.id else None
@@ -97,4 +100,4 @@ class QuerySessionService(ProjectScopedService):
         if config and config.default_query_engine:
             return config.default_query_engine
 
-        return QueryEngineType.DUCKDB
+        return QueryEngineType("DuckDB")

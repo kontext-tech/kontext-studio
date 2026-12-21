@@ -1,4 +1,4 @@
-"""The local refresh endpoint must fail closed without a valid token."""
+"""The local refresh endpoint must fail closed without a launch token."""
 
 import os
 from collections.abc import Iterator
@@ -18,7 +18,11 @@ def _client(tmp_path: Path) -> Iterator[TestClient]:
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -39,25 +43,16 @@ def _client(tmp_path: Path) -> Iterator[TestClient]:
             get_session_factory.cache_clear()
 
 
-def test_refresh_without_body_is_unauthorized(tmp_path: Path) -> None:
+def test_host_refresh_without_launch_token_is_unauthorized(tmp_path: Path) -> None:
+    with _client(tmp_path) as client:
+        response = client.post("/host/auth/refresh")
+
+    assert response.status_code == 401
+    assert "launch token" in response.json()["detail"].lower()
+
+
+def test_legacy_top_level_auth_route_is_removed(tmp_path: Path) -> None:
     with _client(tmp_path) as client:
         response = client.post("/auth/refresh")
 
-    assert response.status_code == 401
-    assert response.json()["detail"] == "Refresh token required."
-
-
-def test_refresh_without_token_field_is_unauthorized(tmp_path: Path) -> None:
-    with _client(tmp_path) as client:
-        response = client.post("/auth/refresh", json={})
-
-    assert response.status_code == 401
-    assert response.json()["detail"] == "Refresh token required."
-
-
-def test_refresh_with_invalid_token_is_unauthorized(tmp_path: Path) -> None:
-    with _client(tmp_path) as client:
-        response = client.post("/auth/refresh", json={"refresh_token": "not-a-jwt"})
-
-    assert response.status_code == 401
-    assert response.json()["detail"] == "Invalid refresh token."
+    assert response.status_code == 404

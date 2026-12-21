@@ -1,9 +1,10 @@
 from kontext.api.export_openapi import export_openapi_document
 
 
-def test_openapi_export_uses_cloud_routing_shape(monkeypatch):
+def test_openapi_export_uses_cloud_routing_shape(monkeypatch, tmp_path):
     monkeypatch.setenv("KONTEXT_LOCAL_MODE", "true")
     monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
 
     spec = export_openapi_document()
 

@@ -18,11 +18,6 @@ import { useCatalogSyncPolling } from "@/features/projects/hooks/useCatalogSyncP
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { RouteNames } from "@/types";
 import {
-   CommonRoleGroups,
-   PermissionButton,
-   PermissionGate
-} from "@kontext-tech/auth";
-import {
    CheckCircleOutlined,
    DatabaseOutlined,
    DeleteOutlined,
@@ -499,15 +494,14 @@ const ProjectCatalogsPage = () => {
                >
                   Refresh
                </Button>
-               <PermissionButton
+               <Button
                   type="primary"
                   icon={<PlusOutlined />}
                   onClick={openCreateModal}
-                  allowedProjectRoles={CommonRoleGroups.CONTENT_EDITORS}
                   disabled={createableProviders.length === 0}
                >
                   New Data Source
-               </PermissionButton>
+               </Button>
             </Space>
          }
          subContent={
@@ -553,13 +547,9 @@ const ProjectCatalogsPage = () => {
                      image={Empty.PRESENTED_IMAGE_SIMPLE}
                      description="No data sources configured for this project yet."
                   >
-                     <PermissionGate
-                        allowedProjectRoles={CommonRoleGroups.CONTENT_EDITORS}
-                     >
-                        <Button type="primary" onClick={openCreateModal}>
-                           Create your first data source
-                        </Button>
-                     </PermissionGate>
+                     <Button type="primary" onClick={openCreateModal}>
+                        Create your first data source
+                     </Button>
                   </Empty>
                </Card>
             ) : visibleConnections.length === 0 && !isLoading ? (
@@ -632,56 +622,44 @@ const ProjectCatalogsPage = () => {
                                  )}
 
                                  <Flex gap="small" wrap>
-                                    <PermissionButton
+                                    <Button
                                        icon={<CheckCircleOutlined />}
                                        onClick={() => {
                                           void handleValidate(connection);
                                        }}
                                        loading={isBusy}
-                                       allowedProjectRoles={
-                                          CommonRoleGroups.CONTENT_EDITORS
-                                       }
                                     >
                                        Validate
-                                    </PermissionButton>
-                                    <PermissionButton
+                                    </Button>
+                                    <Button
                                        icon={<SyncOutlined />}
                                        onClick={() => {
                                           void handleSync(connection);
                                        }}
                                        loading={isBusy}
-                                       allowedProjectRoles={
-                                          CommonRoleGroups.CONTENT_EDITORS
-                                       }
                                     >
                                        Sync Now
-                                    </PermissionButton>
+                                    </Button>
                                     {!isManaged && (
-                                       <PermissionButton
+                                       <Button
                                           icon={<EditOutlined />}
                                           onClick={() =>
                                              openEditModal(connection)
                                           }
-                                          allowedProjectRoles={
-                                             CommonRoleGroups.CONTENT_EDITORS
-                                          }
                                        >
                                           Edit
-                                       </PermissionButton>
+                                       </Button>
                                     )}
                                     {!isManaged && (
-                                       <PermissionButton
+                                       <Button
                                           danger
                                           icon={<DeleteOutlined />}
                                           onClick={() =>
                                              handleDelete(connection)
                                           }
-                                          allowedProjectRoles={
-                                             CommonRoleGroups.CONTENT_EDITORS
-                                          }
                                        >
                                           Delete
-                                       </PermissionButton>
+                                       </Button>
                                     )}
                                  </Flex>
                               </Space>

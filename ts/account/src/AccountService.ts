@@ -2,9 +2,7 @@ import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
 import type {
    InstallPythonPackagesRequest,
-   PythonEnvironmentInfo,
-   UpdateUserProfileRequest,
-   UserWithRolesModel
+   PythonEnvironmentInfo
 } from "@kontext-tech/schema";
 
 export class AccountService extends HttpApiService {
@@ -16,26 +14,10 @@ export class AccountService extends HttpApiService {
       super(authContext, errorHandler, customBasePath);
    }
 
-   async updateUserProfile(
-      updateUserProfileRequest: UpdateUserProfileRequest
-   ): Promise<ApiResult<UserWithRolesModel>> {
-      return this.wrap(async () => {
-         const response = await this.requestJson<UserWithRolesModel>(
-            "/account/profile",
-            {
-               method: "POST",
-               headers: { "Content-Type": "application/json" },
-               body: JSON.stringify(updateUserProfileRequest)
-            }
-         );
-         return response;
-      });
-   }
-
    async getPythonEnvironment(): Promise<ApiResult<PythonEnvironmentInfo>> {
       return this.wrap(async () => {
          const response = await this.requestJson<PythonEnvironmentInfo>(
-            "/account/python-environment"
+            "/host/account/python-environment"
          );
          return response;
       });
@@ -44,7 +26,7 @@ export class AccountService extends HttpApiService {
    async preparePythonEnvironment(): Promise<ApiResult<PythonEnvironmentInfo>> {
       return this.wrap(async () => {
          const response = await this.requestJson<PythonEnvironmentInfo>(
-            "/account/python-environment/prepare",
+            "/host/account/python-environment/prepare",
             {
                method: "POST"
             }
@@ -58,7 +40,7 @@ export class AccountService extends HttpApiService {
    ): Promise<ApiResult<PythonEnvironmentInfo>> {
       return this.wrap(async () => {
          const response = await this.requestJson<PythonEnvironmentInfo>(
-            "/account/python-environment/install",
+            "/host/account/python-environment/install",
             {
                method: "POST",
                headers: { "Content-Type": "application/json" },

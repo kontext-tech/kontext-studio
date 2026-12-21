@@ -33,6 +33,8 @@ from kontext.common.query.engine import QueryEngineRequest
 from kontext.common.query.result_materialization import should_persist_result
 from kontext.common.query.session_compatibility import (
     is_session_compatible,
+    normalize_engine_value,
+    parse_query_engine_type,
     sort_sessions_by_preference,
 )
 from kontext.common.query.session_locks import session_execution_lock
@@ -40,7 +42,6 @@ from kontext.common.query.session_storage import (
     delete_session_database_file,
     get_session_database_path,
 )
-from kontext.common.utils.enum_utils import safe_enum_conversion
 from kontext.schema import (
     ArtifactOrigin,
     ArtifactProvenance,
@@ -56,6 +57,14 @@ from .engine_factory import resolve_engine_for_session
 from .query_session_service import QuerySessionService
 
 logger = logging.getLogger(__name__)
+
+
+def _coerce_engine_type(engine_type: QueryEngineType | str | None) -> QueryEngineType | None:
+    if engine_type is None:
+        return None
+    if isinstance(engine_type, QueryEngineType):
+        return engine_type
+    return parse_query_engine_type(str(engine_type))
 
 
 class InProcessQuerySessionService(IQuerySessionServiceProtocol):
@@ -102,16 +111,14 @@ class InProcessQuerySessionService(IQuerySessionServiceProtocol):
         catalog_connection_id: UUID | str | None = None,
         session_id: UUID | str | None = None,
     ) -> QueryEngineType:
-        resolved_engine = safe_enum_conversion(QueryEngineType, engine_type, None)
+        resolved_engine = _coerce_engine_type(engine_type)
         if resolved_engine is not None:
             return resolved_engine
 
         if session_id:
             session = await self.get_query_session(session_id, self._project_id)
             if session and session.engine_type:
-                return safe_enum_conversion(
-                    QueryEngineType, session.engine_type, QueryEngineType.DUCKDB
-                )
+                return _coerce_engine_type(session.engine_type) or QueryEngineType("DuckDB")
 
         if catalog_connection_id:
             connection = await self._catalog_data_service.get_connection_async(
@@ -119,7 +126,7 @@ class InProcessQuerySessionService(IQuerySessionServiceProtocol):
             )
             return resolve_query_engine_type_for_connection(connection)
 
-        return QueryEngineType.DUCKDB
+        return QueryEngineType("DuckDB")
 
     async def get_query_session(
         self, session_id: UUID | str, project_id: UUID | str
@@ -211,17 +218,12 @@ class InProcessQuerySessionService(IQuerySessionServiceProtocol):
         if not sessions:
             return None
 
-        if not engine_type:
+        engine_value = normalize_engine_value(engine_type)
+        if not engine_value:
             return sessions[0]
 
-        engine_value = str(engine_type).lower()
         for session in sessions:
-            session_engine = (
-                session.engine_type.value
-                if hasattr(session.engine_type, "value")
-                else session.engine_type
-            )
-            if str(session_engine).lower() == engine_value:
+            if normalize_engine_value(session.engine_type) == engine_value:
                 return session
         return None
 
@@ -325,16 +327,16 @@ class InProcessQuerySessionService(IQuerySessionServiceProtocol):
 
         if effective_session_id:
             session_info = await self.get_query_session(effective_session_id, project_id)
-            if not session_info or session_info.status == QuerySessionStatus.DELETED:
-                effective_session_id = None
-            elif session_info.engine_type:
-                session_engine = (
-                    session_info.engine_type.value
-                    if hasattr(session_info.engine_type, "value")
-                    else session_info.engine_type
+            if (
+                not session_info
+                or session_info.status == QuerySessionStatus.DELETED
+                or (
+                    session_info.engine_type
+                    and normalize_engine_value(session_info.engine_type)
+                    != normalize_engine_value(resolved_engine)
                 )
-                if str(session_engine).lower() != str(resolved_engine.value).lower():
-                    effective_session_id = None
+            ):
+                effective_session_id = None
 
         effective_session_id = await self.get_or_create_session(
             project_id=project_id,

@@ -5,12 +5,12 @@ uploaded files, indexing documents, or executing a managed notebook block. Jobs
 run outside the request that started them, so the page is also the record of what
 Kontext ran and when.
 
-## The job list
+## Run history
 
 Open **Jobs** in the project sidebar. Each row shows the job id, its name, status,
 the user, progress, start time, duration, and trigger. **Filter by status** and
-**Refresh** narrow the list; the actions on the right open the run, edit its
-parameters, or cancel a queued run.
+**Refresh** narrow the list; the actions on the right open the run or cancel a
+queued run.
 
 <!-- docs:capture 14-jobs hash=fa399625591d -->
 1. **Jobs** lists background runs with their status, trigger, and timing. Filter by status or refresh the list.

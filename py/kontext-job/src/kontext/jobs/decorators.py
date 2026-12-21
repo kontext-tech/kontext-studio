@@ -5,8 +5,10 @@ The @job decorator provides a clean, declarative way to define job metadata
 while associating a Pydantic parameter model for automatic validation.
 """
 
+from enum import Enum
 from typing import Any, get_type_hints
 
+from pydantic import RootModel
 from pydantic.fields import FieldInfo
 
 from kontext.jobs.base import BaseJobParams
@@ -60,6 +62,10 @@ def _field_to_job_parameter(
         default_value = None
     else:
         default_value = field_info.default
+        if isinstance(default_value, RootModel):
+            default_value = default_value.root
+        elif isinstance(default_value, Enum):
+            default_value = default_value.value
 
     # Check if the type is Optional (Union with None)
     origin = getattr(python_type, "__origin__", None)

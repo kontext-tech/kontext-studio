@@ -715,50 +715,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/{projectId}/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get project statistics
-         * @description Get file and job statistics for a project including file count, total size, and job run duration.
-         */
-        get: operations["get_project_stats_project__projectId__stats_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Jobs
-         * @description List jobs for a project with pagination.
-         */
-        get: operations["ListProjectJobs"];
-        put?: never;
-        /**
-         * Create Job
-         * @description Create a new job.
-         */
-        post: operations["CreateProjectJob"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/jobs/types": {
         parameters: {
             query?: never;
@@ -793,54 +749,6 @@ export interface paths {
         get: operations["GetProjectJobType"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/jobs/{jobId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Job
-         * @description Get a specific job by ID.
-         */
-        get: operations["GetProjectJob"];
-        /**
-         * Update Job
-         * @description Update a job.
-         */
-        put: operations["UpdateProjectJob"];
-        post?: never;
-        /**
-         * Delete Job
-         * @description Soft delete a job.
-         */
-        delete: operations["DeleteProjectJob"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/jobs/{jobId}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Schedule Job
-         * @description Manually schedule a job for execution.
-         */
-        post: operations["ScheduleProjectJob"];
         delete?: never;
         options?: never;
         head?: never;
@@ -907,26 +815,6 @@ export interface paths {
          *     Used by remote workers to add logs to a job run via the SDK.
          */
         post: operations["AddJobRunLog"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/job-runs/job/{jobId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Runs For Job
-         * @description List job runs for a specific job.
-         */
-        get: operations["ListJobRunsForJob"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1025,57 +913,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Runs */
-        get: operations["ListRuns"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/runs/{runId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Run */
-        get: operations["GetRun"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/runs/{runId}/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Run Logs */
-        get: operations["GetRunLogs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/runs/{runId}/events": {
         parameters: {
             query?: never;
@@ -1121,48 +958,6 @@ export interface paths {
         put?: never;
         /** Cancel Run */
         post: operations["CancelRun"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ai/chat/usage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Project Token Usage
-         * @description Get token usage statistics for the project,
-         *     aggregated by month and model.
-         */
-        get: operations["GetProjectTokenUsage"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ai/chat/usage/daily": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Project Daily Token Usage
-         * @description Get daily token usage statistics for the project for a specific month.
-         *     Defaults to the current month.
-         */
-        get: operations["GetProjectDailyTokenUsage"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1354,9 +1149,9 @@ export interface components {
         /**
          * AccessLevel
          * @description Access Level enum
-         * @enum {string}
+         * @constant
          */
-        AccessLevel: "Private" | "Public";
+        AccessLevel: "Private";
         /**
          * AddJobRunLogRequest
          * @description Add Job Run Log Request
@@ -1762,7 +1557,7 @@ export interface components {
          * CatalogConnectionAuthType
          * @enum {string}
          */
-        CatalogConnectionAuthType: "none" | "username_password" | "secret_ref" | "api_key" | "oauth_client_credentials" | "service_account";
+        CatalogConnectionAuthType: "none" | "secret_ref";
         /**
          * CatalogConnectionCapabilities
          * @description Capabilities exposed by a catalog provider
@@ -1825,16 +1620,6 @@ export interface components {
             instanceName?: string | null;
             /** Servicename */
             serviceName?: string | null;
-            /** Account */
-            account?: string | null;
-            /** Warehouse */
-            warehouse?: string | null;
-            /** Role */
-            role?: string | null;
-            /** Project */
-            project?: string | null;
-            /** Location */
-            location?: string | null;
             /** Defaultnamespace */
             defaultNamespace?: string | null;
             /**
@@ -2208,12 +1993,12 @@ export interface components {
          * CatalogSourceCategory
          * @enum {string}
          */
-        CatalogSourceCategory: "lakehouse" | "sql" | "api";
+        CatalogSourceCategory: "lakehouse" | "sql";
         /**
          * CatalogSourceKind
          * @enum {string}
          */
-        CatalogSourceKind: "iceberg_internal" | "duckdb_external" | "mysql_external" | "oracle_external" | "postgresql_external" | "sqlserver_external" | "snowflake_external" | "bigquery_external" | "teradata_external" | "sqlite_external" | "http_api_external";
+        CatalogSourceKind: "iceberg_internal" | "duckdb_external" | "mysql_external" | "oracle_external" | "postgresql_external" | "sqlserver_external" | "sqlite_external";
         /**
          * CatalogSyncStatus
          * @description Catalog sync status
@@ -2304,9 +2089,9 @@ export interface components {
         };
         /**
          * ChartConfig
-         * @description Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, stock, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; stock -> xField, yField (4 columns); map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only.
+         * @description Flat chart configuration object: set `chartType` (line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, map) and the kind's field keys, in camelCase (xField/yField — never x/y shorthand, never a {bar: {...}} wrapper). Common keys: chartType, title, height (required for every kind), then the kind's required field keys: line/bar/column/area/scatter/funnel/heatmap/box/radar -> xField, yField; pie -> angleField; histogram -> binField; dualAxes -> xField, leftYField, leftChartType, rightYField, rightChartType; map -> sourceCode (always 'au'), levelCode ('ste'/'sa4'/'sa3'/'lga'), regionIdField, valueField. Series/grouping uses colorField (combine with stack or group); seriesField is funnel-only.
          */
-        ChartConfig: components["schemas"]["LineChartConfig"] | components["schemas"]["BarChartConfig"] | components["schemas"]["ColumnChartConfig"] | components["schemas"]["AreaChartConfig"] | components["schemas"]["PieChartConfig"] | components["schemas"]["ScatterChartConfig"] | components["schemas"]["DualAxesChartConfig"] | components["schemas"]["FunnelChartConfig"] | components["schemas"]["HeatmapChartConfig"] | components["schemas"]["HistogramChartConfig"] | components["schemas"]["BoxChartConfig"] | components["schemas"]["RadarChartConfig"] | components["schemas"]["StockChartConfig"] | components["schemas"]["MapChartConfig"];
+        ChartConfig: components["schemas"]["LineChartConfig"] | components["schemas"]["BarChartConfig"] | components["schemas"]["ColumnChartConfig"] | components["schemas"]["AreaChartConfig"] | components["schemas"]["PieChartConfig"] | components["schemas"]["ScatterChartConfig"] | components["schemas"]["DualAxesChartConfig"] | components["schemas"]["FunnelChartConfig"] | components["schemas"]["HeatmapChartConfig"] | components["schemas"]["HistogramChartConfig"] | components["schemas"]["BoxChartConfig"] | components["schemas"]["RadarChartConfig"] | components["schemas"]["MapChartConfig"];
         /**
          * ChartDocument
          * @description Chart document for .chart files with configuration and data table specification. The file ID serves as the chart identifier.
@@ -3356,41 +3141,6 @@ export interface components {
             /** Contenttype */
             contentType?: string | null;
         };
-        /**
-         * CreateJobRequest
-         * @description Create Job Request
-         */
-        CreateJobRequest: {
-            /** Name */
-            name: string;
-            /** Description */
-            description?: string | null;
-            /** Type */
-            type: string;
-            /** Schedule */
-            schedule?: string | null;
-            /** Parameters */
-            parameters?: string | null;
-            /**
-             * Timeout
-             * @default 3600
-             */
-            timeout: number | null;
-            /**
-             * Isenabled
-             * @default false
-             */
-            isEnabled: boolean | null;
-            /** @default None */
-            retryStrategy: components["schemas"]["JobRetryStrategy"] | null;
-            /**
-             * Retrylimit
-             * @default 0
-             */
-            retryLimit: number | null;
-            /** Projectid */
-            projectId?: string | null;
-        };
         /** CreateMultipleFilesResponse */
         CreateMultipleFilesResponse: {
             /** Files */
@@ -3723,18 +3473,6 @@ export interface components {
          */
         DualAxesChartType: "interval" | "line" | "area";
         /**
-         * ExecuteJobNowRequest
-         * @description Execute Job Now Request model from Kontext API
-         */
-        ExecuteJobNowRequest: {
-            /** Parameters */
-            parameters?: {
-                [key: string]: unknown;
-            } | null;
-            /** Executionid */
-            executionId?: string | null;
-        };
-        /**
          * ExecuteNotebookPythonRequest
          * @description Optional draft execution payload for notebook Python blocks.
          */
@@ -3758,36 +3496,6 @@ export interface components {
              * @description Python source code to execute in the managed runtime using current chat-session data tables
              */
             code: string;
-        };
-        /**
-         * ExecutionLogModel
-         * @description Projected log entry for an execution run
-         */
-        ExecutionLogModel: {
-            /** Id */
-            id: string;
-            /** Runid */
-            runId: string;
-            /**
-             * Timestamp
-             * Format: date-time
-             */
-            timestamp: string;
-            level: components["schemas"]["LogLevel"];
-            /** Message */
-            message: string;
-            /** Data */
-            data?: unknown;
-            /** Sourcerunid */
-            sourceRunId?: string | null;
-            /** Rootrunid */
-            rootRunId?: string | null;
-            /** Parentrunid */
-            parentRunId?: string | null;
-            /** Workflowkey */
-            workflowKey?: string | null;
-            /** Stepkey */
-            stepKey?: string | null;
         };
         /**
          * ExecutionRunCancelRequest
@@ -5728,44 +5436,6 @@ export interface components {
             totalPages: number;
         };
         /**
-         * PaginatedListOfExecutionRunModel
-         * @description Paginated List Of Execution Run Model model from Kontext API
-         */
-        PaginatedListOfExecutionRunModel: {
-            /**
-             * Items
-             * @default []
-             */
-            items: components["schemas"]["ExecutionRunModel"][];
-            /** Totalcount */
-            totalCount: number;
-            /** Pageindex */
-            pageIndex: number;
-            /** Pagesize */
-            pageSize: number;
-            /** Totalpages */
-            totalPages?: number | null;
-        };
-        /**
-         * PaginatedListOfJobModel
-         * @description Paginated List Of Job Model model from Kontext API
-         */
-        PaginatedListOfJobModel: {
-            /**
-             * Items
-             * @default []
-             */
-            items: components["schemas"]["JobModel"][];
-            /** Totalcount */
-            totalCount: number;
-            /** Pageindex */
-            pageIndex: number;
-            /** Pagesize */
-            pageSize: number;
-            /** Totalpages */
-            totalPages?: number | null;
-        };
-        /**
          * PaginatedListOfJobRunModel
          * @description Paginated List Of Job Run Model model from Kontext API
          */
@@ -5905,10 +5575,6 @@ export interface components {
         ProjectConfiguration: {
             /** Allowedfiletypes */
             allowedFileTypes: components["schemas"]["FileTypeConfiguration"][];
-            /** Maxfilebytessize */
-            maxFileBytesSize: number;
-            /** Totalstorageallocationbytes */
-            totalStorageAllocationBytes: number;
             /** Features */
             features: components["schemas"]["ProjectFeature"][];
             /**
@@ -5916,39 +5582,6 @@ export interface components {
              * @default DuckDB
              */
             defaultQueryEngine: components["schemas"]["QueryEngineType"] | null;
-        };
-        /** ProjectDailyTokenUsageResponse */
-        ProjectDailyTokenUsageResponse: {
-            /**
-             * Projectid
-             * @description The project ID
-             */
-            projectId: string;
-            /**
-             * Month
-             * @description The month in YYYY-MM format
-             */
-            month: string;
-            /**
-             * Usages
-             * @description List of daily token usage statistics
-             */
-            usages: components["schemas"]["TokenUsageDailyStatsModel"][];
-            /**
-             * Totalinboundtokens
-             * @description Total inbound tokens
-             */
-            totalInboundTokens: number;
-            /**
-             * Totaloutboundtokens
-             * @description Total outbound tokens
-             */
-            totalOutboundTokens: number;
-            /**
-             * Totaltokens
-             * @description Total tokens
-             */
-            totalTokens: number;
         };
         /**
          * ProjectFeature
@@ -6024,52 +5657,6 @@ export interface components {
              */
             error?: string | null;
             project?: components["schemas"]["ProjectModel"] | null;
-        };
-        /**
-         * ProjectStatsModel
-         * @description Project Stats Model model from Kontext API
-         */
-        ProjectStatsModel: {
-            /** Filecount */
-            fileCount?: number | null;
-            /** Totalsizeinbytes */
-            totalSizeInBytes?: number | null;
-            /** Projectid */
-            projectId: string;
-            /** Totaljobrundurationms */
-            totalJobRunDurationMs?: number | null;
-            /** Totaltokensinbound */
-            totalTokensInbound?: number | null;
-            /** Totaltokensoutbound */
-            totalTokensOutbound?: number | null;
-        };
-        /** ProjectTokenUsageResponse */
-        ProjectTokenUsageResponse: {
-            /**
-             * Projectid
-             * @description The project ID
-             */
-            projectId: string;
-            /**
-             * Usages
-             * @description List of token usage statistics
-             */
-            usages: components["schemas"]["TokenUsageStatsModel"][];
-            /**
-             * Totalinboundtokens
-             * @description Total inbound tokens
-             */
-            totalInboundTokens: number;
-            /**
-             * Totaloutboundtokens
-             * @description Total outbound tokens
-             */
-            totalOutboundTokens: number;
-            /**
-             * Totaltokens
-             * @description Total tokens
-             */
-            totalTokens: number;
         };
         /**
          * PythonExecutionApprovalMode
@@ -6197,7 +5784,7 @@ export interface components {
          * @description Supported query execution engines
          * @enum {string}
          */
-        QueryEngineType: "DuckDB" | "Snowflake" | "PostgreSQL" | "SQLServer" | "Oracle" | "Teradata";
+        QueryEngineType: "DuckDB" | "SQLServer" | "Oracle";
         /**
          * QueryExecRequest
          * @description Request model for query execution
@@ -6903,76 +6490,6 @@ export interface components {
             failureCount: number;
         };
         /**
-         * StockChartConfig
-         * @description Stock chart config (flat object, chartType: 'stock'). Required: title, height, xField, yField where yField is a list of 4 columns in [open field, close field, low field, high field] order.
-         */
-        StockChartConfig: {
-            /**
-             * Charttype
-             * @default stock
-             * @constant
-             */
-            chartType: "stock";
-            /**
-             * Title
-             * @description Chart title
-             */
-            title: string;
-            /**
-             * Height
-             * @description Chart height in pixels
-             */
-            height: number;
-            colorPalette?: components["schemas"]["ColorPalette"] | null;
-            /** @default short */
-            numberFormat: components["schemas"]["NumberFormat"] | null;
-            /**
-             * Data
-             * @description Chart data array - populated at runtime
-             */
-            data?: {
-                [key: string]: unknown;
-            }[] | null;
-            /**
-             * Label
-             * @description Label configuration for chart elements
-             */
-            label?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Xfield
-             * @description X-axis field name
-             */
-            xField: string;
-            /**
-             * Yfield
-             * @description Ordered stock value fields: [open field, close field, low field, high field]
-             */
-            yField: string[];
-            /**
-             * Linestyle
-             * @description Optional stock line style configuration
-             */
-            lineStyle?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Style
-             * @description Optional stock style configuration
-             */
-            style?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Tooltip
-             * @description Optional stock tooltip configuration
-             */
-            tooltip?: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /**
          * TableBlock
          * @description Table block for structured tabular data display
          */
@@ -7033,82 +6550,6 @@ export interface components {
             nullPercentage?: number | null;
             /** Columnstats */
             columnStats?: components["schemas"]["ColumnStatsModel"][] | null;
-        };
-        /** TokenUsageDailyStatsModel */
-        TokenUsageDailyStatsModel: {
-            /**
-             * Day
-             * @description Day in YYYY-MM-DD format
-             */
-            day: string;
-            /**
-             * Modelselectionid
-             * @description Executable model selection
-             */
-            modelSelectionId?: string | null;
-            /**
-             * Canonicalmodelid
-             * @description Canonical model identifier
-             */
-            canonicalModelId?: string | null;
-            /**
-             * Modeldisplayname
-             * @description Human-readable model name resolved at aggregation time
-             */
-            modelDisplayName?: string | null;
-            /**
-             * Inboundtokens
-             * @description Total inbound tokens
-             */
-            inboundTokens: number;
-            /**
-             * Outboundtokens
-             * @description Total outbound tokens
-             */
-            outboundTokens: number;
-            /**
-             * Totaltokens
-             * @description Total tokens (inbound + outbound)
-             */
-            totalTokens: number;
-        };
-        /** TokenUsageStatsModel */
-        TokenUsageStatsModel: {
-            /**
-             * Month
-             * @description Month in YYYY-MM format
-             */
-            month: string;
-            /**
-             * Modelselectionid
-             * @description Executable model selection
-             */
-            modelSelectionId?: string | null;
-            /**
-             * Canonicalmodelid
-             * @description Canonical model identifier
-             */
-            canonicalModelId?: string | null;
-            /**
-             * Modeldisplayname
-             * @description Human-readable model name resolved at aggregation time
-             */
-            modelDisplayName?: string | null;
-            /**
-             * Inboundtokens
-             * @description Total inbound tokens
-             */
-            inboundTokens: number;
-            /**
-             * Outboundtokens
-             * @description Total outbound tokens
-             */
-            outboundTokens: number;
-            /**
-             * Totaltokens
-             * @description Total tokens (inbound + outbound)
-             */
-            totalTokens: number;
         };
         /** ToolCall */
         ToolCall: {
@@ -7276,29 +6717,6 @@ export interface components {
             rowCount?: number | null;
             /** Size */
             size?: number | null;
-        };
-        /**
-         * UpdateJobRequest
-         * @description Update Job Request
-         */
-        UpdateJobRequest: {
-            /** Name */
-            name: string;
-            /** Type */
-            type: string;
-            /** Description */
-            description?: string | null;
-            /** Schedule */
-            schedule?: string | null;
-            /** Parameters */
-            parameters?: string | null;
-            /** Timeout */
-            timeout: number;
-            /** Isenabled */
-            isEnabled: boolean;
-            retryStrategy: components["schemas"]["JobRetryStrategy"];
-            /** Retrylimit */
-            retryLimit: number;
         };
         /**
          * UpdateJobRunProgressRequest
@@ -8812,113 +8230,6 @@ export interface operations {
             };
         };
     };
-    get_project_stats_project__projectId__stats_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectStatsModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ListProjectJobs: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                /** @description Page number (1-indexed) */
-                pageIndex?: number;
-                /** @description Items per page */
-                pageSize?: number;
-                /** @description Filter by name */
-                filterString?: string | null;
-                /** @description Filter by enabled status */
-                isEnabled?: boolean | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedListOfJobModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    CreateProjectJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateJobRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     GetProjectJobTypes: {
         parameters: {
             query: {
@@ -8972,148 +8283,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnifiedJobTypeModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetProjectJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    UpdateProjectJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateJobRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    DeleteProjectJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ScheduleProjectJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ExecuteJobNowRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobRunModel"];
                 };
             };
             /** @description Validation Error */
@@ -9262,46 +8431,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ListJobRunsForJob: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                /** @description Page number (1-indexed) */
-                pageIndex?: number;
-                /** @description Items per page */
-                pageSize?: number;
-                /** @description Filter by status */
-                status?: string | null;
-            };
-            header?: never;
-            path: {
-                jobId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedListOfJobRunModel"];
                 };
             };
             /** @description Validation Error */
@@ -9465,113 +8594,6 @@ export interface operations {
             };
         };
     };
-    ListRuns: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                /** @description Page number (1-indexed) */
-                pageIndex?: number;
-                /** @description Items per page */
-                pageSize?: number;
-                /** @description Optional underlying run status filter */
-                status?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedListOfExecutionRunModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetRun: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path: {
-                runId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecutionRunModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetRunLogs: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                runId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecutionLogModel"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     StreamRunEvents: {
         parameters: {
             query: {
@@ -9670,71 +8692,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutionRunModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetProjectTokenUsage: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectTokenUsageResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    GetProjectDailyTokenUsage: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-                month?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectDailyTokenUsageResponse"];
                 };
             };
             /** @description Validation Error */

@@ -125,7 +125,7 @@ def test_build_data_identity_key_normalizes_enum_and_scope_forms() -> None:
 
     base = build_data_identity_key("select * from transactions", engine_type="DuckDB")
     assert base == build_data_identity_key(
-        "select * from transactions", engine_type=QueryEngineType.DUCKDB
+        "select * from transactions", engine_type=QueryEngineType("DuckDB")
     )
 
     scope_id = uuid4()

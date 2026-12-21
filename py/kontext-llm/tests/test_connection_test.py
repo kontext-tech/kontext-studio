@@ -193,3 +193,23 @@ async def test_ollama_cloud_without_key_is_pending() -> None:
 
     assert result.status == "pending"
     assert "more configuration" in (result.message or "")
+
+
+async def test_ollama_cloud_uses_balance_endpoint_with_bearer_key() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"balance": 1})
+
+    async with _client(handler) as client:
+        result = await probe_model_connection(
+            _connection(ModelConnectionKind.OLLAMACLOUD),
+            {"apiKey": "ollama-key"},
+            client=client,
+        )
+
+    assert result.status == "valid"
+    assert seen[0].method == "GET"
+    assert str(seen[0].url) == "https://ollama.com/api/balance"
+    assert seen[0].headers["authorization"] == "Bearer ollama-key"

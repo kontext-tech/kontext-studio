@@ -17,8 +17,7 @@ export interface LoadJobRunsParams {
 
 export function useDataJobRuns(
    projectId: string,
-   errorHandler?: (error: ApiErrorResult) => Promise<void>,
-   jobId?: string
+   errorHandler?: (error: ApiErrorResult) => Promise<void>
 ) {
    const jobRunService = useRef(
       useDataService(DataJobRunService, errorHandler)
@@ -50,13 +49,10 @@ export function useDataJobRuns(
          setLoading(true);
          setError(null);
          try {
-            const result = jobId
-               ? await jobRunService.current.getJobRunsByJob(
-                    projectId,
-                    jobId,
-                    fetchParams
-                 )
-               : await jobRunService.current.getJobRuns(projectId, fetchParams);
+            const result = await jobRunService.current.getJobRuns(
+               projectId,
+               fetchParams
+            );
 
             if (version === requestVersion.current) {
                if (result.succeed && result.data) {
@@ -79,7 +75,7 @@ export function useDataJobRuns(
             }
          }
       },
-      [jobId, pageIndex, pageSize, projectId, status]
+      [pageIndex, pageSize, projectId, status]
    );
 
    const getJobRun = useCallback(

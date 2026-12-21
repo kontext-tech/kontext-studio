@@ -268,53 +268,6 @@ const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
             columnSpan: 12
          }
       ]
-   },
-   teradata_external: {
-      defaults: {
-         host: "localhost",
-         port: 1025,
-         databaseName: "dbc",
-         username: "dbc",
-         defaultNamespace: "dbc"
-      },
-      configOptions: {
-         logmech: "TD2"
-      },
-      fields: [
-         {
-            name: "host",
-            label: "Host",
-            required: true,
-            placeholder: "localhost",
-            columnSpan: 12
-         },
-         {
-            name: "port",
-            label: "Port",
-            type: "number",
-            placeholder: "1025",
-            columnSpan: 12
-         },
-         {
-            name: "databaseName",
-            label: "Database",
-            required: true,
-            placeholder: "dbc",
-            columnSpan: 12
-         },
-         {
-            name: "username",
-            label: "Username",
-            placeholder: "dbc",
-            columnSpan: 12
-         },
-         {
-            name: "defaultNamespace",
-            label: "Default Namespace",
-            placeholder: "dbc",
-            columnSpan: 12
-         }
-      ]
    }
 };
 
@@ -322,8 +275,8 @@ const getProviderRegistryEntry = (providerKind?: string) =>
    providerKind ? PROVIDER_FORM_REGISTRY[providerKind] : undefined;
 
 const EXECUTION_MODE_LABELS: Record<string, string> = {
-   duckdb_federated: "DuckDB federation",
    native_pushdown: "Native pushdown",
+   duckdb_federated: "DuckDB federation",
    materialized: "Materialized"
 };
 

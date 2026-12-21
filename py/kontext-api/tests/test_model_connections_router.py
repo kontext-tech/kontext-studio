@@ -31,7 +31,7 @@ def _get_local_access_token(client: TestClient) -> str:
         return bootstrap_payload["accessToken"]["accessToken"]
 
     setup_response = client.post(
-        "/setup",
+        "/host/setup",
         json={
             "firstName": "Local",
             "lastName": "Tester",
@@ -50,7 +50,11 @@ def _local_client(tmp_path):
     with (
         patch.dict(
             os.environ,
-            {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+            {
+                "KONTEXT_LOCAL_MODE": "true",
+                "ENVIRONMENT": "development",
+                "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+            },
             clear=True,
         ),
         patch(
@@ -235,6 +239,56 @@ def test_create_model_connection_accepts_deepseek_provider(tmp_path):
     assert created["connectionKind"] == "deepseek"
     assert created["adapterType"] == "openai_compatible"
     assert created["validationState"] == "valid"
+
+
+def test_update_model_connection_preserves_masked_secret(tmp_path):
+    with _local_client(tmp_path) as (client, headers):
+        create_response = client.post(
+            "/model-connections",
+            headers=headers,
+            json={
+                "sourceType": "user_managed",
+                "adapterType": "openai_native",
+                "connectionKind": "openai",
+                "canonicalModelId": "openai/gpt-4o-mini",
+                "displayName": "OpenAI GPT-4o Mini",
+                "credentialRefs": {"apiKeyRef": "sk-test-key"},
+                "enabled": True,
+                "isDefault": False,
+                "validationState": "unknown",
+            },
+        )
+        assert create_response.status_code == 201
+        created = create_response.json()
+        connection_id = created["id"]
+
+        update_response = client.put(
+            f"/model-connections/{connection_id}",
+            headers=headers,
+            json={**created, "displayName": "Renamed OpenAI"},
+        )
+        assert update_response.status_code == 200
+        assert update_response.json()["credentialRefs"]["apiKeyRef"].startswith(
+            "local-secret://model-connections/"
+        )
+
+        with patch(
+            "kontext.api.routers.model_connections.test_model_connection",
+            new=AsyncMock(
+                return_value=ModelConnectionTestResult(
+                    status=ModelValidationState.VALID,
+                    message="Connection verified.",
+                )
+            ),
+        ) as probe:
+            validate_response = client.post(
+                f"/model-connections/{connection_id}/validate", headers=headers
+            )
+
+    assert validate_response.status_code == 200
+    probe.assert_awaited_once()
+    assert probe.await_args is not None
+    assert probe.await_args.args[1]["apiKey"] == "sk-test-key"
 
 
 def test_validate_model_connection_returns_probe_result(tmp_path):

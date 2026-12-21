@@ -112,14 +112,11 @@ from .counter_type import CounterType
 from .create_chat_session_request import CreateChatSessionRequest
 from .create_file_request import CreateFileRequest
 from .create_job_request import CreateJobRequest
-from .create_job_run_log_request import CreateJobRunLogRequest
-from .create_job_trigger_request import CreateJobTriggerRequest
 from .create_multiple_files_response import CreateMultipleFilesResponse
 from .create_project_request import CreateProjectRequest
 from .create_query_request import CreateQueryRequest
 from .create_query_session_request import CreateQuerySessionRequest
 from .create_query_session_response import CreateQuerySessionResponse
-from .culture_info_model import CultureInfoModel
 from .data_column import DataColumn
 from .data_lake_column import DataLakeColumn
 from .data_ref import DataRef
@@ -137,8 +134,6 @@ from .dual_axes_chart_config import DualAxesChartConfig
 from .dual_axes_chart_type import DualAxesChartType
 from .event_data import EventData
 from .event_type import EventType
-from .execute_job_now_request import ExecuteJobNowRequest
-from .execute_job_request import ExecuteJobRequest
 from .execute_notebook_python_request import ExecuteNotebookPythonRequest
 from .execute_python_script_request import ExecutePythonScriptRequest
 from .execution_event_model import ExecutionEventModel
@@ -185,20 +180,13 @@ from .job_category import JobCategory
 from .job_dispatch_response import JobDispatchResponse
 from .job_execution_message import JobExecutionMessage
 from .job_execution_runtime import JobExecutionRuntime
-from .job_execution_summary_model import JobExecutionSummaryModel
 from .job_model import JobModel
-from .job_parameter_model import JobParameterModel
 from .job_parameter_type import JobParameterType
-from .job_registration_model import JobRegistrationModel
 from .job_reset_response import JobResetResponse
-from .job_result_model import JobResultModel
 from .job_retry_strategy import JobRetryStrategy
 from .job_run_log_model import JobRunLogModel
 from .job_run_model import JobRunModel
-from .job_run_query_request import JobRunQueryRequest
-from .job_run_sort_by import JobRunSortBy
 from .job_run_status import JobRunStatus
-from .job_sort_by import JobSortBy
 from .job_trigger_model import JobTriggerModel
 from .job_trigger_type import JobTriggerType
 from .knowledge_proposal_result import KnowledgeProposalResult
@@ -268,8 +256,6 @@ from .okf_provenance_actor import OkfProvenanceActor
 from .okf_source import OkfSource
 from .paginated_chat_session_response import PaginatedChatSessionResponse
 from .paginated_file_response import PaginatedFileResponse
-from .paginated_list_of_execution_run_model import PaginatedListOfExecutionRunModel
-from .paginated_list_of_job_model import PaginatedListOfJobModel
 from .paginated_list_of_job_run_model import PaginatedListOfJobRunModel
 from .paginated_list_of_project_model import PaginatedListOfProjectModel
 from .paginated_list_of_query_session_model import PaginatedListOfQuerySessionModel
@@ -280,16 +266,12 @@ from .ping_request import PingRequest
 from .ping_response import PingResponse
 from .problem_details import ProblemDetails
 from .problem_types import ProblemTypes
-from .programmatic_execute_job_request import ProgrammaticExecuteJobRequest
 from .project_configuration import ProjectConfiguration
-from .project_daily_token_usage_response import ProjectDailyTokenUsageResponse
 from .project_feature import ProjectFeature
 from .project_file_type_config import ProjectFileTypeConfig
 from .project_model import ProjectModel
 from .project_nav_model import ProjectNavModel
 from .project_result import ProjectResult
-from .project_stats_model import ProjectStatsModel
-from .project_token_usage_response import ProjectTokenUsageResponse
 from .python_environment_info import PythonEnvironmentInfo
 from .python_environment_package import PythonEnvironmentPackage
 from .python_execution_approval_mode import PythonExecutionApprovalMode
@@ -313,7 +295,6 @@ from .quote_block_data import QuoteBlockData
 from .radar_chart_config import RadarChartConfig
 from .radar_coordinate_type import RadarCoordinateType
 from .reasoning_event_data import ReasoningEventData
-from .reset_all_failed_jobs_request import ResetAllFailedJobsRequest
 from .reset_job_runs_request import ResetJobRunsRequest
 from .run_completed_event_data import RunCompletedEventData
 from .run_content_event_data import RunContentEventData
@@ -321,8 +302,6 @@ from .run_event import RunEvent
 from .run_paused_event_data import RunPausedEventData
 from .run_started_event_data import RunStartedEventData
 from .scatter_chart_config import ScatterChartConfig
-from .schedule_job_request import ScheduleJobRequest
-from .scheduled_job_configuration import ScheduledJobConfiguration
 from .schema_column_definition import SchemaColumnDefinition
 from .schema_consolidation_info_model import SchemaConsolidationInfoModel
 from .schema_consolidation_result_model import SchemaConsolidationResultModel
@@ -346,8 +325,6 @@ from .sql_validation_batch_result import SqlValidationBatchResult
 from .sql_validation_result import SqlValidationResult
 from .start_chat_upload_preparation_body import StartChatUploadPreparationBody
 from .start_chat_upload_preparation_response import StartChatUploadPreparationResponse
-from .stock_chart_config import StockChartConfig
-from .success_result_data import SuccessResultData
 from .suggest_object_name_request import SuggestObjectNameRequest
 from .suggest_object_name_result_model import SuggestObjectNameResultModel
 from .table_block import TableBlock
@@ -355,8 +332,6 @@ from .table_block_data import TableBlockData
 from .table_discovery_model import TableDiscoveryModel
 from .table_schema_model import TableSchemaModel
 from .table_stats_model import TableStatsModel
-from .token_usage_daily_stats_model import TokenUsageDailyStatsModel
-from .token_usage_stats_model import TokenUsageStatsModel
 from .tool_call import ToolCall
 from .tool_call_completed_event_data import ToolCallCompletedEventData
 from .tool_call_result import ToolCallResult
@@ -370,21 +345,16 @@ from .trigger_actor_type import TriggerActorType
 from .type_promotion_info_model import TypePromotionInfoModel
 from .unified_job_parameter_model import UnifiedJobParameterModel
 from .unified_job_type_model import UnifiedJobTypeModel
-from .unified_job_types_response import UnifiedJobTypesResponse
 from .update_chat_session_request import UpdateChatSessionRequest
 from .update_file_content_body import UpdateFileContentBody
 from .update_file_request import UpdateFileRequest
 from .update_file_schema_request import UpdateFileSchemaRequest
-from .update_job_request import UpdateJobRequest
-from .update_job_run_parameters_request import UpdateJobRunParametersRequest
 from .update_job_run_progress_request import UpdateJobRunProgressRequest
 from .update_job_run_status_request import UpdateJobRunStatusRequest
 from .update_job_run_worker_request import UpdateJobRunWorkerRequest
-from .update_job_trigger_request import UpdateJobTriggerRequest
 from .update_project_configuration_request import UpdateProjectConfigurationRequest
 from .update_project_request import UpdateProjectRequest
 from .update_query_session_request import UpdateQuerySessionRequest
-from .update_user_profile_request import UpdateUserProfileRequest
 from .upload_file_body import UploadFileBody
 from .upload_multiple_files_body import UploadMultipleFilesBody
 from .user_details_model import UserDetailsModel
@@ -505,14 +475,11 @@ __all__ = [
     "CreateChatSessionRequest",
     "CreateFileRequest",
     "CreateJobRequest",
-    "CreateJobRunLogRequest",
-    "CreateJobTriggerRequest",
     "CreateMultipleFilesResponse",
     "CreateProjectRequest",
     "CreateQueryRequest",
     "CreateQuerySessionRequest",
     "CreateQuerySessionResponse",
-    "CultureInfoModel",
     "DataColumn",
     "DataLakeColumn",
     "DataRef",
@@ -530,8 +497,6 @@ __all__ = [
     "DualAxesChartType",
     "EventData",
     "EventType",
-    "ExecuteJobNowRequest",
-    "ExecuteJobRequest",
     "ExecuteNotebookPythonRequest",
     "ExecutePythonScriptRequest",
     "ExecutionEventModel",
@@ -578,20 +543,13 @@ __all__ = [
     "JobDispatchResponse",
     "JobExecutionMessage",
     "JobExecutionRuntime",
-    "JobExecutionSummaryModel",
     "JobModel",
-    "JobParameterModel",
     "JobParameterType",
-    "JobRegistrationModel",
     "JobResetResponse",
-    "JobResultModel",
     "JobRetryStrategy",
     "JobRunLogModel",
     "JobRunModel",
-    "JobRunQueryRequest",
-    "JobRunSortBy",
     "JobRunStatus",
-    "JobSortBy",
     "JobTriggerModel",
     "JobTriggerType",
     "KnowledgeProposalResult",
@@ -655,8 +613,6 @@ __all__ = [
     "OkfSource",
     "PaginatedChatSessionResponse",
     "PaginatedFileResponse",
-    "PaginatedListOfExecutionRunModel",
-    "PaginatedListOfJobModel",
     "PaginatedListOfJobRunModel",
     "PaginatedListOfProjectModel",
     "PaginatedListOfQuerySessionModel",
@@ -667,16 +623,12 @@ __all__ = [
     "PingResponse",
     "ProblemDetails",
     "ProblemTypes",
-    "ProgrammaticExecuteJobRequest",
     "ProjectConfiguration",
-    "ProjectDailyTokenUsageResponse",
     "ProjectFeature",
     "ProjectFileTypeConfig",
     "ProjectModel",
     "ProjectNavModel",
     "ProjectResult",
-    "ProjectStatsModel",
-    "ProjectTokenUsageResponse",
     "PythonEnvironmentInfo",
     "PythonEnvironmentPackage",
     "PythonExecutionApprovalMode",
@@ -700,7 +652,6 @@ __all__ = [
     "RadarChartConfig",
     "RadarCoordinateType",
     "ReasoningEventData",
-    "ResetAllFailedJobsRequest",
     "ResetJobRunsRequest",
     "RunCompletedEventData",
     "RunContentEventData",
@@ -708,8 +659,6 @@ __all__ = [
     "RunPausedEventData",
     "RunStartedEventData",
     "ScatterChartConfig",
-    "ScheduleJobRequest",
-    "ScheduledJobConfiguration",
     "SchemaColumnDefinition",
     "SchemaConsolidationInfoModel",
     "SchemaConsolidationResultModel",
@@ -733,8 +682,6 @@ __all__ = [
     "SqlValidationResult",
     "StartChatUploadPreparationBody",
     "StartChatUploadPreparationResponse",
-    "StockChartConfig",
-    "SuccessResultData",
     "SuggestObjectNameRequest",
     "SuggestObjectNameResultModel",
     "TableBlock",
@@ -742,8 +689,6 @@ __all__ = [
     "TableDiscoveryModel",
     "TableSchemaModel",
     "TableStatsModel",
-    "TokenUsageDailyStatsModel",
-    "TokenUsageStatsModel",
     "ToolCall",
     "ToolCallCompletedEventData",
     "ToolCallResult",
@@ -757,21 +702,16 @@ __all__ = [
     "TypePromotionInfoModel",
     "UnifiedJobParameterModel",
     "UnifiedJobTypeModel",
-    "UnifiedJobTypesResponse",
     "UpdateChatSessionRequest",
     "UpdateFileContentBody",
     "UpdateFileRequest",
     "UpdateFileSchemaRequest",
-    "UpdateJobRequest",
-    "UpdateJobRunParametersRequest",
     "UpdateJobRunProgressRequest",
     "UpdateJobRunStatusRequest",
     "UpdateJobRunWorkerRequest",
-    "UpdateJobTriggerRequest",
     "UpdateProjectConfigurationRequest",
     "UpdateProjectRequest",
     "UpdateQuerySessionRequest",
-    "UpdateUserProfileRequest",
     "UploadFileBody",
     "UploadMultipleFilesBody",
     "UserDetailsModel",

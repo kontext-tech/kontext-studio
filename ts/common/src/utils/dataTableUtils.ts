@@ -363,7 +363,7 @@ export function inferChartFields(
    columns: { name: string; type: string }[]
 ): {
    xField?: string;
-   yField?: string | [string, string, string, string];
+   yField?: string;
    colorField?: string;
    angleField?: string;
    binField?: string;
@@ -371,11 +371,6 @@ export function inferChartFields(
    valueField?: string;
 } {
    if (!columns || columns.length === 0) return {};
-
-   const isDateLike = (colDesc: { type: string }) =>
-      ["date", "time", "timestamp", "datetime"].some((t) =>
-         colDesc.type.toLowerCase().includes(t)
-      );
 
    const isNumeric = (colDesc: { type: string }) =>
       NUMERIC_TYPES.some((t) => colDesc.type.toLowerCase().includes(t));
@@ -387,7 +382,6 @@ export function inferChartFields(
 
    const numerics = columns.filter(isNumeric);
    const strings = columns.filter(isString);
-   const dateLike = columns.filter(isDateLike);
 
    const firstStringCol = strings.length > 0 ? strings[0] : columns[0];
    const secondStringCol = strings.length > 1 ? strings[1] : undefined;
@@ -396,7 +390,6 @@ export function inferChartFields(
       columns.find((col) => col.name !== firstStringCol?.name) ||
       columns[1] ||
       columns[0];
-   const firstDateLikeCol = dateLike[0] || firstStringCol;
 
    switch (chartType) {
       case "pie":
@@ -434,19 +427,6 @@ export function inferChartFields(
             xField: firstStringCol?.name,
             yField: firstNumericCol?.name,
             colorField: secondStringCol?.name
-         };
-      case "stock":
-         return {
-            xField: firstDateLikeCol?.name,
-            yField:
-               numerics.length >= 4
-                  ? [
-                       numerics[0].name,
-                       numerics[1].name,
-                       numerics[2].name,
-                       numerics[3].name
-                    ]
-                  : undefined
          };
       // Region ids are usually kv_id/code columns, not the first string
       // column (which is the region name); bias the pick toward a code-like

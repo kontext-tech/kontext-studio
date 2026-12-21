@@ -13,7 +13,6 @@ import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { FileCard } from "@ant-design/x";
-import { CommonRoleGroups, PermissionButton } from "@kontext-tech/auth";
 import {
    useChat,
    useChatSessionStore,
@@ -450,7 +449,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                  statusBanner={preparationBanner}
                                  preSessionLeadingAction={
                                     hasChatAttachmentSupport ? (
-                                       <PermissionButton
+                                       <Button
                                           size="small"
                                           type="text"
                                           title={attachmentButtonLabel}
@@ -458,11 +457,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                           icon={<PlusOutlined />}
                                           onClick={openAttachmentPicker}
                                           disabled={isPreparingAttachments}
-                                          allowedProjectRoles={
-                                             CommonRoleGroups.CONTENT_EDITORS
-                                          }
-                                          tooltipWhenEnabled="Attach files to query them in chat"
-                                          tooltipWhenDisabled="You need contributor permissions to attach files"
                                        />
                                     ) : (
                                        <Button

@@ -29,6 +29,7 @@ from kontext.common.protocols import (
     IProjectServiceProtocol,
     IQuerySessionServiceProtocol,
 )
+from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.schema import ArtifactProvenance, ArtifactType, QueryEngineType
 
 from ..utils.tool_result_utils import tool_result_to_str
@@ -96,22 +97,7 @@ class KontextToolkit(FrameworkToolkit):
 
         if isinstance(engine_type, QueryEngineType):
             return engine_type
-
-        normalized = str(engine_type).strip()
-        if not normalized:
-            return None
-
-        try:
-            return QueryEngineType(normalized)
-        except ValueError:
-            normalized_casefold = normalized.casefold()
-            for candidate in QueryEngineType:
-                if (
-                    candidate.value.casefold() == normalized_casefold
-                    or candidate.name.casefold() == normalized_casefold
-                ):
-                    return candidate
-            return None
+        return parse_query_engine_type(str(engine_type))
 
     def __init__(
         self,
@@ -181,7 +167,7 @@ class KontextToolkit(FrameworkToolkit):
         if isinstance(engine_type, str):
             resolved_engine_type = self._coerce_engine_type(engine_type)
             if resolved_engine_type is None:
-                self.engine_type = QueryEngineType.DUCKDB
+                self.engine_type = QueryEngineType("DuckDB")
             else:
                 self.engine_type = resolved_engine_type
         else:

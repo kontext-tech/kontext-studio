@@ -24,7 +24,11 @@ def _api_routes(app) -> set[tuple[str, str]]:
 def test_local_entrypoints_expose_the_same_routes(tmp_path: Path) -> None:
     with patch.dict(
         os.environ,
-        {"KONTEXT_LOCAL_MODE": "true", "ENVIRONMENT": "development"},
+        {
+            "KONTEXT_LOCAL_MODE": "true",
+            "ENVIRONMENT": "development",
+            "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+        },
         clear=True,
     ):
         api_app = create_api_app()

@@ -1,7 +1,7 @@
 {
   "generatedFrom": "app/src/routing/routes.ts",
-  "sourceHash": "b89fa5a99af900706df8204ac5a8bfedd8e098f0686ab072b830c31d3e6fcbc0",
-  "routeCount": 22,
+  "sourceHash": "c2dfdc0fe49e5c8d2f69111bb24fe91ded0a2ef81c5009835da31a68927cc4d3",
+  "routeCount": 20,
   "routes": [
     {
       "name": "LOGIN",
@@ -56,19 +56,6 @@
       "dynamic": false
     },
     {
-      "name": "ACCOUNT_SETTINGS",
-      "pathPattern": "/account",
-      "label": "Account Settings",
-      "layout": "UserLayout",
-      "public": false,
-      "hidden": false,
-      "sidebar": true,
-      "adminOnly": false,
-      "permissions": [],
-      "features": [],
-      "dynamic": false
-    },
-    {
       "name": "USER_MODEL_CONNECTIONS",
       "pathPattern": "/llm-providers",
       "label": "AI Models",
@@ -98,21 +85,6 @@
       "name": "PROJECT",
       "pathPattern": "/project/:projectCode",
       "label": "New Chat",
-      "layout": "ProjectLayout",
-      "public": false,
-      "hidden": false,
-      "sidebar": true,
-      "adminOnly": false,
-      "permissions": [
-        "PROJECTS_READ"
-      ],
-      "features": [],
-      "dynamic": true
-    },
-    {
-      "name": "PROJECT_CONSOLE",
-      "pathPattern": "/project/:projectCode/console",
-      "label": "Overview",
       "layout": "ProjectLayout",
       "public": false,
       "hidden": false,

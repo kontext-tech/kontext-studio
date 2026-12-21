@@ -1,9 +1,7 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { PAGE_SIZE_OPTIONS } from "@kontext-tech/common";
-import type { ProjectRole } from "@kontext-tech/auth";
 import { ArrowLeftRightOutlined, LoadingOutlined } from "@kontext-tech/icons";
 import type { ProjectModel } from "@kontext-tech/schema";
-import { AccessLevelTag } from "@kontext-tech/ui";
 import {
    Button,
    Col,
@@ -30,8 +28,6 @@ export interface ProjectSelectorPanelProps {
    onOpenProject?: (project: ProjectModel) => void;
    onOpenChat?: (project: ProjectModel) => void;
    onOpenSettings?: (project: ProjectModel) => void;
-   getProjectRoles?: (project: ProjectModel) => ProjectRole[];
-   canOpenSettings?: (project: ProjectModel) => boolean;
    errorHandler?: (error: ApiErrorResult) => Promise<void>;
    loadingFallbackStyle?: CSSProperties;
    emptyDescription?: string;
@@ -44,8 +40,6 @@ const ProjectSelectorPanel: React.FC<ProjectSelectorPanelProps> = ({
    onOpenProject,
    onOpenChat,
    onOpenSettings,
-   getProjectRoles,
-   canOpenSettings,
    errorHandler,
    loadingFallbackStyle,
    emptyDescription = "No projects found"
@@ -60,18 +54,14 @@ const ProjectSelectorPanel: React.FC<ProjectSelectorPanelProps> = ({
       pageIndex,
       pageSize,
       searchText,
-      roleFilters,
       setPageIndex,
       setPageSize,
       setSearchText,
-      setRoleFilters,
-      setIncludePublic,
       resetFilters,
       loadProjects
    } = useProjectListing(
       {
          initialPageSize: 10,
-         initialIncludePublic: false,
          lazy: true
       },
       errorHandler
@@ -82,17 +72,11 @@ const ProjectSelectorPanel: React.FC<ProjectSelectorPanelProps> = ({
          return;
       }
 
-      setIncludePublic(false);
       loadProjects();
-   }, [visible, setIncludePublic, loadProjects]);
+   }, [visible, loadProjects]);
 
    const handleSearch = (value: string) => {
       setSearchText(value);
-      setPageIndex(1);
-   };
-
-   const handleRoleFilterChange = (values: string[]) => {
-      setRoleFilters(values.length > 0 ? values : undefined);
       setPageIndex(1);
    };
 
@@ -110,14 +94,10 @@ const ProjectSelectorPanel: React.FC<ProjectSelectorPanelProps> = ({
          }}
       >
          <ProjectFilters
-            roleFilters={roleFilters}
             searchText={searchText}
             onSearch={handleSearch}
-            onRoleFilterChange={handleRoleFilterChange}
             onResetFilters={resetFilters}
             showSearch={true}
-            showPublicToggle={false}
-            showRoleFilter={true}
          />
       </div>
    );
@@ -140,8 +120,6 @@ const ProjectSelectorPanel: React.FC<ProjectSelectorPanelProps> = ({
                   onOpenProject={onOpenProject}
                   onOpenChat={onOpenChat}
                   onOpenSettings={onOpenSettings}
-                  projectRoles={getProjectRoles?.(project) ?? []}
-                  canOpenSettings={canOpenSettings?.(project) ?? false}
                />
             ))}
          </Flex>
@@ -201,19 +179,6 @@ export const ProjectSelectorTrigger: React.FC<ProjectSelectorTriggerProps> = ({
    collapsed = false
 }) => {
    const { token } = theme.useToken();
-
-   const getAccessLevelIcon = () => {
-      if (!currentProject || !currentProject.accessLevel) return null;
-
-      return (
-         <AccessLevelTag
-            accessLevel={currentProject.accessLevel}
-            showIcon={false}
-            showLabel={false}
-            style={{ padding: 0, margin: 0 }}
-         />
-      );
-   };
 
    if (inSidebar && collapsed) {
       return (
@@ -300,7 +265,6 @@ export const ProjectSelectorTrigger: React.FC<ProjectSelectorTriggerProps> = ({
             alignItems: "center",
             padding: "6px 10px"
          }}
-         icon={getAccessLevelIcon()}
       >
          <Flex align="center" gap="small" style={{ width: "100%" }}>
             <Typography.Text

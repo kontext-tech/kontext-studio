@@ -100,28 +100,4 @@ describe("convertChartConfig", () => {
       expect(converted.scale.score.formatter(2500000)).toBe("2.5M");
       expect(converted.scale.score.domain).toEqual([0, 100]);
    });
-
-   it("adds scale formatters to stock chart tuple fields", () => {
-      const config: Record<string, unknown> = {
-         chartType: "stock",
-         title: "Stock",
-         height: 400,
-         xField: "time",
-         yField: ["open", "close", "low", "high"],
-         data: [
-            {
-               time: "2024-01-01",
-               open: 1000,
-               close: 2000,
-               low: 500,
-               high: 3000
-            }
-         ]
-      };
-      const converted = convertChartConfig(config) as Record<string, unknown>;
-      expect(converted.scale.open.formatter(1000)).toBe("1K");
-      expect(converted.scale.close.formatter(2000)).toBe("2K");
-      expect(converted.scale.low.formatter(500)).toBe("500");
-      expect(converted.scale.high.formatter(3000)).toBe("3K");
-   });
 });

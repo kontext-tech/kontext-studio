@@ -3,11 +3,7 @@ import type { SystemRole } from "../constants/systemRoles";
 import { ProjectRole } from "../constants/ProjectRole";
 import { ProjectPermissionUtils } from "./permissionUtils";
 import { SystemRoleUtils } from "./systemRoleUtils";
-import {
-   AccessLevel,
-   type ProjectFeature,
-   type ProjectModel
-} from "@kontext-tech/schema";
+import type { ProjectFeature, ProjectModel } from "@kontext-tech/schema";
 import type { PermissionProps } from "../permissionTypes";
 
 export interface PermissionCheckOptions extends PermissionProps {
@@ -24,48 +20,10 @@ export interface PermissionEvaluationContext {
    ownerId?: string;
 }
 
-export const allowsUnauthenticatedProjectRoleAccess = (
-   project?: ProjectModel | null,
-   allowedProjectRoles?: ProjectRole[]
-): boolean => {
-   if (!project || project.accessLevel !== AccessLevel.Public) {
-      return false;
-   }
-
-   if (!allowedProjectRoles || allowedProjectRoles.length === 0) {
-      return true;
-   }
-
-   return allowedProjectRoles.includes(ProjectRole.READER);
-};
-
-export const allowsUnauthenticatedAccess = (
-   options: PermissionCheckOptions,
-   project?: ProjectModel | null
-): boolean => {
-   if (
-      options.allowedSystemRoles?.length ||
-      options.allowedPermissionClaims?.length ||
-      options.allowedUserIds?.length ||
-      options.allowOnlyOwner
-   ) {
-      return false;
-   }
-
-   return allowsUnauthenticatedProjectRoleAccess(
-      project,
-      options.allowedProjectRoles
-   );
-};
-
 export const shouldRequireAuthentication = (
-   options: PermissionCheckOptions,
-   project?: ProjectModel | null
+   options: PermissionCheckOptions
 ): boolean => {
-   return (
-      options.requireAuthenticated ??
-      !allowsUnauthenticatedAccess(options, project)
-   );
+   return options.requireAuthenticated ?? true;
 };
 
 export const evaluateRequiredFeatures = (
@@ -92,10 +50,6 @@ export const evaluateProjectRoles = (
 ): boolean => {
    if (!project?.id) {
       return false;
-   }
-
-   if (allowsUnauthenticatedProjectRoleAccess(project, allowedProjectRoles)) {
-      return true;
    }
 
    if (allowedProjectRoles.length === 0) {
@@ -162,10 +116,7 @@ export const evaluatePermission = (
    options: PermissionCheckOptions,
    context: PermissionEvaluationContext
 ): boolean => {
-   const requiresAuthentication = shouldRequireAuthentication(
-      options,
-      context.project
-   );
+   const requiresAuthentication = shouldRequireAuthentication(options);
 
    if (requiresAuthentication && !context.isAuthenticated) {
       return false;

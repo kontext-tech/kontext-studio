@@ -12,8 +12,5 @@ class QueryEngineType(StrEnum):
     """
 
     DUCKDB = "DuckDB"
-    SNOWFLAKE = "Snowflake"
-    POSTGRESQL = "PostgreSQL"
     SQLSERVER = "SQLServer"
     ORACLE = "Oracle"
-    TERADATA = "Teradata"

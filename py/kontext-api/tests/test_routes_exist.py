@@ -22,8 +22,7 @@ def test_expected_routes_are_registered():
     # Data (query)
     assert f"{api_prefix}/query/execute" in paths
     assert f"{api_prefix}/session/init" in paths
-    assert f"{api_prefix}/runs" in paths
-    assert f"{api_prefix}/runs/{{runId}}" in paths
+    assert f"{api_prefix}/runs/{{runId}}/events" in paths
     assert f"{api_prefix}/runs/{{runId}}/input" in paths
     assert f"{api_prefix}/runs/{{runId}}/cancel" in paths
     # AI

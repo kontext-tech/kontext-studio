@@ -229,7 +229,7 @@ unchanged in local and hosted modes.
 Python execution has a single code path. The kernel is the only executor:
 `kontext-kernel` owns the process, protocol, and the dependency-free execution
 contracts, and `kontext.runtime.python_environment` owns the managed virtualenv
-(numpy/pandas) the kernel runs in and that `/account/python-environment` reports
+(numpy/pandas) the kernel runs in and that `/host/account/python-environment` reports
 on. Backend *selection* — choosing the kernel backend and resolving the managed
 interpreter — is composition and lives in `kontext-runtime`
 (`create_python_runner_backend`). There is no second, file-based executor to keep

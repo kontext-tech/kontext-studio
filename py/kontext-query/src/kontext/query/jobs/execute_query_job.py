@@ -48,8 +48,8 @@ class ExecuteQueryParams(BaseJobParams):
         default=None, description="Optional default entity ID for the query session"
     )
     engine_type: QueryEngineType = Field(
-        default=QueryEngineType.DUCKDB,
-        description="The query engine type (e.g. DuckDB, Snowflake)",
+        default=QueryEngineType("DuckDB"),
+        description="The query engine type",
     )
     query_timeout_seconds: int = Field(
         default=300,
@@ -104,7 +104,7 @@ class ExecuteQueryJob(BasePythonJob[ExecuteQueryParams]):
     Job for executing SQL queries in query sessions.
 
     This job:
-    1. Resolves the query execution engine (DuckDB, Snowflake, etc.)
+    1. Resolves the DuckDB query execution engine
     2. Executes the provided SQL query
     3. Returns formatted results with proper error handling
     4. Manages session lifecycle and cleanup

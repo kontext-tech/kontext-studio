@@ -11,6 +11,29 @@ from kontext.schema import (
     ProjectFeature,
 )
 
+REMOVED_PROJECT_CONFIGURATION_KEYS = frozenset(
+    {
+        "allowed_model_selection_ids",
+        "allowedModelSelectionIds",
+        "allowed_llm_model_ids",
+        "allowedLlmModelIds",
+        "is_local",
+        "isLocal",
+        "max_file_bytes_size",
+        "maxFileBytesSize",
+        "total_storage_allocation_bytes",
+        "totalStorageAllocationBytes",
+    }
+)
+
+
+def sanitize_project_configuration_payload(raw: dict[str, object]) -> dict[str, object]:
+    """Remove legacy and removed fields from a persisted project configuration blob."""
+    return {
+        key: value for key, value in raw.items() if key not in REMOVED_PROJECT_CONFIGURATION_KEYS
+    }
+
+
 _PLATFORM_REQUIRED_FILE_TYPES: tuple[
     tuple[FileTypeConfiguration, tuple[ProjectFeature, ...]],
     ...,
@@ -81,8 +104,6 @@ def normalize_project_configuration(
 
     return ProjectConfiguration(
         allowed_file_types=allowed_file_types,
-        max_file_bytes_size=configuration.max_file_bytes_size,
-        total_storage_allocation_bytes=configuration.total_storage_allocation_bytes,
         features=features,
         default_query_engine=configuration.default_query_engine,
     )

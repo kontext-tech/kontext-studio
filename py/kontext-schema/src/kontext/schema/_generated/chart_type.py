@@ -23,5 +23,4 @@ class ChartType(StrEnum):
     HISTOGRAM = "histogram"
     BOX = "box"
     RADAR = "radar"
-    STOCK = "stock"
     MAP = "map"

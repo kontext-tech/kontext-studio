@@ -153,7 +153,7 @@ export const isDevelopment = (): boolean => {
  * `SiteConfigResponse.features` (see `useIsLocalMode()` in
  * `@kontext-tech/site`): the env flag is known before any server round-trip,
  * so it is only valid for very early decisions that cannot wait for
- * `/config/site` — currently the local auth rehydration bootstrap in
+ * `/host/config` — currently the local auth rehydration bootstrap in
  * `@kontext-tech/identity`. Once the site config is available, code must
  * check `SiteFeature.LOCAL_MODE` membership there instead.
  */

@@ -14,7 +14,6 @@ import {
 } from "@/features/knowledge/utils/conceptPresentation";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
-import { CommonRoleGroups, PermissionButton } from "@kontext-tech/auth";
 import {
    DownloadOutlined,
    PlusOutlined,
@@ -208,16 +207,15 @@ const KnowledgeListPage = () => {
                >
                   View
                </Button>
-               <PermissionButton
+               <Button
                   size="small"
-                  allowedProjectRoles={CommonRoleGroups.CONTENT_EDITORS}
                   onClick={() => {
                      setEditingConcept(record);
                      setEditorOpen(true);
                   }}
                >
                   Edit
-               </PermissionButton>
+               </Button>
             </Space>
          )
       }
@@ -242,17 +240,16 @@ const KnowledgeListPage = () => {
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             description="No curated knowledge yet. Create a concept or import an OKF bundle."
          >
-            <PermissionButton
+            <Button
                type="primary"
                icon={<PlusOutlined />}
-               allowedProjectRoles={CommonRoleGroups.CONTENT_EDITORS}
                onClick={() => {
                   setEditingConcept(null);
                   setEditorOpen(true);
                }}
             >
                Create your first concept
-            </PermissionButton>
+            </Button>
          </Empty>
       </Card>
    ) : (
@@ -287,14 +284,13 @@ const KnowledgeListPage = () => {
                >
                   Refresh
                </Button>
-               <PermissionButton
+               <Button
                   icon={<UploadOutlined />}
                   loading={importBundle.isPending}
-                  allowedProjectRoles={CommonRoleGroups.CONTENT_EDITORS}
                   onClick={() => fileInputRef.current?.click()}
                >
                   Import
-               </PermissionButton>
+               </Button>
                <Button
                   icon={<DownloadOutlined />}
                   loading={exportBundle.isPending}
@@ -304,17 +300,16 @@ const KnowledgeListPage = () => {
                >
                   Export
                </Button>
-               <PermissionButton
+               <Button
                   type="primary"
                   icon={<PlusOutlined />}
-                  allowedProjectRoles={CommonRoleGroups.CONTENT_EDITORS}
                   onClick={() => {
                      setEditingConcept(null);
                      setEditorOpen(true);
                   }}
                >
                   New Concept
-               </PermissionButton>
+               </Button>
                <input
                   ref={fileInputRef}
                   type="file"

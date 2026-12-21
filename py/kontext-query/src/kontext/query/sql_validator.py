@@ -4,6 +4,7 @@ import logging
 
 from kontext.common.protocols import QueryRuntimeProviderProtocol
 from kontext.common.query.engine import QueryEngineRequest, QueryExecutionEngine
+from kontext.common.query.session_compatibility import normalize_engine_value
 from kontext.schema import QueryEngineType, SchemaInfo
 
 from .engine_factory import resolve_engine_for_session
@@ -13,7 +14,11 @@ async def validate_sql_for_project(
     project_id: str,
     sql: str,
     runtime_provider: QueryRuntimeProviderProtocol,
-    engine_type: QueryEngineType = QueryEngineType.DUCKDB,
+    engine_type: QueryEngineType = QueryEngineType("DuckDB"),
+    *,
+    catalog_connection_id: str | None = None,
+    default_namespace: str | None = None,
+    default_entity_id: str | None = None,
 ) -> tuple[bool, str | None]:
     """
     Validate SQL query against a project's catalog-backed schemas.
@@ -28,14 +33,17 @@ async def validate_sql_for_project(
         Tuple of (is_valid, error_message)
     """
     # Use shadow mode for DuckDB (no cloud storage access required)
-    is_shadow = engine_type is None or engine_type == QueryEngineType.DUCKDB
+    is_shadow = normalize_engine_value(engine_type) == "duckdb"
 
     try:
         async with SqlValidator(
             project_id=project_id,
             runtime_provider=runtime_provider,
-            engine_type=engine_type or QueryEngineType.DUCKDB,
+            engine_type=engine_type or QueryEngineType("DuckDB"),
             shadow=is_shadow,
+            catalog_connection_id=catalog_connection_id,
+            default_namespace=default_namespace,
+            default_entity_id=default_entity_id,
         ) as validator:
             return await validator.validate_sql(sql)
 
@@ -47,7 +55,11 @@ async def validate_sql_for_project(
 async def get_project_schema_info(
     project_id: str,
     runtime_provider: QueryRuntimeProviderProtocol,
-    engine_type: QueryEngineType = QueryEngineType.DUCKDB,
+    engine_type: QueryEngineType = QueryEngineType("DuckDB"),
+    *,
+    catalog_connection_id: str | None = None,
+    default_namespace: str | None = None,
+    default_entity_id: str | None = None,
 ) -> SchemaInfo | None:
     """
     Get schema information for a project
@@ -66,6 +78,9 @@ async def get_project_schema_info(
             runtime_provider=runtime_provider,
             engine_type=engine_type,
             shadow=True,  # Always use shadow mode for quick schema info
+            catalog_connection_id=catalog_connection_id,
+            default_namespace=default_namespace,
+            default_entity_id=default_entity_id,
         ) as validator:
             return await validator.get_schema_info_async()
     except Exception as e:
@@ -85,13 +100,19 @@ class SqlValidator:
         self,
         project_id: str,
         runtime_provider: QueryRuntimeProviderProtocol,
-        engine_type: QueryEngineType = QueryEngineType.DUCKDB,
+        engine_type: QueryEngineType = QueryEngineType("DuckDB"),
         shadow: bool = True,
+        catalog_connection_id: str | None = None,
+        default_namespace: str | None = None,
+        default_entity_id: str | None = None,
     ):
         self.project_id = project_id
         self.runtime_provider = runtime_provider
         self.engine_type = engine_type
         self.shadow = shadow
+        self.catalog_connection_id = catalog_connection_id
+        self.default_namespace = default_namespace
+        self.default_entity_id = default_entity_id
         self.engine: QueryExecutionEngine | None = None
         self.is_initialized = False
 
@@ -103,6 +124,9 @@ class SqlValidator:
                 runtime_provider=self.runtime_provider,
                 request=QueryEngineRequest(
                     project_id=self.project_id,
+                    catalog_connection_id=self.catalog_connection_id,
+                    default_namespace=self.default_namespace,
+                    default_entity_id=self.default_entity_id,
                     shadow=self.shadow,
                 ),
             )

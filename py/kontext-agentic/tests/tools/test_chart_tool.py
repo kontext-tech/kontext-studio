@@ -33,7 +33,6 @@ from kontext.schema import (
     MapChartConfig,
     RadarChartConfig,
     RadarCoordinateType,
-    StockChartConfig,
 )
 
 
@@ -207,17 +206,6 @@ async def test_create_chart_promotes_transient_data_to_durable_reference(sample_
             ChartType.RADAR,
         ),
         (
-            "create_stock_chart",
-            {
-                "x_field": "trade_date",
-                "open_field": "open_price",
-                "close_field": "close_price",
-                "low_field": "low_price",
-                "high_field": "high_price",
-            },
-            ChartType.STOCK,
-        ),
-        (
             "create_map_chart",
             {
                 "source_code": "au",
@@ -321,15 +309,6 @@ async def test_create_new_chart_types(sample_project, method_name, kwargs, expec
         assert config_root.y_field == "metric"
         assert config_root.coordinate_type is not None
         assert config_root.coordinate_type.value == "polar"
-    elif expected_chart_type == ChartType.STOCK:
-        assert isinstance(config_root, StockChartConfig)
-        assert config_root.x_field == "trade_date"
-        assert config_root.y_field == [
-            "open_price",
-            "close_price",
-            "low_price",
-            "high_price",
-        ]
     elif expected_chart_type == ChartType.MAP:
         assert isinstance(config_root, MapChartConfig)
         assert config_root.source_code.root == "au"

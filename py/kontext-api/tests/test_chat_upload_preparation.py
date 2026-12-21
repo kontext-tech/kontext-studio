@@ -43,7 +43,7 @@ from kontext.schema import (
 
 def _mock_project(project_id: str) -> ProjectModel:
     return ProjectModel(
-        access_level=AccessLevel.PRIVATE,
+        access_level=AccessLevel("Private"),
         date_created=datetime.now(UTC),
         id=project_id,
         project_name="Test Project",
@@ -52,8 +52,6 @@ def _mock_project(project_id: str) -> ProjectModel:
         is_deleted=False,
         configuration=ProjectConfiguration(
             allowed_file_types=[],
-            max_file_bytes_size=1024,
-            total_storage_allocation_bytes=4096,
             features=[],
         ),
     )

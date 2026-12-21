@@ -742,7 +742,7 @@
       "ollama_cloud"
     ],
     "providerModelAliases": {
-      "ollama_cloud": "deepseek-v4-pro"
+      "ollama_cloud": "deepseek-v4-pro:0813"
     }
   },
   {
@@ -826,7 +826,7 @@
     "name": "DeepSeek V4.1 Flash (Ollama Cloud)",
     "vendor": "DeepSeek",
     "adapterType": "ollama_native",
-    "description": "DeepSeek V4.1 Flash reasoning model hosted on Ollama Cloud.",
+    "description": "DeepSeek V4.1 Flash reasoning model hosted on Ollama Cloud (latest 1214 snapshot).",
     "capabilities": [
       "chat",
       "reasoning"
@@ -837,7 +837,45 @@
       "ollama_cloud"
     ],
     "providerModelAliases": {
-      "ollama_cloud": "deepseek-v4.1-flash"
+      "ollama_cloud": "deepseek-v4.1-flash:1214"
+    }
+  },
+  {
+    "canonicalModelId": "ollama_cloud/deepseek-v4.1-flash:1214",
+    "name": "DeepSeek V4.1 Flash 1214 (Ollama Cloud)",
+    "vendor": "DeepSeek",
+    "adapterType": "ollama_native",
+    "description": "Pinned DeepSeek V4.1 Flash (1214) snapshot hosted on Ollama Cloud.",
+    "capabilities": [
+      "chat",
+      "reasoning"
+    ],
+    "maxTokens": 384000,
+    "reasoningSupported": true,
+    "supportedConnectionKinds": [
+      "ollama_cloud"
+    ],
+    "providerModelAliases": {
+      "ollama_cloud": "deepseek-v4.1-flash:1214"
+    }
+  },
+  {
+    "canonicalModelId": "ollama_cloud/deepseek-v4.1-flash:1017",
+    "name": "DeepSeek V4.1 Flash 1017 (Ollama Cloud)",
+    "vendor": "DeepSeek",
+    "adapterType": "ollama_native",
+    "description": "Pinned DeepSeek V4.1 Flash (1017) snapshot hosted on Ollama Cloud.",
+    "capabilities": [
+      "chat",
+      "reasoning"
+    ],
+    "maxTokens": 384000,
+    "reasoningSupported": true,
+    "supportedConnectionKinds": [
+      "ollama_cloud"
+    ],
+    "providerModelAliases": {
+      "ollama_cloud": "deepseek-v4.1-flash:1017"
     }
   },
   {

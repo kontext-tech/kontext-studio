@@ -1,10 +1,8 @@
 import PageHeader from "@/components/common/PageHeader";
 import PageContainer from "@/components/layout/SeoPageContainer";
-import { usePermissionContext } from "@/context/AppPermissionContext";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useChartDocument } from "@/hooks/useChartDocument";
 import { useFileResource } from "@/hooks/useFileResource";
-import { ProjectRole } from "@kontext-tech/auth";
 import { ChartDocumentView } from "@kontext-tech/chart";
 import { useProject } from "@kontext-tech/project";
 import { useRoute } from "@/hooks/useRoute";
@@ -26,7 +24,6 @@ const ChartDetailPageContent = ({
    fileId: string;
 }) => {
    const apiErrorHandler = useApiErrorHandler();
-   const { hasAtLeastOneRole } = usePermissionContext();
    const navigate = useNavigate();
    const { getFilesOverviewPath } = useRoute();
 
@@ -43,11 +40,6 @@ const ChartDetailPageContent = ({
       fileWorkflow
    } = useChartDocument({ fileId, projectId: project.id });
    const { downloadFile, deleteFile } = fileWorkflow;
-
-   const canEdit = hasAtLeastOneRole(
-      [ProjectRole.OWNER, ProjectRole.ADMIN, ProjectRole.CONTRIBUTOR],
-      project
-   );
 
    const { data: fileModel = null } = useFileResource(
       fileId,
@@ -127,7 +119,6 @@ const ChartDetailPageContent = ({
                         onDownload={downloadFile}
                         onDelete={handleDelete}
                         showDelete
-                        usePermissions
                      />
                   )
                }
@@ -148,7 +139,7 @@ const ChartDetailPageContent = ({
                      remoteTable={remoteTable}
                      isRemoteDataLoading={isRemoteDataLoading}
                      remoteDataError={remoteDataError}
-                     canEdit={canEdit}
+                     canEdit
                      onSave={handleSave}
                      isSaving={isSaving}
                      projectId={project.id}

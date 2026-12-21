@@ -23,11 +23,10 @@ class QueryEngineRequest:
 
     This replaces the previous untyped ``**kwargs`` seam between orchestration
     and engine providers: the fields map one-to-one onto the session config
-    models the concrete engines maintain (DuckDB sessions, live-SQL pushdown).
+    models the concrete engines maintain (DuckDB sessions).
     ``project_id`` is mandatory. Implementations of
     :meth:`QueryEngineResolverProtocol.get_query_execution_engine` decide which
-    fields their engine supports (for example, live-SQL pushdown requires
-    ``catalog_connection_id`` and must reject the request without one).
+    fields their engine supports.
     """
 
     project_id: str

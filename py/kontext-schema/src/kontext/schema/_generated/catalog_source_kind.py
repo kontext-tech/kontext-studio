@@ -13,8 +13,4 @@ class CatalogSourceKind(StrEnum):
     ORACLEEXTERNAL = "oracle_external"
     POSTGRESQLEXTERNAL = "postgresql_external"
     SQLSERVEREXTERNAL = "sqlserver_external"
-    SNOWFLAKEEXTERNAL = "snowflake_external"
-    BIGQUERYEXTERNAL = "bigquery_external"
-    TERADATAEXTERNAL = "teradata_external"
     SQLITEEXTERNAL = "sqlite_external"
-    HTTPAPIEXTERNAL = "http_api_external"

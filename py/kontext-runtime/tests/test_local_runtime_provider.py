@@ -27,3 +27,39 @@ def test_get_query_session_service_falls_back_to_local_service() -> None:
     service = provider.get_query_session_service()
 
     assert isinstance(service, InProcessQuerySessionService)
+
+
+def test_get_query_execution_engine_returns_live_sql_for_restored_engines() -> None:
+    from kontext.common.query.engine import QueryEngineRequest
+    from kontext.engine.session.live_sql import LiveSqlQueryEngine
+    from kontext.schema import QueryEngineType
+
+    project_id = "550e8400-e29b-41d4-a716-446655440000"
+    provider = LocalRuntimeProvider(project_id)
+
+    for engine_type in (QueryEngineType.SQLSERVER, QueryEngineType.ORACLE):
+        engine = provider.get_query_execution_engine(
+            engine_type,
+            request=QueryEngineRequest(
+                project_id=project_id,
+                catalog_connection_id="550e8400-e29b-41d4-a716-446655440001",
+            ),
+        )
+
+        assert isinstance(engine, LiveSqlQueryEngine)
+
+
+def test_get_query_execution_engine_requires_catalog_connection_for_live_sql() -> None:
+    import pytest
+
+    from kontext.common.query.engine import QueryEngineRequest
+    from kontext.schema import QueryEngineType
+
+    project_id = "550e8400-e29b-41d4-a716-446655440000"
+    provider = LocalRuntimeProvider(project_id)
+
+    with pytest.raises(ValueError, match="must carry catalog_connection_id"):
+        provider.get_query_execution_engine(
+            QueryEngineType.SQLSERVER,
+            request=QueryEngineRequest(project_id=project_id),
+        )

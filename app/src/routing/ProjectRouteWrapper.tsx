@@ -49,15 +49,12 @@ const ProjectRouteWrapper = ({
    const requiresAuthentication = useMemo(
       () =>
          !isPublic &&
-         shouldRequireAuthentication(
-            {
-               allowedProjectRoles: routePolicy.allowedProjectRoles,
-               allowedSystemRoles: routePolicy.allowedSystemRoles,
-               allowedPermissionClaims: routePolicy.allowedPermissionClaims
-            },
-            currentProject
-         ),
-      [isPublic, routePolicy, currentProject]
+         shouldRequireAuthentication({
+            allowedProjectRoles: routePolicy.allowedProjectRoles,
+            allowedSystemRoles: routePolicy.allowedSystemRoles,
+            allowedPermissionClaims: routePolicy.allowedPermissionClaims
+         }),
+      [isPublic, routePolicy]
    );
    const shouldRedirectToLogin = requiresAuthentication && !isAuthenticated;
 

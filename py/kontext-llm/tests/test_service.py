@@ -1,4 +1,8 @@
-from kontext.llm import LanguageModelService, infer_model_connection_validation_state
+from kontext.llm import (
+    LanguageModelService,
+    get_default_provider_model_name,
+    infer_model_connection_validation_state,
+)
 from kontext.llm.provider_definitions import (
     DEFAULT_MODEL_IDS,
     PROVIDER_MODEL_ENV_VARS,
@@ -96,6 +100,23 @@ def test_new_provider_defaults_resolve() -> None:
     assert "ollama_cloud" in {k.value for k in ollama_cloud.supported_connection_kinds}
     assert vertex is not None
     assert azure is not None
+
+
+def test_ollama_cloud_deepseek_tags_are_curated() -> None:
+    service = LanguageModelService()
+
+    flash = service.get_model_definition("ollama_cloud/deepseek-v4.1-flash")
+    assert flash is not None
+    assert get_default_provider_model_name(flash, "ollama_cloud") == "deepseek-v4.1-flash:1214"
+
+    for tag in ("deepseek-v4.1-flash:1214", "deepseek-v4.1-flash:1017"):
+        model = service.get_model_definition(f"ollama_cloud/{tag}")
+        assert model is not None
+        assert get_default_provider_model_name(model, "ollama_cloud") == tag
+
+    pro = service.get_model_definition("ollama_cloud/deepseek-v4-pro")
+    assert pro is not None
+    assert get_default_provider_model_name(pro, "ollama_cloud") == "deepseek-v4-pro:0813"
 
 
 def test_strip_known_provider_prefix_only_strips_real_providers() -> None:

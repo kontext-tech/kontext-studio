@@ -240,11 +240,7 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
                 query_session_service=query_session_service,
             )
 
-        if engine_type in {
-            QueryEngineType.SQLSERVER,
-            QueryEngineType.ORACLE,
-            QueryEngineType.TERADATA,
-        }:
+        if engine_type in {QueryEngineType.SQLSERVER, QueryEngineType.ORACLE}:
             from kontext.engine.session.live_sql import (
                 LiveSqlQueryEngine,
                 LiveSqlSessionConfig,

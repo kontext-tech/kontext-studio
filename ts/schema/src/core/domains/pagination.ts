@@ -11,11 +11,7 @@
  */
 
 import { z } from "zod";
-import {
-   ExecutionRunModelSchema,
-   JobModelSchema,
-   JobRunModelSchema
-} from "./jobs/index.js";
+import { JobRunModelSchema } from "./jobs/index.js";
 import { ProjectModelSchema } from "./projects/index.js";
 
 /**
@@ -37,20 +33,10 @@ const createPaginatedSchema = <T extends z.ZodTypeAny>(
       .describe(`Paginated List Of ${name} model from Kontext API`);
 };
 
-// Job paginated responses
-export const PaginatedListOfJobModelSchema = createPaginatedSchema(
-   z.lazy(() => JobModelSchema),
-   "Job Model"
-);
-
+// Job run paginated response
 export const PaginatedListOfJobRunModelSchema = createPaginatedSchema(
    z.lazy(() => JobRunModelSchema),
    "Job Run Model"
-);
-
-export const PaginatedListOfExecutionRunModelSchema = createPaginatedSchema(
-   z.lazy(() => ExecutionRunModelSchema),
-   "Execution Run Model"
 );
 
 // Project paginated responses
@@ -60,14 +46,8 @@ export const PaginatedListOfProjectModelSchema = createPaginatedSchema(
 );
 
 // Type exports for TypeScript
-export type PaginatedListOfJobModel = z.infer<
-   typeof PaginatedListOfJobModelSchema
->;
 export type PaginatedListOfJobRunModel = z.infer<
    typeof PaginatedListOfJobRunModelSchema
->;
-export type PaginatedListOfExecutionRunModel = z.infer<
-   typeof PaginatedListOfExecutionRunModelSchema
 >;
 export type PaginatedListOfProjectModel = z.infer<
    typeof PaginatedListOfProjectModelSchema

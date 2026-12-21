@@ -1,4 +1,3 @@
-import { formatFileSize } from "@kontext-tech/common";
 import { UploadOutlined } from "@kontext-tech/icons";
 import type { ApiErrorResult } from "@kontext-tech/common/types";
 import type {
@@ -192,14 +191,6 @@ export const FileUploadModal = ({
          return Upload.LIST_IGNORE;
       }
 
-      if (file.size! > configuration.maxFileBytesSize) {
-         notify(
-            "error",
-            `File size exceeds the limit of ${formatFileSize(configuration.maxFileBytesSize)}.`
-         );
-         return Upload.LIST_IGNORE;
-      }
-
       return false;
    };
 
@@ -245,8 +236,6 @@ export const FileUploadModal = ({
                   </p>
                   <p className="ant-upload-hint">
                      * Allowed file types: {allowedFileExtensions.join(", ")}
-                     <br />* Max file size:{" "}
-                     {formatFileSize(configuration.maxFileBytesSize)}
                   </p>
                </Upload.Dragger>
             </Form.Item>

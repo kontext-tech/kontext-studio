@@ -175,9 +175,14 @@ def _normalize_secret_ref(
     return f"local-secret://model-connections/{row_id}/{suffix}"
 
 
-def _extract_secret_value(secret_ref: str | None, preserved_value: str | None = None) -> str | None:
+def _extract_secret_value(
+    secret_ref: str | None,
+    preserved_value: str | None = None,
+    *,
+    preserve_missing: bool = True,
+) -> str | None:
     if not secret_ref:
-        return preserved_value
+        return preserved_value if preserve_missing else None
     if secret_ref.startswith("local-secret://"):
         return preserved_value
     return secret_ref
@@ -428,25 +433,30 @@ def _build_secret_values(
     existing_secret_values: dict[str, str] | None = None,
     preserve_existing: bool = False,
 ) -> dict[str, str]:
-    preserved = existing_secret_values if preserve_existing else {}
+    preserved = existing_secret_values or {}
     api_key_input = (
         credential_refs.api_key_ref if credential_refs is not None else None
     ) or secret_ref
     secret_values = {
         "apiKey": _extract_secret_value(
-            api_key_input, preserved.get("apiKey") if preserved else None
+            api_key_input,
+            preserved.get("apiKey"),
+            preserve_missing=preserve_existing,
         ),
         "accessKeyId": _extract_secret_value(
             credential_refs.access_key_id_ref if credential_refs else None,
-            preserved.get("accessKeyId") if preserved else None,
+            preserved.get("accessKeyId"),
+            preserve_missing=preserve_existing,
         ),
         "secretAccessKey": _extract_secret_value(
             credential_refs.secret_access_key_ref if credential_refs else None,
-            preserved.get("secretAccessKey") if preserved else None,
+            preserved.get("secretAccessKey"),
+            preserve_missing=preserve_existing,
         ),
         "sessionToken": _extract_secret_value(
             credential_refs.session_token_ref if credential_refs else None,
-            preserved.get("sessionToken") if preserved else None,
+            preserved.get("sessionToken"),
+            preserve_missing=preserve_existing,
         ),
     }
     return {

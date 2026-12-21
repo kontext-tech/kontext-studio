@@ -16,7 +16,7 @@ export type BaseModel = z.infer<typeof BaseModelSchema>;
 /**
  * Core Domain: Site Config Response
  *
- * Lightweight site configuration returned by the /config endpoint.
+ * Lightweight site configuration returned by the /host/config endpoint.
  * Contains feature flags and display settings.
  */
 export const SiteConfigResponseSchema = z

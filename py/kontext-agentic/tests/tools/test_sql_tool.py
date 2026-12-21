@@ -148,7 +148,7 @@ class TestSqlToolsBasic:
                 default_catalog_connection_id="550e8400-e29b-41d4-a716-446655440012",
                 default_namespace="sales",
                 default_entity_id="550e8400-e29b-41d4-a716-446655440013",
-                engine_type="sqlserver",
+                engine_type="duckdb",
             )
         )
         mock_service_provider.get_chat_session_service.return_value = chat_session_service
@@ -168,7 +168,7 @@ class TestSqlToolsBasic:
             default_namespace="sales",
             default_entity_id="550e8400-e29b-41d4-a716-446655440013",
             session_name="Agent Session",
-            engine_type=QueryEngineType.SQLSERVER,
+            engine_type="DuckDB",
         )
         execute_kwargs = (
             mock_query_session_service.execute_sql_with_session_management.await_args.kwargs
@@ -176,7 +176,7 @@ class TestSqlToolsBasic:
         assert execute_kwargs["catalog_connection_id"] == "550e8400-e29b-41d4-a716-446655440012"
         assert execute_kwargs["default_namespace"] == "sales"
         assert execute_kwargs["default_entity_id"] == "550e8400-e29b-41d4-a716-446655440013"
-        assert execute_kwargs["engine_type"] == QueryEngineType.SQLSERVER
+        assert execute_kwargs["engine_type"] == "DuckDB"
 
     @pytest.mark.unit
     @pytest.mark.asyncio
@@ -199,7 +199,7 @@ class TestSqlToolsBasic:
                 is_deleted=False,
                 query_session_id="550e8400-e29b-41d4-a716-446655440011",
                 default_catalog_connection_id="550e8400-e29b-41d4-a716-446655440012",
-                engine_type="sqlserver",
+                engine_type="duckdb",
             )
         )
         chat_session_service.update_session = AsyncMock()
@@ -236,12 +236,41 @@ class TestSqlToolsBasic:
         assert "valid" in result["message"]
         mock_engine.validate_sql.assert_called_once_with("SELECT * FROM valid_table")
         mock_service_provider.get_query_execution_engine.assert_called_once_with(
-            QueryEngineType.DUCKDB,
+            QueryEngineType("DuckDB"),
             request=QueryEngineRequest(
                 project_id=sample_project.id,
                 shadow=True,
             ),
         )
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_validate_sql_passes_live_sql_scope_to_engine_request(
+        self, mock_service_provider, sample_project
+    ):
+        mock_engine = AsyncMock()
+        mock_engine.validate_sql.return_value = (True, None)
+        mock_service_provider.get_query_execution_engine.return_value = mock_engine
+        connection_id = "550e8400-e29b-41d4-a716-446655440099"
+
+        sql_tool = SqlTools(
+            project=sample_project,
+            runtime_provider=mock_service_provider,
+            catalog_connection_id=connection_id,
+            default_namespace="dbo",
+            engine_type="SQLServer",
+        )
+
+        result_json = await sql_tool.validate_sql(sql="SELECT 1")
+        result = json.loads(result_json)
+
+        assert result["success"] is True
+        mock_service_provider.get_query_execution_engine.assert_called_once()
+        args, kwargs = mock_service_provider.get_query_execution_engine.call_args
+        assert args[0] == QueryEngineType.SQLSERVER
+        request = kwargs["request"]
+        assert request.catalog_connection_id == connection_id
+        assert request.default_namespace == "dbo"
 
     @pytest.mark.unit
     @pytest.mark.asyncio

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from datetime import UTC, datetime
+from importlib.util import find_spec
 
 import duckdb
 from sqlalchemy import create_engine, inspect, text
@@ -32,7 +33,6 @@ from kontext.schema import (
     CatalogProviderDefinition,
     CatalogSourceCategory,
     CatalogSourceKind,
-    QueryEngineType,
 )
 
 from .lakehouse import LakehouseService
@@ -61,18 +61,6 @@ def _external_capabilities(
         supports_query=True,
         supports_query_pushdown=supports_query_pushdown,
         supports_duckdb_federation=supports_duckdb_federation,
-        supports_materialization=False,
-        supports_write=False,
-    )
-
-
-def _unsupported_capabilities() -> CatalogConnectionCapabilities:
-    return CatalogConnectionCapabilities(
-        supports_sync=False,
-        supports_search=False,
-        supports_query=False,
-        supports_query_pushdown=False,
-        supports_duckdb_federation=False,
         supports_materialization=False,
         supports_write=False,
     )
@@ -451,106 +439,19 @@ class DuckDbExternalCatalogProvider(CatalogProvider):
         )
 
 
-class UnsupportedExternalCatalogProvider(CatalogProvider):
-    """Hidden registry entry for connectors not implemented in this runtime."""
+SUPPORTED_EXTERNAL_PROFILES = tuple(list_catalog_connector_specs(include_internal=False))
 
-    connection_kind = CatalogConnectionKind.EXTERNAL
-
-    def __init__(self, project_id: str, profile: ExternalProviderProfile) -> None:
-        self.project_id = str(project_id)
-        self.provider_kind = profile.provider_kind
-        self.display_name = profile.display_name
-        self.source_category = profile.source_category
-        self.auth_types = profile.auth_types
-        self.execution_modes = profile.execution_modes
-        self.capabilities = _unsupported_capabilities()
-        self._profile = profile
-
-    def default_request(self, *, project_id: str | None = None) -> CatalogConnectionRequest:
-        return CatalogConnectionRequest(
-            provider_kind=self.provider_kind,
-            connection_kind=self.connection_kind,
-            display_name=self.display_name,
-            source_category=self.source_category,
-            auth_type=self.auth_types[0] if self.auth_types else None,
-            execution_mode=self.execution_modes[0] if self.execution_modes else None,
-            config=CatalogConnectionConfig.model_validate(dict(self._profile.default_config)),
-            capabilities=self.capabilities,
-        )
-
-    async def validate(self, connection: CatalogConnection) -> CatalogConnectionValidationResult:
-        return CatalogConnectionValidationResult(
-            connection_id=connection.id or "",
-            status="failed",
-            validated_at=datetime.now(UTC),
-            error_message=f"{self.display_name} validation is not implemented in this runtime.",
-        )
-
-    async def sync(self, connection: CatalogConnection) -> list[CatalogEntitySnapshot]:
-        raise NotImplementedError(f"{self.display_name} sync is not implemented in this runtime.")
+_PROVIDER_DRIVER_MODULES: dict[CatalogSourceKind, str] = {
+    CatalogSourceKind.MYSQLEXTERNAL: "pymysql",
+    CatalogSourceKind.ORACLEEXTERNAL: "oracledb",
+    CatalogSourceKind.POSTGRESQLEXTERNAL: "psycopg",
+    CatalogSourceKind.SQLSERVEREXTERNAL: "pyodbc",
+}
 
 
-SUPPORTED_EXTERNAL_PROFILES = tuple(
-    spec
-    for spec in list_catalog_connector_specs(include_internal=False)
-    if spec.provider_kind
-    not in {
-        CatalogSourceKind.BIGQUERYEXTERNAL,
-        CatalogSourceKind.HTTPAPIEXTERNAL,
-        CatalogSourceKind.SNOWFLAKEEXTERNAL,
-    }
-)
-
-UNSUPPORTED_EXTERNAL_PROFILES = tuple(
-    CatalogConnectorSpec(
-        provider_kind=provider_kind,
-        display_name=display_name,
-        connection_kind=CatalogConnectionKind.EXTERNAL,
-        source_category=source_category,
-        auth_types=auth_types,
-        execution_modes=execution_modes,
-        default_config=default_config,
-        query_engine_type=query_engine_type,
-    )
-    for provider_kind, display_name, source_category, auth_types, execution_modes, default_config, query_engine_type in (
-        (
-            CatalogSourceKind.SNOWFLAKEEXTERNAL,
-            "Snowflake",
-            CatalogSourceCategory.SQL,
-            (CatalogConnectionAuthType.SECRETREF,),
-            (CatalogExecutionMode.NATIVEPUSHDOWN,),
-            {
-                "account": "",
-                "warehouse": "",
-                "databaseName": "",
-                "role": "",
-                "defaultNamespace": "PUBLIC",
-            },
-            QueryEngineType.SNOWFLAKE,
-        ),
-        (
-            CatalogSourceKind.BIGQUERYEXTERNAL,
-            "BigQuery",
-            CatalogSourceCategory.SQL,
-            (CatalogConnectionAuthType.SERVICEACCOUNT,),
-            (CatalogExecutionMode.NATIVEPUSHDOWN,),
-            {"project": "", "location": "us", "defaultNamespace": ""},
-            QueryEngineType.DUCKDB,
-        ),
-        (
-            CatalogSourceKind.HTTPAPIEXTERNAL,
-            "HTTP API",
-            CatalogSourceCategory.API,
-            (
-                CatalogConnectionAuthType.APIKEY,
-                CatalogConnectionAuthType.OAUTHCLIENTCREDENTIALS,
-            ),
-            (CatalogExecutionMode.MATERIALIZED,),
-            {"options": {"baseUrl": ""}},
-            QueryEngineType.DUCKDB,
-        ),
-    )
-)
+def _is_profile_available(profile: CatalogConnectorSpec) -> bool:
+    module_name = _PROVIDER_DRIVER_MODULES.get(profile.provider_kind)
+    return module_name is None or find_spec(module_name) is not None
 
 
 class CatalogProviderRegistry:
@@ -562,6 +463,8 @@ class CatalogProviderRegistry:
             CatalogSourceKind.ICEBERGINTERNAL: InternalIcebergCatalogProvider(self.project_id),
         }
         for profile in SUPPORTED_EXTERNAL_PROFILES:
+            if not _is_profile_available(profile):
+                continue
             if profile.provider_kind == CatalogSourceKind.DUCKDBEXTERNAL:
                 provider: CatalogProvider = DuckDbExternalCatalogProvider(
                     self.project_id,
@@ -570,11 +473,6 @@ class CatalogProviderRegistry:
             else:
                 provider = SqlAlchemyExternalCatalogProvider(self.project_id, profile)
             self._providers[profile.provider_kind] = provider
-        for profile in UNSUPPORTED_EXTERNAL_PROFILES:
-            self._providers[profile.provider_kind] = UnsupportedExternalCatalogProvider(
-                self.project_id,
-                profile,
-            )
 
     def get(self, provider_kind: CatalogSourceKind) -> CatalogProvider:
         return self._providers[provider_kind]

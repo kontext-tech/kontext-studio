@@ -98,7 +98,7 @@ const ProjectSideMenuContent = ({
 
    return (
       <Flex vertical style={{ height: "100%" }}>
-         {/* Top navigation items (Overview, New Chat) */}
+         {/* Top navigation item (New Chat) */}
          <div style={{ flex: "0 0 auto" }}>
             <SideMenu
                collapsed={collapsed}

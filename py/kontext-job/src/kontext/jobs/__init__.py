@@ -21,15 +21,8 @@ if TYPE_CHECKING:
     from .events import EventService
     from .job_execution_service import JobExecutionService
     from .job_management import (
-        create_job_service,
-        delete_job_service,
-        get_job_resource_service,
-        get_job_service,
         get_job_type_service,
         list_job_types_service,
-        list_jobs_service,
-        schedule_job_service,
-        update_job_service,
     )
     from .job_run_dispatch import (
         create_job_run_and_maybe_dispatch,
@@ -88,16 +81,9 @@ _EXPORTS = {
     "JobRequiredPermissions": "kontext.jobs.permissions",
     "CronParser": "kontext.jobs.scheduling",
     "JobSchedulerService": "kontext.jobs.scheduling",
-    # Orchestration (job management).
-    "create_job_service": "kontext.jobs.job_management",
-    "delete_job_service": "kontext.jobs.job_management",
-    "get_job_resource_service": "kontext.jobs.job_management",
-    "get_job_service": "kontext.jobs.job_management",
+    # Orchestration (job metadata).
     "get_job_type_service": "kontext.jobs.job_management",
     "list_job_types_service": "kontext.jobs.job_management",
-    "list_jobs_service": "kontext.jobs.job_management",
-    "schedule_job_service": "kontext.jobs.job_management",
-    "update_job_service": "kontext.jobs.job_management",
     # Orchestration (run management).
     "add_job_run_log_service": "kontext.jobs.job_run_management",
     "get_job_run_logs_service": "kontext.jobs.job_run_management",
@@ -169,17 +155,13 @@ __all__ = [
     "build_log_event",
     "build_status_event",
     "create_job_run_and_maybe_dispatch",
-    "create_job_service",
     "create_queued_job_run_and_maybe_dispatch",
-    "delete_job_service",
     "enrich_job_run_display_summary",
     "extract_workflow_projection_metadata",
-    "get_job_resource_service",
     "get_job_run_logs_service",
     "get_job_run_resource_async",
     "get_job_run_resource_service",
     "get_job_run_service",
-    "get_job_service",
     "get_job_type_service",
     "get_workflow_metadata",
     "handle_run_status_change_hook",
@@ -187,18 +169,15 @@ __all__ = [
     "job",
     "list_job_runs_service",
     "list_job_types_service",
-    "list_jobs_service",
     "map_job_run_status",
     "params_model_to_job_params",
     "parse_engine_metadata_json",
     "poll_job_run_completion",
     "project_execution_run",
     "reset_job_runs_service",
-    "schedule_job_service",
     "update_job_run_progress_service",
     "update_job_run_status_service",
     "update_job_run_worker_service",
-    "update_job_service",
     "upsert_workflow_metadata_json",
 ]
 

@@ -22,7 +22,6 @@ from kontext.common.utils.file_storage import (
     normalize_project_file_prefix,
 )
 from kontext.data.models import ProjectFile
-from kontext.data.types import FileStats
 from kontext.jobs.events import EventService
 from kontext.schema import (
     ChartDocument,
@@ -515,11 +514,7 @@ class FileService(FileResultMaterializationMixin):
             content_type=project_file.content_type,
             file_type=file_type,
         )
-        file_size = project_file.size or 0
         await self._data_service.mark_file_as_deleted_async(project_file)
-
-        if file_size > 0:
-            await self._update_used_storage(project_id, -file_size)
 
         if processing_target == "lakehouse":
             event_service = EventService(project_id=project_id, queue_client=self._queue_client)
@@ -566,8 +561,3 @@ class FileService(FileResultMaterializationMixin):
         except Exception as exc:
             logger.error("Failed to retrieve file range from storage: %s", exc)
             raise ValueError("Failed to retrieve file range from storage") from exc
-
-    async def get_project_file_stats(self, project_id: UUID) -> FileStats:
-        """Get file count and total size for a project."""
-        self._validate_project_id(project_id)
-        return await self._data_service.get_project_stats_async(project_id)
