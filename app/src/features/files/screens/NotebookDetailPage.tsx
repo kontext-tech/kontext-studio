@@ -6,24 +6,21 @@ import { useNotebookHostBindings } from "@/hooks/useNotebookHostBindings";
 import { RouteNames } from "@/types";
 import { AccessDeniedAlert } from "@kontext-tech/auth";
 import { useFileWorkflow } from "@kontext-tech/file";
-import { DatabaseZapOutlined } from "@kontext-tech/icons";
 import { JobRunDetailsDrawerHost } from "@kontext-tech/job";
 import { useUser } from "@kontext-tech/identity";
 import {
    NotebookEditor,
    NotebookServiceProvider,
-   NotebookSessionsSidebarTab,
    notebookInstanceId,
    useNotebookFileHelpers,
    useNotebookStore,
-   type NotebookDocument,
-   type SidebarTabExtension
+   type NotebookDocument
 } from "@kontext-tech/notebook";
 import { useProject } from "@kontext-tech/project";
 import type { FileModel } from "@kontext-tech/schema";
 import { LoadingSpinner, useUiApp, useUiFeedback } from "@kontext-tech/ui";
 import { Flex } from "antd";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 type NotebookDetailPageProject = NonNullable<
@@ -199,22 +196,6 @@ const NotebookDetailPageContent = ({
       [resourceId, resourceName, currentProjectId, saveNotebook, message]
    );
 
-   const sidebarExtensions = useMemo<SidebarTabExtension[]>(() => {
-      return [
-         {
-            key: "sessions",
-            label: "Sessions",
-            icon: <DatabaseZapOutlined />,
-            children: (
-               <NotebookSessionsSidebarTab
-                  projectId={currentProject.id}
-                  readonly={!canEditNotebook}
-               />
-            )
-         }
-      ];
-   }, [canEditNotebook, currentProject.id]);
-
    // Ensure a dedicated store instance exists for this resource; update doc/config idempotently
    useEffect(() => {
       if (!notebook || !instanceId) return;
@@ -333,7 +314,6 @@ const NotebookDetailPageContent = ({
                      maxHeight="100%"
                      showHeader={true}
                      projectId={currentProject.id}
-                     sidebarExtensions={sidebarExtensions}
                      errorHandler={apiErrorHandler}
                   />
                   <JobRunDetailsDrawerHost

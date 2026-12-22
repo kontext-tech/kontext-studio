@@ -19,7 +19,6 @@ results you see are stored with the document rather than recomputed on open.
 | Chart | A visualization with its configuration and data |
 | Mermaid | A diagram written as text |
 | Image | An embedded file with a caption and border option |
-| Image picker | A reference to an image in the project resource library |
 
 ## Insert and arrange blocks
 

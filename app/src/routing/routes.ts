@@ -26,12 +26,6 @@ const FileDetailPage = lazy(
 const NotebookDetailPage = lazy(
    () => import("../features/files/screens/NotebookDetailPage")
 );
-const ChartDetailPage = lazy(
-   () => import("../features/files/screens/ChartDetailPage")
-);
-const DataTableDetailPage = lazy(
-   () => import("../features/files/screens/DataTableDetailPage")
-);
 const ProjectCatalogsPage = lazy(
    () => import("../features/projects/screens/ProjectCatalogsPage")
 );
@@ -43,9 +37,6 @@ const KnowledgeDetailPage = lazy(
 );
 const ProjectNewChatPage = lazy(
    () => import("../features/chat/screens/ProjectNewChatPage")
-);
-const ProjectSettingsPage = lazy(
-   () => import("../features/projects/screens/ProjectSettingsPage")
 );
 const ChatSessionListPage = lazy(
    () => import("../features/chat/screens/ChatSessionListPage")
@@ -159,20 +150,6 @@ export const ROUTE_CONFIG: {
       isPublic: false,
       allowedPermissionClaims: [PERMISSION_CLAIMS.PROJECTS_READ]
    },
-   [RouteNames.PROJECT_SETTINGS]: {
-      path: (context: RoutingContextInfo) =>
-         `/project/${context.project?.projectCode}/settings`,
-      pathPattern: "/project/:projectCode/settings",
-      name: RouteNames.PROJECT_SETTINGS,
-      key: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-settings`,
-      label: "Settings",
-      icon: "SettingOutlined",
-      layout: ProjectLayout,
-      element: () => withSuspense(ProjectSettingsPage),
-      isPublic: false,
-      allowedPermissionClaims: [PERMISSION_CLAIMS.PROJECTS_UPDATE]
-   },
    [RouteNames.PROJECT_CHAT_SESSIONS]: {
       path: (context: RoutingContextInfo) =>
          `/project/${context.project?.projectCode}/chats`,
@@ -283,42 +260,6 @@ export const ROUTE_CONFIG: {
          context.additionalInfo?.fileName || "Notebook Details",
       layout: ProjectLayout,
       element: () => withSuspense(NotebookDetailPage),
-      isPublic: false,
-      allowedPermissionClaims: [PERMISSION_CLAIMS.RESOURCES_READ],
-      fullWidth: true,
-      fullHeight: true
-   },
-   [RouteNames.PROJECT_CHART_DETAIL]: {
-      path: (context: RoutingContextInfo) =>
-         `/project/${context.project?.projectCode}/chart/${context.additionalInfo?.fileId}`,
-      pathPattern: "/project/:projectCode/chart/:fileId",
-      name: RouteNames.PROJECT_CHART_DETAIL,
-      key: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-chart-${context.additionalInfo?.fileId}`,
-      parentKey: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-files`,
-      label: (context: RoutingContextInfo) =>
-         context.additionalInfo?.fileName || "Chart Details",
-      layout: ProjectLayout,
-      element: () => withSuspense(ChartDetailPage),
-      isPublic: false,
-      allowedPermissionClaims: [PERMISSION_CLAIMS.RESOURCES_READ],
-      fullWidth: true,
-      fullHeight: true
-   },
-   [RouteNames.PROJECT_DATA_TABLE_DETAIL]: {
-      path: (context: RoutingContextInfo) =>
-         `/project/${context.project?.projectCode}/data-table/${context.additionalInfo?.fileId}`,
-      pathPattern: "/project/:projectCode/data-table/:fileId",
-      name: RouteNames.PROJECT_DATA_TABLE_DETAIL,
-      key: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-data-table-${context.additionalInfo?.fileId}`,
-      parentKey: (context: RoutingContextInfo) =>
-         `project-${context.project?.projectCode}-files`,
-      label: (context: RoutingContextInfo) =>
-         context.additionalInfo?.fileName || "Data Table Details",
-      layout: ProjectLayout,
-      element: () => withSuspense(DataTableDetailPage),
       isPublic: false,
       allowedPermissionClaims: [PERMISSION_CLAIMS.RESOURCES_READ],
       fullWidth: true,

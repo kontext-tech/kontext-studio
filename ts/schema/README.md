@@ -22,7 +22,7 @@ OpenAPI/Pydantic artifacts are generated from them.
   unified `ChartSpec`.
 - **Notebook** (`src/notebook/`): notebook document schema and the block
   registry (`paragraph`, `header`, `list`, `code`, `quote`, `table`, `delimiter`,
-  `image`, `imagePicker`, `sql`, `mermaid`, `chart`).
+  `image`, `sql`, `mermaid`, `chart`).
 - **AI** (`src/ai/`): agents, chat sessions/streaming, workflows, and
   tool results.
 - **Base** (`src/base.ts`): column data types, tabular data, and validation

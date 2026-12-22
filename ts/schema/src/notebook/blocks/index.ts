@@ -3,7 +3,6 @@ export * from "./code";
 export * from "./delimiter";
 export * from "./header";
 export * from "./image";
-export * from "./imagePicker";
 export * from "./list";
 export * from "./mermaid";
 export * from "./paragraph";

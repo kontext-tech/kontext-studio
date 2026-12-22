@@ -21,7 +21,7 @@ export default {
             await search.fill("monthly-revenue.dt");
             await search.press("Enter");
             await page.getByText("monthly-revenue.dt", { exact: true }).first().click();
-            await page.waitForURL((url) => url.pathname.includes("/data-table/"));
+            await page.waitForURL((url) => url.pathname.includes("/file/"));
          }
       }
    ]

@@ -9425,56 +9425,6 @@
         "title": "ImageBlockDataFile",
         "description": "Image file reference"
       },
-      "ImagePickerBlock": {
-        "properties": {
-          "type": {
-            "type": "string",
-            "const": "imagePicker",
-            "title": "Type",
-            "default": "imagePicker"
-          },
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-            "title": "Id",
-            "description": "Unique identifier for the block (UUID format)"
-          },
-          "data": {
-            "$ref": "#/components/schemas/ImagePickerBlockData"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "data"
-        ],
-        "title": "ImagePickerBlock",
-        "description": "Image picker block for selecting images from resources or URLs with captions"
-      },
-      "ImagePickerBlockData": {
-        "properties": {
-          "resourceId": {
-            "type": "string",
-            "title": "Resourceid",
-            "description": "ID of the selected resource from the platform's resource library"
-          },
-          "caption": {
-            "title": "Caption",
-            "description": "Optional caption text for the selected image",
-            "type": "string",
-            "maxLength": 500,
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "resourceId"
-        ],
-        "title": "ImagePickerBlockData",
-        "description": "Data schema for image picker block resource ID and caption"
-      },
       "InlineData": {
         "properties": {
           "title": {
@@ -10682,9 +10632,6 @@
           },
           {
             "$ref": "#/components/schemas/ImageBlock"
-          },
-          {
-            "$ref": "#/components/schemas/ImagePickerBlock"
           },
           {
             "$ref": "#/components/schemas/SqlBlock"
