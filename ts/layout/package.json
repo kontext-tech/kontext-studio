@@ -23,14 +23,14 @@
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/theme": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
-      "antd": "^6.7.3",
+      "antd": "^6.7.4",
       "react": "^19.3.1",
-      "react-router-dom": "^7.18.7",
+      "react-router-dom": "^7.18.8",
       "zustand": "^5.1.0"
    },
    "devDependencies": {
       "@types/node": "^26.6.12",
-      "@types/react": "^19.3.3",
+      "@types/react": "^19.3.4",
       "typescript": "~6.0.3"
    },
    "peerDependencies": {

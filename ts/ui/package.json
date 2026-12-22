@@ -21,12 +21,12 @@
    "dependencies": {
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
-      "antd": "^6.7.3",
+      "antd": "^6.7.4",
       "react": "^19.3.1"
    },
    "devDependencies": {
       "@types/node": "^26.6.12",
-      "@types/react": "^19.3.3",
+      "@types/react": "^19.3.4",
       "typescript": "~6.0.3"
    },
    "peerDependencies": {
