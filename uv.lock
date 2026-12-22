@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12, <3.15"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -56,7 +56,7 @@ dev = [
 
 [[package]]
 name = "agno"
-version = "3.3.3"
+version = "3.3.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "agnoctl" },
@@ -70,9 +70,9 @@ dependencies = [
     { name = "rich" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/78/11/1ee475101e0dbde2ea97d45e6919cf83548b41f73148d1f4e34795f907cc/agno-3.3.3.tar.gz", hash = "sha256:258bbb2ce6fc62781e3bc2eb59a6411ff3e88005f7064cd10d890198ca66710d", size = 5042119, upload-time = "2026-12-11T14:57:51.604Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ed/c6/7edbf80f32a69b2354467183c57953c783155986b2f486c708a16e2b217b/agno-3.3.5.tar.gz", hash = "sha256:14c58accbbd762ef9edc01bae09d46d8b86085b43f2ace8407e8a4231fd8fe33", size = 5113011, upload-time = "2026-12-18T22:01:33.913Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/53/cd/9575b89a321892e9bb2b040f8296f65456457cd43c63a35a58c6614288a1/agno-3.3.3-py3-none-any.whl", hash = "sha256:7ce392d78037122264d6235f211888a50a2a68281b5ca33d046b12209d68bb16", size = 5641681, upload-time = "2026-12-11T14:57:48.604Z" },
+    { url = "https://files.pythonhosted.org/packages/ed/a0/606565ef65bd294feb2017077b7d77ed798507c4086b755466a990f99b49/agno-3.3.5-py3-none-any.whl", hash = "sha256:c8543a105cc35de3a509c3512271a8adeff84c8507dd269910fbf7239cd28b28", size = 5721081, upload-time = "2026-12-18T22:01:31.316Z" },
 ]
 
 [package.optional-dependencies]
@@ -2009,7 +2009,7 @@ mistral = [
 
 [package.metadata]
 requires-dist = [
-    { name = "agno", extras = ["anthropic", "lmstudio", "ollama", "openai"], specifier = ">=3.3.3" },
+    { name = "agno", extras = ["anthropic", "lmstudio", "ollama", "openai"], specifier = ">=3.3.5" },
     { name = "agno", extras = ["aws-bedrock"], marker = "extra == 'bedrock'" },
     { name = "agno", extras = ["google"], marker = "extra == 'gemini'" },
     { name = "agno", extras = ["mistral"], marker = "extra == 'mistral'" },
@@ -2405,10 +2405,10 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform == 'win32'",
 ]
 dependencies = [
-    { name = "click", marker = "sys_platform == 'win32'" },
-    { name = "numpy", marker = "sys_platform == 'win32'" },
-    { name = "onnxruntime", marker = "sys_platform == 'win32'" },
-    { name = "python-dotenv", marker = "sys_platform == 'win32'" },
+    { name = "click" },
+    { name = "numpy" },
+    { name = "onnxruntime" },
+    { name = "python-dotenv" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/fe/b6/8fdd991142ad3e037179a494b153f463024e5a211ef3ad948b955c26b4de/magika-0.6.2.tar.gz", hash = "sha256:37eb6ae8020f6e68f231bc06052c0a0cbe8e6fa27492db345e8dc867dbceb067", size = 3036634, upload-time = "2025-05-02T14:54:18.88Z" }
 wheels = [
@@ -2426,10 +2426,10 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "click", marker = "sys_platform != 'win32'" },
-    { name = "numpy", marker = "sys_platform != 'win32'" },
-    { name = "onnxruntime", marker = "sys_platform != 'win32'" },
-    { name = "python-dotenv", marker = "sys_platform != 'win32'" },
+    { name = "click" },
+    { name = "numpy" },
+    { name = "onnxruntime" },
+    { name = "python-dotenv" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a3/f3/3d1dcdd7b9c41d589f5cff252d32ed91cdf86ba84391cfc81d9d8773571d/magika-0.6.3.tar.gz", hash = "sha256:7cc52aa7359af861957043e2bf7265ed4741067251c104532765cd668c0c0cb1", size = 3042784, upload-time = "2025-10-30T15:22:34.499Z" }
 wheels = [
