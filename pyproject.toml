@@ -55,15 +55,15 @@ kontext-storage = { workspace = true }
 
 [dependency-groups]
 dev = [
-    "commitizen>=4.20.1,<5",
+    "commitizen>=4.20.2,<5",
     "fastapi[standard]>=0.168.0,<0.169.0",
-    "starlette>=1.10.0,<1.11.0",
+    "starlette>=1.11.2,<1.12.0",
     "pytest>=9.2.0,<9.3.0",
     "pytest-asyncio>=1.5.0,<1.6.0",
     "pytest-cov>=7.1.0,<8.0.0",
     # Single exact pin for Ruff. Pre-commit runs `uv run ruff`, so CI and the
     # hook resolve the same version from this file and the lockfile.
-    "ruff==0.17.7",
+    "ruff==0.17.8",
     "pyright>=1.1.390,<2",
     "setuptools>=84.2.1",
     # Optional provider SDKs (extras of kontext-harness-agno). Distributions
@@ -71,15 +71,15 @@ dev = [
     # environment keeps them so the harness test suite exercises the real
     # model classes.
     "boto3>=1.40",
-    "google-genai>=3.7.0",
-    "mistralai>=3.11.0",
+    "google-genai>=3.12.0",
+    "mistralai>=3.12.0",
 ]
 
 # Committed-code generators. Kept out of `dev` so a normal `uv sync` does not
 # install the codegen toolchain; the generation scripts opt in explicitly with
 # `uv run --group codegen`. The exact version is pinned by uv.lock.
 codegen = [
-    "datamodel-code-generator>=0.111.0,<0.112",
+    "datamodel-code-generator>=0.114.0,<0.115",
 ]
 
 [tool.commitizen]

@@ -24,7 +24,7 @@ dependencies = [
     # pyshp 3 declares __enter__ as returning the _HasExitStack base class, so
     # `with Reader(...) as reader` types `reader` as the base; bind the object
     # first so the concrete Reader/Writer type survives the context manager.
-    "pyshp>=3.1.14,<4",
+    "pyshp>=3.2.0,<4",
 ]
 
 [project.urls]
