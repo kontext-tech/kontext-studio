@@ -41,7 +41,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
 
    const [isScopeCustomizationOpen, setIsScopeCustomizationOpen] =
       useState(false);
-   const [isPinTableOpen, setIsPinTableOpen] = useState(false);
    const [isPromptSubmitting, setIsPromptSubmitting] = useState(false);
 
    const gradientStyle = {
@@ -51,7 +50,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
 
    const closeScopeCustomizationModal = () => {
       setIsScopeCustomizationOpen(false);
-      setIsPinTableOpen(false);
    };
 
    const scope = useCatalogScope(project, apiErrorHandler);
@@ -63,9 +61,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
       selectedConnection,
       selectedEntity,
       isCatalogLoading,
-      hasLoadedEntities,
       catalogError,
-      loadEntities,
       refreshCatalogScope
    } = scope;
 
@@ -110,14 +106,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
          setSelectedModelSelectionId(modelCatalog[0].selectionId);
       }
    }, [modelCatalog, selectedModelSelectionId, setSelectedModelSelectionId]);
-
-   useEffect(() => {
-      if (!isPinTableOpen || hasLoadedEntities || !selectedNamespace) {
-         return;
-      }
-
-      void loadEntities();
-   }, [hasLoadedEntities, isPinTableOpen, loadEntities, selectedNamespace]);
 
    useCatalogSyncPolling(connections, refreshCatalogScope);
 
@@ -590,8 +578,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
          <ChatScopeCustomizationModal
             open={isScopeCustomizationOpen && !areAttachmentsStaged}
             onClose={closeScopeCustomizationModal}
-            isPinTableOpen={isPinTableOpen}
-            setIsPinTableOpen={(open: boolean) => setIsPinTableOpen(open)}
             scopeSummary={scopeSummary}
             scope={scope}
          />

@@ -13,6 +13,7 @@ import {
    type MarkdownImageBlobResolver
 } from "@kontext-tech/chat";
 import { CatalogService } from "@kontext-tech/project";
+import { useIsLocalMode } from "@kontext-tech/site";
 import { useUiApp } from "@kontext-tech/ui";
 import { useProject } from "@kontext-tech/project";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
@@ -51,6 +52,7 @@ const ChatSessionDetailPageInternal = ({
    const navigate = useNavigate();
    const location = useLocation();
    const { message } = useUiApp();
+   const isLocalMode = useIsLocalMode();
    const apiErrorHandler = useApiErrorHandler();
    const catalogService = useDataService(CatalogService, apiErrorHandler);
    const fileService = useFileService(apiErrorHandler);
@@ -259,7 +261,8 @@ const ChatSessionDetailPageInternal = ({
       [fileService, project.id]
    );
 
-   const isSessionSettingsReadOnly = !isOwner;
+   const canManageSession = isOwner || isLocalMode;
+   const isSessionSettingsReadOnly = !canManageSession;
 
    return (
       <PageContainer
@@ -328,7 +331,7 @@ const ChatSessionDetailPageInternal = ({
                            isSidebarOpen={isSidebarOpen}
                            setSidebarOpen={setSidebarOpen}
                            onSaveSessionName={
-                              isOwner
+                              canManageSession
                                  ? async (name: string) => {
                                       if (name.trim() && chatSession) {
                                          await updateChatSession(name.trim());
@@ -337,7 +340,7 @@ const ChatSessionDetailPageInternal = ({
                                  : undefined
                            }
                            onDeleteSession={
-                              isOwner
+                              canManageSession
                                  ? async (sessionId: string) => {
                                       try {
                                          const success =
@@ -369,7 +372,7 @@ const ChatSessionDetailPageInternal = ({
                            }
                         />
 
-                        {!isOwner && (
+                        {!canManageSession && (
                            <Alert
                               title="This chat session belongs to another user and is read-only."
                               type="info"
@@ -381,16 +384,18 @@ const ChatSessionDetailPageInternal = ({
                         <ChatMessagesView
                            messages={messages}
                            onPromptClick={async (msg: string) => {
-                              if (isAvailable && isOwner)
+                              if (isAvailable && canManageSession)
                                  await sendMessage(msg);
                            }}
                            isMessagesLoading={isMessagesLoading}
-                           ownerId={chatSession?.ownerId}
+                           ownerId={
+                              isLocalMode ? undefined : chatSession?.ownerId
+                           }
                            resolveImageBlob={resolveImageBlob}
                         />
 
                         {/* Sticky Input Area */}
-                        {isOwner && (
+                        {canManageSession && (
                            <div
                               style={{
                                  padding: "0 24px",

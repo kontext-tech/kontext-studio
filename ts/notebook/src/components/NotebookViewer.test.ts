@@ -35,10 +35,6 @@ const EMPTY_DOC = { title: "NB", created: 1, modified: 1000, blocks: [] };
 let servedDoc: typeof SERVER_DOC = EMPTY_DOC;
 const fileFetches = { count: 0 };
 
-jest.mock("@kontext-tech/icons", () => ({
-   DatabaseZapOutlined: () => null
-}));
-
 const fetchFileMock = jest.fn(async () => ({ id: "notebook-file-1" }));
 const getFileBlobMock = jest.fn(async () => {
    fileFetches.count += 1;
@@ -61,11 +57,6 @@ jest.mock("@kontext-tech/ui", () => ({
    __esModule: true,
    LoadingSpinner: () => null,
    useUiApp: () => ({ message: { error: jest.fn(), success: jest.fn() } })
-}));
-
-jest.mock("./NotebookSessionsSidebarTab", () => ({
-   __esModule: true,
-   default: () => null
 }));
 
 jest.mock("./NotebookEditor", () => ({

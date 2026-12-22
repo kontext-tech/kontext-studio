@@ -17,14 +17,6 @@
       }
     },
     {
-      "id": "98967f3f-2bee-43d6-8f4e-6ab6510f0884",
-      "type": "imagePicker",
-      "data": {
-        "resourceId": "sample",
-        "caption": "Sample Resource Image"
-      }
-    },
-    {
       "id": "234b5649-20a3-456f-999c-16230de3b617",
       "type": "header",
       "data": {

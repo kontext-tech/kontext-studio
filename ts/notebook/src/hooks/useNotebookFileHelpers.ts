@@ -37,6 +37,27 @@ export interface UseNotebookFileHelpersReturn {
    }>;
 }
 
+const stripLegacyBlocks = (parsed: unknown): unknown => {
+   if (!parsed || typeof parsed !== "object") {
+      return parsed;
+   }
+
+   const document = parsed as { blocks?: unknown };
+   if (!Array.isArray(document.blocks)) {
+      return parsed;
+   }
+
+   return {
+      ...document,
+      blocks: document.blocks.filter((block) => {
+         if (!block || typeof block !== "object") {
+            return true;
+         }
+         return (block as { type?: unknown }).type !== "imagePicker";
+      })
+   };
+};
+
 export const useNotebookFileHelpers = (
    fileWorkflow: NotebookFileWorkflow
 ): UseNotebookFileHelpersReturn => {
@@ -70,7 +91,8 @@ export const useNotebookFileHelpers = (
                loadErrorMessage: "Failed to load notebook",
                // Parse through the shared schema so legacy metadata fields
                // are ignored instead of breaking notebook loads.
-               parseDocument: (parsed) => NotebookDocumentSchema.parse(parsed)
+               parseDocument: (parsed) =>
+                  NotebookDocumentSchema.parse(stripLegacyBlocks(parsed))
             }
          );
 

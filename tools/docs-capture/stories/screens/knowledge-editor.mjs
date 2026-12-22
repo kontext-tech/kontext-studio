@@ -15,7 +15,7 @@ export default {
       {
          id: "concept-editor",
          caption:
-            "**New Concept** opens the editor: id, type, status, title, description, resource, tags, body, and the freshness window. The id is the stable path agents and links use.",
+            "**New Concept** opens the editor: id, type, status, title, description, tags, body, and the freshness window. The id is the stable path agents and links use.",
          before: async (page) => {
             await page.getByRole("button", { name: "New Concept" }).click();
             await page.getByRole("dialog").waitFor({ state: "visible" });

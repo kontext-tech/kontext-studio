@@ -6,8 +6,6 @@ const block = (id) => (page) => page.locator(`[data-id="${id}"]`);
  * Screen: notebook block types.
  *
  * `notebook-block-types.kontext` contains one example of every content block.
- * Image-picker blocks select from the resource library and are documented on the
- * page rather than rendered here.
  */
 export default {
    id: "screen:notebook-blocks",
