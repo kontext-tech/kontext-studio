@@ -14804,7 +14804,6 @@
      "table",
      "delimiter",
      "image",
-     "imagePicker",
      "sql",
      "mermaid",
      "chart"
@@ -14859,27 +14858,21 @@
       "wireValue": "image"
      },
      {
-      "name": "ImagePicker",
-      "pythonName": "IMAGEPICKER",
-      "value": 8,
-      "wireValue": "imagePicker"
-     },
-     {
       "name": "Sql",
       "pythonName": "SQL",
-      "value": 9,
+      "value": 8,
       "wireValue": "sql"
      },
      {
       "name": "Mermaid",
       "pythonName": "MERMAID",
-      "value": 10,
+      "value": 9,
       "wireValue": "mermaid"
      },
      {
       "name": "Chart",
       "pythonName": "CHART",
-      "value": 11,
+      "value": 10,
       "wireValue": "chart"
      }
     ],
@@ -14892,7 +14885,6 @@
      "TABLE",
      "DELIMITER",
      "IMAGE",
-     "IMAGEPICKER",
      "SQL",
      "MERMAID",
      "CHART"
@@ -14924,9 +14916,6 @@
      },
      {
       "$ref": "#/components/schemas/ImageBlock"
-     },
-     {
-      "$ref": "#/components/schemas/ImagePickerBlock"
      },
      {
       "$ref": "#/components/schemas/SqlBlock"
@@ -15445,25 +15434,6 @@
     "additionalProperties": false,
     "description": "Data schema for image block with file and display options"
    },
-   "ImagePickerBlockData": {
-    "type": "object",
-    "properties": {
-     "resourceId": {
-      "type": "string",
-      "description": "ID of the selected resource from the platform's resource library"
-     },
-     "caption": {
-      "description": "Optional caption text for the selected image",
-      "type": "string",
-      "maxLength": 500
-     }
-    },
-    "required": [
-     "resourceId"
-    ],
-    "additionalProperties": false,
-    "description": "Data schema for image picker block resource ID and caption"
-   },
    "SqlBlockData": {
     "type": "object",
     "properties": {
@@ -15574,9 +15544,6 @@
      },
      {
       "$ref": "#/components/schemas/ImageBlockData"
-     },
-     {
-      "$ref": "#/components/schemas/ImagePickerBlockData"
      },
      {
       "$ref": "#/components/schemas/SqlBlockData"
@@ -15844,38 +15811,6 @@
     ],
     "additionalProperties": false,
     "description": "Image block for displaying uploaded or linked images"
-   },
-   "ImagePickerBlock": {
-    "type": "object",
-    "properties": {
-     "type": {
-      "default": "imagePicker",
-      "enum": [
-       "imagePicker"
-      ],
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/NotebookBlockType"
-       }
-      ]
-     },
-     "id": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-      "description": "Unique identifier for the block (UUID format)"
-     },
-     "data": {
-      "$ref": "#/components/schemas/ImagePickerBlockData"
-     }
-    },
-    "required": [
-     "type",
-     "id",
-     "data"
-    ],
-    "additionalProperties": false,
-    "description": "Image picker block for selecting images from resources or URLs with captions"
    },
    "SqlBlock": {
     "type": "object",

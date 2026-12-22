@@ -1,15 +1,13 @@
-import { DatabaseZapOutlined } from "@kontext-tech/icons";
 import { useFileOperations } from "@kontext-tech/file";
 import type { Artifact, ArtifactAction, FileModel } from "@kontext-tech/schema";
 import { LoadingSpinner, useUiApp } from "@kontext-tech/ui";
 import { Alert } from "antd";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CodeExecutionEngine, FileSystemBinding } from "../types/bindings";
 import type { NotebookDocument } from "../types/notebook";
 import { notebookInstanceId } from "../constants";
 import { useNotebookFileHelpers } from "../hooks/useNotebookFileHelpers";
 import NotebookEditor from "./NotebookEditor";
-import NotebookSessionsSidebarTab from "./NotebookSessionsSidebarTab";
 import { NotebookServiceProvider } from "../context/NotebookServiceContext";
 import { useNotebookStore } from "../stores/notebookStore";
 
@@ -104,22 +102,6 @@ const NotebookViewerContent = ({
    const storeTitle = useNotebookStore(
       (state) => state.getInstanceState(instanceId)?.document?.title
    );
-
-   const sidebarExtensions = useMemo(() => {
-      return [
-         {
-            key: "sessions",
-            label: "Sessions",
-            icon: <DatabaseZapOutlined />,
-            children: (
-               <NotebookSessionsSidebarTab
-                  projectId={projectId}
-                  readonly={readonly}
-               />
-            )
-         }
-      ];
-   }, [projectId, readonly]);
 
    const lastLoadedArtifactIdRef = useRef<string | null>(null);
 
@@ -466,7 +448,6 @@ const NotebookViewerContent = ({
                enableSqlBlock={true}
                enableChartBlock={true}
                projectId={projectId}
-               sidebarExtensions={sidebarExtensions}
                showHeader={true}
             />
          </NotebookServiceProvider>

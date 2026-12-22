@@ -38,6 +38,11 @@ export const ProjectSelectorModal = ({
       onSelectProject(project);
    };
 
+   const handleOpenSettings = (project: ProjectModel) => {
+      closeModal();
+      onOpenSettings?.(project);
+   };
+
    return (
       <>
          <ProjectSelectorTrigger
@@ -63,7 +68,7 @@ export const ProjectSelectorModal = ({
                onSelectProject={handleSelectProject}
                onOpenProject={onOpenProject}
                onOpenChat={onOpenChat}
-               onOpenSettings={onOpenSettings}
+               onOpenSettings={onOpenSettings ? handleOpenSettings : undefined}
                loadingFallbackStyle={
                   inSidebar ? { padding: "16px 24px" } : { marginLeft: "16px" }
                }

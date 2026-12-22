@@ -210,18 +210,6 @@ export const getProjectMenuItems = (
       ...buildGroup("group-workspace", "Workspace", workspaceRoutes)
    );
 
-   // 5. Settings (Middle, flat, after the work surfaces)
-   if (hasRoutePermission(RouteNames.PROJECT_SETTINGS, routingContext)) {
-      const settingsMenuItem = getMenuItem(
-         RouteNames.PROJECT_SETTINGS,
-         routingContext,
-         navigate
-      );
-      if (settingsMenuItem) {
-         middleItems.push(settingsMenuItem);
-      }
-   }
-
    return { topItems, middleItems };
 };
 

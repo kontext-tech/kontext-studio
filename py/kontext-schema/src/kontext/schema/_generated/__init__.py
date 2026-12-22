@@ -170,8 +170,6 @@ from .http_validation_problem_details import HttpValidationProblemDetails
 from .image_block import ImageBlock
 from .image_block_data import ImageBlockData
 from .image_block_data_file import ImageBlockDataFile
-from .image_picker_block import ImagePickerBlock
-from .image_picker_block_data import ImagePickerBlockData
 from .import_okf_bundle_body import ImportOkfBundleBody
 from .inline_data import InlineData
 from .inline_data_metadata import InlineDataMetadata
@@ -533,8 +531,6 @@ __all__ = [
     "ImageBlock",
     "ImageBlockData",
     "ImageBlockDataFile",
-    "ImagePickerBlock",
-    "ImagePickerBlockData",
     "ImportOkfBundleBody",
     "InlineData",
     "InlineDataMetadata",

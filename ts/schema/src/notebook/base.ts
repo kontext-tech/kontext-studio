@@ -18,7 +18,6 @@ export const NotebookBlockTypeSchema = z
       "table",
       "delimiter",
       "image",
-      "imagePicker",
       "sql",
       "mermaid",
       "chart"

@@ -361,7 +361,7 @@ def test_local_mode_installs_extra_python_packages(tmp_path):
     )
 
 
-def test_default_local_admin_owns_default_project_in_account_info(tmp_path):
+def test_default_local_admin_owns_default_project_in_auth_me(tmp_path):
     database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
 
     with (
@@ -397,17 +397,18 @@ def test_default_local_admin_owns_default_project_in_account_info(tmp_path):
                         )
                     ).scalar_one()
 
-                account_response = client.get(
-                    "/host/account/info",
+                me_response = client.get(
+                    "/host/auth/me",
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
         finally:
             _clear_db_caches()
 
-    assert account_response.status_code == 200
-    assert account_response.json()["id"] == str(default_project.owner_id)
-    assert "projects.read" in account_response.json()["permissionClaims"]
-    assert account_response.json()["projectRoles"][str(default_project.id)] == ["owner"]
+    assert me_response.status_code == 200
+    payload = me_response.json()
+    assert payload["user"]["id"] == str(default_project.owner_id)
+    assert "projects.read" in payload["permissions"]
+    assert payload["projectRoles"][str(default_project.id)] == ["owner"]
 
 
 def test_host_auth_bootstrap_and_me_use_local_dev_identity(tmp_path):

@@ -64,8 +64,7 @@ const FileListPageContent = ({
 }) => {
    const navigate = useNavigate();
    const [searchParams, setSearchParams] = useSearchParams();
-   const { getFileDetailPath, getNotebookDetailPath, getRoutePath } =
-      useRoute();
+   const { getFileDetailPath, getNotebookDetailPath } = useRoute();
    const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
    const [isNotebookModalVisible, setIsNotebookModalVisible] =
       useState<boolean>(false);
@@ -234,38 +233,11 @@ const FileListPageContent = ({
          return;
       }
       if (currentProject && resource.id) {
-         // Navigate to specialized detail pages
-         if (resource.fileType === FileFormatType.Notebook) {
-            const path = getNotebookDetailPath(currentProject, resource.id);
-            navigate(path);
-         } else if (resource.fileType === FileFormatType.Chart) {
-            const path = getRoutePath(
-               RouteNames.PROJECT_CHART_DETAIL,
-               currentProject,
-               {
-                  fileId: resource.id,
-                  fileName: resource.name
-               }
-            );
-            navigate(path);
-         } else if (resource.fileType === FileFormatType.DataTable) {
-            const path = getRoutePath(
-               RouteNames.PROJECT_DATA_TABLE_DETAIL,
-               currentProject,
-               {
-                  fileId: resource.id,
-                  fileName: resource.name
-               }
-            );
-            navigate(path);
-         } else {
-            const path = getFileDetailPath(
-               currentProject,
-               resource.id,
-               resource.name
-            );
-            navigate(path);
-         }
+         const path =
+            resource.fileType === FileFormatType.Notebook
+               ? getNotebookDetailPath(currentProject, resource.id)
+               : getFileDetailPath(currentProject, resource.id, resource.name);
+         navigate(path);
       }
    };
 

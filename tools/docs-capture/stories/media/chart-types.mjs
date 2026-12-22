@@ -29,7 +29,7 @@ export default {
             await search.fill("revenue-by-country.chart");
             await search.press("Enter");
             await click(page.getByText("revenue-by-country.chart").first());
-            await page.waitForURL((url) => url.pathname.includes("/chart/"));
+            await page.waitForURL((url) => url.pathname.includes("/file/"));
             await page
                .getByRole("button", { name: "Edit", exact: true })
                .waitFor({ timeout: 60_000 });

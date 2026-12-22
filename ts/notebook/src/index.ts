@@ -3,8 +3,6 @@ export { CustomMermaid } from "./components/mermaid";
 export { default as NotebookEditor } from "./components/NotebookEditor";
 export { CreateNotebookModal } from "./components/CreateNotebookModal";
 export type { CreateNotebookModalProps } from "./components/CreateNotebookModal";
-export { default as NotebookSessionsSidebarTab } from "./components/NotebookSessionsSidebarTab";
-export type { NotebookSessionsSidebarTabProps } from "./components/NotebookSessionsSidebarTab";
 export { default as NotebookSidebar } from "./components/NotebookSidebar";
 export { default as NotebookViewer } from "./components/NotebookViewer";
 export type { NotebookViewerProps } from "./components/NotebookViewer";
