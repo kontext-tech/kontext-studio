@@ -1,11 +1,9 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
 import type { UiFeedback } from "@kontext-tech/ui";
-import { getFullUrl } from "@kontext-tech/common/utils";
-import { QuestionCircleOutlined } from "@kontext-tech/icons";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import type { ProjectModel, UpdateProjectRequest } from "@kontext-tech/schema";
-import { Button, Card, Flex, Form, Input, Tooltip } from "antd";
-import { useState } from "react";
+import { Button, Flex, Form, Input } from "antd";
+import { useEffect, useState } from "react";
 import { ProjectService } from "../ProjectService";
 
 const { TextArea } = Input;
@@ -13,28 +11,35 @@ const { TextArea } = Input;
 export interface ProjectDetailsFormProps {
    project: ProjectModel;
    onProjectUpdated: (updatedProject: ProjectModel) => void;
+   onCancel?: () => void;
    errorHandler?: (error: ApiErrorResult) => Promise<void>;
    ui?: UiFeedback;
    modifiedByUserId?: string;
-   helpUrl?: string;
 }
 
 export const ProjectDetailsForm = ({
    project,
    onProjectUpdated,
+   onCancel,
    errorHandler,
    ui,
-   modifiedByUserId,
-   helpUrl = getFullUrl("docs/project-settings")
+   modifiedByUserId
 }: ProjectDetailsFormProps) => {
    const [form] = Form.useForm();
    const [isSaving, setIsSaving] = useState(false);
 
    const projectService = useService(ProjectService, errorHandler);
 
+   useEffect(() => {
+      form.setFieldsValue({
+         projectName: project.projectName,
+         projectDescription: project.projectDescription
+      });
+   }, [project, form]);
+
    const handleSubmit = async (values: {
       projectName: string;
-      projectDescription: string;
+      projectDescription?: string;
    }) => {
       if (!project?.id) {
          ui?.error("Project not found");
@@ -70,71 +75,56 @@ export const ProjectDetailsForm = ({
    };
 
    return (
-      <Card
-         title="Edit Project Details"
-         extra={
-            <Tooltip title="Read guide: Change project basic settings">
-               <a
-                  href={helpUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Project settings guide"
-               >
-                  <QuestionCircleOutlined />
-               </a>
-            </Tooltip>
-         }
+      <Form
+         form={form}
+         layout="vertical"
+         onFinish={handleSubmit}
+         initialValues={{
+            projectName: project.projectName,
+            projectDescription: project.projectDescription,
+            accessLevel: project.accessLevel
+         }}
       >
-         <Form
-            form={form}
-            layout="vertical"
-            onFinish={handleSubmit}
-            initialValues={{
-               projectName: project.projectName,
-               projectDescription: project.projectDescription,
-               accessLevel: project.accessLevel
-            }}
+         <Form.Item
+            label="Project Name"
+            name="projectName"
+            rules={[
+               {
+                  required: true,
+                  message: "Please enter the project name"
+               },
+               {
+                  max: 100,
+                  message: "Project name cannot exceed 100 characters"
+               }
+            ]}
          >
-            <Form.Item
-               label="Project Name"
-               name="projectName"
-               rules={[
-                  {
-                     required: true,
-                     message: "Please enter the project name"
-                  },
-                  {
-                     max: 100,
-                     message: "Project name cannot exceed 100 characters"
-                  }
-               ]}
-            >
-               <Input />
-            </Form.Item>
+            <Input />
+         </Form.Item>
 
-            <Form.Item
-               label="Project Description"
-               name="projectDescription"
-               rules={[
-                  {
-                     max: 500,
-                     message: "Description cannot exceed 500 characters"
-                  }
-               ]}
-            >
-               <TextArea
-                  rows={4}
-                  placeholder="Enter a description for your project"
-                  style={{ borderRadius: "8px" }}
-               />
-            </Form.Item>
+         <Form.Item
+            label="Project Description"
+            name="projectDescription"
+            rules={[
+               {
+                  max: 500,
+                  message: "Description cannot exceed 500 characters"
+               }
+            ]}
+         >
+            <TextArea
+               rows={4}
+               placeholder="Enter a description for your project"
+               style={{ borderRadius: "8px" }}
+            />
+         </Form.Item>
 
-            <Flex justify="end">
-               <Button type="primary" htmlType="submit" loading={isSaving}>
-                  Save Changes
-               </Button>
-            </Flex>
-         </Form>
-      </Card>
+         <Flex justify="end" gap="small">
+            {onCancel && <Button onClick={onCancel}>Cancel</Button>}
+            <Button type="primary" htmlType="submit" loading={isSaving}>
+               Save Changes
+            </Button>
+         </Flex>
+      </Form>
    );
 };

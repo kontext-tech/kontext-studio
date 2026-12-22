@@ -38,9 +38,9 @@ Every save updates the durable concept store and the knowledge index together, s
 an agent sees the change on its next run. Agents can also save concepts directly
 during a chat; saved concepts appear in the list immediately.
 
-<!-- docs:capture 09-ground-an-agent-in-knowledge#2 hash=a3ae21d44d31 -->
-1. **New Concept** opens the editor: id, type, status, title, description, resource, tags, body, and the freshness window. The id is the stable path agents and links use.
-   ![New Concept opens the editor: id, type, status, title, description, resource, tags, body, and the freshness window. The id is the stable path agents and links use.](assets/09-ground-an-agent-in-knowledge/concept-editor.png)
+<!-- docs:capture 09-ground-an-agent-in-knowledge#2 hash=6efa585e6ec0 -->
+1. **New Concept** opens the editor: id, type, status, title, description, tags, body, and the freshness window. The id is the stable path agents and links use.
+   ![New Concept opens the editor: id, type, status, title, description, tags, body, and the freshness window. The id is the stable path agents and links use.](assets/09-ground-an-agent-in-knowledge/concept-editor.png)
 <!-- /docs:capture -->
 
 ## Read a concept

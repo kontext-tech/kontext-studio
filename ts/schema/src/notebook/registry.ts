@@ -5,7 +5,6 @@ import { CodeBlockSchema } from "./blocks/code";
 import { DelimiterBlockSchema } from "./blocks/delimiter";
 import { HeaderBlockSchema } from "./blocks/header";
 import { ImageBlockSchema } from "./blocks/image";
-import { ImagePickerBlockSchema } from "./blocks/imagePicker";
 import { ListBlockSchema } from "./blocks/list";
 import { MermaidBlockSchema } from "./blocks/mermaid";
 import { ParagraphBlockSchema } from "./blocks/paragraph";
@@ -19,7 +18,6 @@ import { CodeBlockDataSchema } from "./blocks/code";
 import { DelimiterBlockDataSchema } from "./blocks/delimiter";
 import { HeaderBlockDataSchema } from "./blocks/header";
 import { ImageBlockDataSchema } from "./blocks/image";
-import { ImagePickerBlockDataSchema } from "./blocks/imagePicker";
 import { ListBlockDataSchema } from "./blocks/list";
 import { MermaidBlockDataSchema } from "./blocks/mermaid";
 import { ParagraphBlockDataSchema } from "./blocks/paragraph";
@@ -38,7 +36,6 @@ export const BLOCK_SCHEMAS = {
    [NotebookBlockType.table]: TableBlockSchema,
    [NotebookBlockType.delimiter]: DelimiterBlockSchema,
    [NotebookBlockType.image]: ImageBlockSchema,
-   [NotebookBlockType.imagePicker]: ImagePickerBlockSchema,
    [NotebookBlockType.sql]: SqlBlockSchema,
    [NotebookBlockType.mermaid]: MermaidBlockSchema,
    [NotebookBlockType.chart]: ChartBlockSchema
@@ -53,7 +50,6 @@ export const BLOCK_SCHEMAS_ARRAY = [
    TableBlockSchema,
    DelimiterBlockSchema,
    ImageBlockSchema,
-   ImagePickerBlockSchema,
    SqlBlockSchema,
    MermaidBlockSchema,
    ChartBlockSchema
@@ -68,7 +64,6 @@ export const BLOCK_DATA_SCHEMAS = {
    [NotebookBlockType.table]: TableBlockDataSchema,
    [NotebookBlockType.delimiter]: DelimiterBlockDataSchema,
    [NotebookBlockType.image]: ImageBlockDataSchema,
-   [NotebookBlockType.imagePicker]: ImagePickerBlockDataSchema,
    [NotebookBlockType.sql]: SqlBlockDataSchema,
    [NotebookBlockType.mermaid]: MermaidBlockDataSchema,
    [NotebookBlockType.chart]: ChartBlockDataSchema

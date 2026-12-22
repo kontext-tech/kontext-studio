@@ -47,25 +47,25 @@
       "@kontext-tech/site": "workspace:*",
       "@kontext-tech/theme": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
-      "@tanstack/react-query": "^5.108.5",
-      "antd": "^6.7.3",
+      "@tanstack/react-query": "^5.108.9",
+      "antd": "^6.7.4",
       "dayjs": "^1.11.23",
       "react": "^19.3.1",
       "react-dom": "^19.3.1",
-      "react-router-dom": "^7.18.7"
+      "react-router-dom": "^7.18.8"
    },
    "devDependencies": {
       "@kontext-tech/build-config": "workspace:*",
       "@types/node": "^26.6.12",
-      "@types/react": "^19.3.3",
+      "@types/react": "^19.3.4",
       "@types/react-dom": "^19.3.0",
       "eslint": "^10.17.0",
-      "prettier": "^3.10.2",
+      "prettier": "^3.10.3",
       "rollup-plugin-visualizer": "^7.3.0",
       "sass-embedded": "^2.2.0",
       "terser": "^5.51.4",
       "typescript": "~6.0.3",
-      "vite": "^8.4.2",
+      "vite": "^8.4.4",
       "vite-plugin-compression2": "^2.5.4",
       "vite-plugin-svgr": "^5.2.0"
    }

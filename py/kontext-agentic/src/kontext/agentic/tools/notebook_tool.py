@@ -27,7 +27,6 @@ from kontext.schema import (
     HeaderBlock,
     HeaderBlockData,
     ImageBlockData,
-    ImagePickerBlockData,
     ListBlock,
     ListBlockData,
     ListBlockMeta,
@@ -76,7 +75,6 @@ BlockDataModel = (
     | TableBlockData
     | DelimiterBlockData
     | ImageBlockData
-    | ImagePickerBlockData
     | SqlBlockData
     | MermaidBlockData
     | ChartSpec
@@ -91,7 +89,6 @@ _BLOCK_DATA_MODELS: dict[NotebookBlockType, type[BlockDataModel]] = {
     NotebookBlockType.TABLE: TableBlockData,
     NotebookBlockType.DELIMITER: DelimiterBlockData,
     NotebookBlockType.IMAGE: ImageBlockData,
-    NotebookBlockType.IMAGEPICKER: ImagePickerBlockData,
     NotebookBlockType.SQL: SqlBlockData,
     NotebookBlockType.MERMAID: MermaidBlockData,
     NotebookBlockType.CHART: ChartSpec,

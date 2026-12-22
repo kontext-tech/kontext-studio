@@ -8,7 +8,8 @@ one project at a time.
 
 The home page lists the projects you can access. Select a project name to open
 the project workspace, starting on **New Chat**. Project navigation gives you
-access to data sources, files, notebooks, chats, and settings.
+access to data sources, files, notebooks, and chats; edit project settings from
+the gear icon in the project switcher or on a project card.
 
 ## Find a project
 

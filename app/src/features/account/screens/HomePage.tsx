@@ -12,7 +12,6 @@ import {
    PlusOutlined,
    SparklesOutlined
 } from "@kontext-tech/icons";
-import { getHelpLinks } from "@kontext-tech/layout";
 import { useUser } from "@kontext-tech/identity";
 import {
    ProjectCreateModal,
@@ -26,7 +25,6 @@ import { DebouncedSearch, useUiApp } from "@kontext-tech/ui";
 import {
    Button,
    Flex,
-   Modal,
    Pagination,
    Skeleton,
    Space,
@@ -37,6 +35,7 @@ import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import { useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
+import ProjectSettingsModal from "@/features/projects/components/ProjectSettingsModal";
 import HomeProjectCard from "../components/HomeProjectCard";
 import {
    useRecentChats,
@@ -57,8 +56,7 @@ const HomePage = () => {
       getGeneralRoutePath,
       getProjectCatalogsPath,
       getProjectChatPath,
-      getProjectChatSessionDetailPath,
-      getProjectSettingsPath
+      getProjectChatSessionDetailPath
    } = useRoute();
    const { token } = theme.useToken();
    const { isDarkMode } = useTheme();
@@ -67,7 +65,9 @@ const HomePage = () => {
    const isLocalMode =
       siteConfig?.features?.includes(SiteFeature.LOCAL_MODE) ?? false;
    const [showCreateModal, setShowCreateModal] = useState(false);
-   const [showDemoModal, setShowDemoModal] = useState(false);
+   const [settingsProject, setSettingsProject] = useState<ProjectModel | null>(
+      null
+   );
 
    const {
       projects,
@@ -79,7 +79,8 @@ const HomePage = () => {
       setPageIndex,
       setPageSize,
       setSearchText,
-      resetFilters
+      resetFilters,
+      loadProjects
    } = useProjectListing(
       {
          initialPageSize: 9
@@ -154,8 +155,7 @@ const HomePage = () => {
    };
 
    const openProjectSettings = (project: ProjectModel) => {
-      setCurrentProject(project);
-      navigate(getProjectSettingsPath(project));
+      setSettingsProject(project);
    };
 
    const openChatSession = (
@@ -458,9 +458,6 @@ const HomePage = () => {
                         Connect an AI model
                      </Button>
                   )}
-                  <Button onClick={() => setShowDemoModal(true)}>
-                     Watch the 2-minute demo
-                  </Button>
                </Space>
                {!hasActiveFilters && (
                   <p className="home-empty__copy">
@@ -518,34 +515,6 @@ const HomePage = () => {
       </section>
    );
 
-   const helpLinks = getHelpLinks().filter((link) =>
-      ["docs", "about", "contact"].includes(link.key)
-   );
-
-   const renderFooter = () => (
-      <footer className="home-footer">
-         {helpLinks.map((link) => (
-            <a
-               key={link.key}
-               href={link.url}
-               target="_blank"
-               rel="noopener noreferrer"
-            >
-               {link.label}
-            </a>
-         ))}
-         <button
-            type="button"
-            className="home-footer__button"
-            onClick={() => setShowDemoModal(true)}
-         >
-            Watch the demo
-         </button>
-         <span className="home-footer__spacer" />
-         <span>Kontext Studio · local-first</span>
-      </footer>
-   );
-
    return (
       <>
          <PageContainer
@@ -563,7 +532,6 @@ const HomePage = () => {
                {renderSetup()}
                {renderRecentChats()}
                {renderProjects()}
-               {renderFooter()}
             </div>
          </PageContainer>
 
@@ -576,23 +544,12 @@ const HomePage = () => {
             notifyError={(content) => message.error(content)}
          />
 
-         <Modal
-            open={showDemoModal}
-            onCancel={() => setShowDemoModal(false)}
-            footer={null}
-            width={860}
-            destroyOnHidden
-            title="Kontext in two minutes"
-         >
-            <div className="home-demo-frame">
-               <iframe
-                  src="https://www.youtube.com/embed/0veAg83sCvE"
-                  title="Kontext demo"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-               />
-            </div>
-         </Modal>
+         <ProjectSettingsModal
+            open={Boolean(settingsProject)}
+            project={settingsProject}
+            onClose={() => setSettingsProject(null)}
+            onProjectUpdated={() => loadProjects()}
+         />
       </>
    );
 };
