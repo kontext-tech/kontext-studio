@@ -10,7 +10,7 @@ A notebook is a JSON document with an ordered array of blocks. Blocks carry a
 `type` and a typed `data` payload. The block registry in
 `ts/schema/src/notebook/registry.ts` is the source of truth; the supported types
 are `paragraph`, `header`, `list`, `code`, `quote`, `table`, `delimiter`,
-`image`, `imagePicker`, `sql`, `mermaid`, and `chart`.
+`image`, `sql`, `mermaid`, and `chart`.
 
 Canonical types are defined in `@kontext-tech/schema` and re-exported by
 `ts/notebook`; treat the schema package as the source of truth rather than

@@ -113,7 +113,6 @@ def register_local_platform_routers(app: FastAPI) -> None:
     from kontext.runtime.profiles import get_runtime_profile
 
     from .routers import (
-        account,
         host,
         model_connections,
         projects,
@@ -124,7 +123,6 @@ def register_local_platform_routers(app: FastAPI) -> None:
     profile = get_runtime_profile()
 
     app.include_router(host.router)
-    app.include_router(account.router, tags=["Account"])
     if profile.has_feature(SiteFeature.MODEL_CONNECTIONS):
         app.include_router(model_connections.router, tags=["ModelConnections"])
     if profile.has_feature(SiteFeature.PYTHON_ENVIRONMENT):

@@ -34,11 +34,6 @@ export const manifest = {
       kind: "documented",
       page: "05-work-with-notebooks"
    },
-   PROJECT_DATA_TABLE_DETAIL: {
-      kind: "documented",
-      page: "05-work-with-notebooks"
-   },
-   PROJECT_CHART_DETAIL: { kind: "documented", page: "06-chart-results" },
 
    PROJECT_CHAT_SESSIONS: { kind: "documented", page: "08-chat-with-an-agent" },
    PROJECT_CHAT_SESSION_DETAIL: {
@@ -64,7 +59,5 @@ export const manifest = {
       kind: "documented",
       page: "12-python-environment"
    },
-   PROJECT_SETTINGS: { kind: "documented", page: "13-project-settings" },
-
    NOT_FOUND: { kind: "excluded", reason: "not-found" }
 };

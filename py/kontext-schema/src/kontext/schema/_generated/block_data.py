@@ -11,7 +11,6 @@ from .code_block_data import CodeBlockData
 from .delimiter_block_data import DelimiterBlockData
 from .header_block_data import HeaderBlockData
 from .image_block_data import ImageBlockData
-from .image_picker_block_data import ImagePickerBlockData
 from .list_block_data import ListBlockData
 from .mermaid_block_data import MermaidBlockData
 from .paragraph_block_data import ParagraphBlockData
@@ -30,7 +29,6 @@ class BlockData(
         | TableBlockData
         | DelimiterBlockData
         | ImageBlockData
-        | ImagePickerBlockData
         | SqlBlockData
         | MermaidBlockData
         | ChartSpec
@@ -45,7 +43,6 @@ class BlockData(
         | TableBlockData
         | DelimiterBlockData
         | ImageBlockData
-        | ImagePickerBlockData
         | SqlBlockData
         | MermaidBlockData
         | ChartSpec

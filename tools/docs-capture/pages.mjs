@@ -86,7 +86,7 @@ export const pages = [
       status: "published",
       summary:
          "Use text, table, SQL, code, chart, diagram, and image blocks in one document.",
-      routes: ["PROJECT_NOTEBOOK_DETAIL", "PROJECT_DATA_TABLE_DETAIL"],
+      routes: ["PROJECT_NOTEBOOK_DETAIL", "PROJECT_FILE_DETAIL"],
       flow: "notebook-basics"
    },
    {
@@ -96,7 +96,7 @@ export const pages = [
       order: 6,
       status: "published",
       summary: "Every chart type, with the data and configuration saved in the document.",
-      routes: ["PROJECT_CHART_DETAIL"],
+      routes: ["PROJECT_FILE_DETAIL"],
       flow: "notebook-charts"
    },
    {
@@ -159,7 +159,7 @@ export const pages = [
       order: 13,
       status: "published",
       summary: "Edit the project name and description.",
-      routes: ["PROJECT_SETTINGS"],
+      routes: [],
       flow: "workspace-settings"
    },
    {

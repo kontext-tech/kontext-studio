@@ -4031,40 +4031,6 @@ export interface components {
             size?: number | null;
         };
         /**
-         * ImagePickerBlock
-         * @description Image picker block for selecting images from resources or URLs with captions
-         */
-        ImagePickerBlock: {
-            /**
-             * Type
-             * @default imagePicker
-             * @constant
-             */
-            type: "imagePicker";
-            /**
-             * Id
-             * @description Unique identifier for the block (UUID format)
-             */
-            id: string;
-            data: components["schemas"]["ImagePickerBlockData"];
-        };
-        /**
-         * ImagePickerBlockData
-         * @description Data schema for image picker block resource ID and caption
-         */
-        ImagePickerBlockData: {
-            /**
-             * Resourceid
-             * @description ID of the selected resource from the platform's resource library
-             */
-            resourceId: string;
-            /**
-             * Caption
-             * @description Optional caption text for the selected image
-             */
-            caption?: string | null;
-        };
-        /**
          * InlineData
          * @description Inline data reflecting query/code execution results or explicit payload.
          */
@@ -4711,7 +4677,7 @@ export interface components {
             failedCount: number;
         };
         /** NotebookBlock */
-        NotebookBlock: components["schemas"]["ParagraphBlock"] | components["schemas"]["HeaderBlock"] | components["schemas"]["ListBlock"] | components["schemas"]["CodeBlock"] | components["schemas"]["QuoteBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["DelimiterBlock"] | components["schemas"]["ImageBlock"] | components["schemas"]["ImagePickerBlock"] | components["schemas"]["SqlBlock"] | components["schemas"]["MermaidBlock"] | components["schemas"]["ChartBlock"];
+        NotebookBlock: components["schemas"]["ParagraphBlock"] | components["schemas"]["HeaderBlock"] | components["schemas"]["ListBlock"] | components["schemas"]["CodeBlock"] | components["schemas"]["QuoteBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["DelimiterBlock"] | components["schemas"]["ImageBlock"] | components["schemas"]["SqlBlock"] | components["schemas"]["MermaidBlock"] | components["schemas"]["ChartBlock"];
         /**
          * NotebookBlockBatchResult
          * @description Result for batch notebook block retrieval

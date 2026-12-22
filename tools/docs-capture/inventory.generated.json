@@ -1,7 +1,7 @@
 {
   "generatedFrom": "app/src/routing/routes.ts",
-  "sourceHash": "1dd0d7b355efd03da788891d7d75dd9955ab7681bf1cc365d634ca6b99999204",
-  "routeCount": 18,
+  "sourceHash": "cdb3a13a789ae5994de0afb0434fd24661eb5477f9625a8f29cd45be1197174b",
+  "routeCount": 15,
   "routes": [
     {
       "name": "LOGIN",
@@ -94,21 +94,6 @@
       "adminOnly": false,
       "permissions": [
         "PROJECTS_READ"
-      ],
-      "features": [],
-      "dynamic": true
-    },
-    {
-      "name": "PROJECT_SETTINGS",
-      "pathPattern": "/project/:projectCode/settings",
-      "label": "Settings",
-      "layout": "ProjectLayout",
-      "public": false,
-      "hidden": false,
-      "sidebar": true,
-      "adminOnly": false,
-      "permissions": [
-        "PROJECTS_UPDATE"
       ],
       "features": [],
       "dynamic": true
@@ -210,36 +195,6 @@
     {
       "name": "PROJECT_NOTEBOOK_DETAIL",
       "pathPattern": "/project/:projectCode/notebook/:fileId",
-      "label": null,
-      "layout": "ProjectLayout",
-      "public": false,
-      "hidden": false,
-      "sidebar": true,
-      "adminOnly": false,
-      "permissions": [
-        "RESOURCES_READ"
-      ],
-      "features": [],
-      "dynamic": true
-    },
-    {
-      "name": "PROJECT_CHART_DETAIL",
-      "pathPattern": "/project/:projectCode/chart/:fileId",
-      "label": null,
-      "layout": "ProjectLayout",
-      "public": false,
-      "hidden": false,
-      "sidebar": true,
-      "adminOnly": false,
-      "permissions": [
-        "RESOURCES_READ"
-      ],
-      "features": [],
-      "dynamic": true
-    },
-    {
-      "name": "PROJECT_DATA_TABLE_DETAIL",
-      "pathPattern": "/project/:projectCode/data-table/:fileId",
       "label": null,
       "layout": "ProjectLayout",
       "public": false,

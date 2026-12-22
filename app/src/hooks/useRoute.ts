@@ -104,13 +104,6 @@ export const useRoute = () => {
    );
 
    // Project-specific routing helpers
-   const getProjectSettingsPath = useCallback(
-      (project?: ProjectNavModel | ProjectModel | null) => {
-         return getRoutePath(RouteNames.PROJECT_SETTINGS, project);
-      },
-      [getRoutePath]
-   );
-
    const getProjectCatalogsPath = useCallback(
       (project?: ProjectNavModel | ProjectModel | null) => {
          return getRoutePath(RouteNames.PROJECT_CATALOGS, project);
@@ -198,7 +191,6 @@ export const useRoute = () => {
       getFilesOverviewPath,
       // Project-specific helpers
       getProjectCatalogsPath,
-      getProjectSettingsPath,
       getKnowledgePath,
       getKnowledgeDetailPath,
       getProjectChatPath,

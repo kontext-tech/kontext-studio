@@ -3,20 +3,13 @@ import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { ChatSessionList, useChatSessionStore } from "@kontext-tech/chat";
 import { PAGE_SIZE_OPTIONS } from "@kontext-tech/common";
-import { FilterOutlined, PlusOutlined } from "@kontext-tech/icons";
+import { PlusOutlined } from "@kontext-tech/icons";
 import { useUserStore } from "@kontext-tech/identity";
 import { useProject } from "@kontext-tech/project";
+import { useIsLocalMode } from "@kontext-tech/site";
 import { type ChatSessionModel, type ProjectModel } from "@kontext-tech/schema";
 import { DebouncedSearch, LoadingSpinner, useUiApp } from "@kontext-tech/ui";
-import {
-   Button,
-   Checkbox,
-   Dropdown,
-   Empty,
-   Flex,
-   Pagination,
-   Space
-} from "antd";
+import { Button, Empty, Flex, Pagination, Space } from "antd";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -32,13 +25,13 @@ const ChatSessionListPageInternal = ({
    const { getProjectChatSessionDetailPath, getRoutePath } = useRoute();
    const navigate = useNavigate();
    const { message, modal } = useUiApp();
+   const isLocalMode = useIsLocalMode();
    const [sessions, setSessions] = useState<ChatSessionModel[]>([]);
    const [isLoading, setIsLoading] = useState(true);
    const [pageIndex, setPageIndex] = useState(1);
    const [pageSize, setPageSize] = useState(10);
    const [total, setTotal] = useState(0);
    const [filter, setFilter] = useState("");
-   const [mySessionsOnly, setMySessionsOnly] = useState(false);
 
    const deleteChatSession = useChatSessionStore(
       (state) => state.deleteChatSession
@@ -65,8 +58,7 @@ const ChatSessionListPageInternal = ({
          const result = await getFilteredChatSessions(
             filter || undefined,
             pageIndex,
-            pageSize,
-            mySessionsOnly
+            pageSize
          );
          if (result.succeed && result.data) {
             setSessions(result.data.items);
@@ -84,8 +76,7 @@ const ChatSessionListPageInternal = ({
       getFilteredChatSessions,
       filter,
       pageIndex,
-      pageSize,
-      mySessionsOnly
+      pageSize
    ]);
 
    useEffect(() => {
@@ -140,29 +131,6 @@ const ChatSessionListPageInternal = ({
                   }}
                   style={{ width: 250 }}
                />
-               <Dropdown
-                  menu={{
-                     items: [
-                        {
-                           key: "my-sessions",
-                           label: (
-                              <Checkbox
-                                 checked={mySessionsOnly}
-                                 onChange={(e) => {
-                                    setMySessionsOnly(e.target.checked);
-                                    setPageIndex(1);
-                                 }}
-                              >
-                                 My Chats Only
-                              </Checkbox>
-                           )
-                        }
-                     ]
-                  }}
-                  trigger={["click"]}
-               >
-                  <Button icon={<FilterOutlined />}>Filter</Button>
-               </Dropdown>
                <Button
                   type="primary"
                   icon={<PlusOutlined />}
@@ -186,7 +154,7 @@ const ChatSessionListPageInternal = ({
                      onDelete={handleDelete}
                      projects={[project]}
                      showProjectName={false}
-                     showAvatar={true}
+                     showAvatar={!isLocalMode}
                      showAgentInfo={false}
                   />
                   <Flex justify="end">
