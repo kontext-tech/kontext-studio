@@ -172,12 +172,12 @@ def test_studio_upload_creates_run_and_worker_executes_it(tmp_path, monkeypatch)
                 )
                 assert response.status_code == 201
 
-                account_info_response = client.get(
-                    "/host/account/info",
+                me_response = client.get(
+                    "/host/auth/me",
                     headers={"Authorization": f"Bearer {access_token}"},
                 )
-                assert account_info_response.status_code == 200
-                user_id = account_info_response.json()["id"]
+                assert me_response.status_code == 200
+                user_id = me_response.json()["user"]["id"]
 
                 chat_session_response = client.post(
                     "/ai/chat/session",
@@ -328,9 +328,9 @@ def test_studio_query_session_init_and_execute_use_local_worker(tmp_path, monkey
                         select(Project.id).where(Project.project_code == "local")
                     ).scalar_one()
 
-                account_info_response = client.get("/host/account/info", headers=headers)
-                assert account_info_response.status_code == 200
-                user_id = account_info_response.json()["id"]
+                me_response = client.get("/host/auth/me", headers=headers)
+                assert me_response.status_code == 200
+                user_id = me_response.json()["user"]["id"]
 
                 query_session_service = QuerySessionDataService(project_id)
                 query_session = asyncio.run(
@@ -387,7 +387,7 @@ def _seed_project_and_user(client: TestClient):
         project_id = session.execute(
             select(Project.id).where(Project.project_code == "local")
         ).scalar_one()
-    user_id = client.get("/host/account/info", headers=headers).json()["id"]
+    user_id = client.get("/host/auth/me", headers=headers).json()["user"]["id"]
     return project_id, user_id, headers
 
 

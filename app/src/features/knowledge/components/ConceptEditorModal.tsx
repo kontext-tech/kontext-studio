@@ -23,10 +23,8 @@ interface ConceptFormValues {
    type: string;
    title?: string;
    description?: string;
-   resource?: string;
    status?: string;
    tags?: string[];
-   timestamp?: Dayjs;
    staleAfter?: Dayjs;
    body?: string;
 }
@@ -63,10 +61,8 @@ const toFormValues = (
       type: concept.type,
       title: concept.title,
       description: concept.description,
-      resource: concept.resource,
       status: concept.status,
       tags: concept.tags,
-      timestamp: toDayjs(concept.timestamp),
       staleAfter: toDayjs(concept.attestation?.stale_after),
       body: concept.body
    };
@@ -81,10 +77,8 @@ const toConcept = (
    type: values.type,
    title: values.title,
    description: values.description,
-   resource: values.resource,
    status: values.status,
    tags: values.tags ?? [],
-   timestamp: toIsoString(values.timestamp),
    body: values.body ?? "",
    metadata: existing?.metadata ?? {},
    attestation: {
@@ -191,14 +185,6 @@ const ConceptEditorModal = ({
                <Input.TextArea rows={2} />
             </Form.Item>
 
-            <Form.Item
-               label="Resource"
-               name="resource"
-               tooltip="Optional URI that uniquely identifies the underlying asset"
-            >
-               <Input placeholder="urn:kontext:table:analytics.orders" />
-            </Form.Item>
-
             <Form.Item label="Tags" name="tags">
                <Select
                   mode="tags"
@@ -209,24 +195,13 @@ const ConceptEditorModal = ({
                />
             </Form.Item>
 
-            <Space size="middle" style={{ display: "flex" }}>
-               <Form.Item
-                  label="Timestamp"
-                  name="timestamp"
-                  tooltip="OKF `timestamp` — when this concept was last significantly changed"
-                  style={{ flex: 1 }}
-               >
-                  <DatePicker showTime style={{ width: "100%" }} />
-               </Form.Item>
-               <Form.Item
-                  label="Stale After"
-                  name="staleAfter"
-                  tooltip="ISO 8601 datetime after which retrieval treats this concept as stale"
-                  style={{ flex: 1 }}
-               >
-                  <DatePicker showTime style={{ width: "100%" }} />
-               </Form.Item>
-            </Space>
+            <Form.Item
+               label="Stale After"
+               name="staleAfter"
+               tooltip="ISO 8601 datetime after which retrieval treats this concept as stale"
+            >
+               <DatePicker showTime style={{ width: "100%" }} />
+            </Form.Item>
 
             <Form.Item
                label="Body"

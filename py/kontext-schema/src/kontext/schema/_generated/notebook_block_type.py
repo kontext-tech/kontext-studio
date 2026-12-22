@@ -19,7 +19,6 @@ class NotebookBlockType(StrEnum):
     TABLE = "table"
     DELIMITER = "delimiter"
     IMAGE = "image"
-    IMAGEPICKER = "imagePicker"
     SQL = "sql"
     MERMAID = "mermaid"
     CHART = "chart"

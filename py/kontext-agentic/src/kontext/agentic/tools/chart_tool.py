@@ -131,7 +131,7 @@ class ChartTools(KontextToolkit):
         base_url = os.environ.get("PUBLIC_KONTEXT_APP_URL", "http://localhost:8002")
         project_code = self.project.project_code
         project_ref = project_code or self.project_id
-        return f"{base_url.rstrip('/')}/project/{project_ref}/chart/{chart_id}"
+        return f"{base_url.rstrip('/')}/project/{project_ref}/file/{chart_id}"
 
     async def _resolve_chart_data_table(
         self, data_table_id: str, run_context: RuntimeToolContext | None = None

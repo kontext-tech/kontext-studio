@@ -10,7 +10,6 @@ from .code_block import CodeBlock
 from .delimiter_block import DelimiterBlock
 from .header_block import HeaderBlock
 from .image_block import ImageBlock
-from .image_picker_block import ImagePickerBlock
 from .list_block import ListBlock
 from .mermaid_block import MermaidBlock
 from .paragraph_block import ParagraphBlock
@@ -29,7 +28,6 @@ class NotebookBlock(
         | TableBlock
         | DelimiterBlock
         | ImageBlock
-        | ImagePickerBlock
         | SqlBlock
         | MermaidBlock
         | ChartBlock
@@ -44,7 +42,6 @@ class NotebookBlock(
         | TableBlock
         | DelimiterBlock
         | ImageBlock
-        | ImagePickerBlock
         | SqlBlock
         | MermaidBlock
         | ChartBlock
