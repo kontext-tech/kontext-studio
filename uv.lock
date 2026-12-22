@@ -56,7 +56,7 @@ dev = [
 
 [[package]]
 name = "agno"
-version = "3.3.3"
+version = "3.3.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "agnoctl" },
@@ -70,9 +70,9 @@ dependencies = [
     { name = "rich" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/78/11/1ee475101e0dbde2ea97d45e6919cf83548b41f73148d1f4e34795f907cc/agno-3.3.3.tar.gz", hash = "sha256:258bbb2ce6fc62781e3bc2eb59a6411ff3e88005f7064cd10d890198ca66710d", size = 5042119, upload-time = "2026-12-11T14:57:51.604Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ed/c6/7edbf80f32a69b2354467183c57953c783155986b2f486c708a16e2b217b/agno-3.3.5.tar.gz", hash = "sha256:14c58accbbd762ef9edc01bae09d46d8b86085b43f2ace8407e8a4231fd8fe33", size = 5113011, upload-time = "2026-12-18T22:01:33.913Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/53/cd/9575b89a321892e9bb2b040f8296f65456457cd43c63a35a58c6614288a1/agno-3.3.3-py3-none-any.whl", hash = "sha256:7ce392d78037122264d6235f211888a50a2a68281b5ca33d046b12209d68bb16", size = 5641681, upload-time = "2026-12-11T14:57:48.604Z" },
+    { url = "https://files.pythonhosted.org/packages/ed/a0/606565ef65bd294feb2017077b7d77ed798507c4086b755466a990f99b49/agno-3.3.5-py3-none-any.whl", hash = "sha256:c8543a105cc35de3a509c3512271a8adeff84c8507dd269910fbf7239cd28b28", size = 5721081, upload-time = "2026-12-18T22:01:31.316Z" },
 ]
 
 [package.optional-dependencies]
@@ -2009,7 +2009,7 @@ mistral = [
 
 [package.metadata]
 requires-dist = [
-    { name = "agno", extras = ["anthropic", "lmstudio", "ollama", "openai"], specifier = ">=3.3.3" },
+    { name = "agno", extras = ["anthropic", "lmstudio", "ollama", "openai"], specifier = ">=3.3.5" },
     { name = "agno", extras = ["aws-bedrock"], marker = "extra == 'bedrock'" },
     { name = "agno", extras = ["google"], marker = "extra == 'gemini'" },
     { name = "agno", extras = ["mistral"], marker = "extra == 'mistral'" },
