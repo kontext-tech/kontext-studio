@@ -26,13 +26,13 @@
       "@kontext-tech/app-runtime": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
-      "antd": "^6.7.3",
+      "antd": "^6.7.4",
       "dayjs": "^1.11.23",
       "react": "^19.3.1"
    },
    "devDependencies": {
       "@types/node": "^26.6.12",
-      "@types/react": "^19.3.3",
+      "@types/react": "^19.3.4",
       "typescript": "~6.0.3"
    },
    "peerDependencies": {
