@@ -228,6 +228,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/okf/warnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Okf Store Warnings
+         * @description Report files in the durable store that could not be loaded as concepts.
+         */
+        get: operations["ListOkfStoreWarnings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalog/okf/concepts/search": {
         parameters: {
             query?: never;
@@ -238,10 +258,35 @@ export interface paths {
         /**
          * Search Okf Concepts
          * @description Semantic + lexical search over curated OKF concepts.
+         *
+         *     Returns what an agent sees: current, fresh, non-superseded concepts.
          */
         get: operations["SearchOkfConcepts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/okf/concepts/{concept_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Okf Concept
+         * @description Record a human verification event, optionally refreshing ``stale_after``.
+         *
+         *     Promotes a draft to ``stable``. Verification is recorded as
+         *     ``{by: human:<actor>, at: now}`` regardless of what the client sends.
+         */
+        post: operations["VerifyOkfConcept"];
         delete?: never;
         options?: never;
         head?: never;
@@ -263,6 +308,9 @@ export interface paths {
         /**
          * Upsert Okf Concept
          * @description Create or replace a curated OKF concept, refreshing the knowledge index.
+         *
+         *     The server stamps human provenance on content changes and preserves the
+         *     verification history; clients cannot write arbitrary ``verified`` events.
          */
         put: operations["UpsertOkfConcept"];
         post?: never;
@@ -308,6 +356,10 @@ export interface paths {
         /**
          * Import Okf Bundle
          * @description Import an OKF bundle (``.tar.gz``) into the project's durable OKF store.
+         *
+         *     With ``dryRun`` the bundle is parsed and classified (new vs replaced
+         *     concept ids) without writing, so a UI can preview an import before
+         *     overwriting existing concepts.
          */
         post: operations["ImportOkfBundle"];
         delete?: never;
@@ -5267,6 +5319,8 @@ export interface components {
              * Format: date-time
              */
             timestamp?: string | null;
+            /** Superseded By */
+            superseded_by?: string | null;
             /**
              * Body
              * @default
@@ -7162,6 +7216,40 @@ export interface operations {
             };
         };
     };
+    ListOkfStoreWarnings: {
+        parameters: {
+            query: {
+                /** @description Project ID for authorization */
+                projectId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     SearchOkfConcepts: {
         parameters: {
             query: {
@@ -7183,6 +7271,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OkfConcept"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    VerifyOkfConcept: {
+        parameters: {
+            query: {
+                /** @description Project ID for authorization */
+                projectId: string;
+                /** @description Optional new ISO 8601 review date for the concept */
+                staleAfter?: string | null;
+            };
+            header?: never;
+            path: {
+                concept_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkfConcept"];
                 };
             };
             /** @description Validation Error */
@@ -7341,6 +7465,8 @@ export interface operations {
             query: {
                 /** @description Project ID for authorization */
                 projectId: string;
+                /** @description Only report what would be imported; do not write concepts */
+                dryRun?: boolean;
             };
             header?: never;
             path?: never;

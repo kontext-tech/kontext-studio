@@ -24,6 +24,7 @@ class OkfConcept(UtcModel):
     tags: list[str] = []
     status: str | None = None
     timestamp: datetime | None = None
+    superseded_by: str | None = None
     body: str = ""
     attestation: OkfAttestation | None = None
     id: str | None = None

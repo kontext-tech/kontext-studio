@@ -119,3 +119,54 @@ class TestOkfConceptStore:
 
         concepts = store.list_concepts()
         assert [c.id for c in concepts] == ["tables/orders"]
+
+
+class TestStoreResilienceV03:
+    def test_one_broken_file_does_not_hide_the_others(self, tmp_path) -> None:
+        store = OkfConceptStore(tmp_path / "okf")
+        store.upsert_concepts([_concept("tables/orders")])
+        (store._dir / "broken.md").write_text("---\ntype: [unclosed\n---\n", encoding="utf-8")
+
+        concepts, warnings = store.list_concepts_with_warnings()
+        assert [c.id for c in concepts] == ["tables/orders"]
+        assert any("broken.md" in warning for warning in warnings)
+
+    def test_upsert_does_not_delete_unparseable_files(self, tmp_path) -> None:
+        store = OkfConceptStore(tmp_path / "okf")
+        store.upsert_concepts([_concept("tables/orders")])
+        broken = store._dir / "broken.md"
+        broken.write_text("---\ntype: [unclosed\n---\n", encoding="utf-8")
+
+        store.upsert_concepts([_concept("tables/customers")])
+        assert broken.exists()
+        assert {c.id for c in store.list_concepts()} == {"tables/orders", "tables/customers"}
+
+    def test_delete_does_not_wipe_unparseable_siblings(self, tmp_path) -> None:
+        store = OkfConceptStore(tmp_path / "okf")
+        store.upsert_concepts([_concept("tables/orders"), _concept("tables/customers")])
+        broken = store._dir / "broken.md"
+        broken.write_text("---\ntype: [unclosed\n---\n", encoding="utf-8")
+
+        assert store.delete_concept("tables/orders") is True
+        assert broken.exists()
+        assert [c.id for c in store.list_concepts()] == ["tables/customers"]
+        assert store.delete_concept("tables/orders") is False
+
+    def test_invalid_id_is_rejected_before_any_write(self, tmp_path) -> None:
+        store = OkfConceptStore(tmp_path / "okf")
+        try:
+            store.upsert_concepts([_concept("../../escape")])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("expected ValueError for unsafe concept id")
+        assert not (tmp_path / "escape.md").exists()
+
+    def test_non_concept_markdown_is_skipped_with_warning(self, tmp_path) -> None:
+        store = OkfConceptStore(tmp_path / "okf")
+        store.upsert_concepts([_concept("tables/orders")])
+        (store._dir / "README.md").write_text("# Just docs\n", encoding="utf-8")
+
+        concepts, warnings = store.list_concepts_with_warnings()
+        assert [c.id for c in concepts] == ["tables/orders"]
+        assert any("README.md" in warning for warning in warnings)

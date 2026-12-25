@@ -582,6 +582,9 @@
       "type": "string",
       "format": "date-time"
      },
+     "superseded_by": {
+      "type": "string"
+     },
      "body": {
       "default": "",
       "type": "string"

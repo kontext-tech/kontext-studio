@@ -56,7 +56,10 @@ class TestRoundTrip:
         original = _rich_concept()
         text = concept_to_frontmatter(original)
         restored = concept_from_frontmatter(text)
-        assert restored.id == original.id
+        # OKF v0.3 derives identity from the file path, so `id` is not written;
+        # the bundle loader restores it from the path.
+        assert "\nid:" not in text
+        assert restored.id is None
         assert restored.type == original.type
         assert restored.title == original.title
         assert restored.description == original.description
@@ -81,7 +84,6 @@ class TestRoundTrip:
     def test_minimal_concept_round_trips(self) -> None:
         concept = OkfConcept(id="glossary/wau", type="Reference", title="Weekly Active Users")
         restored = concept_from_frontmatter(concept_to_frontmatter(concept))
-        assert restored.id == "glossary/wau"
         assert restored.title == "Weekly Active Users"
         assert restored.body == ""
         assert restored.attestation is None or restored.attestation.sources == []
@@ -196,3 +198,47 @@ class TestParsingValidation:
         concept = concept_from_frontmatter(text)
         out = concept_to_frontmatter(concept)
         assert "2026-06-01T00:00:00Z" in out
+
+
+class TestV03LeniencyAndExtensions:
+    def test_scalar_tags_is_one_tag(self) -> None:
+        concept = concept_from_frontmatter("---\ntype: Metric\ntags: finance\n---\n")
+        assert concept.tags == ["finance"]
+
+    def test_single_source_mapping_is_wrapped(self) -> None:
+        text = "---\ntype: Metric\nsources:\n  resource: https://x\n---\n"
+        concept = concept_from_frontmatter(text)
+        assert concept.attestation is not None
+        assert [s.resource for s in concept.attestation.sources] == ["https://x"]
+
+    def test_malformed_verified_event_without_by_is_ignored(self) -> None:
+        text = "---\ntype: Metric\nverified:\n  - { at: 2026-01-01T00:00:00Z }\n---\n"
+        concept = concept_from_frontmatter(text)
+        assert concept.attestation is None or concept.attestation.verified == []
+
+    def test_date_only_stale_after_becomes_midnight_utc(self) -> None:
+        concept = concept_from_frontmatter("---\ntype: Metric\nstale_after: 2026-12-31\n---\n")
+        assert concept.attestation is not None
+        assert concept.attestation.stale_after is not None
+        assert concept.attestation.stale_after.year == 2026
+
+    def test_superseded_by_round_trips(self) -> None:
+        text = "---\ntype: Metric\nstatus: deprecated\nsuperseded_by: /metrics/new.md\n---\n"
+        concept = concept_from_frontmatter(text)
+        assert concept.superseded_by == "/metrics/new.md"
+        assert "superseded_by: /metrics/new.md" in concept_to_frontmatter(concept)
+
+    def test_metadata_travels_as_extension_key(self) -> None:
+        concept = OkfConcept(
+            id="metrics/revenue", type="Metric", metadata={"chat_session_id": "chat-1"}
+        )
+        text = concept_to_frontmatter(concept)
+        assert "x-kontext-metadata:" in text
+        assert "\nmetadata:" not in text
+        restored = concept_from_frontmatter(text)
+        assert restored.metadata == {"chat_session_id": "chat-1"}
+
+    def test_legacy_metadata_key_is_still_read(self) -> None:
+        text = "---\ntype: Metric\nmetadata:\n  chat_session_id: chat-old\n---\n"
+        concept = concept_from_frontmatter(text)
+        assert concept.metadata == {"chat_session_id": "chat-old"}

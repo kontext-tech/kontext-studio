@@ -68,10 +68,13 @@ def concept_to_index_document(concept: OkfConcept) -> "KnowledgeDocument":  # no
     if attestation is not None and attestation.stale_after is not None:
         content_lines.append(f"Stale After: {_iso_str(attestation.stale_after)}")
     if attestation is not None and attestation.verified:
-        content_lines.append(f"Verified By: {attestation.verified[0].by}")
+        cited_verifiers = ", ".join(actor.by for actor in attestation.verified)
+        content_lines.append(f"Verified By: {cited_verifiers}")
     if attestation is not None and attestation.sources:
         cited = ", ".join(src.title or src.resource for src in attestation.sources)
         content_lines.append(f"Sources: {cited}")
+    if concept.superseded_by:
+        content_lines.append(f"Superseded By: {concept.superseded_by}")
     if concept.body.strip():
         content_lines.append("")
         content_lines.append(concept.body.strip())
@@ -101,12 +104,20 @@ def _concept_metadata(concept: OkfConcept) -> dict[str, Any]:
         "tags": list(concept.tags),
         "metadata": dict(concept.metadata),
     }
+    if concept.superseded_by:
+        metadata["superseded_by"] = concept.superseded_by
     att = concept.attestation
     if att is not None and att.generated is not None:
         metadata["generated_by"] = att.generated.by
         if att.generated.at is not None:
             metadata["generated_at"] = _iso_str(att.generated.at)
     if att is not None and att.verified:
+        # The latest event is the one with the latest `at` (OKF §5.2); keep the
+        # full event list so the trust tier can be computed from current ones.
+        metadata["verified_events"] = [
+            {"by": actor.by, "at": _iso_str(actor.at) if actor.at is not None else None}
+            for actor in att.verified
+        ]
         metadata["verified_by"] = att.verified[0].by
         if att.verified[0].at is not None:
             metadata["verified_at"] = _iso_str(att.verified[0].at)
