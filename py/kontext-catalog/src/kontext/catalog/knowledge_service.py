@@ -51,6 +51,19 @@ DRAFT_STATUS = "draft"
 #: does not invalidate an existing verification of the content.
 _CONTENT_FIELDS = ("type", "title", "description", "resource", "body")
 
+#: Attestation fields an agent update keeps from the existing concept unless
+#: the incoming concept supplies a value.
+_PRESERVED_ATTESTATION_FIELDS = (
+    "sources",
+    "stale_after",
+    "runtime",
+    "parameters",
+    "computation",
+    "executor",
+    "attester",
+    "usage_window",
+)
+
 _SLUG_PATTERN = re.compile(r"[^a-z0-9]+")
 
 
@@ -81,6 +94,14 @@ class OKFKnowledgeService:
 
     async def get_concept(self, concept_id: str) -> OkfConcept | None:
         return await asyncio.to_thread(self._store().get_concept, concept_id)
+
+    async def get_current_concept(self, concept_id: str) -> OkfConcept | None:
+        """Return the concept only when it is current and fresh (agent view)."""
+        concept = await self.get_concept(concept_id)
+        if concept is None:
+            return None
+        metadata = concept_to_index_document(concept).metadata
+        return concept if is_concept_fresh(metadata) else None
 
     async def search_concepts(self, query: str, limit: int = 10) -> list[OkfConcept]:
         """Search the current, fresh concepts an agent sees."""
@@ -133,7 +154,10 @@ class OKFKnowledgeService:
                 continue
 
             if not is_concept_fresh(metadata):
-                if is_concept_stale(metadata):
+                if is_concept_stale(metadata) or status_kind(concept.status) in {
+                    "retired",
+                    "unknown",
+                }:
                     report.excluded_stale_count += 1
                 else:
                     report.excluded_draft_count += 1
@@ -176,12 +200,19 @@ class OKFKnowledgeService:
         makes them non-current for the trust tier) and refreshes ``generated``.
         """
         concept_id = concept.id or _concept_id_for(concept)
-        existing = await self.get_concept(concept_id) if concept.id else None
+        existing = await self.get_concept(concept_id)
 
         existing_attestation = existing.attestation if existing is not None else None
-        status = existing.status if existing is not None and existing.status else DRAFT_STATUS
+        status = existing.status if existing is not None else DRAFT_STATUS
         verified = list(existing_attestation.verified) if existing_attestation else []
-        base_attestation = concept.attestation or OkfAttestation()
+        incoming_attestation = concept.attestation
+        base_attestation = incoming_attestation or existing_attestation or OkfAttestation()
+        if existing_attestation is not None:
+            preserved = {
+                field: getattr(base_attestation, field) or getattr(existing_attestation, field)
+                for field in _PRESERVED_ATTESTATION_FIELDS
+            }
+            base_attestation = base_attestation.model_copy(update=preserved)
 
         saved = concept.model_copy(
             update={
@@ -319,10 +350,13 @@ def stamp_human_verification(
 ) -> OkfConcept:
     """Record a human verification event for a concept (OKF v0.3 §5.2, §5.3).
 
-    Appends ``{by: human:<actor>, at: now}`` to ``verified``, optionally
-    refreshes ``stale_after``, and promotes a draft to ``stable``. A concept
-    with no status is left as-is (absent status already means stable).
+    Appends ``{by: human:<actor>, at: now}`` to ``verified``. ``stale_after``
+    is refreshed to the supplied value, or cleared when the current review date
+    has already passed so a verified concept becomes fresh again. Draft and
+    unknown statuses are promoted to ``stable``.
     """
+    from kontext.okf.trust import parse_instant
+
     moment = now or datetime.now(UTC)
     normalized_actor = _normalize_actor(actor)
     attestation = concept.attestation or OkfAttestation()
@@ -334,15 +368,19 @@ def stamp_human_verification(
     }
 
     if stale_after is not None and stale_after.strip():
-        from kontext.okf.trust import parse_instant
-
         parsed_stale = parse_instant(stale_after)
         if parsed_stale is None:
             raise ValueError("staleAfter must be an ISO 8601 date or datetime")
         updates["stale_after"] = parsed_stale
+    elif attestation.stale_after is not None:
+        current_stale = parse_instant(attestation.stale_after)
+        if current_stale is None or current_stale <= moment:
+            updates["stale_after"] = None
 
     new_status = (
-        ACTIVE_STATUS if status_kind(concept.status) in {"absent", "draft"} else concept.status
+        ACTIVE_STATUS
+        if status_kind(concept.status) in {"absent", "draft", "unknown"}
+        else concept.status
     )
 
     return concept.model_copy(

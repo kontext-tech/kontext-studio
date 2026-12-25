@@ -195,6 +195,7 @@ async def delete_okf_concept(
     auth_context: AuthContext[Any] = CATALOG_WRITE_AUTH,
 ) -> dict[str, Any]:
     """Delete a curated OKF concept and its knowledge-index projection."""
+    _validate_id(concept_id)
     service = await _service(auth_context)
     deleted = await service.delete_concept(concept_id)
     if not deleted:
@@ -295,6 +296,7 @@ async def import_okf_bundle(
 
     if not dry_run:
         await service.upsert_concepts([coerce_concept(concept) for concept in concepts])
+        _persist_bundle_metadata(str(project_id), bundle.metadata)
 
     return {
         "projectId": str(project_id),
@@ -312,3 +314,21 @@ def _validate_id(concept_id: str) -> None:
         validate_concept_id(concept_id)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def _persist_bundle_metadata(project_id: str, metadata: dict[str, Any]) -> None:
+    """Keep accepted bundle-root metadata (title, description, license) in the store."""
+    accepted = {
+        key: value
+        for key, value in metadata.items()
+        if key in {"title", "description", "license"} and isinstance(value, str) and value.strip()
+    }
+    if not accepted:
+        return
+    store = OkfConceptStore.for_project(project_id)
+    loaded = store.load()
+    merged = {**loaded.metadata, **accepted}
+    if merged == loaded.metadata:
+        return
+    loaded.metadata = merged
+    write_bundle(loaded, store.path)

@@ -136,7 +136,7 @@ class KnowledgeTools(KontextToolkit):
             service = self._knowledge_service()
             if service is None:
                 raise RuntimeError("Curated knowledge is unavailable in this runtime.")
-            concept = await service.get_concept(concept_id)
+            concept = await service.get_current_concept(concept_id)
             if concept is None:
                 return self._create_result(
                     success=False,

@@ -28,6 +28,12 @@ class _FakeKnowledgeService:
     async def get_concept(self, concept_id: str):
         return self._concepts.get(concept_id)
 
+    async def get_current_concept(self, concept_id: str):
+        concept = self._concepts.get(concept_id)
+        if concept is None or (concept.status or "").lower() in {"draft", "deprecated"}:
+            return None
+        return concept
+
     async def save_agent_concept(self, *, concept, agent, chat_session_id=None):
         saved = concept.model_copy(update={"id": concept.id or "concepts/draft", "status": "draft"})
         self.saved = saved

@@ -266,14 +266,18 @@ class CatalogIndexService:
             concepts = OkfConceptStore.for_project(self.project_id).list_concepts()
         if not concepts:
             return 0
+        cache: dict[str, Any] = {}
         documents = [
-            self._hydrate_concept_from_catalog(concept, concept_to_index_document(concept))
+            self._hydrate_concept_from_catalog(concept, concept_to_index_document(concept), cache)
             for concept in concepts
         ]
         return self._knowledge_index.upsert(documents)
 
     def _hydrate_concept_from_catalog(
-        self, concept: Any, document: KnowledgeDocument
+        self,
+        concept: Any,
+        document: KnowledgeDocument,
+        cache: dict[str, Any] | None = None,
     ) -> KnowledgeDocument:
         """Attach live catalog schema to a concept's index document when linked."""
         resource = getattr(concept, "resource", None)
@@ -281,14 +285,22 @@ class CatalogIndexService:
         if parsed is None:
             return document
         connection_ref, namespace_ref, entity_ref = parsed
+        lookup_cache = cache if cache is not None else {}
         try:
-            connection = self._find_catalog_connection(connection_ref)
+            connection = self._find_catalog_connection(connection_ref, lookup_cache)
             if connection is None:
                 return document
-            entity_summary = self._find_catalog_entity(connection.id, namespace_ref, entity_ref)
+            entity_summary = self._find_catalog_entity(
+                connection.id, namespace_ref, entity_ref, lookup_cache
+            )
             if entity_summary is None:
                 return document
-            detail = self._catalog_data_service.get_entity_detail(entity_summary.id)
+            details = lookup_cache.setdefault("entity_details", {})
+            if entity_summary.id not in details:
+                details[entity_summary.id] = self._catalog_data_service.get_entity_detail(
+                    entity_summary.id
+                )
+            detail = details[entity_summary.id]
         except Exception as exc:  # pragma: no cover - defensive: missing catalog data
             logger.debug(
                 "Skipping catalog hydration for OKF concept %s: %s",
@@ -326,9 +338,13 @@ class CatalogIndexService:
             metadata=metadata,
         )
 
-    def _find_catalog_connection(self, connection_ref: str) -> Any | None:
+    def _find_catalog_connection(self, connection_ref: str, cache: dict[str, Any]) -> Any | None:
+        connections = cache.get("connections")
+        if connections is None:
+            connections = self._catalog_data_service.list_connections()
+            cache["connections"] = connections
         ref = connection_ref.strip().lower()
-        for connection in self._catalog_data_service.list_connections():
+        for connection in connections:
             if str(connection.id).lower() == ref:
                 return connection
             if (connection.display_name or "").strip().lower() == ref:
@@ -340,10 +356,17 @@ class CatalogIndexService:
         connection_id: Any,
         namespace_ref: str,
         entity_ref: str,
+        cache: dict[str, Any],
     ) -> Any | None:
+        entities_by_connection = cache.setdefault("entities", {})
+        key = str(connection_id)
+        if key not in entities_by_connection:
+            entities_by_connection[key] = self._catalog_data_service.list_entities(
+                connection_id=connection_id
+            )
         namespace = namespace_ref.strip().lower()
         name = entity_ref.strip().lower()
-        for entity in self._catalog_data_service.list_entities(connection_id=connection_id):
+        for entity in entities_by_connection[key]:
             if (entity.namespace_name or "").strip().lower() == namespace and (
                 entity.entity_name or ""
             ).strip().lower() == name:
