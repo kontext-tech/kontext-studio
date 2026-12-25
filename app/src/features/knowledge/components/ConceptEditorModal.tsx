@@ -354,9 +354,9 @@ const ConceptEditorModal = ({
                            <Form.Item
                               label="Resource URL"
                               name="resource"
-                              tooltip="Canonical URI of the asset this concept describes (e.g. the table or dashboard). Not needed for abstract concepts."
+                              tooltip="Canonical reference to the asset this concept is about. Link a catalog table as kontext://catalog/<connection>/<namespace>/<table> so retrieval combines your note with live schema; use a URL for external material. Skip for abstract concepts."
                            >
-                              <Input placeholder="https://... or /tables/orders.md" />
+                              <Input placeholder="kontext://catalog/<connection>/<namespace>/<table>" />
                            </Form.Item>
 
                            <Divider style={{ margin: "8px 0" }} />

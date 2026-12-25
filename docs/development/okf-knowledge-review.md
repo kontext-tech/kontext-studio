@@ -17,6 +17,15 @@ lifecycle status classification is centralized in one place per language.
 Trust tiers are computed in Python and reported to the agent through the
 search tool message.
 
+Boundary alignment: the Iceberg/connection catalog remains the system of
+record for physical schema; OKF concepts own meaning, grain, rules, approved
+joins, golden queries, and trust. Concept templates and the user guide no
+longer ask for column lists; a concept links a catalog table with
+`resource: kontext://catalog/<connection>/<namespace>/<table>`, and
+`CatalogIndexService.index_okf_concepts` hydrates the live catalog description
+and columns into the disposable index document only. Apache Ossie is
+deliberately not adopted for now; OKF remains the semantic/knowledge layer.
+
 ## 1. What exists today
 
 - **Model** (`ts/schema/src/core/domains/knowledge/okf.ts`, generated Pydantic

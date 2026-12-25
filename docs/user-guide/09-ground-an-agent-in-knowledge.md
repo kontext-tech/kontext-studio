@@ -9,6 +9,29 @@ Curated concepts are different from the project files. A file is source material
 a concept is a reviewed statement about how the data should be interpreted. That
 is why an agent can use it as context for SQL, charts, and explanations.
 
+## What belongs in Knowledge
+
+The catalog already owns **schema facts**: which tables exist, their columns,
+types, and descriptions synced from the connection. A concept should not copy
+those; it owns what the catalog cannot know:
+
+- **Metric** — what the measure means, its business rules and exclusions, who
+  approved it. Leave executable SQL to a **Golden query** concept.
+- **Entity** — the grain of a dataset, its business meaning, and the rules that
+  the schema cannot express. Point it at the catalog asset with a resource URL
+  instead of pasting the column list.
+- **Join** — why an approved relationship between datasets is safe:
+  cardinality, deduplication, and caveats.
+- **Golden query** — a reviewed, runnable SQL query the agent can reuse.
+
+Set the **Resource URL** to `kontext://catalog/<connection>/<namespace>/<table>`
+(percent-encode spaces in the connection name, for example `My%20Conn`) to link
+an entity or metric concept to a catalog table. Retrieval then combines your curated note
+with the live catalog description and columns in the search index — the durable
+concept file stays free of copied schema and never goes stale when the table
+changes. Agents use catalog tools for schema and curated concepts for meaning,
+rules, and trust.
+
 ## Browse concepts
 
 Open **Knowledge** in the project sidebar. Concepts are grouped by folder (the
@@ -31,8 +54,8 @@ description, tags, and body.
 
 When nothing is stored yet, the empty state offers starter templates: **Metric**,
 **Entity**, **Join**, and **Golden query**. Each template fills in the type and a
-body skeleton with the conventional headings (`# Definition`, `# Schema`,
-`# Examples`, `# Computation`). **New Concept** opens an empty editor.
+body skeleton for that concept's job (definition and rules, grain and meaning,
+join rationale, or runnable query). **New Concept** opens an empty editor.
 
 The editor keeps the essentials in front:
 
@@ -44,16 +67,19 @@ The editor keeps the essentials in front:
   your own value. OKF accepts any type.
 - **Status** controls the lifecycle: `stable` is ready for agents, `draft` is
   awaiting review, and `deprecated` is kept for history.
-- **Body** is Markdown, with a **Write / Preview** toggle. Put the actual
-  definition or rule here, including the tables and columns it applies to.
-  Link related concepts with ordinary Markdown links such as
-  `[Orders](/tables/orders.md)`; links to concepts that exist open them.
+- **Body** is Markdown, with a **Write / Preview** toggle. Put the definition or
+  rule here — meaning, grain, exclusions, caveats — not a copy of the table's
+  columns, which the catalog owns. Link related concepts with ordinary Markdown
+  links such as `[Orders](/entities/orders.md)`; links to concepts that exist
+  open them.
 
 **More options** holds the rest: description, tags, **Review by** (the OKF
 `stale_after` date — after it the concept is marked **stale** and agents stop
-using it until it is verified again), resource URL, and **sources**. A source is
-where the content comes from (URL or path, optional id and title); use its id in
-a footnote such as `[^handbook]` to cite a specific claim.
+using it until it is verified again), **Resource URL** (a
+`kontext://catalog/<connection>/<namespace>/<table>` link to the catalog asset,
+or an external URL such as a dashboard), and **sources**. A source is where the
+content comes from (URL or path, optional id and title); use its id in a
+footnote such as `[^handbook]` to cite a specific claim.
 
 Every save updates the durable concept store and the knowledge index together,
 so an agent sees the change on its next run. Agents can also save concepts

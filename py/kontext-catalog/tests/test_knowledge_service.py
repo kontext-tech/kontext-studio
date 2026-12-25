@@ -6,6 +6,7 @@ import uuid
 
 import pytest
 
+from kontext.catalog.indexing.catalog_index import parse_catalog_resource
 from kontext.catalog.indexing.embedding import LocalHashEmbedding
 from kontext.catalog.indexing.lancedb_index import LanceDBKnowledgeIndex
 from kontext.catalog.knowledge_service import (
@@ -167,3 +168,104 @@ async def test_delete_concept_removes_from_store(service):
     assert await service.delete_concept("notes/tmp") is True
     assert await service.get_concept("notes/tmp") is None
     assert await service.delete_concept("notes/tmp") is False
+
+
+class _FakeCatalogData:
+    """Minimal catalog data double for hydration tests (no database needed)."""
+
+    def __init__(self) -> None:
+        from types import SimpleNamespace
+
+        self.connection = SimpleNamespace(id="conn-1", display_name="Chinook")
+        self.entity = SimpleNamespace(
+            id="entity-1",
+            connection_id="conn-1",
+            namespace_name="main",
+            entity_name="Invoice",
+            description="One row per customer invoice.",
+            entity_type="table",
+        )
+
+    def list_connections(self):
+        return [self.connection]
+
+    def list_entities(self, *, connection_id=None, namespace_name=None):
+        return [self.entity]
+
+    def get_entity_detail(self, entity_id):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(
+            entity=self.entity,
+            columns=[
+                SimpleNamespace(name="InvoiceId", data_type="INTEGER"),
+                SimpleNamespace(name="Total", data_type="NUMERIC"),
+            ],
+        )
+
+
+@pytest.mark.asyncio
+async def test_entity_concept_hydrates_catalog_schema_into_index_only(service):
+    service._index_service._catalog_data_service = _FakeCatalogData()
+    concept = OkfConcept(
+        id="entities/invoice",
+        type="Entity",
+        title="Invoice",
+        body="One row per invoice.",
+        status="stable",
+        resource="kontext://catalog/Chinook/main/Invoice",
+    )
+    await service.upsert_concepts([concept])
+
+    hits = service._index_service._knowledge_index.search(
+        "Invoice", limit=5, filters={"scope": "knowledge"}
+    )
+    hydrated = next(hit for hit in hits if hit.document_id == "knowledge:entities/invoice")
+    assert "Live columns: InvoiceId (INTEGER), Total (NUMERIC)" in hydrated.content
+    assert "Catalog description: One row per customer invoice." in hydrated.content
+    assert hydrated.metadata["catalog_entity_id"] == "entity-1"
+    assert hydrated.metadata["catalog_column_names"] == ["InvoiceId", "Total"]
+
+    # The durable OKF concept stays free of copied catalog facts.
+    stored = await service.get_concept("entities/invoice")
+    assert stored is not None
+    assert "Live columns" not in (stored.body or "")
+    assert stored.resource == "kontext://catalog/Chinook/main/Invoice"
+
+
+@pytest.mark.asyncio
+async def test_concept_with_unknown_catalog_resource_is_indexed_without_hydration(service):
+    class _EmptyCatalogData:
+        def list_connections(self):
+            return []
+
+    service._index_service._catalog_data_service = _EmptyCatalogData()
+    concept = OkfConcept(
+        id="entities/missing",
+        type="Entity",
+        title="Missing",
+        status="stable",
+        resource="kontext://catalog/Nope/main/Missing",
+    )
+    await service.upsert_concepts([concept])
+    hits = service._index_service._knowledge_index.search(
+        "Missing", limit=5, filters={"scope": "knowledge"}
+    )
+    hit = next(h for h in hits if h.document_id == "knowledge:entities/missing")
+    assert "Live columns" not in hit.content
+
+
+def test_parse_catalog_resource():
+    assert parse_catalog_resource("kontext://catalog/Chinook/main/Invoice") == (
+        "Chinook",
+        "main",
+        "Invoice",
+    )
+    assert parse_catalog_resource("kontext://catalog/My%20Conn/main/orders") == (
+        "My Conn",
+        "main",
+        "orders",
+    )
+    assert parse_catalog_resource("https://wiki.example/metric") is None
+    assert parse_catalog_resource("kontext://catalog/only/two") is None
+    assert parse_catalog_resource(None) is None

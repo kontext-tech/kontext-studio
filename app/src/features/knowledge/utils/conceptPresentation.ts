@@ -66,38 +66,36 @@ export const CONCEPT_TEMPLATES: ConceptTemplate[] = [
       key: "metric",
       label: "Metric",
       type: "Metric",
-      description: "How a business measure is defined and computed.",
+      description: "What a business measure means and how it should be used.",
       body: `# Definition
 Describe what this metric measures and why it matters.
 
-# Formula
-\`\`\`sql
--- The sanctioned computation for this metric.
-SELECT ...
-\`\`\`
+# Business rules
+Filters, exclusions (e.g. test accounts), grain, and common pitfalls.
 
 # Notes
-Edge cases, filters (e.g. excluded test accounts), and grain.
+Caveats and who approved the definition. Keep executable SQL in a Golden Query concept so the definition stays readable.
 
 # Related
-Link related concepts with markdown links, e.g. [Orders](/tables/orders.md).
+Link related concepts with markdown links, e.g. [Invoices](/entities/invoices.md).
 `
    },
    {
       key: "entity",
       label: "Entity",
       type: "Entity",
-      description: "A business object, its grain, and its key columns.",
-      body: `# Definition
-What one row of this entity represents (the grain).
+      description:
+         "The business meaning and grain of a catalog table or dataset.",
+      body: `# Grain
+What one row represents (e.g. one invoice line after cancellations are excluded).
 
-# Key columns
-| Column | Meaning |
-| --- | --- |
-| id | Primary key |
+# Business meaning
+What the business calls this dataset and what questions it answers.
 
-# Notes
-Relationships and common pitfalls.
+# Business rules
+Exclusions, key definitions, and semantics that the catalog schema cannot express.
+The catalog owns the columns, so do not copy the column list here. Set Resource URL in More options to
+kontext://catalog/<connection>/<namespace>/<table> so agents combine this note with live schema.
 
 # Related
 Link related concepts with markdown links, e.g. [Revenue](/metrics/revenue.md).
@@ -107,16 +105,16 @@ Link related concepts with markdown links, e.g. [Revenue](/metrics/revenue.md).
       key: "join",
       label: "Join",
       type: "Join",
-      description: "An approved relationship between two tables.",
-      body: `# Join
-\`\`\`sql
-SELECT *
-FROM fact_a a
-JOIN dim_b b ON a.b_id = b.id
-\`\`\`
+      description:
+         "An approved relationship between datasets and why it is safe.",
+      body: `# Relationship
+Describe which datasets are joined and on which keys; link both concepts with markdown links.
 
-# Notes
-Why this join is safe (cardinality, filters, exclusions).
+# Cardinality and caveats
+Why this join is safe (one-to-many, deduplication, filters, exclusions) and when not to use it.
+
+# Verification
+What was checked and against which sources.
 `
    },
    {

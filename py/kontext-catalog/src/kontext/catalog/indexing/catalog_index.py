@@ -6,7 +6,9 @@ import asyncio
 import json
 import logging
 import re
+from dataclasses import replace
 from typing import Any, cast
+from urllib.parse import unquote
 from uuid import UUID
 
 from kontext.common.knowledge.index import (
@@ -41,6 +43,29 @@ except Exception:  # pragma: no cover - optional import
 DEFAULT_SCHEMA_NAME = "default"
 _NON_ALNUM_PATTERN = re.compile(r"[^a-z0-9]+")
 logger = logging.getLogger(__name__)
+
+#: Prefix for the canonical reference from an OKF concept to a catalog asset:
+#: ``kontext://catalog/<connection>/<namespace>/<entity>``. Path segments may
+#: be percent-encoded. The connection can be a display name or connection id.
+CATALOG_RESOURCE_PREFIX = "kontext://catalog/"
+
+
+def parse_catalog_resource(resource: str | None) -> tuple[str, str, str] | None:
+    """Parse ``kontext://catalog/<connection>/<namespace>/<entity>``.
+
+    Returns ``(connection_ref, namespace, entity)`` or ``None`` when the value
+    is not a catalog reference.
+    """
+    if not resource:
+        return None
+    text = resource.strip()
+    if not text.lower().startswith(CATALOG_RESOURCE_PREFIX):
+        return None
+    remainder = text[len(CATALOG_RESOURCE_PREFIX) :].strip("/")
+    parts = [unquote(part).strip() for part in remainder.split("/")]
+    if len(parts) != 3 or any(not part for part in parts):
+        return None
+    return parts[0], parts[1], parts[2]
 
 
 class CatalogIndexService:
@@ -228,6 +253,12 @@ class CatalogIndexService:
         the project's :class:`OkfConceptStore` (the ``.okf`` bundle). Pass an
         explicit list to project a freshly-drafted set without persisting first
         (used by the enrichment job, which persists then indexes).
+
+        A concept whose ``resource`` is a catalog reference
+        (``kontext://catalog/<connection>/<namespace>/<entity>``) is hydrated
+        with the live catalog description and columns in its *index* document,
+        so the agent gets the curated note together with current schema while
+        the durable ``.okf`` concept stays free of copied catalog facts.
         """
         from kontext.okf import OkfConceptStore, concept_to_index_document
 
@@ -235,8 +266,89 @@ class CatalogIndexService:
             concepts = OkfConceptStore.for_project(self.project_id).list_concepts()
         if not concepts:
             return 0
-        documents = [concept_to_index_document(concept) for concept in concepts]
+        documents = [
+            self._hydrate_concept_from_catalog(concept, concept_to_index_document(concept))
+            for concept in concepts
+        ]
         return self._knowledge_index.upsert(documents)
+
+    def _hydrate_concept_from_catalog(
+        self, concept: Any, document: KnowledgeDocument
+    ) -> KnowledgeDocument:
+        """Attach live catalog schema to a concept's index document when linked."""
+        resource = getattr(concept, "resource", None)
+        parsed = parse_catalog_resource(resource if isinstance(resource, str) else None)
+        if parsed is None:
+            return document
+        connection_ref, namespace_ref, entity_ref = parsed
+        try:
+            connection = self._find_catalog_connection(connection_ref)
+            if connection is None:
+                return document
+            entity_summary = self._find_catalog_entity(connection.id, namespace_ref, entity_ref)
+            if entity_summary is None:
+                return document
+            detail = self._catalog_data_service.get_entity_detail(entity_summary.id)
+        except Exception as exc:  # pragma: no cover - defensive: missing catalog data
+            logger.debug(
+                "Skipping catalog hydration for OKF concept %s: %s",
+                getattr(concept, "id", None),
+                exc,
+            )
+            return document
+        if detail is None:
+            return document
+
+        entity = detail.entity
+        full_name = f"{entity.namespace_name}.{entity.entity_name}"
+        lines = [
+            f"Catalog asset: {full_name}",
+            f"Catalog connection: {connection.display_name}",
+        ]
+        if entity.description:
+            lines.append(f"Catalog description: {entity.description}")
+        if detail.columns:
+            columns = ", ".join(
+                f"{column.name} ({column.data_type or 'UNKNOWN'})" for column in detail.columns
+            )
+            lines.append(f"Live columns: {columns}")
+        metadata = {
+            **document.metadata,
+            "catalog_entity_id": str(entity.id),
+            "catalog_connection_id": str(connection.id),
+            "catalog_namespace": entity.namespace_name,
+            "catalog_entity_name": entity.entity_name,
+            "catalog_column_names": [column.name for column in detail.columns],
+        }
+        return replace(
+            document,
+            content=f"{document.content}\n\n" + "\n".join(lines),
+            metadata=metadata,
+        )
+
+    def _find_catalog_connection(self, connection_ref: str) -> Any | None:
+        ref = connection_ref.strip().lower()
+        for connection in self._catalog_data_service.list_connections():
+            if str(connection.id).lower() == ref:
+                return connection
+            if (connection.display_name or "").strip().lower() == ref:
+                return connection
+        return None
+
+    def _find_catalog_entity(
+        self,
+        connection_id: Any,
+        namespace_ref: str,
+        entity_ref: str,
+    ) -> Any | None:
+        namespace = namespace_ref.strip().lower()
+        name = entity_ref.strip().lower()
+        for entity in self._catalog_data_service.list_entities(connection_id=connection_id):
+            if (entity.namespace_name or "").strip().lower() == namespace and (
+                entity.entity_name or ""
+            ).strip().lower() == name:
+                return entity
+        return None
 
     def _catalog_entity_document(
         self,

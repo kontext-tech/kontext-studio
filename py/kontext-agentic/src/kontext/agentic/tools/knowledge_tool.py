@@ -64,10 +64,12 @@ class KnowledgeTools(KontextToolkit):
         limit: int = 5,
         run_context: RuntimeToolContext | None = None,
     ) -> str:
-        """Search curated business knowledge (metric definitions, join semantics).
+        """Search curated business knowledge (metric definitions, join rules, business rules).
 
-        Use this before writing SQL when the request references business terms,
-        KPIs, or documented relationships that may be defined outside the schema.
+        Use catalog tools for schema facts (tables, columns, types); use this tool for
+        meaning, rules, and trust. Prefer human-reviewed concepts and cite the concept id.
+        Use this before writing SQL when the request references business terms, KPIs, or
+        documented relationships that may be defined outside the schema.
 
         :param query: Natural language search query describing what you need.
         :param limit: Maximum number of concepts to return (default 5).
