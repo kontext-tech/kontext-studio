@@ -38,7 +38,7 @@ class TestIndexGeneration:
         root = tmp_path / "bundle"
         write_bundle(_bundle(), root)
         index = (root / "index.md").read_text(encoding="utf-8")
-        assert 'okf_version: "0.2"' in index
+        assert 'okf_version: "0.3"' in index
         assert "# Subdirectories" in index
         assert "(tables/index.md)" in index
         assert "# Concepts" in index
@@ -58,7 +58,6 @@ class TestIndexGeneration:
         write_bundle(_bundle(), root)
         result = validate_bundle(root)
         assert result.conformant, result.issues
-        assert result.concept_count == 4
 
     def test_index_files_are_not_loaded_as_concepts(self, tmp_path) -> None:
         root = tmp_path / "bundle"
@@ -79,42 +78,54 @@ class TestIndexGeneration:
 
 class TestConformanceValidation:
     def test_valid_concepts_pass(self, tmp_path) -> None:
-        root = tmp_path
-        (root / "a.md").write_text("---\ntype: Metric\n---\nbody\n", encoding="utf-8")
-        result = validate_bundle(root)
-        assert result.conformant
-        assert result.concept_count == 1
+        (tmp_path / "a.md").write_text("---\ntype: Metric\n---\nbody\n", encoding="utf-8")
+        assert validate_bundle(tmp_path).conformant
 
-    def test_missing_frontmatter_is_rule_1(self, tmp_path) -> None:
+    def test_non_concept_markdown_is_not_a_conformance_issue(self, tmp_path) -> None:
+        # OKF v0.3 §3.2: a .md without frontmatter or type is not a concept;
+        # the bundle stays conformant (load_bundle reports it as a warning).
         (tmp_path / "c.md").write_text("no frontmatter\n", encoding="utf-8")
-        result = validate_bundle(tmp_path)
-        assert not result.conformant
-        assert any(issue.rule == 1 for issue in result.issues)
-
-    def test_missing_type_is_rule_2(self, tmp_path) -> None:
         (tmp_path / "b.md").write_text("---\ntitle: X\n---\nbody\n", encoding="utf-8")
-        result = validate_bundle(tmp_path)
-        assert any(issue.rule == 2 for issue in result.issues)
+        assert validate_bundle(tmp_path).conformant
 
-    def test_bad_log_heading_is_rule_3(self, tmp_path) -> None:
+    def test_bad_log_heading_is_reported(self, tmp_path) -> None:
         (tmp_path / "log.md").write_text("# Log\n\n## June 1\n* init\n", encoding="utf-8")
         result = validate_bundle(tmp_path)
-        assert any(issue.rule == 3 and issue.path == "log.md" for issue in result.issues)
+        assert any(issue.path == "log.md" for issue in result.issues)
 
-    def test_non_root_index_frontmatter_is_rule_3(self, tmp_path) -> None:
+    def test_non_root_index_frontmatter_is_reported(self, tmp_path) -> None:
         sub = tmp_path / "sub"
         sub.mkdir()
         (sub / "index.md").write_text("---\ntitle: sub\n---\n", encoding="utf-8")
         result = validate_bundle(tmp_path)
-        assert any(issue.rule == 3 for issue in result.issues)
+        assert any(issue.path == "sub/index.md" for issue in result.issues)
 
-    def test_root_index_extra_keys_is_rule_3(self, tmp_path) -> None:
+    def test_root_index_documented_metadata_is_allowed(self, tmp_path) -> None:
         (tmp_path / "index.md").write_text(
-            "---\nokf_version: '0.2'\nowner: me\n---\n\n# X\n", encoding="utf-8"
+            "---\nokf_version: '0.3'\ntitle: Demo\ndescription: Demo bundle\n"
+            "license: CC-BY-4.0\nx-owner: team:data\n---\n\n# X\n",
+            encoding="utf-8",
         )
         result = validate_bundle(tmp_path)
-        assert any(issue.rule == 3 for issue in result.issues)
+        assert result.conformant, result.issues
+
+    def test_root_index_unexpected_key_is_reported(self, tmp_path) -> None:
+        (tmp_path / "index.md").write_text(
+            "---\nokf_version: '0.3'\nowner: me\n---\n\n# X\n", encoding="utf-8"
+        )
+        result = validate_bundle(tmp_path)
+        assert not result.conformant
 
     def test_missing_directory_reports_issue(self, tmp_path) -> None:
         result = validate_bundle(tmp_path / "does-not-exist")
         assert not result.conformant
+
+
+class TestLoadWarnings:
+    def test_unparseable_concept_frontmatter_becomes_a_warning(self, tmp_path) -> None:
+        root = tmp_path / "bundle"
+        root.mkdir()
+        (root / "broken.md").write_text("---\ntype: [unclosed\n---\n", encoding="utf-8")
+        loaded = load_bundle(root)
+        assert list(loaded) == []
+        assert any("broken.md" in warning for warning in loaded.warnings)

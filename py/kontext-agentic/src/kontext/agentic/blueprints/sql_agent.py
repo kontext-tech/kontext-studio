@@ -30,6 +30,7 @@ from .instructions import (
     configured_connection_hard_stop_line,
     configured_connection_workflow_line,
     discovery_first_workflow_line,
+    knowledge_grounding_line,
     no_manual_workaround_line,
 )
 
@@ -98,6 +99,7 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
         workflow=[
             configured_connection_workflow_line(),
             discovery_line,
+            knowledge_grounding_line(),
             "When a user refers to an attached file, start from the attached-data mapping to choose the relevant table first.",
             discovery_first_workflow_line(),
             "If a request names a business concept like customers, orders, revenue, or sessions without exact schema names, infer the likeliest sources through catalog discovery before asking the user to specify them.",

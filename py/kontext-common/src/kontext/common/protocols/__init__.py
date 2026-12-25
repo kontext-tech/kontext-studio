@@ -27,6 +27,7 @@ _EXPORTS: dict[str, str] = {
     "IJobRunServiceProtocol": "jobs",
     "JobRunLogEntry": "jobs",
     "IKnowledgeServiceProtocol": "knowledge",
+    "KnowledgeSearchReport": "knowledge",
     "DataProfilingResult": "profiling",
     "IDataProfilingProtocol": "profiling",
     "IProjectServiceProtocol": "project",
@@ -55,7 +56,7 @@ if TYPE_CHECKING:
     from .execution import ExecutionRunProvenance, IExecutionRunContextServiceProtocol
     from .files import IFileServiceProtocol
     from .jobs import IJobRunServiceProtocol, JobRunLogEntry
-    from .knowledge import IKnowledgeServiceProtocol
+    from .knowledge import IKnowledgeServiceProtocol, KnowledgeSearchReport
     from .profiling import DataProfilingResult, IDataProfilingProtocol
     from .project import IProjectServiceProtocol
     from .providers import (

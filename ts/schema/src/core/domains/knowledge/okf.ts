@@ -24,7 +24,9 @@ export const OkfSourceSchema = z.object({
 
 export const OkfAttestationSchema = z.object({
    generated: OkfProvenanceActorSchema.optional(),
-   // OKF v0.2 defines `verified` as a list of verification events.
+   // OKF v0.3 §5.2 defines `verified` as a list of verification events; each
+   // event requires `by` and `at`, but consumers ignore malformed events rather
+   // than rejecting the concept, so both stay lenient here.
    verified: z.array(OkfProvenanceActorSchema).default([]),
    stale_after: IsoDateTimeStringSchema.optional(),
    sources: z.array(OkfSourceSchema).default([]),
@@ -47,8 +49,12 @@ export const OkfConceptSchema = z
       resource: z.string().optional(),
       tags: z.array(z.string()).default([]),
       status: z.string().optional(),
-      //: OKF `timestamp` — ISO 8601 datetime of the last significant change.
+      //: OKF v0.1 `timestamp` — kept for reading older bundles only; producers
+      //: do not write it (v0.2+ uses `generated.at` / `verified[].at`).
       timestamp: IsoDateTimeStringSchema.optional(),
+      //: OKF v0.3 §5.4 `superseded_by` — path to the concept that replaces a
+      //: deprecated concept. Meaningful only with ``status: deprecated``.
+      superseded_by: z.string().optional(),
       body: z.string().default(""),
       attestation: OkfAttestationSchema.optional(),
       //: Optional stable identity. OKF itself keys concepts by file path; when

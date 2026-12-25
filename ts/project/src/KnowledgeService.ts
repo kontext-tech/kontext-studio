@@ -17,8 +17,8 @@ type UpsertConceptBody =
 
 /**
  * Wraps the OKF endpoints behind the `ApiResult` contract used across the app.
- * Covers the OKF v0.2 curation surface: list/get, upsert/delete, and portable
- * bundle export/import.
+ * Covers the OKF v0.3 curation surface: list/get/search, upsert/delete/verify,
+ * store warnings, and portable bundle export/import (with dry-run preview).
  */
 export class KnowledgeService extends DataApiBaseService {
    constructor(
@@ -49,6 +49,38 @@ export class KnowledgeService extends DataApiBaseService {
                params: {
                   path: { concept_id: conceptId },
                   query: { projectId }
+               }
+            })
+         );
+         return result as OkfConcept;
+      });
+   }
+
+   async getStoreWarnings(projectId: string): Promise<ApiResult<string[]>> {
+      return this.wrap(async () => {
+         const result = await this.request(
+            this.apiClient.GET("/catalog/okf/warnings", {
+               params: { query: { projectId } }
+            })
+         );
+         return (
+            (result as unknown as { warnings?: string[] } | undefined)
+               ?.warnings ?? []
+         );
+      });
+   }
+
+   async verifyConcept(
+      projectId: string,
+      conceptId: string,
+      staleAfter?: string
+   ): Promise<ApiResult<OkfConcept>> {
+      return this.wrap(async () => {
+         const result = await this.request(
+            this.apiClient.POST("/catalog/okf/concepts/{concept_id}/verify", {
+               params: {
+                  path: { concept_id: conceptId },
+                  query: { projectId, staleAfter }
                }
             })
          );
@@ -110,14 +142,17 @@ export class KnowledgeService extends DataApiBaseService {
 
    async importBundle(
       projectId: string,
-      file: Blob
+      file: Blob,
+      options?: { dryRun?: boolean }
    ): Promise<ApiResult<OkfImportResult>> {
       return this.wrap(async () => {
          const formData = new FormData();
          formData.append("file", file);
          const result = await this.request(
             this.apiClient.POST("/catalog/okf/import", {
-               params: { query: { projectId } },
+               params: {
+                  query: { projectId, dryRun: options?.dryRun }
+               },
                body: formData as unknown as { file: string }
             })
          );
@@ -128,7 +163,15 @@ export class KnowledgeService extends DataApiBaseService {
 }
 
 export interface OkfImportResult {
+   readonly dryRun?: boolean;
+   /** Concepts that would be written / were written (excludes skipped files). */
    readonly importedConceptCount: number;
-   /** OKF §11 conformance problems found in reserved/structural files. */
+   /** Concept ids present in the bundle. */
+   readonly conceptIds?: string[];
+   /** Concept ids that do not exist yet in the project. */
+   readonly newConceptIds?: string[];
+   /** Concept ids that already exist and would be replaced by the import. */
+   readonly replacedConceptIds?: string[];
+   /** OKF §11 problems and skipped non-concept files. */
    readonly conformanceWarnings?: string[];
 }

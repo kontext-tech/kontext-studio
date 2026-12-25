@@ -109,6 +109,16 @@ def catalog_discovery_line(*, has_catalog_search: bool) -> str:
     )
 
 
+def knowledge_grounding_line() -> str:
+    """Guidance on curated knowledge vs catalog schema, and its trust signals."""
+    return (
+        "Use catalog tools for schema facts (tables, columns, types). Use curated knowledge "
+        "(`search_knowledge`, `get_knowledge_concept`) for business definitions, join rules, "
+        "metrics, and trust tiers: prefer human-reviewed concepts, cite the concept id, and "
+        "save new definitions as drafts with `save_knowledge_concept` for a person to review."
+    )
+
+
 def managed_python_environment_line() -> str:
     """State the pinned managed Python environment so agents report versions directly.
 

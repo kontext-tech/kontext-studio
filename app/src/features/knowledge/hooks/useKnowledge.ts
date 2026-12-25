@@ -15,7 +15,9 @@ export const knowledgeQueryKeys = {
    concepts: (projectId: string) =>
       [...knowledgeQueryKeys.all(projectId), "concepts"] as const,
    concept: (projectId: string, conceptId: string) =>
-      [...knowledgeQueryKeys.all(projectId), "concept", conceptId] as const
+      [...knowledgeQueryKeys.all(projectId), "concept", conceptId] as const,
+   warnings: (projectId: string) =>
+      [...knowledgeQueryKeys.all(projectId), "warnings"] as const
 };
 
 const unwrap = <T>(
@@ -120,6 +122,40 @@ export const useDeleteConcept = (
    });
 };
 
+export const useVerifyConcept = (
+   projectId?: string | null
+): UseMutationResult<
+   OkfConcept,
+   Error,
+   { conceptId: string; staleAfter?: string }
+> => {
+   const service = useKnowledgeService();
+   const invalidate = useInvalidateKnowledge(projectId);
+   return useMutation({
+      mutationFn: async ({ conceptId, staleAfter }) => {
+         const result = await service.verifyConcept(
+            projectId as string,
+            conceptId,
+            staleAfter
+         );
+         return unwrap(result, "Failed to verify knowledge concept");
+      },
+      onSuccess: invalidate
+   });
+};
+
+export const useStoreWarnings = (projectId?: string | null) => {
+   const service = useKnowledgeService();
+   return useQuery({
+      queryKey: knowledgeQueryKeys.warnings(projectId ?? ""),
+      enabled: Boolean(projectId),
+      queryFn: async () => {
+         const result = await service.getStoreWarnings(projectId as string);
+         return unwrap(result, "Failed to load knowledge store warnings");
+      }
+   });
+};
+
 export const useExportBundle = (projectId?: string | null) => {
    const service = useKnowledgeService();
    return useMutation({
@@ -134,14 +170,24 @@ export const useExportBundle = (projectId?: string | null) => {
 
 export const useImportBundle = (
    projectId?: string | null
-): UseMutationResult<OkfImportResult, Error, Blob> => {
+): UseMutationResult<
+   OkfImportResult,
+   Error,
+   { file: Blob; dryRun?: boolean }
+> => {
    const service = useKnowledgeService();
    const invalidate = useInvalidateKnowledge(projectId);
    return useMutation({
-      mutationFn: async (file: Blob) => {
-         const result = await service.importBundle(projectId as string, file);
+      mutationFn: async ({ file, dryRun }) => {
+         const result = await service.importBundle(projectId as string, file, {
+            dryRun
+         });
          return unwrap(result, "Failed to import bundle");
       },
-      onSuccess: invalidate
+      onSuccess: (_result, variables) => {
+         if (!variables.dryRun) {
+            invalidate();
+         }
+      }
    });
 };

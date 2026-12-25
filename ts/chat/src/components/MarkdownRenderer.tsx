@@ -284,6 +284,9 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
                      );
                   },
                   a({ node: _node, href, children, ...props }) {
+                     const isExternal =
+                        typeof href === "string" &&
+                        /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(href);
                      return (
                         <a
                            href={href}
@@ -291,8 +294,12 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
                               color: token.colorPrimary,
                               textDecoration: "underline"
                            }}
-                           target="_blank"
-                           rel="noopener noreferrer"
+                           {...(isExternal
+                              ? {
+                                   target: "_blank",
+                                   rel: "noopener noreferrer"
+                                }
+                              : {})}
                            {...props}
                         >
                            {children}
