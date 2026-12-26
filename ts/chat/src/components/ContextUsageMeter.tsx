@@ -1,8 +1,11 @@
+import type { ChatSessionModel } from "@kontext-tech/schema";
 import { Popover, Progress, Typography, theme } from "antd";
 import React from "react";
 import {
    formatExactTokenCount,
+   formatExactTokenPair,
    formatTokenCount,
+   formatTokenPair,
    formatUsagePercent
 } from "../utils/tokenUsage";
 
@@ -18,11 +21,7 @@ const WARNING_PERCENT = 80;
 const DANGER_PERCENT = 95;
 
 export interface ContextUsageMeterProps {
-   sessionTokensInbound?: number | null;
-   sessionTokensOutbound?: number | null;
-   lastTurnTokensInbound?: number | null;
-   lastTurnTokensOutbound?: number | null;
-   contextTokens?: number | null;
+   chatSession?: ChatSessionModel | null;
    contextWindow?: number | null;
 }
 
@@ -93,27 +92,21 @@ const DetailRow = ({ label, value, title, testId }: DetailRowProps) => (
 );
 
 const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
-   sessionTokensInbound,
-   sessionTokensOutbound,
-   lastTurnTokensInbound,
-   lastTurnTokensOutbound,
-   contextTokens,
+   chatSession,
    contextWindow
 }) => {
    const { token } = useToken();
 
-   const sessionIn = sessionTokensInbound ?? 0;
-   const sessionOut = sessionTokensOutbound ?? 0;
+   const sessionIn = chatSession?.tokensInbound ?? 0;
+   const sessionOut = chatSession?.tokensOutbound ?? 0;
    const hasSessionUsage = sessionIn > 0 || sessionOut > 0;
 
-   const hasContextWindow = contextWindow != null && contextWindow > 0;
-   const contextUsed = contextTokens ?? null;
+   const windowTokens =
+      contextWindow != null && contextWindow > 0 ? contextWindow : null;
+   const contextUsed = chatSession?.contextTokens ?? null;
    const percent =
-      contextUsed != null && contextUsed >= 0 && hasContextWindow
-         ? Math.min(
-              100,
-              Math.max(0, (contextUsed / (contextWindow as number)) * 100)
-           )
+      contextUsed != null && contextUsed >= 0 && windowTokens != null
+         ? Math.min(100, Math.max(0, (contextUsed / windowTokens) * 100))
          : null;
    const percentLabel = percent != null ? formatUsagePercent(percent) : null;
 
@@ -128,28 +121,30 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
            ? token.colorWarning
            : token.colorPrimary;
 
-   const hasLastTurn =
-      lastTurnTokensInbound != null || lastTurnTokensOutbound != null;
-   const lastIn = lastTurnTokensInbound ?? 0;
-   const lastOut = lastTurnTokensOutbound ?? 0;
+   const lastIn = chatSession?.lastTurnTokensInbound ?? null;
+   const lastOut = chatSession?.lastTurnTokensOutbound ?? null;
+   const hasLastTurn = lastIn != null || lastOut != null;
    // A turn can make several model calls (team delegation, tool loops); the
    // context meter only tracks the final call, so say so when they differ.
    const lastTurnSpansCalls =
-      contextUsed != null && hasLastTurn && lastIn + lastOut > contextUsed;
+      contextUsed != null &&
+      lastIn != null &&
+      lastOut != null &&
+      lastIn + lastOut > contextUsed;
    const remaining =
-      percent != null && contextUsed != null && hasContextWindow
-         ? Math.max((contextWindow as number) - contextUsed, 0)
+      percent != null && contextUsed != null && windowTokens != null
+         ? Math.max(windowTokens - contextUsed, 0)
          : null;
 
    const triggerLabel =
       percentLabel != null
          ? percentLabel
-         : `${formatTokenCount(sessionIn)} in · ${formatTokenCount(sessionOut)} out`;
+         : formatTokenPair(sessionIn, sessionOut);
 
    const details = (
       <div style={{ minWidth: 240 }} data-testid="chat-context-details">
          <Text strong>Context</Text>
-         {percent != null && contextUsed != null && hasContextWindow && (
+         {percent != null && contextUsed != null && windowTokens != null && (
             <>
                <div
                   style={{
@@ -162,10 +157,10 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                   <Text>{percentLabel} used</Text>
                   <Text
                      type="secondary"
-                     title={`${formatExactTokenCount(contextUsed)} / ${formatExactTokenCount(contextWindow as number)} tokens`}
+                     title={`${formatExactTokenCount(contextUsed)} / ${formatExactTokenCount(windowTokens)} tokens`}
                   >
                      {formatTokenCount(contextUsed)} /{" "}
-                     {formatTokenCount(contextWindow as number)}
+                     {formatTokenCount(windowTokens)}
                   </Text>
                </div>
                <Progress
@@ -188,19 +183,19 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                   lastTurnSpansCalls ? "Last turn (all calls)" : "Last turn"
                }
                testId="context-last-turn"
-               value={`${formatTokenCount(lastIn)} in · ${formatTokenCount(lastOut)} out`}
+               value={formatTokenPair(lastIn ?? 0, lastOut ?? 0)}
                title={
                   lastTurnSpansCalls
-                     ? `${formatExactTokenCount(lastIn)} in · ${formatExactTokenCount(lastOut)} out across every model call in the latest turn`
-                     : `${formatExactTokenCount(lastIn)} in · ${formatExactTokenCount(lastOut)} out`
+                     ? `${formatExactTokenPair(lastIn ?? 0, lastOut ?? 0)} across every model call in the latest turn`
+                     : formatExactTokenPair(lastIn ?? 0, lastOut ?? 0)
                }
             />
          )}
          <DetailRow
             label="Session total"
             testId="context-session-total"
-            value={`${formatTokenCount(sessionIn)} in · ${formatTokenCount(sessionOut)} out`}
-            title={`${formatExactTokenCount(sessionIn)} in · ${formatExactTokenCount(sessionOut)} out across every agent and model call in this session`}
+            value={formatTokenPair(sessionIn, sessionOut)}
+            title={`${formatExactTokenPair(sessionIn, sessionOut)} across every agent and model call in this session`}
          />
          {remaining != null && (
             <DetailRow

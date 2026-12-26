@@ -117,7 +117,7 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
          // coordinator's completion defines latest-turn/context usage.
          const recordRunTokenUsage = (
             usage: RunTokenUsage | null | undefined,
-            options: { isSubAgent?: boolean } = {}
+            isSubAgent = false
          ) => {
             if (!usage) {
                return;
@@ -135,7 +135,7 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                   (currentSession.tokensOutbound ?? 0) +
                   (usage.outputTokens ?? 0)
             };
-            if (options.isSubAgent) {
+            if (isSubAgent) {
                state.setChatSession(nextSession);
                return;
             }
@@ -410,9 +410,7 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                                  completedData.usage,
                                  completedData.agentName
                               );
-                              recordRunTokenUsage(completedData.usage, {
-                                 isSubAgent: true
-                              });
+                              recordRunTokenUsage(completedData.usage, true);
                               break;
                            }
                            state.updateMessage(aiMessageId, {

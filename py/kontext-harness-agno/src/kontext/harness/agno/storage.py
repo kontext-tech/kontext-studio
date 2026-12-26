@@ -52,7 +52,7 @@ _logger = logging.getLogger(__name__)
 #: Reserved key inside the opaque session blob that carries Agno's compaction
 #: records alongside the session row. The platform never reads this key; it is
 #: harness-internal state that travels with the session it belongs to.
-_COMPACTIONS_KEY = "__compactions__"
+COMPACTIONS_KEY = "__compactions__"
 
 
 @dataclass
@@ -118,7 +118,7 @@ class NeutralBackedDb(InMemoryDb):
             return None
         payload: dict[str, Any] = dict(row) if row is not None else {}
         if compactions:
-            payload[_COMPACTIONS_KEY] = list(compactions.values())
+            payload[COMPACTIONS_KEY] = list(compactions.values())
         return json.dumps(payload, default=str)
 
     def _hydrate_row(self, session_id: str, state_json: str | None) -> bool:
@@ -136,7 +136,7 @@ class NeutralBackedDb(InMemoryDb):
             return False
         if not isinstance(row, dict):
             return False
-        compactions = row.pop(_COMPACTIONS_KEY, None)
+        compactions = row.pop(COMPACTIONS_KEY, None)
         if isinstance(compactions, list):
             self._compactions[session_id] = {
                 str(entry["compaction_id"]): entry

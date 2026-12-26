@@ -51,7 +51,6 @@ from kontext.schema import (
 )
 
 from .agent_types import AgnoAgentOrTeam
-from .event_converters import context_tokens_from_messages
 from .history import (
     agno_messages_to_chat_messages,
     apply_sub_agent_traces,
@@ -60,6 +59,7 @@ from .history import (
 from .pauses import AgnoResumeState
 from .run import stream_agno_events
 from .storage import NeutralBackedDb
+from .usage import context_tokens_from_messages
 
 __all__ = [
     "AgnoAgenticSystem",

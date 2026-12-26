@@ -11,7 +11,7 @@ import { useInstallMissingPythonPackage } from "../hooks/useInstallMissingPython
 import { findMissingPythonModule } from "../utils/pythonMissingModule";
 import { getToolDisplayName, isDelegationTool } from "../utils/toolNameUtils";
 import { summarizeToolCall } from "../utils/toolResultSummary";
-import { formatExactTokenCount, formatTokenCount } from "../utils/tokenUsage";
+import { formatExactTokenPair, formatTokenPair } from "../utils/tokenUsage";
 import MarkdownRenderer, {
    type MarkdownImageBlobResolver
 } from "./MarkdownRenderer";
@@ -240,10 +240,10 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
       usage != null &&
       ((usage.inputTokens ?? 0) > 0 || (usage.outputTokens ?? 0) > 0);
    const usageLabel = hasUsage
-      ? `${formatTokenCount(usage.inputTokens ?? 0)} in · ${formatTokenCount(usage.outputTokens ?? 0)} out`
+      ? formatTokenPair(usage.inputTokens ?? 0, usage.outputTokens ?? 0)
       : null;
    const usageTitle = hasUsage
-      ? `${formatExactTokenCount(usage.inputTokens ?? 0)} in · ${formatExactTokenCount(usage.outputTokens ?? 0)} out`
+      ? formatExactTokenPair(usage.inputTokens ?? 0, usage.outputTokens ?? 0)
       : undefined;
 
    const descriptionItems: DescriptionsProps["items"] = [

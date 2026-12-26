@@ -199,11 +199,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
          </Flex>
          <Flex align="center" gap="small" style={{ flexShrink: 0 }}>
             <ContextUsageMeter
-               sessionTokensInbound={chatSession?.tokensInbound}
-               sessionTokensOutbound={chatSession?.tokensOutbound}
-               lastTurnTokensInbound={chatSession?.lastTurnTokensInbound}
-               lastTurnTokensOutbound={chatSession?.lastTurnTokensOutbound}
-               contextTokens={chatSession?.contextTokens}
+               chatSession={chatSession}
                contextWindow={contextWindow}
             />
             {renderActions()}

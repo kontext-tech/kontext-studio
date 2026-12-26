@@ -50,9 +50,9 @@ from .event_adapter import (
     TOOL_CALL_STARTED_EVENTS,
     AgnoEvent,
 )
-from .usage import context_tokens_from_messages, run_token_usage_from_metrics
+from .usage import run_token_usage_from_metrics
 
-__all__ = ["EventConverter", "context_tokens_from_messages", "to_simple_event"]
+__all__ = ["EventConverter", "to_simple_event"]
 
 if TYPE_CHECKING:
     from agno.models.response import ToolExecution

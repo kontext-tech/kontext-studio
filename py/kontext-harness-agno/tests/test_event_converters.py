@@ -6,11 +6,9 @@ from agno.metrics import MessageMetrics, RunMetrics
 from agno.models.message import Message
 from agno.run.agent import RunCompletedEvent, RunOutput
 
-from kontext.harness.agno.event_converters import (
-    EventConverter,
-    context_tokens_from_messages,
-)
+from kontext.harness.agno.event_converters import EventConverter
 from kontext.harness.agno.system import _is_sub_agent_completion, _with_context_tokens
+from kontext.harness.agno.usage import context_tokens_from_messages
 from kontext.schema import (
     EventData,
     RunCompletedEventData,

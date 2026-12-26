@@ -16,7 +16,7 @@ from kontext.agent import (
     StreamOptions,
     get_tool_call_client_policy,
 )
-from kontext.common.constants import DELEGATION_TOOL_NAMES
+from kontext.common.constants import is_delegation_tool_name
 from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
 from kontext.data import AgentRunStateDataService, ChatSessionTokenUsageDataService
 from kontext.schema import (
@@ -43,15 +43,6 @@ from .chat_context import (
 
 logger = logging.getLogger(__name__)
 
-_DELEGATION_TOOL_NAME_SET = {name.lower() for name in DELEGATION_TOOL_NAMES}
-
-
-def _is_delegation_tool_name(name: str | None) -> bool:
-    if not name:
-        return False
-    normalized = "_".join(name.strip().lower().replace("-", " ").split())
-    return normalized in _DELEGATION_TOOL_NAME_SET or "sub_agent" in normalized
-
 
 def _needs_subagent_enrichment(messages: list[ChatMessage]) -> bool:
     for message in messages:
@@ -62,13 +53,12 @@ def _needs_subagent_enrichment(messages: list[ChatMessage]) -> bool:
         }
         for segment in message.segments:
             root = segment.root
-            if not isinstance(root, ChatToolCallSegment):
-                continue
-            if not _is_delegation_tool_name(root.tool_name):
-                continue
-            if root.tool_call_id and root.tool_call_id not in child_parent_ids:
-                return True
-            if root.usage is None:
+            if (
+                isinstance(root, ChatToolCallSegment)
+                and is_delegation_tool_name(root.tool_name)
+                and root.tool_call_id
+                and root.tool_call_id not in child_parent_ids
+            ):
                 return True
     return False
 
@@ -233,14 +223,6 @@ class ChatHandler:
             try:
                 token_counts = agent.get_token_usage(session_id=session_id)
                 if token_counts:
-                    last_turn_tokens = (
-                        (
-                            last_turn_usage.input_tokens or 0,
-                            last_turn_usage.output_tokens or 0,
-                        )
-                        if last_turn_usage is not None
-                        else None
-                    )
                     await record_session_token_usage(
                         agent_tokens=token_counts,
                         session_id=session_id,
@@ -248,7 +230,16 @@ class ChatHandler:
                         run_id=run_id,
                         chat_session_service=chat_session_service,
                         token_usage_service=token_usage_service,
-                        last_turn_tokens=last_turn_tokens,
+                        last_turn_tokens_inbound=(
+                            (last_turn_usage.input_tokens or 0)
+                            if last_turn_usage is not None
+                            else None
+                        ),
+                        last_turn_tokens_outbound=(
+                            (last_turn_usage.output_tokens or 0)
+                            if last_turn_usage is not None
+                            else None
+                        ),
                         context_tokens=(
                             last_turn_usage.context_tokens if last_turn_usage is not None else None
                         ),

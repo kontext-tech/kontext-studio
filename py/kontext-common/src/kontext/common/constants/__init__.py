@@ -38,6 +38,7 @@ from .tool_names import (
     EXECUTE_PYTHON_CODE_TOOL_NAME,
     EXECUTE_PYTHON_SCRIPT_TOOL_NAME,
     EXTERNAL_EXECUTION_TOOL_NAMES,
+    is_delegation_tool_name,
 )
 
 __all__ = [
@@ -65,6 +66,7 @@ __all__ = [
     "QueryConstants",
     "SiteFeature",
     "StorageEnvVars",
+    "is_delegation_tool_name",
     "job_run_lease_seconds",
     "job_run_max_lease_reclaims",
     "max_consecutive_kernel_failures",

@@ -12,7 +12,7 @@ from typing import Any
 from agno.agent import Message
 from agno.session.team import TeamSession
 from kontext.agent.tools import ToolRegistry, ToolResultParser
-from kontext.common.constants import DELEGATION_TOOL_NAMES
+from kontext.common.constants import is_delegation_tool_name
 from kontext.schema import (
     ChatMessage as SchemaChatMessage,
 )
@@ -27,24 +27,12 @@ from kontext.schema import (
     ToolCallResult,
 )
 
+from .storage import COMPACTIONS_KEY
 from .usage import run_token_usage_from_metrics
 
-_DELEGATION_TOOL_NAME_SET = {name.lower() for name in DELEGATION_TOOL_NAMES}
 
-
-def _normalize_tool_name(name: str | None) -> str:
-    if not name:
-        return ""
-    return "_".join(name.strip().lower().replace("-", " ").replace(".", " ").split())
-
-
-def _is_delegation_tool_name(name: str | None) -> bool:
-    normalized = _normalize_tool_name(name)
-    return normalized in _DELEGATION_TOOL_NAME_SET or "sub_agent" in normalized
-
-
-def _parse_tool_call(tc: Any) -> tuple[str | None, str | None, dict[str, Any] | None]:
-    """Return (id, name, parsed args) for Agno object or historical dict tool calls."""
+def _tool_call_identity(tc: Any) -> tuple[str | None, str | None, Any]:
+    """Return (id, name, raw args) for Agno object or historical dict tool calls."""
     if isinstance(tc, dict):
         tc_id = tc.get("id")
         function = tc.get("function", {})
@@ -59,15 +47,19 @@ def _parse_tool_call(tc: Any) -> tuple[str | None, str | None, dict[str, Any] | 
         tool_name = getattr(function, "name", None)
         args = getattr(function, "arguments", None)
 
-    if isinstance(args, str) and args.strip():
-        with contextlib.suppress(Exception):
-            args = json.loads(args)
-
     return (
         str(tc_id) if tc_id else None,
         str(tool_name) if tool_name else None,
-        args if isinstance(args, dict) else None,
+        args,
     )
+
+
+def _parse_tool_call(tc: Any) -> tuple[str | None, str | None, dict[str, Any] | None]:
+    tc_id, tool_name, args = _tool_call_identity(tc)
+    if isinstance(args, str) and args.strip():
+        with contextlib.suppress(Exception):
+            args = json.loads(args)
+    return tc_id, tool_name, args if isinstance(args, dict) else None
 
 
 def _collect_tool_results(agno_messages: Sequence[Message]) -> dict[str, ToolCall]:
@@ -114,7 +106,6 @@ def _message_segments(
     *,
     session_id: str | None,
     parent_id: str | None = None,
-    delegation_traces: Mapping[str, SubAgentTrace] | None = None,
 ) -> list[ChatMessageSegment]:
     segments: list[ChatMessageSegment] = []
     content = msg.get_content_string()
@@ -138,25 +129,7 @@ def _message_segments(
                 tool_call_error=result_info.tool_call_error if result_info else None,
                 session_id=session_id,
             )
-            for seg in tool_segments:
-                seg = _with_parent_id(seg, parent_id)
-                trace = (
-                    delegation_traces.get(tc_id)
-                    if delegation_traces is not None and tc_id is not None
-                    else None
-                )
-                if trace is None or not isinstance(seg.root, ChatToolCallSegment):
-                    segments.append(seg)
-                    continue
-                updates: dict[str, Any] = {}
-                if trace.usage is not None:
-                    updates["usage"] = trace.usage
-                if trace.agent_name:
-                    updates["agent_name"] = trace.agent_name
-                if updates:
-                    seg = ChatMessageSegment(seg.root.model_copy(update=updates))
-                segments.append(seg)
-                segments.extend(trace.segments)
+            segments.extend(_with_parent_id(seg, parent_id) for seg in tool_segments)
     return segments
 
 
@@ -165,7 +138,6 @@ def agno_messages_to_chat_messages(
     *,
     registry: ToolRegistry | None = None,
     session_id: str | None = None,
-    delegation_traces: Mapping[str, SubAgentTrace] | None = None,
 ) -> list[SchemaChatMessage]:
     """Convert Agno messages to frontend-compatible ChatMessage objects.
 
@@ -173,8 +145,6 @@ def agno_messages_to_chat_messages(
     error, object, reasoning. Tool-role messages are merged into the assistant
     tool-call segments that issued them, and consecutive assistant messages are
     grouped into one so a tool call and its follow-up text render as a message.
-    Delegation calls with a member trace carry that sub-agent's nested segments
-    and token usage.
     """
     chat_messages: list[SchemaChatMessage] = []
     tool_parser = ToolResultParser(registry=registry)
@@ -200,7 +170,6 @@ def agno_messages_to_chat_messages(
             tool_results,
             tool_parser,
             session_id=session_id,
-            delegation_traces=delegation_traces,
         )
 
         raw_messages.append(
@@ -256,24 +225,14 @@ def _match_member_response(
     member_responses: Sequence[Any],
     used: set[int],
     args: Mapping[str, Any],
-    tool_name: str,
 ) -> int | None:
     member_id = args.get("member_id") or args.get("agent_id")
     if member_id:
         for index, response in enumerate(member_responses):
-            if index in used:
-                continue
-            if str(getattr(response, "agent_id", "")) == str(member_id):
+            if index not in used and str(getattr(response, "agent_id", "")) == str(member_id):
                 return index
         return None
-    if tool_name == "delegate_task_to_members":
-        for index in range(len(member_responses)):
-            if index not in used:
-                return index
-    for index in range(len(member_responses)):
-        if index not in used:
-            return index
-    return None
+    return next((index for index in range(len(member_responses)) if index not in used), None)
 
 
 def team_member_traces_from_session(
@@ -293,18 +252,19 @@ def team_member_traces_from_session(
         if not member_responses:
             continue
 
-        delegation_calls: list[tuple[str, str, dict[str, Any]]] = []
+        delegation_calls: list[tuple[str, dict[str, Any]]] = []
         for msg in getattr(run, "messages", None) or []:
             if getattr(msg, "role", None) != "assistant":
                 continue
             for tc in getattr(msg, "tool_calls", None) or []:
-                tc_id, tool_name, args = _parse_tool_call(tc)
-                if tc_id and _is_delegation_tool_name(tool_name):
-                    delegation_calls.append((tc_id, _normalize_tool_name(tool_name), args or {}))
+                tc_id, tool_name, _ = _tool_call_identity(tc)
+                if tc_id and is_delegation_tool_name(tool_name):
+                    _, _, args = _parse_tool_call(tc)
+                    delegation_calls.append((tc_id, args or {}))
 
         used: set[int] = set()
-        for tc_id, tool_name, args in delegation_calls:
-            member_index = _match_member_response(member_responses, used, args, tool_name)
+        for tc_id, args in delegation_calls:
+            member_index = _match_member_response(member_responses, used, args)
             if member_index is None:
                 continue
             used.add(member_index)
@@ -333,7 +293,7 @@ def sub_agent_traces_from_harness_state(
         return None
     if not isinstance(data, dict):
         return None
-    data.pop("__compactions__", None)
+    data.pop(COMPACTIONS_KEY, None)
     runs = data.get("runs")
     if not isinstance(runs, list) or not runs:
         return None

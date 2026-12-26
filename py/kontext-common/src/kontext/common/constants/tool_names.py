@@ -42,6 +42,17 @@ EXECUTE_PYTHON_SCRIPT_TOOL_NAME = AGENT_TOOL_NAMES.EXECUTE_PYTHON_SCRIPT
 DELEGATION_TOOL_NAMES = AGENT_TOOL_NAMES.delegation_tools
 EXTERNAL_EXECUTION_TOOL_NAMES = AGENT_TOOL_NAMES.external_execution_tools
 
+_DELEGATION_TOOL_ALIASES = frozenset({"run_sub_agent", "run_sub_agents"})
+
+
+def is_delegation_tool_name(name: str | None) -> bool:
+    """Whether a tool name (canonical id or display title) delegates to members."""
+    if not name:
+        return False
+    normalized = "_".join(name.strip().lower().replace("-", " ").replace(".", " ").split())
+    return normalized in DELEGATION_TOOL_NAMES or normalized in _DELEGATION_TOOL_ALIASES
+
+
 __all__ = [
     "AGENT_TOOL_NAMES",
     "DELEGATE_TASK_TO_MEMBERS_TOOL_NAME",
@@ -51,4 +62,5 @@ __all__ = [
     "EXECUTE_PYTHON_SCRIPT_TOOL_NAME",
     "EXTERNAL_EXECUTION_TOOL_NAMES",
     "AgentToolNames",
+    "is_delegation_tool_name",
 ]

@@ -130,7 +130,7 @@ def test_team_member_traces_map_delegation_calls_to_member_runs() -> None:
     assert nested_text == ["SQL agent final answer"]
 
 
-def test_history_conversion_embeds_member_trace_under_delegation_call() -> None:
+def test_history_application_embeds_member_trace_under_delegation_call() -> None:
     session = _team_session()
     traces = team_member_traces_from_session(session, session_id="session-1")
     team_run = session.runs[1]
@@ -138,8 +138,8 @@ def test_history_conversion_embeds_member_trace_under_delegation_call() -> None:
     messages = agno_messages_to_chat_messages(
         team_run.messages,
         session_id="session-1",
-        delegation_traces=traces,
     )
+    messages = apply_sub_agent_traces(messages, traces)
 
     segments = _assistant_segments(messages)
     delegation = next(

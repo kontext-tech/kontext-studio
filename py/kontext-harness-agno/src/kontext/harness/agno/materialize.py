@@ -103,6 +103,15 @@ def _build_agno_model(
     )
 
 
+def _context_management(config: AgentConfig, *, model: ModelRuntime) -> tuple[Any, bool]:
+    """Return (compaction, use_summaries); compaction supersedes rolling summaries."""
+    compaction = _build_compaction(config, model=model)
+    # Both put a summary of the same history in context; keep only one (agno
+    # warns when both are on). Summaries remain the fallback when compaction is off.
+    use_summaries = config.summary and compaction is None
+    return compaction, use_summaries
+
+
 def create_agno_agent(
     agent_id: str,
     name: str,
@@ -121,11 +130,7 @@ def create_agno_agent(
 ) -> Agent:
     """Create a configured Agno Agent instance."""
     agno_model = _build_agno_model(config, model=model)
-    compaction = _build_compaction(config, model=model)
-    # Compaction supersedes rolling session summaries: both put a summary of
-    # the same history in context, so keep only one of them (agno warns when
-    # both are on). Summaries remain the fallback when compaction is off.
-    use_summaries = config.summary and compaction is None
+    compaction, use_summaries = _context_management(config, model=model)
 
     return Agent(
         id=agent_id,
@@ -177,8 +182,7 @@ def create_agno_team(
 ) -> Team:
     """Create a configured Agno Team instance."""
     agno_model = _build_agno_model(config, model=model)
-    compaction = _build_compaction(config, model=model)
-    use_summaries = config.summary and compaction is None
+    compaction, use_summaries = _context_management(config, model=model)
 
     return Team(
         id=team_id,

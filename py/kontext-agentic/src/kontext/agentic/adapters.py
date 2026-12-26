@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from importlib import import_module
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from kontext.agent import (
     AgentKind,
@@ -96,6 +96,20 @@ async def create_agentic_system(
     return await harness.create_agentic_system(spec=spec, context=context)
 
 
+def _call_adapter_capability(capability: type[Any], method_name: str, *args: Any) -> Any:
+    try:
+        harness = get_framework_adapter()
+    except LookupError:
+        return None
+    if not isinstance(harness, capability):
+        return None
+    try:
+        return getattr(harness, method_name)(*args)
+    except Exception:
+        logger.warning("Harness adapter failed to %s", method_name, exc_info=True)
+        return None
+
+
 def extract_session_usage(state_json: str | None) -> SessionUsageSnapshot | None:
     """Read usage back out of opaque harness state via the active adapter.
 
@@ -104,17 +118,7 @@ def extract_session_usage(state_json: str | None) -> SessionUsageSnapshot | None
     """
     if not state_json:
         return None
-    try:
-        harness = get_framework_adapter()
-    except LookupError:
-        return None
-    if not isinstance(harness, SessionUsageExtractor):
-        return None
-    try:
-        return harness.extract_session_usage(state_json)
-    except Exception:
-        logger.warning("Harness adapter failed to extract session usage", exc_info=True)
-        return None
+    return _call_adapter_capability(SessionUsageExtractor, "extract_session_usage", state_json)
 
 
 def enrich_session_messages(
@@ -127,14 +131,6 @@ def enrich_session_messages(
     """
     if not state_json:
         return None
-    try:
-        harness = get_framework_adapter()
-    except LookupError:
-        return None
-    if not isinstance(harness, SessionHistoryEnricher):
-        return None
-    try:
-        return harness.enrich_session_messages(state_json, messages)
-    except Exception:
-        logger.warning("Harness adapter failed to enrich session history", exc_info=True)
-        return None
+    return _call_adapter_capability(
+        SessionHistoryEnricher, "enrich_session_messages", state_json, messages
+    )

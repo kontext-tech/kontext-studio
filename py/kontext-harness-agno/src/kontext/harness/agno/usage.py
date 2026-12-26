@@ -49,7 +49,6 @@ def run_token_usage_from_metrics(
     metrics: Any,
     *,
     messages: Any = None,
-    context_tokens: int | None = None,
 ) -> RunTokenUsage | None:
     """Map Agno's per-run metrics to the wire token-usage payload.
 
@@ -69,9 +68,6 @@ def run_token_usage_from_metrics(
     cache_write_tokens = _as_int(getattr(metrics, "cache_write_tokens", 0))
     reasoning_tokens = _as_int(getattr(metrics, "reasoning_tokens", 0))
     cost = getattr(metrics, "cost", None)
-    resolved_context = context_tokens
-    if resolved_context is None and messages is not None:
-        resolved_context = context_tokens_from_messages(messages)
 
     return RunTokenUsage(
         input_tokens=input_tokens,
@@ -80,7 +76,7 @@ def run_token_usage_from_metrics(
         cache_read_tokens=cache_read_tokens or None,
         cache_write_tokens=cache_write_tokens or None,
         reasoning_tokens=reasoning_tokens or None,
-        context_tokens=resolved_context,
+        context_tokens=context_tokens_from_messages(messages) if messages is not None else None,
         cost=cost,
     )
 
@@ -104,34 +100,44 @@ def _root_runs_latest_first(runs: list[Any]) -> list[dict[str, Any]]:
     return [run for _, run in sorted(indexed, key=_recency, reverse=True)]
 
 
-def _last_turn_usage(runs: list[Any]) -> tuple[int, int] | None:
-    for run in _root_runs_latest_first(runs):
-        metrics = run.get("metrics")
-        if not isinstance(metrics, dict):
-            continue
-        input_tokens = _as_int(metrics.get("input_tokens"))
-        output_tokens = _as_int(metrics.get("output_tokens"))
-        if input_tokens or output_tokens:
-            return input_tokens, output_tokens
-    return None
+def _snapshot_from_runs(runs: list[Any]) -> SessionUsageSnapshot | None:
+    last_turn: tuple[int, int] | None = None
+    context_tokens: int | None = None
 
-
-def _context_tokens(runs: list[Any]) -> int | None:
     for run in _root_runs_latest_first(runs):
-        messages = run.get("messages")
-        if not isinstance(messages, list):
-            continue
-        for message in reversed(messages):
-            if not isinstance(message, dict) or message.get("role") != "assistant":
-                continue
-            metrics = message.get("metrics")
-            if not isinstance(metrics, dict):
-                continue
-            input_tokens = _as_int(metrics.get("input_tokens"))
-            if input_tokens <= 0:
-                continue
-            return input_tokens + _as_int(metrics.get("output_tokens"))
-    return None
+        if last_turn is None:
+            metrics = run.get("metrics")
+            if isinstance(metrics, dict):
+                input_tokens = _as_int(metrics.get("input_tokens"))
+                output_tokens = _as_int(metrics.get("output_tokens"))
+                if input_tokens or output_tokens:
+                    last_turn = (input_tokens, output_tokens)
+
+        if context_tokens is None:
+            messages = run.get("messages")
+            if isinstance(messages, list):
+                for message in reversed(messages):
+                    if not isinstance(message, dict) or message.get("role") != "assistant":
+                        continue
+                    metrics = message.get("metrics")
+                    if not isinstance(metrics, dict):
+                        continue
+                    input_tokens = _as_int(metrics.get("input_tokens"))
+                    if input_tokens <= 0:
+                        continue
+                    context_tokens = input_tokens + _as_int(metrics.get("output_tokens"))
+                    break
+
+        if last_turn is not None and context_tokens is not None:
+            break
+
+    if last_turn is None and context_tokens is None:
+        return None
+    return SessionUsageSnapshot(
+        last_turn_input_tokens=last_turn[0] if last_turn is not None else None,
+        last_turn_output_tokens=last_turn[1] if last_turn is not None else None,
+        context_tokens=context_tokens,
+    )
 
 
 def usage_snapshot_from_harness_state(state_json: str | None) -> SessionUsageSnapshot | None:
@@ -148,12 +154,4 @@ def usage_snapshot_from_harness_state(state_json: str | None) -> SessionUsageSna
     if not isinstance(runs, list) or not runs:
         return None
 
-    last_turn = _last_turn_usage(runs)
-    context_tokens = _context_tokens(runs)
-    if last_turn is None and context_tokens is None:
-        return None
-    return SessionUsageSnapshot(
-        last_turn_input_tokens=last_turn[0] if last_turn is not None else None,
-        last_turn_output_tokens=last_turn[1] if last_turn is not None else None,
-        context_tokens=context_tokens,
-    )
+    return _snapshot_from_runs(runs)
