@@ -26,7 +26,7 @@ export const NumberFormatSelect: React.FC<NumberFormatSelectProps> = ({
             style={{ width: "100%", marginTop: 8 }}
             disabled={disabled}
          >
-            <Option value="short">Auto (compact)</Option>
+            <Option value="short">Auto (1,234 / 1.2M)</Option>
             <Option value="none">Plain (1,234.56)</Option>
             <Option value="thousands">Thousands (K)</Option>
             <Option value="millions">Millions (M)</Option>

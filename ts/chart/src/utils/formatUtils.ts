@@ -17,9 +17,15 @@ const FORCED_UNITS: Record<ForcedFormat, { divisor: number; symbol: string }> =
 const SHORT_UNITS = [
    { value: 1e12, symbol: "T" },
    { value: 1e9, symbol: "B" },
-   { value: 1e6, symbol: "M" },
-   { value: 1e3, symbol: "K" }
+   { value: 1e6, symbol: "M" }
 ] as const;
+
+const ROUND_UP_GUARD = 0.9995;
+
+function pickShortUnit(maxAbs: number) {
+   if (maxAbs < 1e6) return undefined;
+   return SHORT_UNITS.find((unit) => maxAbs >= unit.value * ROUND_UP_GUARD);
+}
 
 const formatterCache = new Map<string, Intl.NumberFormat>();
 
@@ -33,18 +39,6 @@ function cachedFormatter(
       formatterCache.set(key, formatter);
    }
    return formatter;
-}
-
-function compactFormatter(significantDigits: number): Intl.NumberFormat {
-   return cachedFormatter(
-      `compact:${significantDigits}`,
-      () =>
-         new Intl.NumberFormat(undefined, {
-            notation: "compact",
-            compactDisplay: "short",
-            maximumSignificantDigits: significantDigits
-         })
-   );
 }
 
 function scientificFormatter(significantDigits: number): Intl.NumberFormat {
@@ -151,7 +145,12 @@ export function formatNumber(
    if (abs >= SCIENTIFIC_UPPER_BOUND || abs < SCIENTIFIC_LOWER_BOUND) {
       return scientificFormatter(significantDigits).format(num);
    }
-   return compactFormatter(significantDigits).format(num);
+
+   const unit = pickShortUnit(abs);
+   if (!unit) {
+      return formatUnitValue(num, significantDigits);
+   }
+   return `${formatUnitValue(num / unit.value, significantDigits)}${unit.symbol}`;
 }
 
 /**
@@ -174,9 +173,9 @@ export type NumberFormatter = (
 ) => string;
 
 /**
- * Create a formatter for a single axis/scale. For "short", the unit is chosen
- * from the largest absolute value in the domain so every tick shares the same
- * suffix (e.g. 0.5K, 1K, 1.5K instead of 500, 1K, 1.5K).
+ * Create a formatter for a single axis/scale. For "short", values below a
+ * million are comma-grouped (1,234) and larger values pick one unit from the
+ * domain so every tick shares the same suffix (e.g. 0.5M, 1M, 1.5M).
  */
 export function createNumberFormatter(
    format: NumberFormat = "short",
@@ -191,11 +190,11 @@ export function createNumberFormatter(
       return Number.isFinite(num) ? Math.max(max, Math.abs(num)) : max;
    }, 0);
 
-   if (maxAbs < 1e3 || maxAbs >= SCIENTIFIC_UPPER_BOUND) {
+   if (maxAbs < 1e6 || maxAbs >= SCIENTIFIC_UPPER_BOUND) {
       return (value) => formatNumber(value, "short");
    }
 
-   const unit = SHORT_UNITS.find((candidate) => maxAbs >= candidate.value);
+   const unit = pickShortUnit(maxAbs);
    if (!unit) {
       return (value) => formatNumber(value, "short");
    }

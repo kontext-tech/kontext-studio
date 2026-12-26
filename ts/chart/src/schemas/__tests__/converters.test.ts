@@ -15,8 +15,8 @@ describe("convertChartConfig", () => {
       expect(converted.scale).toBeDefined();
       expect(converted.scale.y).toBeDefined();
       expect(converted.scale.y.formatter).toBeDefined();
-      expect(converted.scale.y.formatter(1000)).toBe("1K");
-      expect(converted.axis.y.labelFormatter(1000)).toBe("1K");
+      expect(converted.scale.y.formatter(1000)).toBe("1,000");
+      expect(converted.axis.y.labelFormatter(1000)).toBe("1,000");
    });
 
    it("adds scale formatter to bar chart", () => {
@@ -47,9 +47,9 @@ describe("convertChartConfig", () => {
          ]
       };
       const converted = convertChartConfig(config) as Record<string, unknown>;
-      expect(converted.axis.x.labelFormatter(2000)).toBe("2K");
+      expect(converted.axis.x.labelFormatter(2000)).toBe("2,000");
       expect(converted.axis.y.labelFormatter(2500000)).toBe("2.5M");
-      expect(converted.scale.x.formatter(2000)).toBe("2K");
+      expect(converted.scale.x.formatter(2000)).toBe("2,000");
       expect(converted.scale.y.formatter(2500000)).toBe("2.5M");
       expect(converted.tooltip.items[0].valueFormatter(1234.56)).toBe(
          "1,234.56"
@@ -176,8 +176,8 @@ describe("convertChartConfig", () => {
          numberFormat: "short",
          data: [{ total: 1500 }]
       }) as Record<string, unknown>;
-      expect(histogram.scale.x.formatter(1500)).toBe("1.5K");
-      expect(histogram.axis.x.labelFormatter(1500)).toBe("1.5K");
+      expect(histogram.scale.x.formatter(1500)).toBe("1,500");
+      expect(histogram.axis.x.labelFormatter(1500)).toBe("1,500");
 
       const box = convertChartConfig({
          chartType: "box",
