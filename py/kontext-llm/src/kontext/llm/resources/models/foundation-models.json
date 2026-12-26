@@ -10,6 +10,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 400000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "openai"
@@ -29,6 +30,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 400000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "openai"
@@ -48,6 +50,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 400000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "openai"
@@ -67,6 +70,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 400000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "openai"
@@ -86,6 +90,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 400000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "openai"
@@ -104,6 +109,7 @@
       "chat"
     ],
     "maxTokens": 32768,
+    "contextWindow": 1047576,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "openai",
@@ -124,6 +130,7 @@
       "chat"
     ],
     "maxTokens": 32768,
+    "contextWindow": 1047576,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "openai",
@@ -144,6 +151,7 @@
       "chat"
     ],
     "maxTokens": 16384,
+    "contextWindow": 128000,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "openai",
@@ -166,6 +174,7 @@
       "chat"
     ],
     "maxTokens": 16384,
+    "contextWindow": 128000,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "openai",
@@ -189,6 +198,7 @@
       "reasoning"
     ],
     "maxTokens": 100000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "openai"
@@ -208,6 +218,7 @@
       "reasoning"
     ],
     "maxTokens": 100000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "openai"
@@ -227,6 +238,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "anthropic",
@@ -248,6 +260,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "anthropic"
@@ -267,6 +280,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "anthropic"
@@ -286,6 +300,7 @@
       "reasoning"
     ],
     "maxTokens": 64000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "anthropic"
@@ -305,6 +320,7 @@
       "reasoning"
     ],
     "maxTokens": 64000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "anthropic"
@@ -324,6 +340,7 @@
       "reasoning"
     ],
     "maxTokens": 64000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "anthropic"
@@ -343,6 +360,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "anthropic"
@@ -362,6 +380,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "anthropic"
@@ -381,6 +400,7 @@
       "reasoning"
     ],
     "maxTokens": 8192,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "anthropic"
@@ -400,6 +420,7 @@
       "reasoning"
     ],
     "maxTokens": 65536,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "gemini",
@@ -421,6 +442,7 @@
       "reasoning"
     ],
     "maxTokens": 65536,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "gemini",
@@ -442,6 +464,7 @@
       "reasoning"
     ],
     "maxTokens": 65536,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "gemini",
@@ -463,6 +486,7 @@
       "reasoning"
     ],
     "maxTokens": 65536,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "gemini",
@@ -484,6 +508,7 @@
       "reasoning"
     ],
     "maxTokens": 65536,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "gemini",
@@ -505,6 +530,7 @@
       "reasoning"
     ],
     "maxTokens": 65536,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "gemini",
@@ -526,6 +552,7 @@
       "reasoning"
     ],
     "maxTokens": 8192,
+    "contextWindow": 131072,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "deepseek"
@@ -545,6 +572,7 @@
       "reasoning"
     ],
     "maxTokens": 8192,
+    "contextWindow": 131072,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "deepseek"
@@ -564,6 +592,7 @@
       "reasoning"
     ],
     "maxTokens": 393216,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "deepseek",
@@ -585,6 +614,7 @@
       "reasoning"
     ],
     "maxTokens": 393216,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "deepseek",
@@ -606,6 +636,7 @@
       "reasoning"
     ],
     "maxTokens": 256000,
+    "contextWindow": 131072,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "mistral"
@@ -625,6 +656,7 @@
       "reasoning"
     ],
     "maxTokens": 262144,
+    "contextWindow": 131072,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "mistral"
@@ -643,6 +675,7 @@
       "chat"
     ],
     "maxTokens": 262144,
+    "contextWindow": 131072,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "mistral"
@@ -661,6 +694,7 @@
       "chat"
     ],
     "maxTokens": 4096,
+    "contextWindow": 256000,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "mistral"
@@ -680,6 +714,7 @@
       "reasoning"
     ],
     "maxTokens": 16384,
+    "contextWindow": 131072,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "mistral"
@@ -699,6 +734,7 @@
       "reasoning"
     ],
     "maxTokens": 32768,
+    "contextWindow": 131072,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -718,6 +754,7 @@
       "reasoning"
     ],
     "maxTokens": 32768,
+    "contextWindow": 131072,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -737,6 +774,7 @@
       "reasoning"
     ],
     "maxTokens": 1048576,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -756,6 +794,7 @@
       "reasoning"
     ],
     "maxTokens": 65536,
+    "contextWindow": 262144,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -775,6 +814,7 @@
       "reasoning"
     ],
     "maxTokens": 131072,
+    "contextWindow": 262144,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -794,6 +834,7 @@
       "reasoning"
     ],
     "maxTokens": 131072,
+    "contextWindow": 262144,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -813,6 +854,7 @@
       "reasoning"
     ],
     "maxTokens": 131072,
+    "contextWindow": 262144,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -832,6 +874,7 @@
       "reasoning"
     ],
     "maxTokens": 384000,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -851,6 +894,7 @@
       "reasoning"
     ],
     "maxTokens": 384000,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -870,6 +914,7 @@
       "reasoning"
     ],
     "maxTokens": 384000,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -889,6 +934,7 @@
       "reasoning"
     ],
     "maxTokens": 1048576,
+    "contextWindow": 1048576,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "ollama_cloud"
@@ -908,6 +954,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 400000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "azure_openai"
@@ -927,6 +974,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 400000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "azure_openai"
@@ -945,6 +993,7 @@
       "chat"
     ],
     "maxTokens": 65535,
+    "contextWindow": 300000,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "bedrock"
@@ -963,6 +1012,7 @@
       "chat"
     ],
     "maxTokens": 10000,
+    "contextWindow": 300000,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "bedrock"
@@ -981,6 +1031,7 @@
       "chat"
     ],
     "maxTokens": 10000,
+    "contextWindow": 300000,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "bedrock"
@@ -999,6 +1050,7 @@
       "chat"
     ],
     "maxTokens": 10000,
+    "contextWindow": 300000,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "bedrock"
@@ -1017,6 +1069,7 @@
       "chat"
     ],
     "maxTokens": 8192,
+    "contextWindow": 1048576,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "bedrock"
@@ -1035,6 +1088,7 @@
       "chat"
     ],
     "maxTokens": 8192,
+    "contextWindow": 1048576,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "bedrock"
@@ -1053,6 +1107,7 @@
       "chat"
     ],
     "maxTokens": 4096,
+    "contextWindow": 128000,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "bedrock"
@@ -1072,6 +1127,7 @@
       "reasoning"
     ],
     "maxTokens": 128000,
+    "contextWindow": 200000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "bedrock"
@@ -1090,6 +1146,7 @@
       "chat"
     ],
     "maxTokens": 8192,
+    "contextWindow": 262144,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "bedrock"
@@ -1109,6 +1166,7 @@
       "reasoning"
     ],
     "maxTokens": 81920,
+    "contextWindow": 163840,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "bedrock"
@@ -1128,6 +1186,7 @@
       "reasoning"
     ],
     "maxTokens": 450000,
+    "contextWindow": 2000000,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "openrouter"
@@ -1146,6 +1205,7 @@
       "chat"
     ],
     "maxTokens": 16384,
+    "contextWindow": 1048576,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "openrouter"
@@ -1165,6 +1225,7 @@
       "reasoning"
     ],
     "maxTokens": 131072,
+    "contextWindow": 262144,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "openrouter"
@@ -1183,6 +1244,7 @@
       "chat"
     ],
     "maxTokens": 8192,
+    "contextWindow": 131072,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "lm_studio",
@@ -1202,6 +1264,7 @@
       "chat"
     ],
     "maxTokens": 256000,
+    "contextWindow": 262144,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "lm_studio",
@@ -1222,6 +1285,7 @@
       "reasoning"
     ],
     "maxTokens": 32768,
+    "contextWindow": 131072,
     "reasoningSupported": true,
     "supportedConnectionKinds": [
       "lm_studio",
@@ -1241,6 +1305,7 @@
       "chat"
     ],
     "maxTokens": 65536,
+    "contextWindow": 262144,
     "reasoningSupported": false,
     "supportedConnectionKinds": [
       "lm_studio",

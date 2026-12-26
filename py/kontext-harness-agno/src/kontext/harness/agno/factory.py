@@ -14,10 +14,12 @@ from kontext.agent import (
 from kontext.agent.harness import (
     AgentCreationContext,
     AgentFrameworkAdapter,
+    SessionUsageSnapshot,
     register_framework_adapter,
 )
 
 from .materialize import materialize_agno_system
+from .usage import usage_snapshot_from_harness_state
 
 
 class AgnoAgentFrameworkAdapter(AgentFrameworkAdapter):
@@ -35,6 +37,10 @@ class AgnoAgentFrameworkAdapter(AgentFrameworkAdapter):
         context: AgentCreationContext,
     ) -> BaseAgenticSystem:
         return materialize_agno_system(spec, context)
+
+    def extract_session_usage(self, state_json: str) -> SessionUsageSnapshot | None:
+        """Recover token usage from a persisted Agno session blob."""
+        return usage_snapshot_from_harness_state(state_json)
 
 
 register_framework_adapter(AgnoAgentFrameworkAdapter(), make_default=True)

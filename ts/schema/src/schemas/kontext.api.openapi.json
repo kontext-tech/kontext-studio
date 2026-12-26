@@ -6706,6 +6706,24 @@
             "type": "integer",
             "nullable": true
           },
+          "contextTokens": {
+            "title": "Contexttokens",
+            "description": "Tokens currently occupying the model context window after the latest turn",
+            "type": "integer",
+            "nullable": true
+          },
+          "lastTurnTokensInbound": {
+            "title": "Lastturntokensinbound",
+            "description": "Input tokens consumed by the latest turn",
+            "type": "integer",
+            "nullable": true
+          },
+          "lastTurnTokensOutbound": {
+            "title": "Lastturntokensoutbound",
+            "description": "Output tokens produced by the latest turn",
+            "type": "integer",
+            "nullable": true
+          },
           "ownerId": {
             "title": "Ownerid",
             "description": "Owner user ID",

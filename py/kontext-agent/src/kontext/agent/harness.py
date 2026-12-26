@@ -20,7 +20,7 @@ import logging
 import os
 from dataclasses import dataclass
 from importlib.metadata import entry_points
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from kontext.common.constants import ModelEnvVars
 
@@ -40,6 +40,8 @@ __all__ = [
     "HARNESS_ENTRY_POINT_GROUP",
     "AgentCreationContext",
     "AgentFrameworkAdapter",
+    "SessionUsageExtractor",
+    "SessionUsageSnapshot",
     "get_framework_adapter",
     "get_harness_loggers",
     "register_framework_adapter",
@@ -71,6 +73,28 @@ class AgentCreationContext:
     engine_type: str | None = None
     attached_data_sources: list[AttachedDataSource] | None = None
     attached_data_summary: str | None = None
+
+
+@dataclass(frozen=True)
+class SessionUsageSnapshot:
+    """Token usage recoverable from a session's persisted harness state."""
+
+    last_turn_input_tokens: int | None = None
+    last_turn_output_tokens: int | None = None
+    context_tokens: int | None = None
+
+
+@runtime_checkable
+class SessionUsageExtractor(Protocol):
+    """Optional adapter capability: read usage out of opaque harness state.
+
+    Live runs report usage on the neutral ``RunCompleted`` event; this
+    capability lets the platform recover the same numbers from a session's
+    persisted harness blob (sessions recorded before those fields existed)
+    without materializing an agent or interpreting the blob itself.
+    """
+
+    def extract_session_usage(self, state_json: str) -> SessionUsageSnapshot | None: ...
 
 
 class AgentFrameworkAdapter(Protocol):

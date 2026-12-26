@@ -154,4 +154,78 @@ describe("chatSessionStore artifact event flow", () => {
          state.artifactRuntimeById["artifact-1"]?.pendingActions
       ).toHaveLength(1);
    });
+
+   it("accumulates RunCompleted token usage into the session totals", async () => {
+      chatSessionStore.getState().setChatSession({
+         id: "session-1",
+         projectId: "project-1",
+         sessionName: "Session",
+         ownerId: null,
+         dateCreated: "2026-05-08T00:00:00Z",
+         pythonExecutionApprovalMode: "always_ask",
+         isDeleted: false,
+         tokensInbound: 100,
+         tokensOutbound: 40
+      });
+
+      const chatService: Partial<ChatSessionService> = {
+         chatStream: async (_projectId, _sessionId, _message, options) => {
+            await options.onEvent?.({
+               eventType: "RunCompleted",
+               eventData: {
+                  contentType: "str",
+                  usage: {
+                     inputTokens: 250,
+                     outputTokens: 60,
+                     totalTokens: 310,
+                     contextTokens: 4200
+                  }
+               }
+            });
+            options.onComplete?.();
+            return {
+               succeed: true,
+               data: undefined
+            };
+         }
+      };
+
+      chatSessionStore
+         .getState()
+         .setChatService(chatService as ChatSessionService);
+
+      await chatSessionStore.getState().sendMessage("hello");
+
+      const session = chatSessionStore.getState().chatSession;
+      expect(session?.tokensInbound).toBe(350);
+      expect(session?.tokensOutbound).toBe(100);
+      expect(session?.lastTurnTokensInbound).toBe(250);
+      expect(session?.lastTurnTokensOutbound).toBe(60);
+      expect(session?.contextTokens).toBe(4200);
+   });
+
+   it("leaves session totals untouched when RunCompleted has no usage", async () => {
+      const chatService: Partial<ChatSessionService> = {
+         chatStream: async (_projectId, _sessionId, _message, options) => {
+            await options.onEvent?.({
+               eventType: "RunCompleted"
+            });
+            options.onComplete?.();
+            return {
+               succeed: true,
+               data: undefined
+            };
+         }
+      };
+
+      chatSessionStore
+         .getState()
+         .setChatService(chatService as ChatSessionService);
+
+      await chatSessionStore.getState().sendMessage("hello");
+
+      const session = chatSessionStore.getState().chatSession;
+      expect(session?.tokensInbound).toBeUndefined();
+      expect(session?.tokensOutbound).toBeUndefined();
+   });
 });

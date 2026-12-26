@@ -188,9 +188,16 @@ async def record_session_token_usage(
     run_id: str | None,
     chat_session_service: IChatSessionProtocol | None,
     token_usage_service: ChatSessionTokenUsageDataService | None,
+    last_turn_tokens: tuple[int, int] | None = None,
+    context_tokens: int | None = None,
     logger_: logging.Logger | None = None,
 ) -> None:
-    """Record post-run token usage as a delta plus cumulative session totals."""
+    """Record post-run token usage as a delta plus cumulative session totals.
+
+    ``last_turn_tokens`` (inbound, outbound) and ``context_tokens`` describe
+    the turn that just finished, for session-detail displays; they are left
+    untouched when not reported.
+    """
     log = logger_ or logger
     try:
         tokens_inbound, tokens_outbound = agent_tokens
@@ -238,6 +245,9 @@ async def record_session_token_usage(
                 session_id=session_id,
                 tokens_inbound=tokens_inbound,
                 tokens_outbound=tokens_outbound,
+                context_tokens=context_tokens,
+                last_turn_tokens_inbound=last_turn_tokens[0] if last_turn_tokens else None,
+                last_turn_tokens_outbound=last_turn_tokens[1] if last_turn_tokens else None,
             )
     except Exception as exc:
         log.error("Failed to update token usage: %s", exc)

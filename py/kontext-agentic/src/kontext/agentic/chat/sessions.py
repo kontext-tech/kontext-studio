@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import logging
+from typing import Any
 from uuid import UUID
 
 from kontext.data import (
+    AgentRunStateDataService,
     ChatSessionDataService,
     ChatSessionNotFoundError,
 )
@@ -17,8 +20,11 @@ from kontext.schema import (
     UpdateChatSessionRequest,
 )
 
+from ..adapters import extract_session_usage
 from .errors import ChatServiceError
 from .models import ChatAccessContext
+
+logger = logging.getLogger(__name__)
 
 
 def _user_id_str(access_context: ChatAccessContext) -> str | None:
@@ -48,7 +54,77 @@ async def get_chat_session_resource(
         project_id=project_id,
         chat_session_data_service=chat_session_data_service,
     )
-    return await service.get_session_by_id_async(chat_session_id)
+    session = await service.get_session_by_id_async(chat_session_id)
+    if session is None:
+        return None
+    return await _backfill_session_usage(
+        service=service,
+        project_id=project_id,
+        session=session,
+    )
+
+
+async def _backfill_session_usage(
+    *,
+    service: ChatSessionDataService,
+    project_id: UUID | str,
+    session: ChatSessionModel,
+) -> ChatSessionModel:
+    """Fill latest-turn/context usage on sessions recorded before those fields existed.
+
+    The numbers live in the harness's opaque session state, so recovery goes
+    through the active harness adapter's optional usage-extractor capability;
+    sessions whose state has no usage are returned unchanged.
+    """
+    if session.context_tokens is not None:
+        return session
+    if not (session.tokens_inbound or session.tokens_outbound):
+        return session
+
+    try:
+        state_json = await AgentRunStateDataService(str(project_id)).load_harness_state(
+            str(session.id)
+        )
+        if not state_json:
+            return session
+        snapshot = extract_session_usage(state_json)
+    except Exception:
+        logger.warning(
+            "Failed to backfill token usage for chat session %s",
+            session.id,
+            exc_info=True,
+        )
+        return session
+    if snapshot is None:
+        return session
+
+    changes: dict[str, Any] = {}
+    if snapshot.context_tokens is not None:
+        changes["context_tokens"] = snapshot.context_tokens
+    if snapshot.last_turn_input_tokens is not None:
+        changes["last_turn_tokens_inbound"] = snapshot.last_turn_input_tokens
+    if snapshot.last_turn_output_tokens is not None:
+        changes["last_turn_tokens_outbound"] = snapshot.last_turn_output_tokens
+    if not changes:
+        return session
+
+    try:
+        await service.update_token_usage_async(
+            session_id=session.id,
+            tokens_inbound=session.tokens_inbound or 0,
+            tokens_outbound=session.tokens_outbound or 0,
+            context_tokens=snapshot.context_tokens,
+            last_turn_tokens_inbound=snapshot.last_turn_input_tokens,
+            last_turn_tokens_outbound=snapshot.last_turn_output_tokens,
+        )
+    except Exception:
+        logger.warning(
+            "Failed to persist backfilled token usage for chat session %s",
+            session.id,
+            exc_info=True,
+        )
+        return session
+    return session.model_copy(update=changes)
 
 
 async def get_stream_chat_session(

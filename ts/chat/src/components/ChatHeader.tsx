@@ -18,6 +18,7 @@ import {
    theme
 } from "antd";
 import React, { useState } from "react";
+import ContextUsageMeter from "./ContextUsageMeter";
 
 const { Title } = Typography;
 const { useToken } = theme;
@@ -32,6 +33,7 @@ export interface ChatHeaderProps {
    hasArtifacts: boolean;
    chatSession: ChatSessionModel | null;
    messagesCount: number;
+   contextWindow?: number | null;
 }
 
 const ChatHeader: React.FC<ChatHeaderProps> = ({
@@ -43,7 +45,8 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
    setSidebarOpen,
    hasArtifacts,
    chatSession,
-   messagesCount
+   messagesCount,
+   contextWindow
 }) => {
    const { token } = useToken();
    const { modal } = useUiApp();
@@ -194,7 +197,17 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                </Flex>
             )}
          </Flex>
-         {renderActions()}
+         <Flex align="center" gap="small" style={{ flexShrink: 0 }}>
+            <ContextUsageMeter
+               sessionTokensInbound={chatSession?.tokensInbound}
+               sessionTokensOutbound={chatSession?.tokensOutbound}
+               lastTurnTokensInbound={chatSession?.lastTurnTokensInbound}
+               lastTurnTokensOutbound={chatSession?.lastTurnTokensOutbound}
+               contextTokens={chatSession?.contextTokens}
+               contextWindow={contextWindow}
+            />
+            {renderActions()}
+         </Flex>
       </div>
    );
 };

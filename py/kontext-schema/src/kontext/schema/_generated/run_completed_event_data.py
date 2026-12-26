@@ -9,6 +9,8 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
+from .run_token_usage import RunTokenUsage
+
 
 class RunCompletedEventData(SchemaModel):
     model_config = ConfigDict(
@@ -16,4 +18,7 @@ class RunCompletedEventData(SchemaModel):
     )
     content_type: Annotated[
         str | None, Field(alias="contentType", description="Type of content")
+    ] = None
+    usage: Annotated[
+        RunTokenUsage | None, Field(description="Token usage for the completed run")
     ] = None

@@ -32,7 +32,7 @@ import {
    type ProjectModel
 } from "@kontext-tech/schema";
 import { Alert, Button, Flex, Layout, theme } from "antd";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 const { Content, Sider } = Layout;
@@ -60,6 +60,9 @@ const ChatSessionDetailPageInternal = ({
    const initialMessageSentRef = React.useRef(false);
    const chatService = useChatSessionStore((state) => state.chatService);
    const chatSessionStoreApi = useChatSessionStoreApi();
+   const selectedStoreModelSelectionId = useChatSessionStore(
+      (state) => state.modelSelectionId
+   );
 
    // State for model selection
    const [selectedModelSelectionId, setSelectedModelSelectionId] = useState<
@@ -96,6 +99,18 @@ const ChatSessionDetailPageInternal = ({
       isMessagesLoading,
       isOwner
    } = chat;
+
+   const effectiveModelSelectionId =
+      selectedStoreModelSelectionId ||
+      selectedModelSelectionId ||
+      chatSession?.modelSelectionId ||
+      undefined;
+   const contextWindow = useMemo(() => {
+      const entry = modelCatalog.find(
+         (model) => model.selectionId === effectiveModelSelectionId
+      );
+      return entry?.contextWindow ?? null;
+   }, [modelCatalog, effectiveModelSelectionId]);
 
    // Handle initial message from navigation state
    useEffect(() => {
@@ -327,6 +342,7 @@ const ChatSessionDetailPageInternal = ({
                         <ChatHeader
                            displaySessionName={displaySessionName}
                            chatSession={chatSession}
+                           contextWindow={contextWindow}
                            messagesCount={messages.length}
                            hasArtifacts={artifacts.length > 0}
                            isSidebarOpen={isSidebarOpen}

@@ -31,7 +31,7 @@ from kontext.agent.tools import (
 from kontext.common.contracts import AgentConfig, ModelRuntime
 
 from .agent_types import AgnoAgentOrTeam
-from .models import create_model
+from .models import create_model, resolve_context_window
 from .storage import NeutralBackedDb
 from .system import AgnoAgenticSystem
 from .toolkits import adapt_tools_for_agno
@@ -61,6 +61,33 @@ def _session_summary_manager(config: AgentConfig) -> SessionSummaryManager | Non
     if not config.summary:
         return None
     return SessionSummaryManager(session_summary_prompt=SESSION_SUMMARY_PROMPT)
+
+
+def _build_compaction(config: AgentConfig, *, model: ModelRuntime) -> Any | None:
+    """Translate the neutral compaction policy into Agno's compaction manager.
+
+    The proactive threshold is derived from the curated context window of the
+    resolved model; when the window is unknown, overflow recovery is the only
+    trigger. Returns ``None`` when compaction is disabled or has no trigger.
+    """
+    settings = config.compaction
+    if not settings.enabled:
+        return None
+
+    from agno.compaction import Compaction
+
+    context_window = resolve_context_window(model.binding)
+    compact_at_tokens = (
+        max(1, int(context_window * settings.trigger_ratio)) if context_window else None
+    )
+    if compact_at_tokens is None and not settings.recover_on_overflow:
+        return None
+
+    return Compaction(
+        compact_at_tokens=compact_at_tokens,
+        uncompacted_runs=settings.retain_turns,
+        on_context_overflow=settings.recover_on_overflow,
+    )
 
 
 def _build_agno_model(
@@ -94,6 +121,11 @@ def create_agno_agent(
 ) -> Agent:
     """Create a configured Agno Agent instance."""
     agno_model = _build_agno_model(config, model=model)
+    compaction = _build_compaction(config, model=model)
+    # Compaction supersedes rolling session summaries: both put a summary of
+    # the same history in context, so keep only one of them (agno warns when
+    # both are on). Summaries remain the fallback when compaction is off.
+    use_summaries = config.summary and compaction is None
 
     return Agent(
         id=agent_id,
@@ -110,9 +142,10 @@ def create_agno_agent(
         add_history_to_context=config.add_history_to_context,
         num_history_runs=config.num_history_runs,
         max_tool_calls_from_history=config.max_tool_calls_from_history,
-        enable_session_summaries=config.summary,
-        session_summary_manager=_session_summary_manager(config),
-        add_session_summary_to_context=config.summary,
+        enable_session_summaries=use_summaries,
+        session_summary_manager=_session_summary_manager(config) if use_summaries else None,
+        add_session_summary_to_context=use_summaries,
+        compaction=compaction,
         compress_tool_results=True,
         telemetry=config.telemetry,
         debug_mode=config.debug_mode,
@@ -144,6 +177,8 @@ def create_agno_team(
 ) -> Team:
     """Create a configured Agno Team instance."""
     agno_model = _build_agno_model(config, model=model)
+    compaction = _build_compaction(config, model=model)
+    use_summaries = config.summary and compaction is None
 
     return Team(
         id=team_id,
@@ -166,9 +201,10 @@ def create_agno_team(
         add_team_history_to_members=add_team_history_to_members,
         num_history_runs=config.num_history_runs,
         max_tool_calls_from_history=config.max_tool_calls_from_history,
-        enable_session_summaries=config.summary,
-        session_summary_manager=_session_summary_manager(config),
-        add_session_summary_to_context=config.summary,
+        enable_session_summaries=use_summaries,
+        session_summary_manager=_session_summary_manager(config) if use_summaries else None,
+        add_session_summary_to_context=use_summaries,
+        compaction=compaction,
         compress_tool_results=True,
         share_member_interactions=share_member_interactions,
         # Persisted member responses keep member HITL resumes working after
