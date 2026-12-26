@@ -83,6 +83,44 @@ def test_skips_trailing_runs_without_provider_usage() -> None:
     )
 
 
+def test_uses_root_run_when_team_member_runs_are_present() -> None:
+    blob = _blob(
+        [
+            {
+                "team_id": "team-1",
+                "created_at": 100,
+                "metrics": {"input_tokens": 14372, "output_tokens": 1999},
+                "messages": [
+                    {
+                        "role": "assistant",
+                        "metrics": {"input_tokens": 6551, "output_tokens": 699},
+                    }
+                ],
+            },
+            {
+                "agent_id": "sql-agent",
+                "parent_run_id": "root-run",
+                "created_at": 200,
+                "metrics": {"input_tokens": 68478, "output_tokens": 6916},
+                "messages": [
+                    {
+                        "role": "assistant",
+                        "metrics": {"input_tokens": 13449, "output_tokens": 658},
+                    }
+                ],
+            },
+        ]
+    )
+
+    snapshot = usage_snapshot_from_harness_state(blob)
+
+    assert snapshot == SessionUsageSnapshot(
+        last_turn_input_tokens=14372,
+        last_turn_output_tokens=1999,
+        context_tokens=7250,
+    )
+
+
 def test_returns_none_without_usable_runs() -> None:
     assert usage_snapshot_from_harness_state(None) is None
     assert usage_snapshot_from_harness_state("") is None

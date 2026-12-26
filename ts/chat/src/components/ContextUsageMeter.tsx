@@ -200,7 +200,7 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
             label="Session total"
             testId="context-session-total"
             value={`${formatTokenCount(sessionIn)} in · ${formatTokenCount(sessionOut)} out`}
-            title={`${formatExactTokenCount(sessionIn)} in · ${formatExactTokenCount(sessionOut)} out`}
+            title={`${formatExactTokenCount(sessionIn)} in · ${formatExactTokenCount(sessionOut)} out across every agent and model call in this session`}
          />
          {remaining != null && (
             <DetailRow

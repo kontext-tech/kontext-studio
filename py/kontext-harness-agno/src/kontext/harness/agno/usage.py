@@ -20,10 +20,27 @@ def _as_int(value: Any) -> int:
         return 0
 
 
+def _root_runs_latest_first(runs: list[Any]) -> list[dict[str, Any]]:
+    """Top-level runs (coordinator or single agent) ordered newest first.
+
+    Team member runs carry ``parent_run_id`` and report their own model calls
+    and context; the session's context window belongs to the root run only.
+    """
+    dict_runs = [run for run in runs if isinstance(run, dict)]
+    root_runs = [run for run in dict_runs if not run.get("parent_run_id")] or dict_runs
+    indexed = list(enumerate(root_runs))
+
+    def _recency(item: tuple[int, dict[str, Any]]) -> tuple[float, int]:
+        index, run = item
+        created_at = run.get("created_at")
+        timestamp = float(created_at) if isinstance(created_at, (int, float)) else float("-inf")
+        return timestamp, index
+
+    return [run for _, run in sorted(indexed, key=_recency, reverse=True)]
+
+
 def _last_turn_usage(runs: list[Any]) -> tuple[int, int] | None:
-    for run in reversed(runs):
-        if not isinstance(run, dict):
-            continue
+    for run in _root_runs_latest_first(runs):
         metrics = run.get("metrics")
         if not isinstance(metrics, dict):
             continue
@@ -35,9 +52,7 @@ def _last_turn_usage(runs: list[Any]) -> tuple[int, int] | None:
 
 
 def _context_tokens(runs: list[Any]) -> int | None:
-    for run in reversed(runs):
-        if not isinstance(run, dict):
-            continue
+    for run in _root_runs_latest_first(runs):
         messages = run.get("messages")
         if not isinstance(messages, list):
             continue
