@@ -39,7 +39,11 @@ class AgentSpec:
     members: tuple[AgentSpec, ...] = ()
     # Neutral intent flags. Each harness realizes these its own way:
     # Agno maps them to Team kwargs; ADK maps them to sub-agent configuration.
-    share_member_interactions: bool = False
+    # Streaming activity is separate from sharing member context: the former is
+    # a UI concern, the latter forwards prior member interactions into later
+    # delegated tasks and costs tokens.
+    stream_member_events: bool = False
+    share_member_context: bool = False
     add_member_history: bool = False
     persist_member_responses: bool = False
     session_state: dict[str, Any] | None = None

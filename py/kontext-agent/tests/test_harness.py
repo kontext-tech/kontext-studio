@@ -42,10 +42,6 @@ class StubAgenticSystem(BaseAgenticSystem):
         if False:
             yield cast("SimpleRunEvent", None)
 
-    def get_token_usage(self, session_id: str | None = None) -> tuple[int, int] | None:
-        _ = session_id
-        return None
-
 
 def _build_context() -> AgentCreationContext:
     return agent_harness.AgentCreationContext(

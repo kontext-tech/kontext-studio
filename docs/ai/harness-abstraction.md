@@ -89,12 +89,16 @@ plain loops):
   exposing one delegation tool per member (conventionally
   `delegate_task_to_member[_s]` display metadata is pre-registered in the
   `ToolRegistry`).
-- **`share_member_interactions=True`** — member tool calls and text reach the
+- **`stream_member_events=True`** — member tool calls and text reach the
   client stream inline (in run order); the coordinator's UI shows member
-  activity as it happens.
-- **`add_member_history=True`** — on each delegation, a member receives its own
-  prior messages for that session, so members resume where the coordinator
-  left them.
+  activity as it happens. This is a presentation intent only.
+- **`share_member_context=False`** — opt-in forwarding of prior member
+  interactions into later delegated member tasks. It is off by default because
+  repeating that context on every delegation is expensive; the coordinator
+  should pass only the task details a member needs.
+- **`add_member_history=False`** — when enabled, a member receives its own
+  prior messages for that session. Team history is never implicitly copied
+  into member tasks; the coordinator carries what it puts in the delegation.
 - **`persist_member_responses=True`** — history replay contains the
   coordinator's delegation call and the member's final output (it arrives as
   the delegation tool result). The platform snapshot stays wire-shaped; the
@@ -132,10 +136,11 @@ primitives:
 ## Session usage and history capabilities
 
 Live runs report neutral `RunTokenUsage` on the `RunCompleted` event. The
-coordinator completion carries `contextTokens` for the latest model call;
-sub-agent completions carry `agentId`, `agentName`, and `parentRunId` so the
-client attaches their usage to the open delegation step while session totals
-include every agent and call.
+platform treats those completion events as the source of truth for session
+totals rather than reading harness session metrics. The coordinator completion
+carries `contextTokens` for the latest model call; sub-agent completions carry
+`agentId`, `agentName`, and `parentRunId` so the client attaches their usage
+to the open delegation step while session totals include every agent and call.
 
 Two optional, runtime-checkable capabilities let application code recover
 detail from the opaque harness state without interpreting it:

@@ -18,9 +18,11 @@ from kontext.agent import (
     KONTEXT_SESSION_NAMESPACE,
     AgentDescriptor,
     AgentKind,
+    AgentSpec,
     create_kontext_session_state,
 )
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
+from kontext.harness.agno import materialize
 from kontext.harness.agno.materialize import (
     create_agno_agent,
     create_agno_team,
@@ -161,10 +163,73 @@ def test_create_agno_team_enables_member_response_storage(monkeypatch) -> None:
     )
 
     assert captured["store_member_responses"] is True
+    assert captured["stream_member_events"] is True
+    assert captured["share_member_interactions"] is False
+    assert captured["add_team_history_to_members"] is False
     assert captured["compress_tool_results"] is True
     assert captured["add_session_summary_to_context"] is False
     assert captured["compaction"] is not None
     assert captured["max_tool_calls_from_history"] == 3
+
+
+def test_materialize_spec_separates_streaming_context_and_member_history(monkeypatch) -> None:
+    captured_members: list[dict[str, Any]] = []
+    captured_team: dict[str, Any] = {}
+
+    def fake_agent(**kwargs):
+        captured_members.append(kwargs)
+        return MagicMock()
+
+    def fake_team(**kwargs):
+        captured_team.update(kwargs)
+        return MagicMock()
+
+    monkeypatch.setattr(materialize, "create_agno_agent", fake_agent)
+    monkeypatch.setattr(materialize, "create_agno_team", fake_team)
+
+    member = AgentSpec(
+        descriptor=AgentDescriptor(
+            id=AgentKind.SQL,
+            name="SQL Agent",
+            description="member",
+            icon="DatabaseOutlined",
+        ),
+        instructions="member instructions",
+    )
+    spec = AgentSpec(
+        descriptor=AgentDescriptor(
+            id=AgentKind.COORDINATOR,
+            name="Coordinator",
+            description="coordinator",
+            icon="SparklesOutlined",
+        ),
+        instructions="coordinator instructions",
+        members=(member,),
+        stream_member_events=True,
+        share_member_context=False,
+        add_member_history=False,
+    )
+    context = cast(
+        "Any",
+        SimpleNamespace(
+            config=_sample_config(),
+            model=_model_runtime(),
+            session_id="session-1",
+            user_id="user-1",
+        ),
+    )
+
+    materialize._materialize_spec(
+        spec,
+        context=context,
+        project_id="project-1",
+        db=NeutralBackedDb(None),
+    )
+
+    assert captured_team["stream_member_events"] is True
+    assert captured_team["share_member_context"] is False
+    assert captured_team["add_team_history_to_members"] is False
+    assert captured_members[0]["config"].add_history_to_context is False
 
 
 def test_create_agno_agent_enables_tool_result_compression(monkeypatch) -> None:

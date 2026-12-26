@@ -103,9 +103,10 @@ registered result type. See [Tool result schemas](tool-results-schema.md).
    result returns.
 6. `SessionPersistence` stores platform-facing messages and an opaque
    harness-state blob; the blob also carries compaction records. Post-run
-   usage is persisted to the chat session, including latest-turn and context
-   figures, and older sessions are backfilled through the adapter's usage
-   capability. The adapter owns neither database nor deletion.
+   usage is accumulated from the neutral completion events and persisted to
+   the chat session, including latest-turn and context figures; older sessions
+   are backfilled through the adapter's usage capability. The adapter owns
+   neither database nor deletion.
 
 ## Notebook generation
 

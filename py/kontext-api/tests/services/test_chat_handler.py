@@ -219,6 +219,22 @@ class TestStreamAgentResponse:
                 event_data=EventData(
                     root=RunCompletedEventData(
                         content_type="str",
+                        agent_id="sql-agent",
+                        agent_name="SQL Agent",
+                        parent_run_id="root-run",
+                        usage=RunTokenUsage(
+                            input_tokens=100,
+                            output_tokens=20,
+                            total_tokens=120,
+                        ),
+                    )
+                ),
+            )
+            yield SimpleRunEvent(
+                event_type=RunEvent.RUNCOMPLETED,
+                event_data=EventData(
+                    root=RunCompletedEventData(
+                        content_type="str",
                         usage=RunTokenUsage(
                             input_tokens=250,
                             output_tokens=60,
@@ -230,9 +246,16 @@ class TestStreamAgentResponse:
             )
 
         mock_agent.stream_response = mock_stream_response
-        mock_agent.get_token_usage = lambda session_id=None: (1250, 360)
 
         class _ChatSessionService:
+            async def get_session(self, session_id):
+                _ = session_id
+                return SimpleNamespace(
+                    tokens_inbound=1000,
+                    tokens_outbound=300,
+                    model_selection_id=None,
+                )
+
             async def update_token_usage(self, *args, **kwargs):
                 _ = args
                 recorded.update(kwargs)
@@ -248,8 +271,8 @@ class TestStreamAgentResponse:
             events.append(json.loads(event_json.strip()))
 
         assert recorded["session_id"] == session_id
-        assert recorded["tokens_inbound"] == 1250
-        assert recorded["tokens_outbound"] == 360
+        assert recorded["tokens_inbound"] == 1350
+        assert recorded["tokens_outbound"] == 380
         assert recorded["context_tokens"] == 4200
         assert recorded["last_turn_tokens_inbound"] == 250
         assert recorded["last_turn_tokens_outbound"] == 60

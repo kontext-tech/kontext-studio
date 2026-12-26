@@ -319,28 +319,6 @@ class AgnoAgenticSystem(BaseAgenticSystem):
             self.logger.warning(f"Failed to get session messages: {e}", exc_info=True)
             return []
 
-    def get_token_usage(self, session_id: str | None = None) -> tuple[int, int] | None:
-        """Get token usage statistics for a specific session using Agno metrics."""
-        if not self.agent or not session_id:
-            return None
-
-        try:
-            metrics = self.agent.get_session_metrics(session_id=session_id)
-            if not metrics:
-                return None
-
-            inbound = int(getattr(metrics, "input_tokens", 0) or 0)
-            outbound = int(getattr(metrics, "output_tokens", 0) or 0)
-
-            if inbound == 0 and outbound == 0:
-                return None
-
-            return (inbound, outbound)
-
-        except Exception as e:
-            self.logger.error(f"Failed to get token usage for session {session_id}: {e}")
-            return None
-
     # ------------------------------------------------------------------
     # Resume-time artifact linking
     # ------------------------------------------------------------------

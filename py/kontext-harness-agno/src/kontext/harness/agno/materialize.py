@@ -172,7 +172,8 @@ def create_agno_team(
     session_id: str | None = None,
     user_id: str | None = None,
     description: str | None = None,
-    share_member_interactions: bool = True,
+    stream_member_events: bool = True,
+    share_member_context: bool = False,
     add_team_history_to_members: bool = False,
     persist_member_responses: bool = True,
     add_session_state_to_context: bool = True,
@@ -210,12 +211,15 @@ def create_agno_team(
         add_session_summary_to_context=use_summaries,
         compaction=compaction,
         compress_tool_results=True,
-        share_member_interactions=share_member_interactions,
+        # Member context sharing is opt-in: forwarding prior member
+        # interactions into later delegated tasks duplicates context across
+        # every delegation. Live member streaming is tracked separately.
+        share_member_interactions=share_member_context,
         # Persisted member responses keep member HITL resumes working after
         # API round-trips: Agno otherwise falls back to member_run_id lookups,
         # which are brittle when the paused event surfaced a member run.
         store_member_responses=persist_member_responses,
-        stream_member_events=True,  # Stream all member events for visibility
+        stream_member_events=stream_member_events,
         debug_mode=config.debug_mode,
         telemetry=config.telemetry,
         role=role,
@@ -242,12 +246,19 @@ def _materialize_spec(
     context: AgentCreationContext,
     project_id: str,
     db: BaseDb,
+    allow_member_history: bool = True,
 ) -> AgnoAgentOrTeam:
     """Materialize a neutral spec (and any members) into Agno Agent/Team objects."""
     effective_config = spec.config or context.config
     if spec.members:
         members = [
-            _materialize_spec(member, context=context, project_id=project_id, db=db)
+            _materialize_spec(
+                member,
+                context=context,
+                project_id=project_id,
+                db=db,
+                allow_member_history=spec.add_member_history,
+            )
             for member in spec.members
         ]
         return create_agno_team(
@@ -261,14 +272,20 @@ def _materialize_spec(
             session_id=context.session_id,
             user_id=context.user_id,
             description=spec.descriptor.description,
-            share_member_interactions=spec.share_member_interactions,
-            add_team_history_to_members=spec.add_member_history,
+            stream_member_events=spec.stream_member_events,
+            share_member_context=spec.share_member_context,
+            # Team history is never copied into member tasks; the coordinator
+            # carries only what it puts in the delegation task.
+            add_team_history_to_members=False,
             persist_member_responses=spec.persist_member_responses,
             add_session_state_to_context=spec.add_session_state_to_context,
             tools=list(spec.tools) or None,
             role=spec.role,
             session_state=spec.session_state,
         )
+
+    if not allow_member_history and effective_config.add_history_to_context:
+        effective_config = effective_config.model_copy(update={"add_history_to_context": False})
 
     return create_agno_agent(
         agent_id=f"{project_id}-{spec.descriptor.id}",
