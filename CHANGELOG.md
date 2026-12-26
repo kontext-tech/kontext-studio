@@ -1,3 +1,23 @@
+## ts-packages-v0.268.0 (2026-12-26)
+
+### Feat
+
+- **settings**: add settings hub with file access grants (#124)
+- **knowledge**: upgrade OKF to v0.3 with trust workflow (#122)
+- **query**: add in-place refresh for query-backed artifacts (#109)
+
+### Fix
+
+- **catalog**: repair native SQL scope and legacy catalog rows (#112)
+
+### Refactor
+
+- **workspace**: simplify features and remove dead plumbing (#123)
+- trim remaining local workspace surfaces (#121)
+- streamline local analysis workflows and docs (#113)
+- trim low-value features for local analysis focus (#111)
+- **chat**: remove redundant evidence and object segment UI (#108)
+
 ## ts-packages-v0.267.0 (2026-12-12)
 
 ### Feat
