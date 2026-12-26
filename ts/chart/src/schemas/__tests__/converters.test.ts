@@ -13,9 +13,10 @@ describe("convertChartConfig", () => {
       };
       const converted = convertChartConfig(config) as Record<string, unknown>;
       expect(converted.scale).toBeDefined();
-      expect(converted.scale.value).toBeDefined();
-      expect(converted.scale.value.formatter).toBeDefined();
-      expect(converted.scale.value.formatter(1000)).toBe("1K");
+      expect(converted.scale.y).toBeDefined();
+      expect(converted.scale.y.formatter).toBeDefined();
+      expect(converted.scale.y.formatter(1000)).toBe("1K");
+      expect(converted.axis.y.labelFormatter(1000)).toBe("1K");
    });
 
    it("adds scale formatter to bar chart", () => {
@@ -28,8 +29,31 @@ describe("convertChartConfig", () => {
       };
       const converted = convertChartConfig(config) as Record<string, unknown>;
       expect(converted.scale).toBeDefined();
-      expect(converted.scale.sales).toBeDefined();
-      expect(converted.scale.sales.formatter(2500000)).toBe("2.5M");
+      expect(converted.scale.y).toBeDefined();
+      expect(converted.scale.y.formatter(2500000)).toBe("2.5M");
+      expect(converted.axis.y.labelFormatter(2500000)).toBe("2.5M");
+   });
+
+   it("adds axis formatters to scatter chart", () => {
+      const config: Record<string, unknown> = {
+         chartType: "scatter",
+         title: "Scatter",
+         xField: "price",
+         yField: "volume",
+         numberFormat: "short",
+         data: [
+            { price: 1500, volume: 2500000 },
+            { price: 2500, volume: 3000000 }
+         ]
+      };
+      const converted = convertChartConfig(config) as Record<string, unknown>;
+      expect(converted.axis.x.labelFormatter(2000)).toBe("2K");
+      expect(converted.axis.y.labelFormatter(2500000)).toBe("2.5M");
+      expect(converted.scale.x.formatter(2000)).toBe("2K");
+      expect(converted.scale.y.formatter(2500000)).toBe("2.5M");
+      expect(converted.tooltip.items[0].valueFormatter(1234.56)).toBe(
+         "1,234.56"
+      );
    });
 
    it("adds axis formatters to dual axes chart", () => {
@@ -42,9 +66,9 @@ describe("convertChartConfig", () => {
          data: [{ month: "Jan", txn_count: 1000, total_amount: 1000000 }]
       };
       const converted = convertChartConfig(config) as Record<string, unknown>;
-      expect(converted.scale).toBeDefined();
-      expect(converted.scale.txn_count.formatter(1000)).toBe("1K");
-      expect(converted.scale.total_amount.formatter(1000000)).toBe("1000K");
+      expect(converted.scale).toBeUndefined();
+      expect(converted.children[0].scale.y.formatter(1000)).toBe("1K");
+      expect(converted.children[1].scale.y.formatter(1000000)).toBe("1000K");
 
       expect(converted.children[0].axis.y.labelFormatter(1000)).toBe("1K");
       expect(converted.children[1].axis.y.labelFormatter(1000000)).toBe(
@@ -96,8 +120,97 @@ describe("convertChartConfig", () => {
       const converted = convertChartConfig(config) as Record<string, unknown>;
       expect(converted.coordinateType).toBe("polar");
       expect(converted.scale).toBeDefined();
-      expect(converted.scale.score).toBeDefined();
-      expect(converted.scale.score.formatter(2500000)).toBe("2.5M");
-      expect(converted.scale.score.domain).toEqual([0, 100]);
+      expect(converted.scale.y).toBeDefined();
+      expect(converted.scale.y.formatter(2500000)).toBe("2.5M");
+      expect(converted.scale.y.domain).toEqual([0, 100]);
+      expect(converted.tooltip.items[0].valueFormatter(2500000.5)).toBe(
+         "2,500,000.5"
+      );
+      expect(converted.axis.y.labelFormatter(2500000)).toBe("2.5M");
+   });
+
+   it("formats tooltips with full precision", () => {
+      const config: Record<string, unknown> = {
+         chartType: "line",
+         title: "Revenue",
+         xField: "month",
+         yField: "revenue",
+         data: [
+            { month: "Jan", revenue: 1234567.891 },
+            { month: "Feb", revenue: 523.06 }
+         ]
+      };
+      const converted = convertChartConfig(config) as Record<string, unknown>;
+      expect(converted.tooltip.items[0].valueFormatter(523.06)).toBe("523.06");
+      expect(converted.scale.y.formatter(1500000)).toBe("1.5M");
+      expect(converted.axis.y.labelFormatter(1500000)).toBe("1.5M");
+   });
+
+   it("formats funnel labels and tooltips", () => {
+      const config: Record<string, unknown> = {
+         chartType: "funnel",
+         title: "Funnel",
+         height: 320,
+         xField: "country",
+         yField: "revenue",
+         data: [
+            { country: "USA", revenue: 523.06 },
+            { country: "Canada", revenue: 195.1 }
+         ]
+      };
+      const converted = convertChartConfig(config) as Record<string, unknown>;
+      expect(converted.label.formatter(523.06)).toBe("523.06");
+      const tooltipItem = converted.tooltip.items[0]({
+         country: "USA",
+         revenue: 523.06
+      });
+      expect(tooltipItem).toEqual({ name: "USA", value: "523.06" });
+   });
+
+   it("adds scale formatter to histogram and box charts", () => {
+      const histogram = convertChartConfig({
+         chartType: "histogram",
+         title: "Histogram",
+         height: 400,
+         binField: "total",
+         numberFormat: "short",
+         data: [{ total: 1500 }]
+      }) as Record<string, unknown>;
+      expect(histogram.scale.x.formatter(1500)).toBe("1.5K");
+      expect(histogram.axis.x.labelFormatter(1500)).toBe("1.5K");
+
+      const box = convertChartConfig({
+         chartType: "box",
+         title: "Box",
+         height: 400,
+         xField: "category",
+         yField: "value",
+         boxType: "box",
+         numberFormat: "short",
+         data: [{ category: "A", value: 2500000 }],
+         scale: {
+            value: { domain: [0, 3000000] }
+         }
+      }) as Record<string, unknown>;
+      expect(box.scale.y.formatter(2500000)).toBe("2.5M");
+      expect(box.scale.y.domain).toEqual([0, 3000000]);
+      expect(box.tooltip.items[0].valueFormatter(2500000.5)).toBe(
+         "2,500,000.5"
+      );
+      expect(box.axis.y.labelFormatter(2500000)).toBe("2.5M");
+   });
+
+   it("formats heatmap tooltip values", () => {
+      const config: Record<string, unknown> = {
+         chartType: "heatmap",
+         title: "Heatmap",
+         height: 320,
+         xField: "genre",
+         yField: "country",
+         colorField: "revenue",
+         data: [{ genre: "Rock", country: "USA", revenue: 523.06 }]
+      };
+      const converted = convertChartConfig(config) as Record<string, unknown>;
+      expect(converted.tooltip.title.valueFormatter(523.06)).toBe("523.06");
    });
 });
