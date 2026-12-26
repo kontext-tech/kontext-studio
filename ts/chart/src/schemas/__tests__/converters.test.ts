@@ -56,6 +56,25 @@ describe("convertChartConfig", () => {
       );
    });
 
+   it("leaves non-numeric scatter x values unformatted", () => {
+      const config: Record<string, unknown> = {
+         chartType: "scatter",
+         title: "Scatter",
+         xField: "code",
+         yField: "sales",
+         numberFormat: "short",
+         data: [
+            { code: "07001", sales: 1500 },
+            { code: "07002", sales: 2500 }
+         ]
+      };
+      const converted = convertChartConfig(config) as Record<string, unknown>;
+      expect(converted.axis.x).toBeUndefined();
+      expect(converted.scale.x).toBeUndefined();
+      expect(converted.tooltip.items[0].valueFormatter).toBeUndefined();
+      expect(converted.tooltip.items[1].valueFormatter(1500)).toBe("1,500");
+   });
+
    it("adds axis formatters to dual axes chart", () => {
       const config: Record<string, unknown> = {
          chartType: "dualAxes",
@@ -129,6 +148,34 @@ describe("convertChartConfig", () => {
       expect(converted.axis.y.labelFormatter(2500000)).toBe("2.5M");
    });
 
+   it("preserves disabled radar axis and custom formatters", () => {
+      const disabled = convertChartConfig({
+         chartType: "radar",
+         title: "Radar",
+         height: 400,
+         xField: "metric",
+         yField: "score",
+         axis: { y: false },
+         data: [{ metric: "A", score: 10 }]
+      }) as Record<string, unknown>;
+      expect(disabled.axis.y).toBe(false);
+
+      const customAxisFormatter = (value: number) => `${value}!`;
+      const customScaleFormatter = (value: number) => `${value}?`;
+      const custom = convertChartConfig({
+         chartType: "radar",
+         title: "Radar",
+         height: 400,
+         xField: "metric",
+         yField: "score",
+         axis: { y: { labelFormatter: customAxisFormatter } },
+         scale: { score: { formatter: customScaleFormatter } },
+         data: [{ metric: "A", score: 10 }]
+      }) as Record<string, unknown>;
+      expect(custom.axis.y.labelFormatter).toBe(customAxisFormatter);
+      expect(custom.scale.y.formatter).toBe(customScaleFormatter);
+   });
+
    it("formats tooltips with full precision", () => {
       const config: Record<string, unknown> = {
          chartType: "line",
@@ -165,6 +212,19 @@ describe("convertChartConfig", () => {
          revenue: 523.06
       });
       expect(tooltipItem).toEqual({ name: "USA", value: "523.06" });
+
+      const forced = convertChartConfig({
+         ...config,
+         numberFormat: "thousands"
+      }) as Record<string, unknown>;
+      expect(forced.label.formatter(1234.56)).toBe("1.23K");
+
+      const customFormatter = () => "custom";
+      const custom = convertChartConfig({
+         ...config,
+         label: { formatter: customFormatter }
+      }) as Record<string, unknown>;
+      expect(custom.label.formatter).toBe(customFormatter);
    });
 
    it("adds scale formatter to histogram and box charts", () => {
@@ -178,6 +238,7 @@ describe("convertChartConfig", () => {
       }) as Record<string, unknown>;
       expect(histogram.scale.x.formatter(1500)).toBe("1,500");
       expect(histogram.axis.x.labelFormatter(1500)).toBe("1,500");
+      expect(histogram.axis.y.labelFormatter(1500)).toBe("1,500");
 
       const box = convertChartConfig({
          chartType: "box",

@@ -4,7 +4,6 @@ import type {
 } from "@kontext-tech/schema";
 import { Col, Row, Select, Space, Typography } from "antd";
 import React from "react";
-import { NumberFormatSelect } from "../NumberFormatSelect";
 import type { BaseChartConfigProps } from "./configTypes";
 
 const { Text } = Typography;
@@ -111,13 +110,6 @@ export const PieChartConfig: React.FC<
                </Select>
             </Col>
          </Row>
-
-         {/* Number Format */}
-         <NumberFormatSelect
-            value={config.numberFormat}
-            onChange={(value) => onChange({ numberFormat: value })}
-            disabled={readonly}
-         />
       </Space>
    );
 };

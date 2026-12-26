@@ -21,7 +21,11 @@ import type {
 } from "@kontext-tech/schema";
 import { aggregateData } from "@kontext-tech/common/utils";
 import { getChartAggregatedData } from "../utils/dataAggregation";
-import { createNumberFormatter, formatValue } from "../utils/formatUtils";
+import {
+   createNumberFormatter,
+   formatNumber,
+   formatValue
+} from "../utils/formatUtils";
 
 function fieldValues(data: unknown, field: string | undefined): number[] {
    if (!field || !Array.isArray(data)) return [];
@@ -31,6 +35,23 @@ function fieldValues(data: unknown, field: string | undefined): number[] {
          return Number((row as Record<string, unknown>)[field]);
       })
       .filter((value) => Number.isFinite(value));
+}
+
+/**
+ * Return actual numeric values, or null when the field contains any
+ * non-numeric (e.g. coded string or date) value.
+ */
+function numericFieldValues(data: unknown, field: string): number[] | null {
+   if (!Array.isArray(data)) return null;
+   const values: number[] = [];
+   for (const row of data) {
+      if (!row || typeof row !== "object") continue;
+      const raw = (row as Record<string, unknown>)[field];
+      if (raw === null || raw === undefined || raw === "") continue;
+      if (typeof raw !== "number" || !Number.isFinite(raw)) return null;
+      values.push(raw);
+   }
+   return values;
 }
 
 /**
@@ -76,10 +97,15 @@ function mergeUserScale(
       });
    }
    if (field) {
-      const existing = scale[channel];
+      const existing = isScaleConfigRecord(scale[channel])
+         ? scale[channel]
+         : {};
       scale[channel] = {
-         ...(isScaleConfigRecord(existing) ? existing : {}),
-         formatter: createNumberFormatter(format, fieldValues(data, field))
+         ...existing,
+         formatter:
+            existing.formatter === undefined || existing.formatter === null
+               ? createNumberFormatter(format, fieldValues(data, field))
+               : existing.formatter
       };
    }
    return scale;
@@ -247,27 +273,43 @@ export function convertAreaChartConfig(config: AreaChartConfig) {
 export function convertScatterChartConfig(config: ScatterChartConfig) {
    const format = config.numberFormat;
    const data = config.data || [];
+   const xValues = numericFieldValues(data, config.xField);
    return {
       ...convertBaseConfig(config),
       xField: config.xField,
       yField: config.yField,
       sizeField: config.sizeField,
       colorField: config.colorField,
-      scale: createNumberScale(
-         [
-            { channel: "x", field: config.xField },
-            { channel: "y", field: config.yField },
-            { channel: "size", field: config.sizeField }
-         ],
-         format,
-         data
-      ),
+      scale: {
+         ...(xValues !== null
+            ? { x: { formatter: createNumberFormatter(format, xValues) } }
+            : {}),
+         ...createNumberScale(
+            [
+               { channel: "y", field: config.yField },
+               { channel: "size", field: config.sizeField }
+            ],
+            format,
+            data
+         )
+      },
       axis: {
-         ...createNumberAxis("x", config.xField, format, data),
+         ...(xValues !== null
+            ? {
+                 x: {
+                    labelFormatter: createNumberFormatter(format, xValues)
+                 }
+              }
+            : {}),
          ...createNumberAxis("y", config.yField, format, data)
       },
       tooltip: {
-         items: valueTooltipItems(config.xField, config.yField)
+         items: [
+            ...(xValues !== null
+               ? [{ field: config.xField, valueFormatter: formatValue }]
+               : [{ field: config.xField }]),
+            ...valueTooltipItems(config.yField)
+         ]
       }
    };
 }
@@ -374,6 +416,24 @@ export function convertDualAxesChartConfig(config: DualAxesChartConfig) {
  */
 export function convertFunnelChartConfig(config: FunnelChartConfig) {
    const data = config.data || [];
+   const format = config.numberFormat;
+   const userLabel = isScaleConfigRecord(config.label) ? config.label : {};
+   const labelFormatter =
+      typeof userLabel.formatter === "function"
+         ? userLabel.formatter
+         : (text: unknown) => {
+              if (
+                 format === "thousands" ||
+                 format === "millions" ||
+                 format === "billions"
+              ) {
+                 return formatNumber(
+                    text as number | string | null | undefined,
+                    format
+                 );
+              }
+              return formatValue(text as number | string | null | undefined);
+           };
    return {
       ...convertBaseConfig(config),
       xField: config.xField,
@@ -385,13 +445,12 @@ export function convertFunnelChartConfig(config: FunnelChartConfig) {
          : {}),
       scale: createNumberScale(
          [{ channel: "y", field: config.yField }],
-         config.numberFormat,
+         format,
          data
       ),
       label: {
-         ...(config.label ?? {}),
-         formatter: (text: unknown) =>
-            formatValue(text as number | string | null | undefined)
+         ...userLabel,
+         formatter: labelFormatter
       },
       tooltip: {
          title: false,
@@ -464,7 +523,13 @@ export function convertHistogramChartConfig(config: HistogramChartConfig) {
          config.numberFormat,
          data
       ),
-      axis: createNumberAxis("x", config.binField, config.numberFormat, data)
+      axis: {
+         ...createNumberAxis("x", config.binField, config.numberFormat, data),
+         y: {
+            labelFormatter: (value: number | string) =>
+               formatNumber(value, config.numberFormat)
+         }
+      }
    };
 }
 
@@ -516,11 +581,27 @@ export function convertRadarChartConfig(config: RadarChartConfig) {
 
    const data = config.data || [];
    const userAxis = isScaleConfigRecord(config.axis) ? config.axis : {};
-   const userYAxis = isScaleConfigRecord(userAxis.y) ? userAxis.y : {};
    const yFormatter = createNumberFormatter(
       config.numberFormat,
       fieldValues(data, config.yField)
    );
+
+   let yAxis: unknown;
+   if (userAxis.y === false) {
+      yAxis = false;
+   } else if (isScaleConfigRecord(userAxis.y)) {
+      const userFormatter = userAxis.y.labelFormatter;
+      yAxis = {
+         ...userAxis.y,
+         labelFormatter:
+            typeof userFormatter === "function" ||
+            typeof userFormatter === "string"
+               ? userFormatter
+               : yFormatter
+      };
+   } else {
+      yAxis = { labelFormatter: yFormatter };
+   }
 
    return {
       ...convertBaseConfig(config),
@@ -531,13 +612,7 @@ export function convertRadarChartConfig(config: RadarChartConfig) {
       coordinateType,
       axis: {
          ...userAxis,
-         y: {
-            ...userYAxis,
-            labelFormatter:
-               typeof userYAxis.labelFormatter === "function"
-                  ? userYAxis.labelFormatter
-                  : yFormatter
-         }
+         y: yAxis
       },
       area: config.area,
       point: config.point,

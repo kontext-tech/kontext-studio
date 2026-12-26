@@ -60,6 +60,7 @@ describe("formatNumber", () => {
       expect(formatNumber(999950, "short")).toBe("999,950");
       expect(formatNumber(999500000, "short")).toBe("1B");
       expect(formatNumber(999999999, "short")).toBe("1B");
+      expect(formatNumber(999999999999999, "short")).toBe("1E15");
    });
 
    it("handles zero and small values with forced units", () => {
@@ -83,7 +84,9 @@ describe("formatValue", () => {
    it("keeps precision for tooltips and labels", () => {
       expect(formatValue(523.06)).toBe("523.06");
       expect(formatValue(195.1)).toBe("195.1");
-      expect(formatValue(1234567.891)).toBe("1,234,567.89");
+      expect(formatValue(12.3456)).toBe("12.3456");
+      expect(formatValue(0.015)).toBe("0.015");
+      expect(formatValue(1234567.891)).toBe("1,234,567.891");
       expect(formatValue(0.00123)).toBe("0.00123");
       expect(formatValue(0)).toBe("0");
    });
@@ -120,6 +123,17 @@ describe("createNumberFormatter", () => {
    it("leaves small domains unscaled", () => {
       const formatter = createNumberFormatter("short", [0, 523.06]);
       expect(formatter(523.06)).toBe("523");
+   });
+
+   it("keeps enough precision for narrow ranges", () => {
+      const decimals = createNumberFormatter("short", [100.2, 100.4]);
+      expect(decimals(100.2)).toBe("100.2");
+      expect(decimals(100.25)).toBe("100.25");
+      expect(decimals(100.4)).toBe("100.4");
+
+      const hundredths = createNumberFormatter("short", [10.01, 10.04]);
+      expect(hundredths(10.01)).toBe("10.01");
+      expect(hundredths(10.04)).toBe("10.04");
    });
 
    it("rounds up the unit near a boundary", () => {

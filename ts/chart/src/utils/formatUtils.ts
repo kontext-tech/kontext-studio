@@ -1,8 +1,11 @@
 import type { NumberFormat } from "@kontext-tech/schema";
 
 const DEFAULT_SIGNIFICANT_DIGITS = 3;
+const MAX_SIGNIFICANT_DIGITS = 10;
+const PLAIN_MAX_FRACTION_DIGITS = 4;
 const SMALL_NUMBER_THRESHOLD = 0.01;
-const SCIENTIFIC_UPPER_BOUND = 1e15;
+// At or above this value the T unit would round to 1,000T, so use scientific.
+const SCIENTIFIC_UPPER_BOUND = 999_500_000_000_000;
 const SCIENTIFIC_LOWER_BOUND = 1e-4;
 
 type ForcedFormat = "thousands" | "millions" | "billions";
@@ -91,6 +94,33 @@ function parseNumber(
    return { num };
 }
 
+function integerDigits(abs: number): number {
+   if (abs < 1) return 0;
+   return Math.floor(Math.log10(abs)) + 1;
+}
+
+/**
+ * Pick enough significant digits to distinguish values across the domain
+ * range, while keeping at least the integer digits of the largest value.
+ */
+function digitsForRange(min: number, max: number): number {
+   const maxAbs = Math.max(Math.abs(min), Math.abs(max));
+   const integer = integerDigits(maxAbs);
+   const span = Math.abs(max - min);
+   if (maxAbs === 0 || !(span > 0)) {
+      return Math.min(
+         MAX_SIGNIFICANT_DIGITS,
+         Math.max(DEFAULT_SIGNIFICANT_DIGITS, integer + 2)
+      );
+   }
+   // Assume ticks are no finer than span / 10 and keep their fraction digits.
+   const fractionDigits = Math.max(0, Math.ceil(-Math.log10(span / 10)));
+   return Math.min(
+      MAX_SIGNIFICANT_DIGITS,
+      Math.max(DEFAULT_SIGNIFICANT_DIGITS, integer + fractionDigits)
+   );
+}
+
 function formatScaled(value: number, significantDigits: number): string {
    if (value === 0) return "0";
    const abs = Math.abs(value);
@@ -98,14 +128,6 @@ function formatScaled(value: number, significantDigits: number): string {
       return scientificFormatter(significantDigits).format(value);
    }
    return scaledFormatter(significantDigits).format(value);
-}
-
-function formatUnitValue(scaled: number, significantDigits: number): string {
-   const abs = Math.abs(scaled);
-   if (abs >= 100) return decimalFormatter(0).format(scaled);
-   if (abs >= 10) return decimalFormatter(1).format(scaled);
-   if (abs >= 1) return decimalFormatter(2).format(scaled);
-   return significantFormatter(significantDigits).format(scaled);
 }
 
 /**
@@ -129,7 +151,7 @@ export function formatNumber(
    if (format === "none") {
       return Math.abs(num) < SMALL_NUMBER_THRESHOLD
          ? significantFormatter(DEFAULT_SIGNIFICANT_DIGITS).format(num)
-         : decimalFormatter(2).format(num);
+         : decimalFormatter(PLAIN_MAX_FRACTION_DIGITS).format(num);
    }
 
    if (
@@ -147,15 +169,18 @@ export function formatNumber(
    }
 
    const unit = pickShortUnit(abs);
-   if (!unit) {
-      return formatUnitValue(num, significantDigits);
-   }
-   return `${formatUnitValue(num / unit.value, significantDigits)}${unit.symbol}`;
+   const unitValue = unit?.value ?? 1;
+   const scaled = num / unitValue;
+   const digits = Math.min(
+      MAX_SIGNIFICANT_DIGITS,
+      Math.max(significantDigits, integerDigits(Math.abs(scaled)) + 2)
+   );
+   return `${significantFormatter(digits).format(scaled)}${unit?.symbol ?? ""}`;
 }
 
 /**
  * Format a value for tooltips and labels, keeping its precision instead of
- * compacting it (e.g. 523.06 stays 523.06, 1234567.891 becomes 1,234,567.89).
+ * compacting it (e.g. 523.06 stays 523.06, 1234567.891 becomes 1,234,567.891).
  */
 export function formatValue(value: number | string | null | undefined): string {
    const parsed = parseNumber(value);
@@ -165,7 +190,7 @@ export function formatValue(value: number | string | null | undefined): string {
    if (num === 0) return "0";
    return Math.abs(num) < SMALL_NUMBER_THRESHOLD
       ? significantFormatter(DEFAULT_SIGNIFICANT_DIGITS).format(num)
-      : decimalFormatter(2).format(num);
+      : decimalFormatter(PLAIN_MAX_FRACTION_DIGITS).format(num);
 }
 
 export type NumberFormatter = (
@@ -178,35 +203,47 @@ export type NumberFormatter = (
  * domain so every tick shares the same suffix (e.g. 0.5M, 1M, 1.5M).
  */
 export function createNumberFormatter(
-   format: NumberFormat = "short",
+   format: NumberFormat | null | undefined = "short",
    values: readonly unknown[] = []
 ): NumberFormatter {
-   if (format !== "short") {
-      return (value) => formatNumber(value, format);
+   const resolvedFormat = format ?? "short";
+   if (resolvedFormat !== "short") {
+      return (value) => formatNumber(value, resolvedFormat);
    }
 
-   const maxAbs = values.reduce<number>((max, value) => {
+   let min = Number.POSITIVE_INFINITY;
+   let max = Number.NEGATIVE_INFINITY;
+   let maxAbs = 0;
+   for (const value of values) {
       const num = Number(value);
-      return Number.isFinite(num) ? Math.max(max, Math.abs(num)) : max;
-   }, 0);
+      if (!Number.isFinite(num)) continue;
+      if (num < min) min = num;
+      if (num > max) max = num;
+      const abs = Math.abs(num);
+      if (abs > maxAbs) maxAbs = abs;
+   }
+   if (!Number.isFinite(min)) {
+      min = 0;
+      max = 0;
+      maxAbs = 0;
+   }
 
-   if (maxAbs < 1e6 || maxAbs >= SCIENTIFIC_UPPER_BOUND) {
+   if (maxAbs >= SCIENTIFIC_UPPER_BOUND) {
       return (value) => formatNumber(value, "short");
    }
 
    const unit = pickShortUnit(maxAbs);
-   if (!unit) {
-      return (value) => formatNumber(value, "short");
-   }
+   const unitValue = unit?.value ?? 1;
+   const unitSymbol = unit?.symbol ?? "";
+   const digits = digitsForRange(min / unitValue, max / unitValue);
 
    return (value) => {
       const parsed = parseNumber(value);
       if (parsed === null) return "";
       if ("text" in parsed) return parsed.text;
       if (parsed.num === 0) return "0";
-      return `${formatUnitValue(
-         parsed.num / unit.value,
-         DEFAULT_SIGNIFICANT_DIGITS
-      )}${unit.symbol}`;
+      return `${significantFormatter(digits).format(
+         parsed.num / unitValue
+      )}${unitSymbol}`;
    };
 }
