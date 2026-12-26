@@ -21,53 +21,122 @@ import type {
 } from "@kontext-tech/schema";
 import { aggregateData } from "@kontext-tech/common/utils";
 import { getChartAggregatedData } from "../utils/dataAggregation";
-import { formatNumber } from "../utils/formatUtils";
+import {
+   createNumberFormatter,
+   formatNumber,
+   formatValue
+} from "../utils/formatUtils";
+
+function fieldValues(data: unknown, field: string | undefined): number[] {
+   if (!field || !Array.isArray(data)) return [];
+   return data
+      .map((row) => {
+         if (!row || typeof row !== "object") return NaN;
+         return Number((row as Record<string, unknown>)[field]);
+      })
+      .filter((value) => Number.isFinite(value));
+}
 
 /**
- * Helper to create scale configuration for number formatting
+ * Return actual numeric values, or null when the field contains any
+ * non-numeric (e.g. coded string or date) value.
+ */
+function numericFieldValues(data: unknown, field: string): number[] | null {
+   if (!Array.isArray(data)) return null;
+   const values: number[] = [];
+   for (const row of data) {
+      if (!row || typeof row !== "object") continue;
+      const raw = (row as Record<string, unknown>)[field];
+      if (raw === null || raw === undefined || raw === "") continue;
+      if (typeof raw !== "number" || !Number.isFinite(raw)) return null;
+      values.push(raw);
+   }
+   return values;
+}
+
+/**
+ * Helper to create scale configuration for number formatting.
+ * G2 keys scale options by channel name (x, y, size, color), not field name.
  */
 function createNumberScale(
-   fields: (string | undefined)[],
-   format: NumberFormat = "short"
+   channels: { channel: string; field: string | undefined }[],
+   format: NumberFormat = "short",
+   data?: unknown
 ) {
    const scale: Record<string, unknown> = {};
-   fields.forEach((field) => {
+   channels.forEach(({ channel, field }) => {
       if (field) {
-         scale[field] = {
-            formatter: (v: number | string) => formatNumber(v, format)
+         scale[channel] = {
+            formatter: createNumberFormatter(format, fieldValues(data, field))
          };
       }
    });
    return scale;
 }
 
-function isScaleConfigRecord(value: unknown): value is Record<string, unknown> {
-   return typeof value === "object" && value !== null && !Array.isArray(value);
+/**
+ * Merge user-provided scale options (which may be keyed by field or channel)
+ * with the channel-keyed number formatter.
+ */
+function mergeUserScale(
+   channel: string,
+   field: string | undefined,
+   format: NumberFormat | undefined,
+   data: unknown,
+   userScale?: Record<string, unknown>
+) {
+   const scale: Record<string, unknown> = {};
+   if (userScale) {
+      Object.entries(userScale).forEach(([key, value]) => {
+         const targetKey = field && key === field ? channel : key;
+         const existing = scale[targetKey];
+         scale[targetKey] =
+            isScaleConfigRecord(existing) && isScaleConfigRecord(value)
+               ? { ...existing, ...value }
+               : value;
+      });
+   }
+   if (field) {
+      const existing = isScaleConfigRecord(scale[channel])
+         ? scale[channel]
+         : {};
+      scale[channel] = {
+         ...existing,
+         formatter:
+            existing.formatter === undefined || existing.formatter === null
+               ? createNumberFormatter(format, fieldValues(data, field))
+               : existing.formatter
+      };
+   }
+   return scale;
 }
 
-function mergeScaleConfigs(...scales: (Record<string, unknown> | undefined)[]) {
-   const merged: Record<string, unknown> = {};
+function valueTooltipItems(...fields: (string | undefined)[]) {
+   return fields
+      .filter((field): field is string => !!field)
+      .map((field) => ({ field, valueFormatter: formatValue }));
+}
 
-   scales.forEach((scale) => {
-      if (!scale) {
-         return;
+/**
+ * G2 axis ticks are formatted by `axis.<channel>.labelFormatter`; the scale
+ * `formatter` option is not consulted for axis labels in G2 5.x.
+ */
+function createNumberAxis(
+   channel: string,
+   field: string | undefined,
+   format: NumberFormat | undefined,
+   data: unknown
+) {
+   if (!field) return {};
+   return {
+      [channel]: {
+         labelFormatter: createNumberFormatter(format, fieldValues(data, field))
       }
+   };
+}
 
-      Object.entries(scale).forEach(([field, value]) => {
-         const existing = merged[field];
-         if (isScaleConfigRecord(existing) && isScaleConfigRecord(value)) {
-            merged[field] = {
-               ...existing,
-               ...value
-            };
-            return;
-         }
-
-         merged[field] = value;
-      });
-   });
-
-   return merged;
+function isScaleConfigRecord(value: unknown): value is Record<string, unknown> {
+   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -96,7 +165,13 @@ export function convertLineChartConfig(config: LineChartConfig) {
       yField: config.yField,
       colorField: config.colorField,
       connectNulls: config.connectNulls,
-      scale: createNumberScale([config.yField], config.numberFormat)
+      scale: createNumberScale(
+         [{ channel: "y", field: config.yField }],
+         config.numberFormat,
+         data
+      ),
+      axis: createNumberAxis("y", config.yField, config.numberFormat, data),
+      tooltip: { items: valueTooltipItems(config.yField) }
    };
 }
 
@@ -112,7 +187,12 @@ export function convertPieChartConfig(config: PieChartConfig) {
       data,
       angleField: config.angleField,
       colorField: config.colorField,
-      scale: createNumberScale([config.angleField], config.numberFormat)
+      scale: createNumberScale(
+         [{ channel: "y", field: config.angleField }],
+         config.numberFormat,
+         data
+      ),
+      tooltip: { items: valueTooltipItems(config.angleField) }
    };
 }
 
@@ -130,7 +210,13 @@ export function convertBarChartConfig(config: BarChartConfig) {
       colorField: config.colorField,
       stack: config.stack,
       group: config.group,
-      scale: createNumberScale([config.yField], config.numberFormat)
+      scale: createNumberScale(
+         [{ channel: "y", field: config.yField }],
+         config.numberFormat,
+         data
+      ),
+      axis: createNumberAxis("y", config.yField, config.numberFormat, data),
+      tooltip: { items: valueTooltipItems(config.yField) }
    };
 }
 
@@ -148,7 +234,13 @@ export function convertColumnChartConfig(config: ColumnChartConfig) {
       colorField: config.colorField,
       stack: config.stack,
       group: config.group,
-      scale: createNumberScale([config.yField], config.numberFormat)
+      scale: createNumberScale(
+         [{ channel: "y", field: config.yField }],
+         config.numberFormat,
+         data
+      ),
+      axis: createNumberAxis("y", config.yField, config.numberFormat, data),
+      tooltip: { items: valueTooltipItems(config.yField) }
    };
 }
 
@@ -165,7 +257,13 @@ export function convertAreaChartConfig(config: AreaChartConfig) {
       yField: config.yField,
       colorField: config.colorField,
       stack: config.stack,
-      scale: createNumberScale([config.yField], config.numberFormat)
+      scale: createNumberScale(
+         [{ channel: "y", field: config.yField }],
+         config.numberFormat,
+         data
+      ),
+      axis: createNumberAxis("y", config.yField, config.numberFormat, data),
+      tooltip: { items: valueTooltipItems(config.yField) }
    };
 }
 
@@ -174,16 +272,45 @@ export function convertAreaChartConfig(config: AreaChartConfig) {
  */
 export function convertScatterChartConfig(config: ScatterChartConfig) {
    const format = config.numberFormat;
+   const data = config.data || [];
+   const xValues = numericFieldValues(data, config.xField);
    return {
       ...convertBaseConfig(config),
       xField: config.xField,
       yField: config.yField,
       sizeField: config.sizeField,
       colorField: config.colorField,
-      scale: createNumberScale(
-         [config.xField, config.yField, config.sizeField],
-         format
-      )
+      scale: {
+         ...(xValues !== null
+            ? { x: { formatter: createNumberFormatter(format, xValues) } }
+            : {}),
+         ...createNumberScale(
+            [
+               { channel: "y", field: config.yField },
+               { channel: "size", field: config.sizeField }
+            ],
+            format,
+            data
+         )
+      },
+      axis: {
+         ...(xValues !== null
+            ? {
+                 x: {
+                    labelFormatter: createNumberFormatter(format, xValues)
+                 }
+              }
+            : {}),
+         ...createNumberAxis("y", config.yField, format, data)
+      },
+      tooltip: {
+         items: [
+            ...(xValues !== null
+               ? [{ field: config.xField, valueFormatter: formatValue }]
+               : [{ field: config.xField }]),
+            ...valueTooltipItems(config.yField)
+         ]
+      }
    };
 }
 
@@ -194,22 +321,43 @@ export function convertScatterChartConfig(config: ScatterChartConfig) {
 export function convertDualAxesChartConfig(config: DualAxesChartConfig) {
    const baseConfig = convertBaseConfig(config);
    const format = config.numberFormat;
+   const rawData = config.data || [];
+
+   const leftData =
+      config.leftAggregate && config.leftAggregate !== "none"
+         ? aggregateData(rawData, {
+              dimensionFields: [config.xField, config.leftColorField].filter(
+                 (f): f is string => !!f
+              ),
+              metricFields: [config.leftYField],
+              aggregationFunction: config.leftAggregate
+           }).data
+         : config.data;
+   const rightData =
+      config.rightAggregate && config.rightAggregate !== "none"
+         ? aggregateData(rawData, {
+              dimensionFields: [config.xField, config.rightColorField].filter(
+                 (f): f is string => !!f
+              ),
+              metricFields: [config.rightYField],
+              aggregationFunction: config.rightAggregate
+           }).data
+         : config.data;
+
+   const leftFormatter = createNumberFormatter(
+      format,
+      fieldValues(leftData ?? rawData, config.leftYField)
+   );
+   const rightFormatter = createNumberFormatter(
+      format,
+      fieldValues(rightData ?? rawData, config.rightYField)
+   );
 
    // Create children array from flattened structure
    const children = [
       // Left axis (typically bar/column)
       {
-         data:
-            config.leftAggregate && config.leftAggregate !== "none"
-               ? aggregateData(config.data || [], {
-                    dimensionFields: [
-                       config.xField,
-                       config.leftColorField
-                    ].filter((f): f is string => !!f),
-                    metricFields: [config.leftYField],
-                    aggregationFunction: config.leftAggregate
-                 }).data
-               : config.data, // Each child needs its own data
+         data: leftData,
          type: (config.leftChartType || "Interval").toLowerCase(),
          xField: config.xField,
          yField: config.leftYField,
@@ -224,23 +372,15 @@ export function convertDualAxesChartConfig(config: DualAxesChartConfig) {
             : {}),
          axis: {
             y: {
-               labelFormatter: (v: number | string) => formatNumber(v, format)
+               labelFormatter: leftFormatter
             }
-         }
+         },
+         scale: { y: { formatter: leftFormatter } },
+         tooltip: { items: valueTooltipItems(config.leftYField) }
       },
       // Right axis (typically line)
       {
-         data:
-            config.rightAggregate && config.rightAggregate !== "none"
-               ? aggregateData(config.data || [], {
-                    dimensionFields: [
-                       config.xField,
-                       config.rightColorField
-                    ].filter((f): f is string => !!f),
-                    metricFields: [config.rightYField],
-                    aggregationFunction: config.rightAggregate
-                 }).data
-               : config.data, // Each child needs its own data
+         data: rightData,
          type: (config.rightChartType || "line").toLowerCase(),
          xField: config.xField,
          yField: config.rightYField,
@@ -256,17 +396,18 @@ export function convertDualAxesChartConfig(config: DualAxesChartConfig) {
          axis: {
             y: {
                position: "right",
-               labelFormatter: (v: number | string) => formatNumber(v, format)
+               labelFormatter: rightFormatter
             }
-         }
+         },
+         scale: { y: { formatter: rightFormatter } },
+         tooltip: { items: valueTooltipItems(config.rightYField) }
       }
    ].filter((child) => child.yField); // Only include children with valid yField
 
    return {
       ...baseConfig,
       xField: config.xField,
-      children,
-      scale: createNumberScale([config.leftYField, config.rightYField], format)
+      children
    };
 }
 
@@ -274,6 +415,25 @@ export function convertDualAxesChartConfig(config: DualAxesChartConfig) {
  * Convert funnel chart config to Ant Design Charts FunnelOptions
  */
 export function convertFunnelChartConfig(config: FunnelChartConfig) {
+   const data = config.data || [];
+   const format = config.numberFormat;
+   const userLabel = isScaleConfigRecord(config.label) ? config.label : {};
+   const labelFormatter =
+      typeof userLabel.formatter === "function"
+         ? userLabel.formatter
+         : (text: unknown) => {
+              if (
+                 format === "thousands" ||
+                 format === "millions" ||
+                 format === "billions"
+              ) {
+                 return formatNumber(
+                    text as number | string | null | undefined,
+                    format
+                 );
+              }
+              return formatValue(text as number | string | null | undefined);
+           };
    return {
       ...convertBaseConfig(config),
       xField: config.xField,
@@ -283,7 +443,26 @@ export function convertFunnelChartConfig(config: FunnelChartConfig) {
       ...(config.isTransposed !== undefined
          ? { isTransposed: config.isTransposed }
          : {}),
-      scale: createNumberScale([config.yField], config.numberFormat)
+      scale: createNumberScale(
+         [{ channel: "y", field: config.yField }],
+         format,
+         data
+      ),
+      label: {
+         ...userLabel,
+         formatter: labelFormatter
+      },
+      tooltip: {
+         title: false,
+         items: [
+            (datum: Record<string, unknown>) => ({
+               name: String(datum[config.xField] ?? ""),
+               value: formatValue(
+                  datum[config.yField] as number | string | null | undefined
+               )
+            })
+         ]
+      }
    };
 }
 
@@ -292,6 +471,8 @@ export function convertFunnelChartConfig(config: FunnelChartConfig) {
  */
 export function convertHeatMapChartConfig(config: HeatMapConfig) {
    const format = config.numberFormat;
+   const data = config.data || [];
+   const metricField = config.colorField ?? config.sizeField;
    return {
       ...convertBaseConfig(config),
       xField: config.xField,
@@ -301,7 +482,24 @@ export function convertHeatMapChartConfig(config: HeatMapConfig) {
       ...(config.shapeField ? { shapeField: config.shapeField } : {}),
       ...(config.label ? { label: config.label } : {}),
       ...(config.mark ? { mark: config.mark } : {}),
-      scale: createNumberScale([config.colorField, config.sizeField], format)
+      ...(metricField
+         ? {
+              tooltip: {
+                 title: {
+                    field: metricField,
+                    valueFormatter: formatValue
+                 }
+              }
+           }
+         : {}),
+      scale: createNumberScale(
+         [
+            { channel: "color", field: config.colorField },
+            { channel: "size", field: config.sizeField }
+         ],
+         format,
+         data
+      )
    };
 }
 
@@ -309,16 +507,29 @@ export function convertHeatMapChartConfig(config: HeatMapConfig) {
  * Convert histogram chart config to Ant Design Charts HistogramOptions
  */
 export function convertHistogramChartConfig(config: HistogramChartConfig) {
+   const data = config.data || [];
    return {
       ...convertBaseConfig(config),
-      data: config.data || [],
+      data,
       binField: config.binField,
       colorField: config.colorField,
       binWidth: config.binWidth,
       binNumber: config.binNumber,
       channel: config.channel,
       stack: config.stack,
-      style: config.style
+      style: config.style,
+      scale: createNumberScale(
+         [{ channel: "x", field: config.binField }],
+         config.numberFormat,
+         data
+      ),
+      axis: {
+         ...createNumberAxis("x", config.binField, config.numberFormat, data),
+         y: {
+            labelFormatter: (value: number | string) =>
+               formatNumber(value, config.numberFormat)
+         }
+      }
    };
 }
 
@@ -326,16 +537,33 @@ export function convertHistogramChartConfig(config: HistogramChartConfig) {
  * Convert box chart config to Ant Design Charts BoxOptions
  */
 export function convertBoxChartConfig(config: BoxChartConfig) {
+   const data = config.data || [];
    return {
       ...convertBaseConfig(config),
-      data: config.data || [],
+      data,
       xField: config.xField,
       yField: config.yField,
       colorField: config.colorField,
       boxType: config.boxType,
       legend: config.legend,
       style: config.style,
-      scale: config.scale
+      scale: mergeUserScale(
+         "y",
+         config.yField,
+         config.numberFormat,
+         data,
+         config.scale
+      ),
+      axis: createNumberAxis("y", config.yField, config.numberFormat, data),
+      tooltip: {
+         items: [
+            { name: "min", channel: "y", valueFormatter: formatValue },
+            { name: "q1", channel: "y1", valueFormatter: formatValue },
+            { name: "q2", channel: "y2", valueFormatter: formatValue },
+            { name: "q3", channel: "y3", valueFormatter: formatValue },
+            { name: "max", channel: "y4", valueFormatter: formatValue }
+         ]
+      }
    };
 }
 
@@ -351,21 +579,52 @@ export function convertRadarChartConfig(config: RadarChartConfig) {
          ? "polar"
          : (config.coordinateType ?? "polar");
 
+   const data = config.data || [];
+   const userAxis = isScaleConfigRecord(config.axis) ? config.axis : {};
+   const yFormatter = createNumberFormatter(
+      config.numberFormat,
+      fieldValues(data, config.yField)
+   );
+
+   let yAxis: unknown;
+   if (userAxis.y === false) {
+      yAxis = false;
+   } else if (isScaleConfigRecord(userAxis.y)) {
+      const userFormatter = userAxis.y.labelFormatter;
+      yAxis = {
+         ...userAxis.y,
+         labelFormatter:
+            typeof userFormatter === "function" ||
+            typeof userFormatter === "string"
+               ? userFormatter
+               : yFormatter
+      };
+   } else {
+      yAxis = { labelFormatter: yFormatter };
+   }
+
    return {
       ...convertBaseConfig(config),
-      data: config.data || [],
+      data,
       xField: config.xField,
       yField: config.yField,
       colorField: config.colorField,
       coordinateType,
-      axis: config.axis,
+      axis: {
+         ...userAxis,
+         y: yAxis
+      },
       area: config.area,
       point: config.point,
       style: config.style,
-      scale: mergeScaleConfigs(
-         createNumberScale([config.yField], config.numberFormat),
+      scale: mergeUserScale(
+         "y",
+         config.yField,
+         config.numberFormat,
+         data,
          config.scale
-      )
+      ),
+      tooltip: { items: valueTooltipItems(config.yField) }
    };
 }
 

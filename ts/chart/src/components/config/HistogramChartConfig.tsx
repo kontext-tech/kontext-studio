@@ -1,6 +1,7 @@
 import type { HistogramChartConfig as HistogramChartConfigType } from "@kontext-tech/schema";
 import { Col, InputNumber, Row, Select, Space, Typography } from "antd";
 import React from "react";
+import { NumberFormatSelect } from "../NumberFormatSelect";
 import type { BaseChartConfigProps } from "./configTypes";
 
 const { Text } = Typography;
@@ -107,6 +108,12 @@ export const HistogramChartConfig: React.FC<
                />
             </Col>
          </Row>
+
+         <NumberFormatSelect
+            value={config.numberFormat}
+            onChange={(value) => onChange({ numberFormat: value })}
+            disabled={readonly}
+         />
       </Space>
    );
 };

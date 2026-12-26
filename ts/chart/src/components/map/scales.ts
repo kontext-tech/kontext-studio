@@ -3,7 +3,7 @@
 // sequential ramp (theme- and palette-aware) with a gradient legend.
 import * as d3 from "d3";
 import type { NumberFormat } from "@kontext-tech/schema";
-import { formatNumber } from "../../utils/formatUtils";
+import { createNumberFormatter } from "../../utils/formatUtils";
 
 export interface MetricRow {
    kv_id: string;
@@ -79,6 +79,10 @@ export function createChoroplethScale(
    const stops = Array.from({ length: STOP_COUNT }, (_, index) =>
       scale(minValue + ((maxValue - minValue) * index) / (STOP_COUNT - 1))
    );
+   const formatLegendValue = createNumberFormatter(numberFormat, [
+      minValue,
+      maxValue
+   ]);
 
    return {
       fillFor(kvId: string) {
@@ -89,8 +93,8 @@ export function createChoroplethScale(
          return scale(value);
       },
       legend: {
-         minLabel: formatNumber(minValue, numberFormat),
-         maxLabel: formatNumber(maxValue, numberFormat),
+         minLabel: formatLegendValue(minValue),
+         maxLabel: formatLegendValue(maxValue),
          stops
       },
       hasData: true
