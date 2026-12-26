@@ -6,9 +6,9 @@ directory on disk.
 
 ## Before you start
 
-You need Python 3.12–3.14; 3.15 is not yet supported. Install with `uv`,
-`pipx`, or `pip` in a virtual environment.
-[Install `uv`](https://docs.astral.sh/uv/) if you prefer it.
+You need Python 3.12–3.14; 3.15 is not yet supported. Install Kontext Studio
+with `uv`, `pipx`, or `pip` in a virtual environment.
+[Install `uv`](https://docs.astral.sh/uv/) first if you don't have it.
 
 The interpreter name matters: a bare `python3` may point at a release outside
 the supported range. Name the version when you create the environment.
@@ -77,8 +77,6 @@ python -m pip install --upgrade kontext-studio
 
 ## Start the server
 
-Run the server from the directory that should hold your workspace:
-
 ```bash
 kontext serve
 ```
@@ -96,7 +94,7 @@ kontext serve --open
 ```
 
 Use `--host`, `--port`, or `--lake-path` to bind a different address, change
-the port, or keep the workspace somewhere other than `.kontext/`.
+the port, or keep the workspace somewhere other than `~/.kontext/`.
 
 ## Replace the placeholder profile
 

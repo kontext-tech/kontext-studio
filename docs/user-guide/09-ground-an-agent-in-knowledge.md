@@ -1,13 +1,13 @@
 # Ground an agent in knowledge
 
-**Knowledge** is the project's curated business context: metric definitions,
-entities, join rules, and golden queries that an agent can cite instead of
-guessing. Each entry is a concept in the Open Knowledge Format (OKF), stored in
-the project and projected into a search index for retrieval.
+**Knowledge** holds the project's curated business context: metric definitions,
+entities, join rules, and golden queries the agent can cite instead of guessing.
+Each entry is a concept in the Open Knowledge Format (OKF), stored in the
+project and indexed for retrieval.
 
-Curated concepts are different from the project files. A file is source material;
-a concept is a reviewed statement about how the data should be interpreted. That
-is why an agent can use it as context for SQL, charts, and explanations.
+A file is source material; a concept is a reviewed statement about how the data
+should be interpreted. The agent uses concepts as context for SQL, charts, and
+explanations.
 
 ## What belongs in Knowledge
 
@@ -24,13 +24,12 @@ those; it owns what the catalog cannot know:
   cardinality, deduplication, and caveats.
 - **Golden query** — a reviewed, runnable SQL query the agent can reuse.
 
-Set the **Resource URL** to `kontext://catalog/<connection>/<namespace>/<table>`
+Set **Resource URL** to `kontext://catalog/<connection>/<namespace>/<table>`
 (percent-encode spaces in the connection name, for example `My%20Conn`) to link
-an entity or metric concept to a catalog table. Retrieval then combines your curated note
-with the live catalog description and columns in the search index — the durable
-concept file stays free of copied schema and never goes stale when the table
-changes. Agents use catalog tools for schema and curated concepts for meaning,
-rules, and trust.
+an entity or metric concept to a catalog table. Retrieval combines the concept
+with the live catalog description and columns, so the concept never copies
+schema that can go stale when the table changes. Agents use catalog tools for
+schema and concepts for meaning, rules, and trust.
 
 ## Browse concepts
 
@@ -88,22 +87,21 @@ until a person verifies them.
 
 ## Trust and verification
 
-OKF v0.3 separates *who wrote* a concept from *who confirmed* it:
+OKF v0.3 records *who wrote* a concept separately from *who confirmed* it:
 
-- **Generated** records the actor and time of the last meaningful content edit.
-  Kontext stamps this automatically: human edits use `human:<id>` and agent
-  saves use `kontext-agent/1.0`.
-- **Verified** is a list of checks. Each click of **Verify** appends
-  `{ by: human:<id>, at: now }`, promotes a draft to `stable`, and refreshes the
-  review date. Editing the content does not mark it verified again.
+- **Generated** records the last meaningful content edit and who made it.
+  Kontext stamps human edits as `human:<id>` and agent saves as
+  `kontext-agent/1.0`.
+- **Verified** lists the checks. Each click of **Verify** records the reviewer
+  and time, promotes a draft to `stable`, and refreshes the review date.
+  Editing the content does not re-verify it.
 
-From those two fields the concept's **trust tier** is computed: **Unverified**
-(no current human check) or **Human-reviewed** (a current `human:` check after
-the last content change). A verification recorded before the last edit is shown
-as "before last change" and does not count toward the tier. Agents receive only
-concepts that are current (`stable`) and fresh; their search results also say
-when matching drafts or stale concepts were held back so the agent can ask you
-to review them.
+From those two fields, the concept gets a **trust tier**: **Unverified** (no
+current human check) or **Human-reviewed** (a current `human:` check after the
+last content change). A check recorded before the last edit shows as "before
+last change" and does not count. Agents receive only concepts that are `stable`
+and fresh; search results also tell the agent when matching drafts or stale
+concepts were held back, so it can ask you to review them.
 
 <!-- docs:capture 09-ground-an-agent-in-knowledge#2 hash=6efa585e6ec0 -->
 1. **New Concept** opens the editor: id, type, status, title, description, tags, body, and the freshness window. The id is the stable path agents and links use.

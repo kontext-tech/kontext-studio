@@ -15,11 +15,10 @@ and download the file for your machine:
 | macOS Apple Silicon (M1 and later), macOS 13 Ventura or later | `Kontext-Studio-<version>-macOS-arm64.dmg` |
 | Windows x64, Windows 10 or later | `Kontext-Studio-<version>-Windows-x64.exe` |
 
-macOS needs Apple Silicon (M1 or later) on macOS 13 Ventura or later. To
-check, choose Apple menu → About This Mac; the Chip row should say Apple M….
-Intel Macs can use the
+To check your Mac, choose Apple menu → About This Mac; the Chip row should say
+Apple M…. Intel Macs can use the
 [command-line install](https://docs.kontext.tech/user-guide/install-and-start/)
-instead. Windows needs 64-bit Windows 10 or later.
+instead.
 
 ## Install on macOS
 

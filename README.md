@@ -74,7 +74,7 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 python -m pip install kontext-studio
 ```
 
-Then start the local server from the directory that holds your project:
+Then start the local server:
 
 ```bash
 kontext serve
