@@ -97,9 +97,9 @@ plain loops):
   left them.
 - **`persist_member_responses=True`** — history replay contains the
   coordinator's delegation call and the member's final output (it arrives as
-  the delegation tool result). Member-internal tool messages stay
-  harness-internal: they ride the harness-state blob, not the platform-facing
-  replay.
+  the delegation tool result). The platform snapshot stays wire-shaped; the
+  adapter's optional `SessionHistoryEnricher` capability restores nested member
+  tool calls and usage from the harness-state blob when history is loaded.
 - **`session_state` (`SharedSessionStore`)** — the same mutable store instance
   (or the same persisted state post-M1) must be observable across the
   coordinator and all members within a session: artifacts and aliases written
@@ -129,6 +129,45 @@ primitives:
 - Tool-call and reasoning event visibility is additionally governed by the
   client-policy layer (`kontext.agent.client_policy`).
 
+## Session usage and history capabilities
+
+Live runs report neutral `RunTokenUsage` on the `RunCompleted` event. The
+coordinator completion carries `contextTokens` for the latest model call;
+sub-agent completions carry `agentId`, `agentName`, and `parentRunId` so the
+client attaches their usage to the open delegation step while session totals
+include every agent and call.
+
+Two optional, runtime-checkable capabilities let application code recover
+detail from the opaque harness state without interpreting it:
+
+- `SessionUsageExtractor.extract_session_usage(state_json)` returns a
+  `SessionUsageSnapshot` (`last_turn_input_tokens`, `last_turn_output_tokens`,
+  `context_tokens`) for sessions recorded before usage fields were stored.
+- `SessionHistoryEnricher.enrich_session_messages(state_json, messages)`
+  returns an enriched wire history snapshot (or `None` when unchanged), used
+  to restore sub-agent nested tool calls and per-call usage on reload.
+
+Adapters that do not implement either capability still stream and persist
+history; the platform simply has fewer recovered details. The platform calls
+both through the active adapter (never through a harness SDK) and persists
+enriched history back to `agent_run_messages`.
+
+## Context compaction
+
+`AgentConfig.compaction` (`CompactionSettings` in `kontext-common`) is the
+harness-neutral policy: `enabled` (default true), proactive `trigger_ratio`
+(default 0.8), `retain_turns` (default 3), and `recover_on_overflow` (default
+true). Harnesses that support compaction summarize older turns in the replayed
+context when the model approaches its context window, leave the stored
+conversation untouched, and prefer compaction over rolling session summaries
+(`AgentConfig.summary`) so the context carries one summary. Harnesses without
+compaction ignore the settings.
+
+The Agno adapter derives the proactive threshold from the curated
+`contextWindow` of the resolved model and relies on overflow recovery when the
+window is unknown. Compaction records are harness-internal and live in the
+opaque session blob (a sidecar in `NeutralBackedDb`), not in platform tables.
+
 ## Adding a harness
 
 1. Create `<package-or-dir>/` that imports the harness SDK.
@@ -138,7 +177,9 @@ primitives:
    run-state store from `context.session_persistence` and build the model from
    `context.model.binding` + `context.model.credentials`; never read
    `MODEL_PROVIDER` or the process-global credential store, and do not import
-   `kontext-data` or `kontext-agentic`.
+   `kontext-data` or `kontext-agentic`. Implement the optional
+   `SessionUsageExtractor` and `SessionHistoryEnricher` capabilities when the
+   harness can recover usage or nested sub-agent traces from its state blob.
 3. Register it via the `kontext.agent_harnesses` entry-point group (also used
    by the in-repo Agno adapter; no in-repo code hardcodes adapters).
 4. Add the adapter directory to `_HARNESS_ADAPTER_DIRS` in the boundary test.
@@ -171,8 +212,11 @@ for a deleted chat. The harness facade deliberately does not own deletion: a
 harness-side delete must never wipe platform history.
 
 History reads are platform-owned end to end: `ChatHandler.load_session_messages`
-reads `list_messages` directly (no agent tree, no credentials, no harness
-materialization). Paused turns snapshot their partial conversation post-stream
+reads `list_messages` without materializing an agent tree or loading
+credentials. When the active adapter implements `SessionHistoryEnricher`, the
+loaded snapshot is enriched from the opaque harness blob (restoring sub-agent
+detail for older snapshots) and persisted back; the platform never parses the
+blob itself. Paused turns snapshot their partial conversation post-stream
 (`include_paused`), so a mid-pause history reload still returns the run's
 messages. There is no harness-side fallback path and no second read surface.
 
