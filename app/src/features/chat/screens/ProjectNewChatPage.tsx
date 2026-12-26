@@ -548,6 +548,8 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                           style={{
                                              color: token.colorTextSecondary,
                                              maxWidth: 260,
+                                             minWidth: 0,
+                                             flexShrink: 1,
                                              display: "inline-flex",
                                              alignItems: "center",
                                              fontSize: token.fontSizeSM,

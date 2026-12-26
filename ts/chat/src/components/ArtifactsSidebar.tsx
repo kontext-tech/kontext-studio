@@ -122,10 +122,10 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
             label: (
                <Flex
                   align="center"
-                  gap="xs"
                   style={{
                      paddingLeft: 8,
-                     minHeight: chromeRowHeight
+                     minHeight: chromeRowHeight,
+                     gap: "var(--kontext-artifact-tab-gap, 0px)"
                   }}
                >
                   <ArtifactTypeIcon
@@ -227,6 +227,19 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
                activeKey={activeArtifactId || undefined}
                onChange={setActiveArtifact}
                destroyOnHidden={true}
+               more={{
+                  popupRender: (menu) => (
+                     <div
+                        style={
+                           {
+                              "--kontext-artifact-tab-gap": "6px"
+                           } as React.CSSProperties
+                        }
+                     >
+                        {menu}
+                     </div>
+                  )
+               }}
                style={{
                   flex: 1,
                   display: "flex",
@@ -252,7 +265,9 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
                      minHeight: chromeRowHeight,
                      display: "flex",
                      alignItems: "center"
-                  }
+                  },
+                  body: { height: "100%" },
+                  content: { height: "100%" }
                }}
             />
          )}

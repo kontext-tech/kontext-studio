@@ -1,6 +1,6 @@
 import type { InlineData, QueryResponse } from "@kontext-tech/schema";
-import { GeneratedByTag, ProvenanceInfo } from "@kontext-tech/ui";
-import { Empty, Flex, Tabs } from "antd";
+import { ProvenanceInfo } from "@kontext-tech/ui";
+import { Empty, Tabs } from "antd";
 import React from "react";
 import QueryRerunButton from "./QueryRerunButton";
 import QueryResultsTable from "./QueryResultsTable";
@@ -37,10 +37,6 @@ const DataTablePreview: React.FC<DataTablePreviewProps> = ({
       Object.values(metadata).some(
          (value) => value !== null && value !== undefined && value !== ""
       );
-
-   const generatedBy = metadata?.createdByType
-      ? { type: metadata.createdByType, id: metadata.createdById ?? null }
-      : null;
 
    const rerunAction = (
       <QueryRerunButton
@@ -86,15 +82,11 @@ const DataTablePreview: React.FC<DataTablePreviewProps> = ({
          <Tabs
             defaultActiveKey="data"
             size="small"
-            tabBarExtraContent={
-               <Flex align="center" gap={4}>
-                  <GeneratedByTag
-                     origin={metadata?.origin}
-                     createdBy={generatedBy}
-                  />
-                  {rerunAction}
-               </Flex>
-            }
+            tabBarExtraContent={rerunAction}
+            style={{ height: "100%" }}
+            styles={{
+               body: { height: "100%", overflow: "auto" }
+            }}
             items={[
                {
                   key: "data",
