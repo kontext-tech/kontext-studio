@@ -44,12 +44,14 @@ from kontext.schema import (
     ChatMessage,
     CodeImageRefOutput,
     PythonExecutionResult,
+    RunCompletedEventData,
     RunEvent,
     SimpleRunEvent,
     ToolCall,
 )
 
 from .agent_types import AgnoAgentOrTeam
+from .event_converters import context_tokens_from_messages
 from .history import agno_messages_to_chat_messages
 from .pauses import AgnoResumeState
 from .run import stream_agno_events
@@ -59,6 +61,23 @@ __all__ = [
     "AgnoAgenticSystem",
     "AgnoResumeState",
 ]
+
+
+def _with_context_tokens(event: SimpleRunEvent, context_tokens: int | None) -> SimpleRunEvent:
+    """Attach context occupancy to the token usage carried by a completed run."""
+    if context_tokens is None or event.event_data is None:
+        return event
+    root = event.event_data.root
+    if not isinstance(root, RunCompletedEventData) or root.usage is None:
+        return event
+    usage = root.usage.model_copy(update={"context_tokens": context_tokens})
+    return event.model_copy(
+        update={
+            "event_data": event.event_data.model_copy(
+                update={"root": root.model_copy(update={"usage": usage})}
+            )
+        }
+    )
 
 
 class AgnoAgenticSystem(BaseAgenticSystem):
@@ -175,6 +194,7 @@ class AgnoAgenticSystem(BaseAgenticSystem):
             if self.session_db is not None:
                 await self.session_db.preload(persisted_session_id)
 
+            pending_completed: list[SimpleRunEvent] = []
             async for event in stream_agno_events(
                 agent=self.agent,
                 message=message,
@@ -197,6 +217,11 @@ class AgnoAgenticSystem(BaseAgenticSystem):
                 if event.event_type == RunEvent.RUNPAUSED:
                     had_paused = True
                     await self._persist_pause_blob(session_id=persisted_session_id)
+                if event.event_type == RunEvent.RUNCOMPLETED:
+                    # Hold completion until the post-run snapshot is durable:
+                    # context occupancy is read from the persisted session.
+                    pending_completed.append(event)
+                    continue
                 yield event
 
             # Post-stream snapshot: agno persists its session at run end, so
@@ -206,6 +231,10 @@ class AgnoAgenticSystem(BaseAgenticSystem):
             # paused runs by default, so opt in here), which keeps store-only
             # history intact for a reload while paused.
             await self._persist_message_snapshot(persisted_session_id, include_paused=had_paused)
+
+            context_tokens = self._read_context_tokens(persisted_session_id)
+            for event in pending_completed:
+                yield _with_context_tokens(event, context_tokens)
 
         except Exception as e:
             self.logger.error(f"Streaming setup error: {e}")
@@ -218,6 +247,24 @@ class AgnoAgenticSystem(BaseAgenticSystem):
     # ------------------------------------------------------------------
     # Harness message materialization (snapshot writes)
     # ------------------------------------------------------------------
+
+    def _read_context_tokens(self, session_id: str | None) -> int | None:
+        """Context-window occupancy after the latest turn, from persisted messages."""
+        if not self.agent or not session_id:
+            return None
+        try:
+            if isinstance(self.agent, Team):
+                messages: list[Any] = list(
+                    self.agent.get_session_messages(
+                        session_id=session_id, skip_member_messages=False
+                    )
+                )
+            else:
+                messages = list(self.agent.get_session_messages(session_id=session_id))
+        except Exception as e:
+            self.logger.warning(f"Failed to read context tokens for session {session_id}: {e}")
+            return None
+        return context_tokens_from_messages(messages)
 
     def _read_harness_messages(
         self, session_id: str | None = None, *, include_paused: bool = False

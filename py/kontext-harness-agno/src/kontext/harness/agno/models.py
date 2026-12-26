@@ -114,4 +114,18 @@ def create_model(
     return factory(request)
 
 
-__all__ = ["create_model"]
+def resolve_context_window(resolved_config: ResolvedModelConfig) -> int | None:
+    """Return the curated context window for the resolved model, when known."""
+    runtime_model_id = resolved_config.provider_model_name or resolved_config.canonical_model_id
+    metadata_model_id = resolved_config.canonical_model_id or runtime_model_id
+    if not metadata_model_id:
+        return None
+    provider = resolve_provider_from_resolved_config(resolved_config)
+    service = LanguageModelService()
+    definition = service.get_model_definition(metadata_model_id, provider)
+    if definition is None:
+        definition = service.get_model_definition(metadata_model_id)
+    return definition.context_window if definition else None
+
+
+__all__ = ["create_model", "resolve_context_window"]

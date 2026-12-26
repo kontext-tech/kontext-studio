@@ -28,6 +28,13 @@ class FoundationModel(SchemaModel):
     description: str | None = None
     capabilities: list[str] = []
     max_tokens: Annotated[int | None, Field(alias="maxTokens")] = None
+    context_window: Annotated[
+        int | None,
+        Field(
+            alias="contextWindow",
+            description="Maximum input tokens the model's context window holds",
+        ),
+    ] = None
     reasoning_supported: Annotated[bool, Field(alias="reasoningSupported")] = False
     supported_connection_kinds: Annotated[
         list[ModelConnectionKind], Field(alias="supportedConnectionKinds")

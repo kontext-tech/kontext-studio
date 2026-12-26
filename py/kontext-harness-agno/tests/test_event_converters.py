@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
-from agno.metrics import RunMetrics
+from agno.metrics import MessageMetrics, RunMetrics
+from agno.models.message import Message
 from agno.run.agent import RunCompletedEvent, RunOutput
 
-from kontext.harness.agno.event_converters import EventConverter
-from kontext.schema import RunCompletedEventData, RunEvent, SimpleRunEvent
+from kontext.harness.agno.event_converters import (
+    EventConverter,
+    context_tokens_from_messages,
+)
+from kontext.harness.agno.system import _with_context_tokens
+from kontext.schema import (
+    EventData,
+    RunCompletedEventData,
+    RunEvent,
+    RunTokenUsage,
+    SimpleRunEvent,
+)
 
 
 def _completed_usage(event: SimpleRunEvent):
@@ -64,3 +75,70 @@ def test_run_output_completed_carries_token_usage() -> None:
     usage = _completed_usage(events[0])
     assert usage is not None
     assert (usage.input_tokens, usage.output_tokens, usage.total_tokens) == (5, 7, 12)
+
+
+def test_context_tokens_from_messages_uses_last_assistant_reply() -> None:
+    messages = [
+        Message(role="user", content="hi"),
+        Message(
+            role="assistant",
+            content="first",
+            metrics=MessageMetrics(input_tokens=400, output_tokens=50),
+        ),
+        Message(role="user", content="again"),
+        Message(
+            role="assistant",
+            content="second",
+            metrics=MessageMetrics(input_tokens=900, output_tokens=120),
+        ),
+        Message(role="user", content="next prompt is not sent yet"),
+    ]
+
+    assert context_tokens_from_messages(messages) == 1020
+
+
+def test_context_tokens_from_messages_returns_none_without_usage() -> None:
+    assert context_tokens_from_messages([Message(role="assistant", content="x")]) is None
+    assert context_tokens_from_messages([]) is None
+
+
+def test_run_output_carries_context_tokens_from_messages() -> None:
+    messages = [
+        Message(
+            role="assistant",
+            content="done",
+            metrics=MessageMetrics(input_tokens=200, output_tokens=30),
+        )
+    ]
+    events = EventConverter().to_simple_event(
+        RunOutput(
+            content="done",
+            metrics=RunMetrics(input_tokens=200, output_tokens=30),
+            messages=messages,
+        )
+    )
+
+    usage = _completed_usage(events[0])
+    assert usage is not None
+    assert usage.context_tokens == 230
+
+
+def test_with_context_tokens_attaches_context_occupancy() -> None:
+    event = SimpleRunEvent(
+        event_type=RunEvent.RUNCOMPLETED,
+        event_data=EventData(
+            root=RunCompletedEventData(
+                usage=RunTokenUsage(input_tokens=10, output_tokens=5, total_tokens=15)
+            )
+        ),
+    )
+
+    enriched = _with_context_tokens(event, 1234)
+
+    usage = _completed_usage(enriched)
+    assert usage is not None
+    assert usage.context_tokens == 1234
+    assert (usage.input_tokens, usage.output_tokens) == (10, 5)
+
+    bare = SimpleRunEvent(event_type=RunEvent.RUNCOMPLETED)
+    assert _with_context_tokens(bare, 1234) is bare

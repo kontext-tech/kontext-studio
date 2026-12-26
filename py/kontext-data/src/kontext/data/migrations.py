@@ -130,6 +130,24 @@ def _upgrade_local_sqlite_schema(engine) -> None:
                     "python_execution_approval_mode VARCHAR(32) NOT NULL DEFAULT 'always_ask'"
                 ),
             )
+            _ensure_sqlite_column(
+                conn,
+                table_name="chat_sessions",
+                column_name="context_tokens",
+                column_sql="context_tokens BIGINT",
+            )
+            _ensure_sqlite_column(
+                conn,
+                table_name="chat_sessions",
+                column_name="last_turn_tokens_inbound",
+                column_sql="last_turn_tokens_inbound BIGINT",
+            )
+            _ensure_sqlite_column(
+                conn,
+                table_name="chat_sessions",
+                column_name="last_turn_tokens_outbound",
+                column_sql="last_turn_tokens_outbound BIGINT",
+            )
         files_columns = _get_sqlite_table_columns(conn, "files")
         if files_columns:
             _ensure_sqlite_column(

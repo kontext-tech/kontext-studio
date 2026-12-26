@@ -177,7 +177,8 @@ describe("chatSessionStore artifact event flow", () => {
                   usage: {
                      inputTokens: 250,
                      outputTokens: 60,
-                     totalTokens: 310
+                     totalTokens: 310,
+                     contextTokens: 4200
                   }
                }
             });
@@ -198,6 +199,9 @@ describe("chatSessionStore artifact event flow", () => {
       const session = chatSessionStore.getState().chatSession;
       expect(session?.tokensInbound).toBe(350);
       expect(session?.tokensOutbound).toBe(100);
+      expect(session?.lastTurnTokensInbound).toBe(250);
+      expect(session?.lastTurnTokensOutbound).toBe(60);
+      expect(session?.contextTokens).toBe(4200);
    });
 
    it("leaves session totals untouched when RunCompleted has no usage", async () => {

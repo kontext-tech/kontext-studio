@@ -46,6 +46,27 @@ class ChatSessionModel(SchemaModel):
     ] = None
     tokens_inbound: Annotated[int | None, Field(alias="tokensInbound")] = None
     tokens_outbound: Annotated[int | None, Field(alias="tokensOutbound")] = None
+    context_tokens: Annotated[
+        int | None,
+        Field(
+            alias="contextTokens",
+            description="Tokens currently occupying the model context window after the latest turn",
+        ),
+    ] = None
+    last_turn_tokens_inbound: Annotated[
+        int | None,
+        Field(
+            alias="lastTurnTokensInbound",
+            description="Input tokens consumed by the latest turn",
+        ),
+    ] = None
+    last_turn_tokens_outbound: Annotated[
+        int | None,
+        Field(
+            alias="lastTurnTokensOutbound",
+            description="Output tokens produced by the latest turn",
+        ),
+    ] = None
     owner_id: Annotated[
         str | None,
         Field(

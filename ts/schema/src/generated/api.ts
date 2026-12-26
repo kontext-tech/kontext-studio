@@ -2515,6 +2515,21 @@ export interface components {
             /** Tokensoutbound */
             tokensOutbound?: number | null;
             /**
+             * Contexttokens
+             * @description Tokens currently occupying the model context window after the latest turn
+             */
+            contextTokens?: number | null;
+            /**
+             * Lastturntokensinbound
+             * @description Input tokens consumed by the latest turn
+             */
+            lastTurnTokensInbound?: number | null;
+            /**
+             * Lastturntokensoutbound
+             * @description Output tokens produced by the latest turn
+             */
+            lastTurnTokensOutbound?: number | null;
+            /**
              * Ownerid
              * @description Owner user ID
              */

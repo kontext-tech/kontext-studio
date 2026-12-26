@@ -42,6 +42,26 @@ export const ChatSessionModelSchema = z
          .describe("format: int64")
          .optional()
          .nullable(),
+      contextTokens: z
+         .number()
+         .int()
+         .optional()
+         .nullable()
+         .describe(
+            "Tokens currently occupying the model context window after the latest turn"
+         ),
+      lastTurnTokensInbound: z
+         .number()
+         .int()
+         .optional()
+         .nullable()
+         .describe("Input tokens consumed by the latest turn"),
+      lastTurnTokensOutbound: z
+         .number()
+         .int()
+         .optional()
+         .nullable()
+         .describe("Output tokens produced by the latest turn"),
       ownerId: z.guid().optional().describe("Owner user ID"),
       dateCreated: z.iso
          .datetime({ offset: true })

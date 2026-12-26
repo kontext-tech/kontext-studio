@@ -1399,6 +1399,11 @@
       "nullable": true,
       "type": "integer"
      },
+     "contextWindow": {
+      "description": "Maximum input tokens the model's context window holds",
+      "nullable": true,
+      "type": "integer"
+     },
      "reasoningSupported": {
       "default": false,
       "type": "boolean"
@@ -1619,6 +1624,11 @@
      "reasoningSupported": {
       "default": false,
       "type": "boolean"
+     },
+     "contextWindow": {
+      "description": "Maximum input tokens the model's context window holds",
+      "nullable": true,
+      "type": "integer"
      },
      "availability": {
       "default": "available",
@@ -6405,6 +6415,21 @@
       "nullable": true,
       "type": "integer",
       "format": "int64"
+     },
+     "contextTokens": {
+      "nullable": true,
+      "description": "Tokens currently occupying the model context window after the latest turn",
+      "type": "integer"
+     },
+     "lastTurnTokensInbound": {
+      "nullable": true,
+      "description": "Input tokens consumed by the latest turn",
+      "type": "integer"
+     },
+     "lastTurnTokensOutbound": {
+      "nullable": true,
+      "description": "Output tokens produced by the latest turn",
+      "type": "integer"
      },
      "ownerId": {
       "description": "Owner user ID",
@@ -11401,6 +11426,10 @@
      },
      "reasoningTokens": {
       "description": "Tokens used for model reasoning",
+      "type": "integer"
+     },
+     "contextTokens": {
+      "description": "Tokens occupying the model context window after the completed run",
       "type": "integer"
      },
      "cost": {

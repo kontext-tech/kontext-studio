@@ -179,6 +179,86 @@ def test_no_harness_file_is_created(
     assert not any(tmp_path.iterdir())
 
 
+def _compaction_row(
+    session_id: str,
+    compaction_id: str,
+    *,
+    created_at: int,
+    archived: str = "user: hi",
+    summary: str = "summary",
+) -> dict[str, object]:
+    return {
+        "compaction_id": compaction_id,
+        "session_id": session_id,
+        "run_id": f"run-{compaction_id}",
+        "owner_id": "agent-1",
+        "user_id": "user-1",
+        "first_kept_message_id": "message-2",
+        "summary": summary,
+        "archived_messages": archived,
+        "messages_compacted": 2,
+        "tokens_before": 1000,
+        "tokens_after": 200,
+        "created_at": created_at,
+    }
+
+
+@pytest.mark.asyncio
+async def test_compaction_records_persist_with_the_session_blob(
+    db: NeutralBackedDb, store: InMemorySessionPersistence
+) -> None:
+    db.upsert_session(_session_row("sess-1"))
+    db.upsert_compaction(
+        _compaction_row("sess-1", "compaction-1", created_at=100, archived="user: alpha")
+    )
+    db.upsert_compaction(
+        _compaction_row("sess-1", "compaction-2", created_at=200, archived="user: beta")
+    )
+    await db.persist_now("sess-1")
+
+    stored_json = await store.load_harness_state("sess-1")
+    assert stored_json is not None
+    stored = json.loads(stored_json)
+    assert stored["session_id"] == "sess-1"
+    assert [row["compaction_id"] for row in stored["__compactions__"]] == [
+        "compaction-1",
+        "compaction-2",
+    ]
+
+    fresh = NeutralBackedDb(store, label="test-restart")
+    await fresh.preload("sess-1")
+    assert [row["compaction_id"] for row in fresh.get_compactions_for_session("sess-1")] == [
+        "compaction-2",
+        "compaction-1",
+    ]
+    assert [
+        row["compaction_id"] for row in fresh.get_compactions_for_session("sess-1", limit=1)
+    ] == ["compaction-2"]
+    first_record = fresh.get_compaction("compaction-1")
+    assert first_record is not None
+    assert first_record["summary"] == "summary"
+    assert [row["compaction_id"] for row in fresh.search_compactions("sess-1", ["ALPHA"])] == [
+        "compaction-1"
+    ]
+    assert fresh.search_compactions("sess-1", ["missing"]) == []
+
+    # Compaction records are immutable facts: a repeated write is a no-op.
+    fresh.upsert_compaction(
+        _compaction_row("sess-1", "compaction-1", created_at=999, archived="changed")
+    )
+    re_upserted_record = fresh.get_compaction("compaction-1")
+    assert re_upserted_record is not None
+    assert re_upserted_record["created_at"] == 100
+
+    assert fresh.delete_compactions_for_session("sess-1") == 2
+    assert fresh.get_compactions_for_session("sess-1") == []
+    await fresh.persist_now("sess-1")
+    stored_after_json = await store.load_harness_state("sess-1")
+    assert stored_after_json is not None
+    stored_after = json.loads(stored_after_json)
+    assert "__compactions__" not in stored_after
+
+
 def _session_row(
     session_id: str,
     *,

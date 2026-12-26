@@ -47,6 +47,13 @@ class RunTokenUsage(SchemaModel):
         int | None,
         Field(alias="reasoningTokens", description="Tokens used for model reasoning"),
     ] = None
+    context_tokens: Annotated[
+        int | None,
+        Field(
+            alias="contextTokens",
+            description="Tokens occupying the model context window after the completed run",
+        ),
+    ] = None
     cost: Annotated[
         float | None, Field(description="Estimated model cost reported by the provider")
     ] = None

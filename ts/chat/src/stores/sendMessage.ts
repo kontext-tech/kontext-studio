@@ -130,7 +130,17 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                   (usage.inputTokens ?? 0),
                tokensOutbound:
                   (currentSession.tokensOutbound ?? 0) +
-                  (usage.outputTokens ?? 0)
+                  (usage.outputTokens ?? 0),
+               lastTurnTokensInbound:
+                  usage.inputTokens ??
+                  currentSession.lastTurnTokensInbound ??
+                  null,
+               lastTurnTokensOutbound:
+                  usage.outputTokens ??
+                  currentSession.lastTurnTokensOutbound ??
+                  null,
+               contextTokens:
+                  usage.contextTokens ?? currentSession.contextTokens ?? null
             });
          };
 

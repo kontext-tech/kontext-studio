@@ -19,7 +19,9 @@ from kontext.schema import (
     ChatRequest,
     ChatSessionModel,
     ProjectModel,
+    RunCompletedEventData,
     RunEvent,
+    RunTokenUsage,
     SimpleRunEvent,
     ToolCall,
 )
@@ -71,6 +73,7 @@ class ChatHandler:
                     exc,
                 )
 
+        last_turn_usage: RunTokenUsage | None = None
         try:
             async for event in agent.stream_response(
                 message,
@@ -82,6 +85,12 @@ class ChatHandler:
                     emit_tool_call_events=emit_tool_call_events,
                 ),
             ):
+                if event.event_type == RunEvent.RUNCOMPLETED:
+                    event_data = getattr(event, "event_data", None)
+                    event_root = getattr(event_data, "root", None)
+                    if isinstance(event_root, RunCompletedEventData) and event_root.usage:
+                        last_turn_usage = event_root.usage
+
                 yield (
                     event.model_dump_json(by_alias=True, exclude_none=True, ensure_ascii=True)
                     + "\n"
@@ -144,6 +153,14 @@ class ChatHandler:
             try:
                 token_counts = agent.get_token_usage(session_id=session_id)
                 if token_counts:
+                    last_turn_tokens = (
+                        (
+                            last_turn_usage.input_tokens or 0,
+                            last_turn_usage.output_tokens or 0,
+                        )
+                        if last_turn_usage is not None
+                        else None
+                    )
                     await record_session_token_usage(
                         agent_tokens=token_counts,
                         session_id=session_id,
@@ -151,6 +168,10 @@ class ChatHandler:
                         run_id=run_id,
                         chat_session_service=chat_session_service,
                         token_usage_service=token_usage_service,
+                        last_turn_tokens=last_turn_tokens,
+                        context_tokens=(
+                            last_turn_usage.context_tokens if last_turn_usage is not None else None
+                        ),
                         logger_=self.logger,
                     )
             except Exception as exc:

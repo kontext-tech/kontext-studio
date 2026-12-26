@@ -9,9 +9,38 @@ source of truth for which model to call.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from kontext.schema import ModelReasoningEffort
+
+
+class CompactionSettings(BaseModel):
+    """Harness-neutral conversation compaction policy.
+
+    When a conversation approaches the model's context window, harnesses that
+    support compaction replace older turns in the replayed context with a
+    generated summary (the stored conversation is left untouched). Harnesses
+    without compaction support ignore these knobs.
+
+    - ``trigger_ratio`` is the fraction of the model's context window at which
+      compaction should kick in proactively.
+    - ``retain_turns`` is the number of recent turns kept verbatim in front of
+      the fold.
+    - ``recover_on_overflow`` lets the harness fold and retry when the provider
+      rejects an oversized request, which also covers models whose context
+      window is unknown.
+
+    When compaction is enabled, harnesses should prefer it over rolling session
+    summaries (``AgentConfig.summary``) so the context carries only one summary
+    of past turns.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = True
+    trigger_ratio: float = Field(default=0.8, gt=0, le=1)
+    retain_turns: int = Field(default=3, ge=0)
+    recover_on_overflow: bool = True
 
 
 class AgentConfig(BaseModel):
@@ -30,6 +59,7 @@ class AgentConfig(BaseModel):
     telemetry: bool = False
     summary: bool = True
     debug_mode: bool = False
+    compaction: CompactionSettings = Field(default_factory=CompactionSettings)
 
 
-__all__ = ["AgentConfig"]
+__all__ = ["AgentConfig", "CompactionSettings"]

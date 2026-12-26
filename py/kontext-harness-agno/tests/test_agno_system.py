@@ -162,7 +162,8 @@ def test_create_agno_team_enables_member_response_storage(monkeypatch) -> None:
 
     assert captured["store_member_responses"] is True
     assert captured["compress_tool_results"] is True
-    assert captured["add_session_summary_to_context"] is True
+    assert captured["add_session_summary_to_context"] is False
+    assert captured["compaction"] is not None
     assert captured["max_tool_calls_from_history"] == 3
 
 
@@ -188,7 +189,8 @@ def test_create_agno_agent_enables_tool_result_compression(monkeypatch) -> None:
     )
 
     assert captured["compress_tool_results"] is True
-    assert captured["add_session_summary_to_context"] is True
+    assert captured["add_session_summary_to_context"] is False
+    assert captured["compaction"] is not None
     assert captured["max_tool_calls_from_history"] == 3
 
 

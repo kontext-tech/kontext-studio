@@ -36,6 +36,7 @@ import json
 import logging
 import queue
 import threading
+from collections.abc import Sequence
 from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import Any
@@ -47,6 +48,11 @@ from kontext.agent.persistence import SessionPersistence
 __all__ = ["NeutralBackedDb"]
 
 _logger = logging.getLogger(__name__)
+
+#: Reserved key inside the opaque session blob that carries Agno's compaction
+#: records alongside the session row. The platform never reads this key; it is
+#: harness-internal state that travels with the session it belongs to.
+_COMPACTIONS_KEY = "__compactions__"
 
 
 @dataclass
@@ -98,6 +104,8 @@ class NeutralBackedDb(InMemoryDb):
         super().__init__()
         self.persistence = persistence
         self.label = label
+        # Agno's optional compaction records, session_id -> {compaction_id: row}.
+        self._compactions: dict[str, dict[str, dict[str, Any]]] = {}
 
     # ------------------------------------------------------------------
     # Blob serialization and hydration
@@ -105,9 +113,13 @@ class NeutralBackedDb(InMemoryDb):
 
     def _serialize_row(self, session_id: str) -> str | None:
         row = self._sessions.get(session_id)
-        if row is None:
+        compactions = self._compactions.get(session_id)
+        if row is None and not compactions:
             return None
-        return json.dumps(row, default=str)
+        payload: dict[str, Any] = dict(row) if row is not None else {}
+        if compactions:
+            payload[_COMPACTIONS_KEY] = list(compactions.values())
+        return json.dumps(payload, default=str)
 
     def _hydrate_row(self, session_id: str, state_json: str | None) -> bool:
         """Load a persisted session row into the in-memory working set."""
@@ -123,6 +135,15 @@ class NeutralBackedDb(InMemoryDb):
             )
             return False
         if not isinstance(row, dict):
+            return False
+        compactions = row.pop(_COMPACTIONS_KEY, None)
+        if isinstance(compactions, list):
+            self._compactions[session_id] = {
+                str(entry["compaction_id"]): entry
+                for entry in compactions
+                if isinstance(entry, dict) and entry.get("compaction_id")
+            }
+        if not row:
             return False
         self._sessions[session_id] = row
         self._run_object_cache.pop(session_id, None)
@@ -259,6 +280,68 @@ class NeutralBackedDb(InMemoryDb):
         if result is not None and session_id in self._sessions:
             self._persist_row(session_id)
         return result
+
+    # ------------------------------------------------------------------
+    # Compaction records (Agno's optional conversation-compaction table)
+    # ------------------------------------------------------------------
+
+    def upsert_compaction(self, row: dict[str, Any]) -> None:
+        """Store one fold record. Records are immutable facts: re-writes are no-ops."""
+        session_id = str(row.get("session_id") or "")
+        compaction_id = str(row.get("compaction_id") or "")
+        if not session_id or not compaction_id:
+            raise ValueError("Compaction record requires session_id and compaction_id")
+        records = self._compactions.setdefault(session_id, {})
+        if compaction_id in records:
+            return
+        records[compaction_id] = dict(row)
+        self._persist_row(session_id)
+
+    def get_compaction(self, compaction_id: str) -> dict[str, Any] | None:
+        for records in self._compactions.values():
+            row = records.get(str(compaction_id))
+            if row is not None:
+                return dict(row)
+        return None
+
+    def get_compactions_for_session(
+        self, session_id: str, limit: int | None = None
+    ) -> list[dict[str, Any]]:
+        rows = sorted(
+            self._compactions.get(str(session_id), {}).values(),
+            key=lambda row: row.get("created_at") or 0,
+            reverse=True,
+        )
+        if limit is not None:
+            rows = rows[:limit]
+        return [dict(row) for row in rows]
+
+    def delete_compactions_for_session(self, session_id: str) -> int:
+        removed = self._compactions.pop(str(session_id), None)
+        if not removed:
+            return 0
+        if str(session_id) in self._sessions:
+            self._persist_row(str(session_id))
+        elif self.persistence is not None:
+            future = _submit_save(self.persistence, str(session_id), "{}")
+            future.add_done_callback(self._on_save_done)
+        return len(removed)
+
+    def search_compactions(
+        self, session_id: str, query: str | Sequence[str], limit: int = 10
+    ) -> list[dict[str, Any]]:
+        terms = [query] if isinstance(query, str) else list(query)
+        lowered = [str(term).lower() for term in terms if term]
+        if not lowered:
+            return []
+        matches: list[dict[str, Any]] = []
+        for row in self.get_compactions_for_session(session_id):
+            archived = str(row.get("archived_messages") or "").lower()
+            if any(term in archived for term in lowered):
+                matches.append(row)
+                if len(matches) >= limit:
+                    break
+        return matches
 
     @staticmethod
     def _row_session_id(session: Any) -> str | None:

@@ -131,6 +131,13 @@ export const RunTokenUsageSchema = z.object({
       .int()
       .optional()
       .describe("Tokens used for model reasoning"),
+   contextTokens: z
+      .number()
+      .int()
+      .optional()
+      .describe(
+         "Tokens occupying the model context window after the completed run"
+      ),
    cost: z
       .number()
       .optional()

@@ -13,15 +13,14 @@ import {
    Dropdown,
    Flex,
    Input,
-   Tooltip,
    Typography,
    type MenuProps,
    theme
 } from "antd";
 import React, { useState } from "react";
-import { formatExactTokenCount, formatTokenCount } from "../utils/tokenUsage";
+import ContextUsageMeter from "./ContextUsageMeter";
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
 const { useToken } = theme;
 
 export interface ChatHeaderProps {
@@ -34,6 +33,7 @@ export interface ChatHeaderProps {
    hasArtifacts: boolean;
    chatSession: ChatSessionModel | null;
    messagesCount: number;
+   contextWindow?: number | null;
 }
 
 const ChatHeader: React.FC<ChatHeaderProps> = ({
@@ -45,50 +45,14 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
    setSidebarOpen,
    hasArtifacts,
    chatSession,
-   messagesCount
+   messagesCount,
+   contextWindow
 }) => {
    const { token } = useToken();
    const { modal } = useUiApp();
    const [isEditing, setIsEditing] = useState(false);
    const [localName, setLocalName] = useState(displaySessionName);
    const [isSaving, setIsSaving] = useState(false);
-
-   const tokensInbound = chatSession?.tokensInbound ?? 0;
-   const tokensOutbound = chatSession?.tokensOutbound ?? 0;
-   const hasTokenUsage = tokensInbound > 0 || tokensOutbound > 0;
-
-   const renderTokenUsage = () => {
-      if (!hasTokenUsage) return null;
-
-      return (
-         <Tooltip
-            title={
-               <div>
-                  <div>Session token usage</div>
-                  <div>Input: {formatExactTokenCount(tokensInbound)}</div>
-                  <div>Output: {formatExactTokenCount(tokensOutbound)}</div>
-                  <div>
-                     Total:{" "}
-                     {formatExactTokenCount(tokensInbound + tokensOutbound)}
-                  </div>
-               </div>
-            }
-         >
-            <Text
-               type="secondary"
-               data-testid="chat-token-usage"
-               style={{
-                  fontSize: token.fontSizeSM,
-                  whiteSpace: "nowrap",
-                  cursor: "default"
-               }}
-            >
-               {formatTokenCount(tokensInbound)} in ·{" "}
-               {formatTokenCount(tokensOutbound)} out
-            </Text>
-         </Tooltip>
-      );
-   };
 
    const startEdit = () => {
       setLocalName(displaySessionName);
@@ -234,7 +198,14 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
             )}
          </Flex>
          <Flex align="center" gap="small" style={{ flexShrink: 0 }}>
-            {renderTokenUsage()}
+            <ContextUsageMeter
+               sessionTokensInbound={chatSession?.tokensInbound}
+               sessionTokensOutbound={chatSession?.tokensOutbound}
+               lastTurnTokensInbound={chatSession?.lastTurnTokensInbound}
+               lastTurnTokensOutbound={chatSession?.lastTurnTokensOutbound}
+               contextTokens={chatSession?.contextTokens}
+               contextWindow={contextWindow}
+            />
             {renderActions()}
          </Flex>
       </div>

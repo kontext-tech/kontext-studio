@@ -218,6 +218,12 @@ export const ModelCatalogEntrySchema = z
          .nullable()
          .optional(),
       reasoningSupported: z.boolean().default(false),
+      contextWindow: z
+         .number()
+         .int()
+         .nullable()
+         .optional()
+         .describe("Maximum input tokens the model's context window holds"),
       availability: z.lazy(() => ModelAvailabilitySchema).default("available"),
       validationState: z
          .lazy(() => ModelValidationStateSchema)
