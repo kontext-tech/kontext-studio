@@ -63,7 +63,3 @@ class BaseAgenticSystem(ABC):
         consume it (`async for event in agent.stream_response(...)`).
         """
         ...
-
-    @abstractmethod
-    def get_token_usage(self, session_id: str | None = None) -> tuple[int, int] | None:
-        """Get token usage statistics for a specific session."""

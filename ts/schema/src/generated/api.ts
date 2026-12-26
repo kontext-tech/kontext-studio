@@ -2515,6 +2515,21 @@ export interface components {
             /** Tokensoutbound */
             tokensOutbound?: number | null;
             /**
+             * Contexttokens
+             * @description Tokens currently occupying the model context window after the latest turn
+             */
+            contextTokens?: number | null;
+            /**
+             * Lastturntokensinbound
+             * @description Input tokens consumed by the latest turn
+             */
+            lastTurnTokensInbound?: number | null;
+            /**
+             * Lastturntokensoutbound
+             * @description Output tokens produced by the latest turn
+             */
+            lastTurnTokensOutbound?: number | null;
+            /**
              * Ownerid
              * @description Owner user ID
              */
@@ -2656,6 +2671,13 @@ export interface components {
              * @constant
              */
             segmentType: "tool_call";
+            /** @description Token usage of the sub-agent run invoked by this delegation tool call */
+            usage?: components["schemas"]["RunTokenUsage"] | null;
+            /**
+             * Agentname
+             * @description Sub-agent display name for a delegation tool call
+             */
+            agentName?: string | null;
         };
         /**
          * ChatUploadPreparationAcceptedFile
@@ -6104,6 +6126,49 @@ export interface components {
             jobRunIds: string[];
             /** Reason */
             reason: string;
+        };
+        /** RunTokenUsage */
+        RunTokenUsage: {
+            /**
+             * Inputtokens
+             * @description Input (prompt) tokens consumed by the run
+             */
+            inputTokens?: number | null;
+            /**
+             * Outputtokens
+             * @description Output (completion) tokens produced by the run
+             */
+            outputTokens?: number | null;
+            /**
+             * Totaltokens
+             * @description Total tokens consumed by the run
+             */
+            totalTokens?: number | null;
+            /**
+             * Cachereadtokens
+             * @description Tokens served from the provider prompt cache
+             */
+            cacheReadTokens?: number | null;
+            /**
+             * Cachewritetokens
+             * @description Tokens written to the provider prompt cache
+             */
+            cacheWriteTokens?: number | null;
+            /**
+             * Reasoningtokens
+             * @description Tokens used for model reasoning
+             */
+            reasoningTokens?: number | null;
+            /**
+             * Contexttokens
+             * @description Tokens occupying the model context window after the completed run
+             */
+            contextTokens?: number | null;
+            /**
+             * Cost
+             * @description Estimated model cost reported by the provider
+             */
+            cost?: number | null;
         };
         /**
          * ScatterChartConfig

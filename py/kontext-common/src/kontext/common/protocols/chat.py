@@ -44,5 +44,12 @@ class IChatSessionProtocol(Protocol):
     ) -> ChatSessionArtifactModel: ...
 
     async def update_token_usage(
-        self, session_id: str, tokens_inbound: int, tokens_outbound: int
+        self,
+        session_id: str,
+        tokens_inbound: int,
+        tokens_outbound: int,
+        *,
+        context_tokens: int | None = None,
+        last_turn_tokens_inbound: int | None = None,
+        last_turn_tokens_outbound: int | None = None,
     ) -> None: ...

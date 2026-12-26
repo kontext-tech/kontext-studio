@@ -245,7 +245,7 @@ def _build_system(
             model=_model_runtime(),
             session_id=scenario.session_id,
             user_id=scenario.user_id,
-            share_member_interactions=True,
+            stream_member_events=True,
             tools=(
                 [
                     FrameworkToolkit(

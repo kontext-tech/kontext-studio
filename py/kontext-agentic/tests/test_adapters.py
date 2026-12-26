@@ -43,10 +43,6 @@ class StubAgenticSystem(BaseAgenticSystem):
         if False:
             yield cast("SimpleRunEvent", None)
 
-    def get_token_usage(self, session_id: str | None = None) -> tuple[int, int] | None:
-        _ = session_id
-        return None
-
 
 def _build_context() -> AgentCreationContext:
     return adapters.AgentCreationContext(
@@ -139,3 +135,72 @@ async def test_create_agentic_system_dispatches_to_selected_adapter(
     assert primary.calls == []
     assert len(secondary.calls) == 1
     assert secondary.calls[0][1] is context
+
+
+class UsageExtractorAdapter(DummyAdapter):
+    def extract_session_usage(self, state_json: str) -> agent_harness.SessionUsageSnapshot | None:
+        if state_json == "blob":
+            return agent_harness.SessionUsageSnapshot(
+                last_turn_input_tokens=14_372,
+                last_turn_output_tokens=1_999,
+                context_tokens=7_250,
+            )
+        return None
+
+
+def test_extract_session_usage_delegates_to_capable_adapter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    adapter = UsageExtractorAdapter("agno")
+    monkeypatch.setattr(adapters, "get_framework_adapter", lambda: adapter)
+
+    snapshot = adapters.extract_session_usage("blob")
+
+    assert snapshot == agent_harness.SessionUsageSnapshot(
+        last_turn_input_tokens=14_372,
+        last_turn_output_tokens=1_999,
+        context_tokens=7_250,
+    )
+
+
+def test_extract_session_usage_returns_none_without_capability(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(adapters, "get_framework_adapter", lambda: DummyAdapter("plain"))
+
+    assert adapters.extract_session_usage("blob") is None
+
+
+def test_extract_session_usage_returns_none_when_no_adapter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def _missing() -> Any:
+        raise LookupError("none")
+
+    monkeypatch.setattr(adapters, "get_framework_adapter", _missing)
+
+    assert adapters.extract_session_usage("blob") is None
+    assert adapters.extract_session_usage(None) is None
+
+
+class HistoryEnricherAdapter(DummyAdapter):
+    def enrich_session_messages(self, state_json: str, messages: list[Any]) -> list[Any] | None:
+        return [f"{state_json}:{len(messages)}"]
+
+
+def test_enrich_session_messages_delegates_to_capable_adapter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    adapter = HistoryEnricherAdapter("agno")
+    monkeypatch.setattr(adapters, "get_framework_adapter", lambda: adapter)
+
+    assert adapters.enrich_session_messages("blob", [cast("Any", object())]) == ["blob:1"]
+
+
+def test_enrich_session_messages_returns_none_without_capability(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(adapters, "get_framework_adapter", lambda: DummyAdapter("plain"))
+
+    assert adapters.enrich_session_messages("blob", []) is None
+    assert adapters.enrich_session_messages(None, []) is None

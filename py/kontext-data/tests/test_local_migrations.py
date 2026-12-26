@@ -136,6 +136,9 @@ def test_run_local_migrations_adds_lakehouse_scope_columns(tmp_path) -> None:
         assert "default_namespace" in chat_session_columns
         assert "default_entity_id" in chat_session_columns
         assert "python_execution_approval_mode" in chat_session_columns
+        assert "context_tokens" in chat_session_columns
+        assert "last_turn_tokens_inbound" in chat_session_columns
+        assert "last_turn_tokens_outbound" in chat_session_columns
         assert "skill_version_id" not in chat_session_columns
         assert "agent_skills" not in table_names
         assert "agent_skill_versions" not in table_names

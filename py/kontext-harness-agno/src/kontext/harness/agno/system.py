@@ -44,21 +44,51 @@ from kontext.schema import (
     ChatMessage,
     CodeImageRefOutput,
     PythonExecutionResult,
+    RunCompletedEventData,
     RunEvent,
     SimpleRunEvent,
     ToolCall,
 )
 
 from .agent_types import AgnoAgentOrTeam
-from .history import agno_messages_to_chat_messages
+from .history import (
+    agno_messages_to_chat_messages,
+    apply_sub_agent_traces,
+    team_member_traces_from_session,
+)
 from .pauses import AgnoResumeState
 from .run import stream_agno_events
 from .storage import NeutralBackedDb
+from .usage import context_tokens_from_messages
 
 __all__ = [
     "AgnoAgenticSystem",
     "AgnoResumeState",
 ]
+
+
+def _is_sub_agent_completion(event: SimpleRunEvent) -> bool:
+    if event.event_type != RunEvent.RUNCOMPLETED:
+        return False
+    root = getattr(getattr(event, "event_data", None), "root", None)
+    return isinstance(root, RunCompletedEventData) and bool(root.parent_run_id)
+
+
+def _with_context_tokens(event: SimpleRunEvent, context_tokens: int | None) -> SimpleRunEvent:
+    """Attach context occupancy to the token usage carried by a completed run."""
+    if context_tokens is None or event.event_data is None:
+        return event
+    root = event.event_data.root
+    if not isinstance(root, RunCompletedEventData) or root.usage is None:
+        return event
+    usage = root.usage.model_copy(update={"context_tokens": context_tokens})
+    return event.model_copy(
+        update={
+            "event_data": event.event_data.model_copy(
+                update={"root": root.model_copy(update={"usage": usage})}
+            )
+        }
+    )
 
 
 class AgnoAgenticSystem(BaseAgenticSystem):
@@ -175,6 +205,7 @@ class AgnoAgenticSystem(BaseAgenticSystem):
             if self.session_db is not None:
                 await self.session_db.preload(persisted_session_id)
 
+            pending_completed: list[SimpleRunEvent] = []
             async for event in stream_agno_events(
                 agent=self.agent,
                 message=message,
@@ -197,6 +228,15 @@ class AgnoAgenticSystem(BaseAgenticSystem):
                 if event.event_type == RunEvent.RUNPAUSED:
                     had_paused = True
                     await self._persist_pause_blob(session_id=persisted_session_id)
+                if event.event_type == RunEvent.RUNCOMPLETED and not _is_sub_agent_completion(
+                    event
+                ):
+                    # Hold the coordinator's completion until the post-run
+                    # snapshot is durable: context occupancy is read from the
+                    # persisted session. Member completions flow through live
+                    # so the UI can attribute usage to their delegation call.
+                    pending_completed.append(event)
+                    continue
                 yield event
 
             # Post-stream snapshot: agno persists its session at run end, so
@@ -206,6 +246,10 @@ class AgnoAgenticSystem(BaseAgenticSystem):
             # paused runs by default, so opt in here), which keeps store-only
             # history intact for a reload while paused.
             await self._persist_message_snapshot(persisted_session_id, include_paused=had_paused)
+
+            context_tokens = self._read_context_tokens(persisted_session_id)
+            for event in pending_completed:
+                yield _with_context_tokens(event, context_tokens)
 
         except Exception as e:
             self.logger.error(f"Streaming setup error: {e}")
@@ -218,6 +262,24 @@ class AgnoAgenticSystem(BaseAgenticSystem):
     # ------------------------------------------------------------------
     # Harness message materialization (snapshot writes)
     # ------------------------------------------------------------------
+
+    def _read_context_tokens(self, session_id: str | None) -> int | None:
+        """Context-window occupancy after the latest turn, from persisted messages."""
+        if not self.agent or not session_id:
+            return None
+        try:
+            if isinstance(self.agent, Team):
+                messages: list[Any] = list(
+                    self.agent.get_session_messages(
+                        session_id=session_id, skip_member_messages=False
+                    )
+                )
+            else:
+                messages = list(self.agent.get_session_messages(session_id=session_id))
+        except Exception as e:
+            self.logger.warning(f"Failed to read context tokens for session {session_id}: {e}")
+            return None
+        return context_tokens_from_messages(messages)
 
     def _read_harness_messages(
         self, session_id: str | None = None, *, include_paused: bool = False
@@ -243,34 +305,19 @@ class AgnoAgenticSystem(BaseAgenticSystem):
                 agno_messages = self.agent.get_session_messages(
                     session_id=session_id, skip_statuses=skip_statuses
                 )
-            return agno_messages_to_chat_messages(
+            messages = agno_messages_to_chat_messages(
                 agno_messages, registry=self.tool_registry, session_id=session_id
             )
+            if isinstance(self.agent, Team):
+                session = self.agent.get_session(session_id=session_id)
+                traces = team_member_traces_from_session(
+                    session, registry=self.tool_registry, session_id=session_id
+                )
+                messages = apply_sub_agent_traces(messages, traces)
+            return messages
         except Exception as e:
             self.logger.warning(f"Failed to get session messages: {e}", exc_info=True)
             return []
-
-    def get_token_usage(self, session_id: str | None = None) -> tuple[int, int] | None:
-        """Get token usage statistics for a specific session using Agno metrics."""
-        if not self.agent or not session_id:
-            return None
-
-        try:
-            metrics = self.agent.get_session_metrics(session_id=session_id)
-            if not metrics:
-                return None
-
-            inbound = int(getattr(metrics, "input_tokens", 0) or 0)
-            outbound = int(getattr(metrics, "output_tokens", 0) or 0)
-
-            if inbound == 0 and outbound == 0:
-                return None
-
-            return (inbound, outbound)
-
-        except Exception as e:
-            self.logger.error(f"Failed to get token usage for session {session_id}: {e}")
-            return None
 
     # ------------------------------------------------------------------
     # Resume-time artifact linking

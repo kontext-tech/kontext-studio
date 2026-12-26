@@ -178,7 +178,8 @@ const DataTableFilePanel = ({
                flexDirection: "column",
                flex: 1,
                overflow: "hidden",
-               minHeight: 0
+               minHeight: 0,
+               height: "100%"
             }}
          >
             <PageHeaderBase

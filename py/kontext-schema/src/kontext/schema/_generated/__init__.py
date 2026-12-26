@@ -302,6 +302,7 @@ from .run_content_event_data import RunContentEventData
 from .run_event import RunEvent
 from .run_paused_event_data import RunPausedEventData
 from .run_started_event_data import RunStartedEventData
+from .run_token_usage import RunTokenUsage
 from .scatter_chart_config import ScatterChartConfig
 from .schema_column_definition import SchemaColumnDefinition
 from .schema_consolidation_info_model import SchemaConsolidationInfoModel
@@ -661,6 +662,7 @@ __all__ = [
     "RunEvent",
     "RunPausedEventData",
     "RunStartedEventData",
+    "RunTokenUsage",
     "ScatterChartConfig",
     "SchemaColumnDefinition",
     "SchemaConsolidationInfoModel",

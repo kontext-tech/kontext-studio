@@ -19,6 +19,12 @@ export const FoundationModelSchema = z
       description: z.string().nullable().optional(),
       capabilities: z.array(z.string()).default([]),
       maxTokens: z.number().int().nullable().optional(),
+      contextWindow: z
+         .number()
+         .int()
+         .nullable()
+         .optional()
+         .describe("Maximum input tokens the model's context window holds"),
       reasoningSupported: z.boolean().default(false),
       supportedConnectionKinds: z
          .array(z.lazy(() => ModelConnectionKindSchema))

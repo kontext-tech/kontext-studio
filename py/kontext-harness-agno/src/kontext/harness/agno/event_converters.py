@@ -24,6 +24,7 @@ from kontext.schema import (
     RunEvent,
     RunPausedEventData,
     RunStartedEventData,
+    RunTokenUsage,
     SimpleRunEvent,
     ToolCall,
     ToolCallCompletedEventData,
@@ -49,9 +50,25 @@ from .event_adapter import (
     TOOL_CALL_STARTED_EVENTS,
     AgnoEvent,
 )
+from .usage import run_token_usage_from_metrics
+
+__all__ = ["EventConverter", "to_simple_event"]
 
 if TYPE_CHECKING:
     from agno.models.response import ToolExecution
+
+
+def _sub_agent_attribution(agno_event: Any) -> dict[str, str | None]:
+    """Identify a delegated member run's completion for the wire event."""
+    agent_id = getattr(agno_event, "agent_id", None)
+    parent_run_id = getattr(agno_event, "parent_run_id", None)
+    if not agent_id or not parent_run_id:
+        return {}
+    return {
+        "agent_id": str(agent_id),
+        "agent_name": getattr(agno_event, "agent_name", None),
+        "parent_run_id": str(parent_run_id),
+    }
 
 
 class EventConverter:
@@ -103,7 +120,11 @@ class EventConverter:
                     reasoning=reasoning_content,
                     done=True,
                     event_data=EventData(
-                        root=RunCompletedEventData(content_type=agno_event.content_type)
+                        root=RunCompletedEventData(
+                            content_type=agno_event.content_type,
+                            usage=self._extract_run_usage(agno_event),
+                            **_sub_agent_attribution(agno_event),
+                        )
                     ),
                 )
             ]
@@ -153,7 +174,11 @@ class EventConverter:
                 done=True,
                 reasoning=agno_event.reasoning_content if self._should_emit_reasoning else None,
                 event_data=EventData(
-                    root=RunCompletedEventData(content_type=agno_event.content_type)
+                    root=RunCompletedEventData(
+                        content_type=agno_event.content_type,
+                        usage=self._extract_run_usage(agno_event),
+                        **_sub_agent_attribution(agno_event),
+                    )
                 ),
             )
 
@@ -329,6 +354,13 @@ class EventConverter:
             )
 
         return [event]
+
+    def _extract_run_usage(self, agno_event: Any) -> RunTokenUsage | None:
+        """Map Agno's per-run metrics to the wire token-usage payload."""
+        return run_token_usage_from_metrics(
+            getattr(agno_event, "metrics", None),
+            messages=getattr(agno_event, "messages", None),
+        )
 
     def _convert_tool_execution_to_tool(
         self,

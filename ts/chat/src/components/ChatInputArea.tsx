@@ -414,9 +414,15 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
                <Flex
                   justify="space-between"
                   align="center"
+                  gap="small"
                   style={{ minWidth: 0 }}
                >
-                  <Flex gap="small" align="center" style={{ minWidth: 0 }}>
+                  <Flex
+                     gap="small"
+                     align="center"
+                     wrap="wrap"
+                     style={{ minWidth: 0, flex: "1 1 auto" }}
+                  >
                      {preSessionLeadingAction}
                      {contextAccessory}
                      {foundationModels.length > 1 ? (

@@ -47,6 +47,13 @@ class ModelCatalogEntry(SchemaModel):
     endpoint_base_url: Annotated[str | None, Field(alias="endpointBaseUrl", max_length=512)] = None
     reasoning_effort: Annotated[ModelReasoningEffort | None, Field(alias="reasoningEffort")] = None
     reasoning_supported: Annotated[bool, Field(alias="reasoningSupported")] = False
+    context_window: Annotated[
+        int | None,
+        Field(
+            alias="contextWindow",
+            description="Maximum input tokens the model's context window holds",
+        ),
+    ] = None
     availability: ModelAvailability = "available"
     validation_state: Annotated[ModelValidationState, Field(alias="validationState")] = "unknown"
     enabled: bool = True

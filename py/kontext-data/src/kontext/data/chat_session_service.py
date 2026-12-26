@@ -75,6 +75,9 @@ def _chat_session_to_response(session: ChatSession) -> ChatSessionModel:
         model_selection_id=session.model_selection_id,
         tokens_inbound=session.tokens_inbound,
         tokens_outbound=session.tokens_outbound,
+        context_tokens=session.context_tokens,
+        last_turn_tokens_inbound=session.last_turn_tokens_inbound,
+        last_turn_tokens_outbound=session.last_turn_tokens_outbound,
         owner_id=str(session.owner_id) if session.owner_id else None,
         date_created=normalize_datetime_utc(session.created_at) or utc_now(),
         modified_by_user_id=session.updated_by,
@@ -518,7 +521,14 @@ class ChatSessionDataService(ProjectDataService):
             )
 
     def update_token_usage(
-        self, session_id: UUID | str, tokens_inbound: int, tokens_outbound: int
+        self,
+        session_id: UUID | str,
+        tokens_inbound: int,
+        tokens_outbound: int,
+        *,
+        context_tokens: int | None = None,
+        last_turn_tokens_inbound: int | None = None,
+        last_turn_tokens_outbound: int | None = None,
     ) -> None:
         """Update token usage statistics for a chat session."""
         with self._session_scope(commit=True) as session:
@@ -528,14 +538,33 @@ class ChatSessionDataService(ProjectDataService):
             if chat_session:
                 chat_session.tokens_inbound = tokens_inbound
                 chat_session.tokens_outbound = tokens_outbound
+                if context_tokens is not None:
+                    chat_session.context_tokens = context_tokens
+                if last_turn_tokens_inbound is not None:
+                    chat_session.last_turn_tokens_inbound = last_turn_tokens_inbound
+                if last_turn_tokens_outbound is not None:
+                    chat_session.last_turn_tokens_outbound = last_turn_tokens_outbound
                 chat_session.updated_at = utc_now()
 
     async def update_token_usage_async(
-        self, session_id: UUID | str, tokens_inbound: int, tokens_outbound: int
+        self,
+        session_id: UUID | str,
+        tokens_inbound: int,
+        tokens_outbound: int,
+        *,
+        context_tokens: int | None = None,
+        last_turn_tokens_inbound: int | None = None,
+        last_turn_tokens_outbound: int | None = None,
     ) -> None:
         """Update token usage statistics for a chat session (async wrapper)."""
         await asyncio.to_thread(
-            self.update_token_usage, session_id, tokens_inbound, tokens_outbound
+            self.update_token_usage,
+            session_id,
+            tokens_inbound,
+            tokens_outbound,
+            context_tokens=context_tokens,
+            last_turn_tokens_inbound=last_turn_tokens_inbound,
+            last_turn_tokens_outbound=last_turn_tokens_outbound,
         )
 
     def upsert_artifact_sync(

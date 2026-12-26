@@ -70,6 +70,75 @@ def test_chat_session_to_response_includes_python_execution_approval_mode():
     assert model.python_execution_approval_mode == PythonExecutionApprovalMode.AUTOAPPROVE
 
 
+def test_chat_session_to_response_includes_context_and_latest_turn_usage():
+    session = ChatSession(
+        id="c5dcdeff-aba0-43e0-95a4-b60074a01381",
+        project_id="c1658a20-3558-4f89-b719-9573ef5e271b",
+        session_name="Session",
+        tokens_inbound=1200,
+        tokens_outbound=300,
+        context_tokens=900,
+        last_turn_tokens_inbound=250,
+        last_turn_tokens_outbound=60,
+        is_deleted=False,
+    )
+
+    model = _chat_session_to_response(session)
+
+    assert model.context_tokens == 900
+    assert model.last_turn_tokens_inbound == 250
+    assert model.last_turn_tokens_outbound == 60
+
+
+def test_update_token_usage_persists_latest_turn_and_context_fields():
+    session_id = "c5dcdeff-aba0-43e0-95a4-b60074a01381"
+    service = ChatSessionDataService("c1658a20-3558-4f89-b719-9573ef5e271b")
+    session = ChatSession(
+        id=session_id,
+        project_id="c1658a20-3558-4f89-b719-9573ef5e271b",
+        session_name="Session",
+        is_deleted=False,
+        tokens_inbound=10,
+        tokens_outbound=5,
+        context_tokens=50,
+        last_turn_tokens_inbound=4,
+        last_turn_tokens_outbound=2,
+    )
+
+    class FakeResult:
+        def scalar_one_or_none(self):
+            return session
+
+    class FakeSession:
+        def execute(self, stmt):
+            return FakeResult()
+
+    @contextmanager
+    def fake_session_scope(*, commit: bool = True):
+        yield FakeSession()
+
+    service._session_scope = fake_session_scope  # type: ignore[method-assign]
+
+    service.update_token_usage(
+        session_id=session_id,
+        tokens_inbound=100,
+        tokens_outbound=40,
+        context_tokens=900,
+        last_turn_tokens_inbound=25,
+        last_turn_tokens_outbound=7,
+    )
+
+    assert (session.tokens_inbound, session.tokens_outbound) == (100, 40)
+    assert session.context_tokens == 900
+    assert (session.last_turn_tokens_inbound, session.last_turn_tokens_outbound) == (25, 7)
+
+    # Omitted detail fields leave the stored snapshot untouched.
+    service.update_token_usage(session_id=session_id, tokens_inbound=110, tokens_outbound=45)
+
+    assert session.context_tokens == 900
+    assert (session.last_turn_tokens_inbound, session.last_turn_tokens_outbound) == (25, 7)
+
+
 def test_create_session_infers_engine_type_from_catalog_connection():
     project_id = "c1658a20-3558-4f89-b719-9573ef5e271b"
     connection_id = "c5dcdeff-aba0-43e0-95a4-b60074a01381"

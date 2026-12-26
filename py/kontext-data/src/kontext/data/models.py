@@ -101,6 +101,9 @@ class ChatSession(Base):
     # Token usage stats
     tokens_inbound: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=0)
     tokens_outbound: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=0)
+    context_tokens: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    last_turn_tokens_inbound: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    last_turn_tokens_outbound: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     # AuditableEntity fields
     created_by: Mapped[str | None] = mapped_column(String(255), nullable=True)

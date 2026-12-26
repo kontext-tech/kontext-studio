@@ -67,6 +67,37 @@ the bottom so you can continue without scrolling back.
    ![Artifacts the run created — charts, data tables, notebooks, and images — open beside the conversation, so you can inspect the result without leaving the chat.](assets/08-chat-with-an-agent/chat-artifacts.png)
 <!-- /docs:capture -->
 
+Delegation calls name the specialist they run (for example **Run Sub Agent:
+SQL Agent**), nest the specialist's own tool calls underneath, and show that
+call's input and output token usage. Delegated steps reload with the session,
+including sessions created before nested traces were stored.
+
+## Context window and token usage
+
+The ring in the chat header shows how much of the selected model's context
+window the latest model call used. Hover over it for the breakdown:
+
+- **Latest model call (prompt + reply)** — tokens in the model's current
+  context, shown as a percentage and token count of the context window.
+- **Last turn** — prompt and reply tokens for the latest turn. When a turn
+  made several model calls (for example through delegation), it is labelled
+  **Last turn (all calls)**.
+- **Session total** — accumulated prompt and reply tokens across every agent
+  and model call in the session.
+- **Remaining** — tokens left in the context window.
+
+Older sessions fill in latest-turn and context figures from their saved run
+state when opened. The ring turns amber at 80% of the context window and red
+at 95%; when the model's context window is unknown, the header shows session
+token totals instead of a percentage.
+
+Long conversations stay inside the context window automatically: as the
+conversation approaches the limit, the agent replaces older turns in the
+model's context with a summary while keeping the most recent turns verbatim.
+Compaction affects only what is sent to the model; the stored conversation
+and its tool calls stay intact. For models with an unknown context window, the
+agent folds and retries when the provider rejects an oversized request.
+
 ## Artifacts
 
 <!-- docs:capture 08-chat-with-an-agent#4 hash=f7578720a98b -->

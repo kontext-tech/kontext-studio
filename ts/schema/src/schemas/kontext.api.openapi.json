@@ -6706,6 +6706,24 @@
             "type": "integer",
             "nullable": true
           },
+          "contextTokens": {
+            "title": "Contexttokens",
+            "description": "Tokens currently occupying the model context window after the latest turn",
+            "type": "integer",
+            "nullable": true
+          },
+          "lastTurnTokensInbound": {
+            "title": "Lastturntokensinbound",
+            "description": "Input tokens consumed by the latest turn",
+            "type": "integer",
+            "nullable": true
+          },
+          "lastTurnTokensOutbound": {
+            "title": "Lastturntokensoutbound",
+            "description": "Output tokens produced by the latest turn",
+            "type": "integer",
+            "nullable": true
+          },
           "ownerId": {
             "title": "Ownerid",
             "description": "Owner user ID",
@@ -6895,6 +6913,21 @@
             "title": "Segmenttype",
             "description": "Segment type discriminator",
             "default": "tool_call"
+          },
+          "usage": {
+            "description": "Token usage of the sub-agent run invoked by this delegation tool call",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RunTokenUsage"
+              }
+            ],
+            "nullable": true
+          },
+          "agentName": {
+            "title": "Agentname",
+            "description": "Sub-agent display name for a delegation tool call",
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -12985,6 +13018,61 @@
         ],
         "title": "ResetJobRunsRequest",
         "description": "Reset Job Runs Request model from Kontext API"
+      },
+      "RunTokenUsage": {
+        "properties": {
+          "inputTokens": {
+            "title": "Inputtokens",
+            "description": "Input (prompt) tokens consumed by the run",
+            "type": "integer",
+            "nullable": true
+          },
+          "outputTokens": {
+            "title": "Outputtokens",
+            "description": "Output (completion) tokens produced by the run",
+            "type": "integer",
+            "nullable": true
+          },
+          "totalTokens": {
+            "title": "Totaltokens",
+            "description": "Total tokens consumed by the run",
+            "type": "integer",
+            "nullable": true
+          },
+          "cacheReadTokens": {
+            "title": "Cachereadtokens",
+            "description": "Tokens served from the provider prompt cache",
+            "type": "integer",
+            "nullable": true
+          },
+          "cacheWriteTokens": {
+            "title": "Cachewritetokens",
+            "description": "Tokens written to the provider prompt cache",
+            "type": "integer",
+            "nullable": true
+          },
+          "reasoningTokens": {
+            "title": "Reasoningtokens",
+            "description": "Tokens used for model reasoning",
+            "type": "integer",
+            "nullable": true
+          },
+          "contextTokens": {
+            "title": "Contexttokens",
+            "description": "Tokens occupying the model context window after the completed run",
+            "type": "integer",
+            "nullable": true
+          },
+          "cost": {
+            "title": "Cost",
+            "description": "Estimated model cost reported by the provider",
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RunTokenUsage"
       },
       "ScatterChartConfig": {
         "properties": {

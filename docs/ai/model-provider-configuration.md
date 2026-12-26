@@ -66,7 +66,7 @@ These were removed because they are internal tuning knobs, not user decisions:
 
 - `temperature`
 - `top_p`
-- `max_tokens` (derived from curated model metadata)
+- `max_tokens` and `context_window` (derived from curated model metadata)
 - `chainOfThought`, `planner`, `toolPlanning`, `maxSteps`, `extendedThinking`
 
 Only `reasoningEffort` survives as a user control, and only for models whose
@@ -78,7 +78,7 @@ curated metadata reports `reasoningSupported`.
 curated list. It supplies:
 
 - display name, vendor, description
-- `maxTokens` and `reasoningSupported`
+- `maxTokens`, `reasoningSupported`, and `contextWindow`
 - `supportedConnectionKinds` and `providerModelAliases`
 
 It ships as a checked-in snapshot covering the common and current models for
@@ -94,8 +94,11 @@ It is **advisory**. Resolution rules:
   id the user types.
 - `kontext-account` accepts unknown/custom model ids. It only rejects a model
   that is *in the catalog* but not supported by the chosen provider.
-- At runtime, curated models supply metadata (max tokens, reasoning support);
-  custom models get conservative defaults.
+- At runtime, curated models supply metadata (max tokens, context window,
+  reasoning support); custom models get conservative defaults.
+- `contextWindow` drives the chat header's context meter and the harness's
+  proactive compaction threshold. A model without a curated context window
+  shows session totals without a percentage and relies on overflow recovery.
 
 ## Resolution flow
 
@@ -174,7 +177,8 @@ Key modules:
 Add an entry to `foundation-models.json` (regenerating is not required for it to
 be usable). To have it appear as a curated suggestion, include
 `canonicalModelId`, `name`, `vendor`, `adapterType`, `supportedConnectionKinds`,
-and optionally `providerModelAliases`, `maxTokens`, `reasoningSupported`.
+and optionally `providerModelAliases`, `maxTokens`, `reasoningSupported`,
+`contextWindow`.
 
 ## Adding a new provider
 

@@ -49,6 +49,21 @@ def _runtime_model_id(
     return strip_own_provider_prefix(model_id, provider)
 
 
+def _catalog_model_definition(
+    resolved_config: ResolvedModelConfig,
+    service: LanguageModelService,
+) -> Any | None:
+    """Look up curated metadata for the resolved model, when the catalog knows it."""
+    metadata_model_id = resolved_config.canonical_model_id or resolved_config.provider_model_name
+    if not metadata_model_id:
+        return None
+    provider = resolve_provider_from_resolved_config(resolved_config)
+    definition = service.get_model_definition(metadata_model_id, provider)
+    if definition is None:
+        definition = service.get_model_definition(metadata_model_id)
+    return definition
+
+
 def create_model(
     *,
     resolved_config: ResolvedModelConfig,
@@ -65,16 +80,11 @@ def create_model(
     process-global model-connection store.
     """
     runtime_model_id = resolved_config.provider_model_name or resolved_config.canonical_model_id
-    # The curated catalog is keyed by canonical ids, so resolve metadata from
-    # the canonical id even when the runtime name is a provider alias.
-    metadata_model_id = resolved_config.canonical_model_id or runtime_model_id
     provider = resolve_provider_from_resolved_config(resolved_config)
     runtime_credentials = dict(credentials or {})
     service = LanguageModelService()
 
-    model_definition = (
-        service.get_model_definition(metadata_model_id, provider) if metadata_model_id else None
-    )
+    model_definition = _catalog_model_definition(resolved_config, service)
     max_tokens: int | None = model_definition.max_tokens if model_definition else None
     if model_definition:
         provider = provider or resolve_provider_from_model_definition(model_definition)
@@ -114,4 +124,10 @@ def create_model(
     return factory(request)
 
 
-__all__ = ["create_model"]
+def resolve_context_window(resolved_config: ResolvedModelConfig) -> int | None:
+    """Return the curated context window for the resolved model, when known."""
+    definition = _catalog_model_definition(resolved_config, LanguageModelService())
+    return definition.context_window if definition else None
+
+
+__all__ = ["create_model", "resolve_context_window"]

@@ -4,7 +4,9 @@ import type {
    ArtifactEventData,
    ChatMessage,
    ChatToolCallSegment,
+   RunCompletedEventData,
    RunPausedEventData,
+   RunTokenUsage,
    SimpleRunEvent,
    ToolCall,
    ToolCallCompletedEventData,
@@ -109,8 +111,85 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             state.updateMessage(aiMessageId, { segments });
          };
 
+         // Keep the session's displayed totals in step with the backend, which
+         // persists the same per-run deltas when the stream finishes. Member
+         // run completions also count toward the session total, but only the
+         // coordinator's completion defines latest-turn/context usage.
+         const recordRunTokenUsage = (
+            usage: RunTokenUsage | null | undefined,
+            isSubAgent = false
+         ) => {
+            if (!usage) {
+               return;
+            }
+            const currentSession = get().chatSession;
+            if (!currentSession || currentSession.id !== sessionId) {
+               return;
+            }
+            const nextSession = {
+               ...currentSession,
+               tokensInbound:
+                  (currentSession.tokensInbound ?? 0) +
+                  (usage.inputTokens ?? 0),
+               tokensOutbound:
+                  (currentSession.tokensOutbound ?? 0) +
+                  (usage.outputTokens ?? 0)
+            };
+            if (isSubAgent) {
+               state.setChatSession(nextSession);
+               return;
+            }
+            state.setChatSession({
+               ...nextSession,
+               lastTurnTokensInbound:
+                  usage.inputTokens ??
+                  currentSession.lastTurnTokensInbound ??
+                  null,
+               lastTurnTokensOutbound:
+                  usage.outputTokens ??
+                  currentSession.lastTurnTokensOutbound ??
+                  null,
+               contextTokens:
+                  usage.contextTokens ?? currentSession.contextTokens ?? null
+            });
+         };
+
          // Stack of tool call IDs that are currently "open" for delegation
          const delegationStack: string[] = [];
+
+         const attachSubAgentUsage = (
+            usage: RunTokenUsage | null | undefined,
+            agentName?: string | null
+         ) => {
+            if (!usage && !agentName) {
+               return;
+            }
+            const currentMessage = getAiMessage();
+            if (!currentMessage) {
+               return;
+            }
+            const parentId =
+               delegationStack.length > 0
+                  ? delegationStack[delegationStack.length - 1]
+                  : undefined;
+            if (!parentId) {
+               return;
+            }
+            const updated = currentMessage.segments.map((segment) => {
+               if (
+                  isToolCallSegment(segment) &&
+                  segment.toolCallId === parentId
+               ) {
+                  return {
+                     ...segment,
+                     ...(usage ? { usage } : {}),
+                     ...(agentName ? { agentName } : {})
+                  };
+               }
+               return segment;
+            });
+            updateAiSegments(updated);
+         };
 
          const handleRunContent = (event: SimpleRunEvent) => {
             const currentMessage = getAiMessage();
@@ -323,11 +402,23 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                         case RunEvent.RunContent:
                            handleRunContent(event);
                            break;
-                        case RunEvent.RunCompleted:
+                        case RunEvent.RunCompleted: {
+                           const completedData = event.eventData as
+                              RunCompletedEventData | null | undefined;
+                           if (completedData?.parentRunId) {
+                              attachSubAgentUsage(
+                                 completedData.usage,
+                                 completedData.agentName
+                              );
+                              recordRunTokenUsage(completedData.usage, true);
+                              break;
+                           }
                            state.updateMessage(aiMessageId, {
                               status: "completed"
                            });
+                           recordRunTokenUsage(completedData?.usage);
                            break;
+                        }
                         case RunEvent.RunPaused: {
                            const pauseData =
                               event.eventData as RunPausedEventData;

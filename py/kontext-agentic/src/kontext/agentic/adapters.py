@@ -16,8 +16,10 @@ change, not a change to any blueprint.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable
 from importlib import import_module
+from typing import TYPE_CHECKING, Any
 
 from kontext.agent import (
     AgentKind,
@@ -25,15 +27,28 @@ from kontext.agent import (
     BaseAgenticSystem,
     normalize_agent_kind,
 )
-from kontext.agent.harness import AgentCreationContext, get_framework_adapter
+from kontext.agent.harness import (
+    AgentCreationContext,
+    SessionHistoryEnricher,
+    SessionUsageExtractor,
+    SessionUsageSnapshot,
+    get_framework_adapter,
+)
+
+if TYPE_CHECKING:
+    from kontext.schema import ChatMessage
 
 __all__ = [
     "AgentBlueprint",
     "AgentCreationContext",
     "create_agentic_system",
+    "enrich_session_messages",
+    "extract_session_usage",
     "get_agent_blueprint",
     "register_agent_blueprint",
 ]
+
+logger = logging.getLogger(__name__)
 
 AgentBlueprint = Callable[[AgentCreationContext], Awaitable[AgentSpec]]
 
@@ -79,3 +94,43 @@ async def create_agentic_system(
     blueprint = get_agent_blueprint(agent_type)
     spec = await blueprint(context)
     return await harness.create_agentic_system(spec=spec, context=context)
+
+
+def _call_adapter_capability(capability: type[Any], method_name: str, *args: Any) -> Any:
+    try:
+        harness = get_framework_adapter()
+    except LookupError:
+        return None
+    if not isinstance(harness, capability):
+        return None
+    try:
+        return getattr(harness, method_name)(*args)
+    except Exception:
+        logger.warning("Harness adapter failed to %s", method_name, exc_info=True)
+        return None
+
+
+def extract_session_usage(state_json: str | None) -> SessionUsageSnapshot | None:
+    """Read usage back out of opaque harness state via the active adapter.
+
+    The harness adapter owns the blob format; adapters that do not implement
+    the optional :class:`SessionUsageExtractor` capability return ``None``.
+    """
+    if not state_json:
+        return None
+    return _call_adapter_capability(SessionUsageExtractor, "extract_session_usage", state_json)
+
+
+def enrich_session_messages(
+    state_json: str | None, messages: list[ChatMessage]
+) -> list[ChatMessage] | None:
+    """Add harness-only detail to a message snapshot via the active adapter.
+
+    Adapters that do not implement the optional
+    :class:`SessionHistoryEnricher` capability return ``None``.
+    """
+    if not state_json:
+        return None
+    return _call_adapter_capability(
+        SessionHistoryEnricher, "enrich_session_messages", state_json, messages
+    )

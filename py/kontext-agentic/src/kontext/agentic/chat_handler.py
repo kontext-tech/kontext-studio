@@ -10,21 +10,30 @@ The concerns live in sibling modules; this class composes them:
 import logging
 from collections.abc import AsyncGenerator
 
-from kontext.agent import BaseAgenticSystem, StreamOptions, get_tool_call_client_policy
+from kontext.agent import (
+    BaseAgenticSystem,
+    MessageRecord,
+    StreamOptions,
+    get_tool_call_client_policy,
+)
+from kontext.common.constants import is_delegation_tool_name
 from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
-from kontext.data import ChatSessionTokenUsageDataService
+from kontext.data import AgentRunStateDataService, ChatSessionTokenUsageDataService
 from kontext.schema import (
     ChatMessage,
     ChatMessageType,
     ChatRequest,
     ChatSessionModel,
+    ChatToolCallSegment,
     ProjectModel,
+    RunCompletedEventData,
     RunEvent,
+    RunTokenUsage,
     SimpleRunEvent,
     ToolCall,
 )
 
-from .adapters import create_agentic_system
+from .adapters import create_agentic_system, enrich_session_messages
 from .artifact_stream_events import build_artifact_stream_events
 from .chat_context import (
     build_agent_creation_context,
@@ -33,6 +42,65 @@ from .chat_context import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _needs_subagent_enrichment(messages: list[ChatMessage]) -> bool:
+    for message in messages:
+        child_parent_ids = {
+            getattr(segment.root, "parent_id", None)
+            for segment in message.segments
+            if getattr(segment.root, "parent_id", None)
+        }
+        for segment in message.segments:
+            root = segment.root
+            if (
+                isinstance(root, ChatToolCallSegment)
+                and is_delegation_tool_name(root.tool_name)
+                and root.tool_call_id
+                and root.tool_call_id not in child_parent_ids
+            ):
+                return True
+    return False
+
+
+async def _enrich_subagent_history(
+    store: AgentRunStateDataService,
+    session_id: str,
+    messages: list[ChatMessage],
+) -> list[ChatMessage]:
+    if not _needs_subagent_enrichment(messages):
+        return messages
+    try:
+        state_json = await store.load_harness_state(session_id)
+        enriched = enrich_session_messages(state_json, messages)
+    except Exception:
+        logger.warning(
+            "Failed to load sub-agent history detail for session %s",
+            session_id,
+            exc_info=True,
+        )
+        return messages
+    if enriched is None or enriched == messages:
+        return messages
+    try:
+        await store.replace_session_messages(
+            session_id,
+            [
+                MessageRecord(
+                    session_id=session_id,
+                    message_json=message.model_dump_json(),
+                    seq=index,
+                )
+                for index, message in enumerate(enriched)
+            ],
+        )
+    except Exception:
+        logger.warning(
+            "Failed to persist enriched history for session %s",
+            session_id,
+            exc_info=True,
+        )
+    return enriched
 
 
 class ChatHandler:
@@ -71,6 +139,10 @@ class ChatHandler:
                     exc,
                 )
 
+        last_turn_usage: RunTokenUsage | None = None
+        turn_usage_inbound = 0
+        turn_usage_outbound = 0
+        saw_turn_usage = False
         try:
             async for event in agent.stream_response(
                 message,
@@ -82,6 +154,17 @@ class ChatHandler:
                     emit_tool_call_events=emit_tool_call_events,
                 ),
             ):
+                if event.event_type == RunEvent.RUNCOMPLETED:
+                    event_data = getattr(event, "event_data", None)
+                    event_root = getattr(event_data, "root", None)
+                    if isinstance(event_root, RunCompletedEventData) and event_root.usage:
+                        usage = event_root.usage
+                        saw_turn_usage = True
+                        turn_usage_inbound += usage.input_tokens or 0
+                        turn_usage_outbound += usage.output_tokens or 0
+                        if not event_root.parent_run_id:
+                            last_turn_usage = usage
+
                 yield (
                     event.model_dump_json(by_alias=True, exclude_none=True, ensure_ascii=True)
                     + "\n"
@@ -140,19 +223,28 @@ class ChatHandler:
                 + "\n"
             )
 
-        if session_id and project_id:
+        if session_id and project_id and saw_turn_usage:
             try:
-                token_counts = agent.get_token_usage(session_id=session_id)
-                if token_counts:
-                    await record_session_token_usage(
-                        agent_tokens=token_counts,
-                        session_id=session_id,
-                        project_id=project_id,
-                        run_id=run_id,
-                        chat_session_service=chat_session_service,
-                        token_usage_service=token_usage_service,
-                        logger_=self.logger,
-                    )
+                await record_session_token_usage(
+                    token_delta=(turn_usage_inbound, turn_usage_outbound),
+                    session_id=session_id,
+                    project_id=project_id,
+                    run_id=run_id,
+                    chat_session_service=chat_session_service,
+                    token_usage_service=token_usage_service,
+                    last_turn_tokens_inbound=(
+                        (last_turn_usage.input_tokens or 0) if last_turn_usage is not None else None
+                    ),
+                    last_turn_tokens_outbound=(
+                        (last_turn_usage.output_tokens or 0)
+                        if last_turn_usage is not None
+                        else None
+                    ),
+                    context_tokens=(
+                        last_turn_usage.context_tokens if last_turn_usage is not None else None
+                    ),
+                    logger_=self.logger,
+                )
             except Exception as exc:
                 self.logger.error("Failed to update token usage: %s", exc)
 
@@ -213,8 +305,10 @@ class ChatHandler:
         if not session_id:
             return []
         _ = (runtime_provider, user_id, session)
-        records = await build_run_state_store(project.id).list_messages(session_id)
+        store = build_run_state_store(project.id)
+        records = await store.list_messages(session_id)
         messages = [ChatMessage.model_validate_json(record.message_json) for record in records]
+        messages = await _enrich_subagent_history(store, session_id, messages)
         if messages and messages[0].type == ChatMessageType.SYSTEM:
             messages = messages[1:]
         return messages

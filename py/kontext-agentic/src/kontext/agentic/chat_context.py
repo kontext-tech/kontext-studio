@@ -182,18 +182,29 @@ async def build_agent_creation_context(
 
 async def record_session_token_usage(
     *,
-    agent_tokens: tuple[int, int],
+    token_delta: tuple[int, int],
     session_id: str,
     project_id: str,
     run_id: str | None,
     chat_session_service: IChatSessionProtocol | None,
     token_usage_service: ChatSessionTokenUsageDataService | None,
+    last_turn_tokens_inbound: int | None = None,
+    last_turn_tokens_outbound: int | None = None,
+    context_tokens: int | None = None,
     logger_: logging.Logger | None = None,
 ) -> None:
-    """Record post-run token usage as a delta plus cumulative session totals."""
+    """Record a turn's neutral event usage onto cumulative session totals.
+
+    ``token_delta`` is the sum of ``RunCompleted`` usage reported by the
+    harness during this turn (coordinator and sub-agents). The previous
+    session totals are loaded so the new cumulative values and the time-series
+    delta stay consistent. ``last_turn_tokens_*`` and ``context_tokens``
+    describe the turn that just finished for session-detail displays and are
+    left untouched when not reported.
+    """
     log = logger_ or logger
     try:
-        tokens_inbound, tokens_outbound = agent_tokens
+        delta_inbound, delta_outbound = token_delta
 
         # Get previous cumulative totals for delta calculation
         # NOTE: This read-then-write pattern has a theoretical race condition
@@ -213,6 +224,9 @@ async def record_session_token_usage(
                     session_model_selection_id = previous_session.model_selection_id
             except Exception as exc:
                 log.warning("Failed to get previous session for delta calculation: %s", exc)
+
+        tokens_inbound = previous_inbound + delta_inbound
+        tokens_outbound = previous_outbound + delta_outbound
 
         # Record time-series entry with delta
         if token_usage_service is not None:
@@ -238,6 +252,9 @@ async def record_session_token_usage(
                 session_id=session_id,
                 tokens_inbound=tokens_inbound,
                 tokens_outbound=tokens_outbound,
+                context_tokens=context_tokens,
+                last_turn_tokens_inbound=last_turn_tokens_inbound,
+                last_turn_tokens_outbound=last_turn_tokens_outbound,
             )
     except Exception as exc:
         log.error("Failed to update token usage: %s", exc)

@@ -9,6 +9,8 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
+from .run_token_usage import RunTokenUsage
+
 
 class RunCompletedEventData(SchemaModel):
     model_config = ConfigDict(
@@ -16,4 +18,28 @@ class RunCompletedEventData(SchemaModel):
     )
     content_type: Annotated[
         str | None, Field(alias="contentType", description="Type of content")
+    ] = None
+    usage: Annotated[
+        RunTokenUsage | None, Field(description="Token usage for the completed run")
+    ] = None
+    agent_id: Annotated[
+        str | None,
+        Field(
+            alias="agentId",
+            description="Sub-agent identifier when a delegated member run completed",
+        ),
+    ] = None
+    agent_name: Annotated[
+        str | None,
+        Field(
+            alias="agentName",
+            description="Sub-agent display name when a delegated member run completed",
+        ),
+    ] = None
+    parent_run_id: Annotated[
+        str | None,
+        Field(
+            alias="parentRunId",
+            description="Coordinator run that spawned this delegated member run",
+        ),
     ] = None

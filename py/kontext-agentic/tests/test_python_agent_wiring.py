@@ -117,8 +117,9 @@ async def test_coordinator_spec_composes_specialists_by_members(
         AgentKind.NOTEBOOK,
         AgentKind.PYTHON,
     ]
-    assert spec.share_member_interactions is True
-    assert spec.add_member_history is True
+    assert spec.stream_member_events is True
+    assert spec.share_member_context is False
+    assert spec.add_member_history is False
     assert spec.persist_member_responses is True
 
     instructions = _instructions(spec)

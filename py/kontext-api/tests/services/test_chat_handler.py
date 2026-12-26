@@ -27,7 +27,9 @@ from kontext.schema import (
     NotebookUpsertBlockAction,
     NotebookUpsertBlockActionPayload,
     PythonExecutionApprovalMode,
+    RunCompletedEventData,
     RunEvent,
+    RunTokenUsage,
     SimpleRunEvent,
     ToolCall,
     ToolCallCompletedEventData,
@@ -203,6 +205,77 @@ class TestStreamAgentResponse:
             "RunCompleted",
         ]
         assert events[1]["eventData"]["artifact"]["artifactId"] == artifact_id
+
+    @pytest.mark.asyncio
+    async def test_records_latest_turn_and_context_usage(self, chat_handler, mock_agent):
+        """The completed event's usage feeds latest-turn and context fields on the session."""
+        session_id = str(uuid.uuid4())
+        project_id = str(uuid.uuid4())
+        recorded: dict[str, object] = {}
+
+        async def mock_stream_response(*args, **kwargs):
+            yield SimpleRunEvent(
+                event_type=RunEvent.RUNCOMPLETED,
+                event_data=EventData(
+                    root=RunCompletedEventData(
+                        content_type="str",
+                        agent_id="sql-agent",
+                        agent_name="SQL Agent",
+                        parent_run_id="root-run",
+                        usage=RunTokenUsage(
+                            input_tokens=100,
+                            output_tokens=20,
+                            total_tokens=120,
+                        ),
+                    )
+                ),
+            )
+            yield SimpleRunEvent(
+                event_type=RunEvent.RUNCOMPLETED,
+                event_data=EventData(
+                    root=RunCompletedEventData(
+                        content_type="str",
+                        usage=RunTokenUsage(
+                            input_tokens=250,
+                            output_tokens=60,
+                            total_tokens=310,
+                            context_tokens=4200,
+                        ),
+                    )
+                ),
+            )
+
+        mock_agent.stream_response = mock_stream_response
+
+        class _ChatSessionService:
+            async def get_session(self, session_id):
+                _ = session_id
+                return SimpleNamespace(
+                    tokens_inbound=1000,
+                    tokens_outbound=300,
+                    model_selection_id=None,
+                )
+
+            async def update_token_usage(self, *args, **kwargs):
+                _ = args
+                recorded.update(kwargs)
+
+        events = []
+        async for event_json in chat_handler.stream_agent_response(
+            mock_agent,
+            "Hello",
+            session_id=session_id,
+            project_id=project_id,
+            chat_session_service=_ChatSessionService(),
+        ):
+            events.append(json.loads(event_json.strip()))
+
+        assert recorded["session_id"] == session_id
+        assert recorded["tokens_inbound"] == 1350
+        assert recorded["tokens_outbound"] == 380
+        assert recorded["context_tokens"] == 4200
+        assert recorded["last_turn_tokens_inbound"] == 250
+        assert recorded["last_turn_tokens_outbound"] == 60
 
 
 class TestCreateAgent:

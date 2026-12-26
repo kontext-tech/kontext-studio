@@ -44,7 +44,9 @@ The coordinator blueprint composes four specialist blueprints: SQL, Chart,
 Notebook, and Python. `AgentKind.COORDINATOR` is a blueprint selector, not a
 runtime type; a spec with `members` can become an Agno `Team` or a hierarchical
 agent in another harness. Members share session state, so table and artifact
-handles written by one specialist are visible to the others.
+handles written by one specialist are visible to the others. Member
+completions stream live with their own usage, and reload restores nested
+member tool calls and usage from the harness blob.
 
 Ownership is by artifact, not by language:
 
@@ -95,10 +97,16 @@ registered result type. See [Tool result schemas](tool-results-schema.md).
 4. The agent calls tools. SQL goes through the `kontext-query` port to the
    active engine; artifacts persist through the owning domain service.
 5. The adapter streams neutral `SimpleRunEvent`s to the API, which forwards
-   them over SSE. A client-side tool pauses the run and resumes it when the
+   them over SSE. Root and sub-agent completions carry neutral `RunTokenUsage`
+   (with sub-agent attribution), so the client can show per-sub-agent and
+   session totals. A client-side tool pauses the run and resumes it when the
    result returns.
 6. `SessionPersistence` stores platform-facing messages and an opaque
-   harness-state blob. The adapter owns neither database nor deletion.
+   harness-state blob; the blob also carries compaction records. Post-run
+   usage is accumulated from the neutral completion events and persisted to
+   the chat session, including latest-turn and context figures; older sessions
+   are backfilled through the adapter's usage capability. The adapter owns
+   neither database nor deletion.
 
 ## Notebook generation
 

@@ -198,4 +198,24 @@ describe("ToolCallDisplay", () => {
       expect(screen.getByText("transfer.block_id")).toBeInTheDocument();
       expect(screen.getByText("block-789")).toBeInTheDocument();
    });
+
+   it("shows the sub-agent name and token usage on a delegation call", () => {
+      const toolCall = makeToolCall({
+         toolName: "delegate_task_to_member",
+         toolArgs: { member_id: "project-1-sql" },
+         agentName: "SQL Agent",
+         usage: {
+            inputTokens: 68_478,
+            outputTokens: 6_916,
+            totalTokens: 75_394
+         }
+      });
+
+      render(<ToolCallDisplay toolCall={toolCall} allSegments={[toolCall]} />);
+
+      expect(screen.getByText("Run Sub Agent: SQL Agent")).toBeInTheDocument();
+      const usage = screen.getByTestId("tool-call-usage");
+      expect(usage).toHaveTextContent("68.5K in · 6.9K out");
+      expect(usage).toHaveAttribute("title", "68,478 in · 6,916 out");
+   });
 });

@@ -57,6 +57,7 @@ def _build_catalog_entries() -> list[ModelCatalogEntry]:
 
         model_meta = foundation_model_by_id.get(connection.canonical_model_id)
         reasoning_supported = bool(model_meta.reasoning_supported) if model_meta else False
+        context_window = model_meta.context_window if model_meta else None
 
         provider_model_name = connection.provider_model_name
         if provider_model_name is None and model_meta is not None:
@@ -77,6 +78,7 @@ def _build_catalog_entries() -> list[ModelCatalogEntry]:
                 endpoint_base_url=connection.endpoint_base_url,
                 reasoning_effort=connection.reasoning_effort,
                 reasoning_supported=reasoning_supported,
+                context_window=context_window,
                 availability=ModelAvailability.AVAILABLE,
                 validation_state=connection.validation_state,
                 enabled=connection.enabled,
