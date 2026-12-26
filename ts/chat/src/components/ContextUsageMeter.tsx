@@ -1,6 +1,10 @@
 import { Popover, Progress, Typography, theme } from "antd";
 import React from "react";
-import { formatExactTokenCount, formatTokenCount } from "../utils/tokenUsage";
+import {
+   formatExactTokenCount,
+   formatTokenCount,
+   formatUsagePercent
+} from "../utils/tokenUsage";
 
 const { Text } = Typography;
 const { useToken } = theme;
@@ -108,12 +112,10 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
       contextUsed != null && contextUsed >= 0 && hasContextWindow
          ? Math.min(
               100,
-              Math.max(
-                 0,
-                 Math.round((contextUsed / (contextWindow as number)) * 100)
-              )
+              Math.max(0, (contextUsed / (contextWindow as number)) * 100)
            )
          : null;
+   const percentLabel = percent != null ? formatUsagePercent(percent) : null;
 
    if (percent == null && !hasSessionUsage) {
       return null;
@@ -130,14 +132,18 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
       lastTurnTokensInbound != null || lastTurnTokensOutbound != null;
    const lastIn = lastTurnTokensInbound ?? 0;
    const lastOut = lastTurnTokensOutbound ?? 0;
+   // A turn can make several model calls (team delegation, tool loops); the
+   // context meter only tracks the final call, so say so when they differ.
+   const lastTurnSpansCalls =
+      contextUsed != null && hasLastTurn && lastIn + lastOut > contextUsed;
    const remaining =
       percent != null && contextUsed != null && hasContextWindow
          ? Math.max((contextWindow as number) - contextUsed, 0)
          : null;
 
    const triggerLabel =
-      percent != null
-         ? `${percent}%`
+      percentLabel != null
+         ? percentLabel
          : `${formatTokenCount(sessionIn)} in · ${formatTokenCount(sessionOut)} out`;
 
    const details = (
@@ -153,8 +159,11 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                      marginTop: 8
                   }}
                >
-                  <Text>{percent}% used</Text>
-                  <Text type="secondary">
+                  <Text>{percentLabel} used</Text>
+                  <Text
+                     type="secondary"
+                     title={`${formatExactTokenCount(contextUsed)} / ${formatExactTokenCount(contextWindow as number)} tokens`}
+                  >
                      {formatTokenCount(contextUsed)} /{" "}
                      {formatTokenCount(contextWindow as number)}
                   </Text>
@@ -164,16 +173,27 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                   showInfo={false}
                   size="small"
                   strokeColor={color}
-                  style={{ margin: "6px 0 10px" }}
+                  style={{ margin: "6px 0 2px" }}
                />
+               <div style={{ marginBottom: 10 }}>
+                  <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+                     Latest model call (prompt + reply)
+                  </Text>
+               </div>
             </>
          )}
          {hasLastTurn && (
             <DetailRow
-               label="Last turn"
+               label={
+                  lastTurnSpansCalls ? "Last turn (all calls)" : "Last turn"
+               }
                testId="context-last-turn"
                value={`${formatTokenCount(lastIn)} in · ${formatTokenCount(lastOut)} out`}
-               title={`${formatExactTokenCount(lastIn)} in · ${formatExactTokenCount(lastOut)} out`}
+               title={
+                  lastTurnSpansCalls
+                     ? `${formatExactTokenCount(lastIn)} in · ${formatExactTokenCount(lastOut)} out across every model call in the latest turn`
+                     : `${formatExactTokenCount(lastIn)} in · ${formatExactTokenCount(lastOut)} out`
+               }
             />
          )}
          <DetailRow
@@ -186,7 +206,7 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
             <DetailRow
                label="Remaining"
                testId="context-remaining"
-               value={`${formatTokenCount(remaining)} tokens`}
+               value={`${formatExactTokenCount(remaining)} tokens`}
             />
          )}
       </div>
@@ -203,7 +223,9 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
             type="button"
             data-testid="chat-context-usage"
             aria-label={
-               percent != null ? `Context usage ${percent}%` : "Token usage"
+               percentLabel != null
+                  ? `Context usage ${percentLabel}`
+                  : "Token usage"
             }
             style={{
                display: "inline-flex",

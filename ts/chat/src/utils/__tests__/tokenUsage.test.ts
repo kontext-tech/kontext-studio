@@ -1,6 +1,10 @@
 /// <reference types="jest" />
 
-import { formatExactTokenCount, formatTokenCount } from "../tokenUsage";
+import {
+   formatExactTokenCount,
+   formatTokenCount,
+   formatUsagePercent
+} from "../tokenUsage";
 
 describe("token count formatting", () => {
    it("keeps counts below one thousand exact", () => {
@@ -16,5 +20,12 @@ describe("token count formatting", () => {
 
    it("formats exact counts with thousands separators", () => {
       expect(formatExactTokenCount(12400)).toBe("12,400");
+   });
+
+   it("keeps a decimal on sub-10% usage figures", () => {
+      expect(formatUsagePercent(0.6915)).toBe("0.7%");
+      expect(formatUsagePercent(4)).toBe("4%");
+      expect(formatUsagePercent(48.24)).toBe("48%");
+      expect(formatUsagePercent(0)).toBe("0%");
    });
 });

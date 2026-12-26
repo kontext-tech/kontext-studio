@@ -86,7 +86,37 @@ describe("ChatHeader context usage", () => {
          "2.5K in · 400 out"
       );
       expect(screen.getByTestId("context-remaining")).toHaveTextContent(
-         "258.8K tokens"
+         "258,800 tokens"
+      );
+   });
+
+   it("distinguishes the final-call context from the full last-turn usage", async () => {
+      renderHeader(
+         makeSession({
+            tokensInbound: 112_101,
+            tokensOutbound: 10_479,
+            contextTokens: 7_250,
+            lastTurnTokensInbound: 14_372,
+            lastTurnTokensOutbound: 1_999
+         }),
+         1_048_576
+      );
+
+      const trigger = screen.getByTestId("chat-context-usage");
+      expect(trigger).toHaveTextContent("0.7%");
+
+      fireEvent.mouseEnter(trigger);
+
+      const details = await screen.findByTestId("chat-context-details");
+      expect(details).toHaveTextContent("0.7% used");
+      expect(details).toHaveTextContent("7.3K / 1M");
+      expect(details).toHaveTextContent("Latest model call (prompt + reply)");
+      expect(details).toHaveTextContent("Last turn (all calls)");
+      expect(screen.getByTestId("context-last-turn")).toHaveTextContent(
+         "14.4K in · 2K out"
+      );
+      expect(screen.getByTestId("context-remaining")).toHaveTextContent(
+         "1,041,326 tokens"
       );
    });
 

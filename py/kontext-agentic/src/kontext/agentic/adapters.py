@@ -16,6 +16,7 @@ change, not a change to any blueprint.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable
 from importlib import import_module
 
@@ -25,15 +26,23 @@ from kontext.agent import (
     BaseAgenticSystem,
     normalize_agent_kind,
 )
-from kontext.agent.harness import AgentCreationContext, get_framework_adapter
+from kontext.agent.harness import (
+    AgentCreationContext,
+    SessionUsageExtractor,
+    SessionUsageSnapshot,
+    get_framework_adapter,
+)
 
 __all__ = [
     "AgentBlueprint",
     "AgentCreationContext",
     "create_agentic_system",
+    "extract_session_usage",
     "get_agent_blueprint",
     "register_agent_blueprint",
 ]
+
+logger = logging.getLogger(__name__)
 
 AgentBlueprint = Callable[[AgentCreationContext], Awaitable[AgentSpec]]
 
@@ -79,3 +88,24 @@ async def create_agentic_system(
     blueprint = get_agent_blueprint(agent_type)
     spec = await blueprint(context)
     return await harness.create_agentic_system(spec=spec, context=context)
+
+
+def extract_session_usage(state_json: str | None) -> SessionUsageSnapshot | None:
+    """Read usage back out of opaque harness state via the active adapter.
+
+    The harness adapter owns the blob format; adapters that do not implement
+    the optional :class:`SessionUsageExtractor` capability return ``None``.
+    """
+    if not state_json:
+        return None
+    try:
+        harness = get_framework_adapter()
+    except LookupError:
+        return None
+    if not isinstance(harness, SessionUsageExtractor):
+        return None
+    try:
+        return harness.extract_session_usage(state_json)
+    except Exception:
+        logger.warning("Harness adapter failed to extract session usage", exc_info=True)
+        return None
