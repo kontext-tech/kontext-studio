@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from importlib import import_module
+from typing import TYPE_CHECKING
 
 from kontext.agent import (
     AgentKind,
@@ -28,15 +29,20 @@ from kontext.agent import (
 )
 from kontext.agent.harness import (
     AgentCreationContext,
+    SessionHistoryEnricher,
     SessionUsageExtractor,
     SessionUsageSnapshot,
     get_framework_adapter,
 )
 
+if TYPE_CHECKING:
+    from kontext.schema import ChatMessage
+
 __all__ = [
     "AgentBlueprint",
     "AgentCreationContext",
     "create_agentic_system",
+    "enrich_session_messages",
     "extract_session_usage",
     "get_agent_blueprint",
     "register_agent_blueprint",
@@ -108,4 +114,27 @@ def extract_session_usage(state_json: str | None) -> SessionUsageSnapshot | None
         return harness.extract_session_usage(state_json)
     except Exception:
         logger.warning("Harness adapter failed to extract session usage", exc_info=True)
+        return None
+
+
+def enrich_session_messages(
+    state_json: str | None, messages: list[ChatMessage]
+) -> list[ChatMessage] | None:
+    """Add harness-only detail to a message snapshot via the active adapter.
+
+    Adapters that do not implement the optional
+    :class:`SessionHistoryEnricher` capability return ``None``.
+    """
+    if not state_json:
+        return None
+    try:
+        harness = get_framework_adapter()
+    except LookupError:
+        return None
+    if not isinstance(harness, SessionHistoryEnricher):
+        return None
+    try:
+        return harness.enrich_session_messages(state_json, messages)
+    except Exception:
+        logger.warning("Harness adapter failed to enrich session history", exc_info=True)
         return None

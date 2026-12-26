@@ -10,7 +10,7 @@ from kontext.harness.agno.event_converters import (
     EventConverter,
     context_tokens_from_messages,
 )
-from kontext.harness.agno.system import _with_context_tokens
+from kontext.harness.agno.system import _is_sub_agent_completion, _with_context_tokens
 from kontext.schema import (
     EventData,
     RunCompletedEventData,
@@ -142,3 +142,47 @@ def test_with_context_tokens_attaches_context_occupancy() -> None:
 
     bare = SimpleRunEvent(event_type=RunEvent.RUNCOMPLETED)
     assert _with_context_tokens(bare, 1234) is bare
+
+
+def test_member_run_completion_carries_agent_attribution_and_is_not_root() -> None:
+    from agno.run.agent import RunCompletedEvent
+
+    events = EventConverter().to_simple_event(
+        RunCompletedEvent(
+            agent_id="team-sql",
+            agent_name="SQL Agent",
+            run_id="member-run-1",
+            parent_run_id="team-run-1",
+            metrics=RunMetrics(input_tokens=680, output_tokens=70, total_tokens=750),
+        )
+    )
+
+    root = events[0].event_data.root  # type: ignore[union-attr]
+    assert isinstance(root, RunCompletedEventData)
+    assert (root.agent_id, root.agent_name, root.parent_run_id) == (
+        "team-sql",
+        "SQL Agent",
+        "team-run-1",
+    )
+    assert root.usage is not None
+    assert (root.usage.input_tokens, root.usage.output_tokens) == (680, 70)
+    assert _is_sub_agent_completion(events[0]) is True
+
+
+def test_team_run_completion_has_no_member_attribution() -> None:
+    from agno.run.team import RunCompletedEvent as TeamRunCompletedEvent
+
+    events = EventConverter().to_simple_event(
+        TeamRunCompletedEvent(
+            team_id="team-1",
+            run_id="team-run-1",
+            metrics=RunMetrics(input_tokens=1200, output_tokens=80, total_tokens=1280),
+        )
+    )
+
+    root = events[0].event_data.root  # type: ignore[union-attr]
+    assert isinstance(root, RunCompletedEventData)
+    assert root.agent_id is None
+    assert root.agent_name is None
+    assert root.parent_run_id is None
+    assert _is_sub_agent_completion(events[0]) is False

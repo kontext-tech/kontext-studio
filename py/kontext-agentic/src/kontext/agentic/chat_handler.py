@@ -10,14 +10,21 @@ The concerns live in sibling modules; this class composes them:
 import logging
 from collections.abc import AsyncGenerator
 
-from kontext.agent import BaseAgenticSystem, StreamOptions, get_tool_call_client_policy
+from kontext.agent import (
+    BaseAgenticSystem,
+    MessageRecord,
+    StreamOptions,
+    get_tool_call_client_policy,
+)
+from kontext.common.constants import DELEGATION_TOOL_NAMES
 from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
-from kontext.data import ChatSessionTokenUsageDataService
+from kontext.data import AgentRunStateDataService, ChatSessionTokenUsageDataService
 from kontext.schema import (
     ChatMessage,
     ChatMessageType,
     ChatRequest,
     ChatSessionModel,
+    ChatToolCallSegment,
     ProjectModel,
     RunCompletedEventData,
     RunEvent,
@@ -26,7 +33,7 @@ from kontext.schema import (
     ToolCall,
 )
 
-from .adapters import create_agentic_system
+from .adapters import create_agentic_system, enrich_session_messages
 from .artifact_stream_events import build_artifact_stream_events
 from .chat_context import (
     build_agent_creation_context,
@@ -35,6 +42,75 @@ from .chat_context import (
 )
 
 logger = logging.getLogger(__name__)
+
+_DELEGATION_TOOL_NAME_SET = {name.lower() for name in DELEGATION_TOOL_NAMES}
+
+
+def _is_delegation_tool_name(name: str | None) -> bool:
+    if not name:
+        return False
+    normalized = "_".join(name.strip().lower().replace("-", " ").split())
+    return normalized in _DELEGATION_TOOL_NAME_SET or "sub_agent" in normalized
+
+
+def _needs_subagent_enrichment(messages: list[ChatMessage]) -> bool:
+    for message in messages:
+        child_parent_ids = {
+            getattr(segment.root, "parent_id", None)
+            for segment in message.segments
+            if getattr(segment.root, "parent_id", None)
+        }
+        for segment in message.segments:
+            root = segment.root
+            if not isinstance(root, ChatToolCallSegment):
+                continue
+            if not _is_delegation_tool_name(root.tool_name):
+                continue
+            if root.tool_call_id and root.tool_call_id not in child_parent_ids:
+                return True
+            if root.usage is None:
+                return True
+    return False
+
+
+async def _enrich_subagent_history(
+    store: AgentRunStateDataService,
+    session_id: str,
+    messages: list[ChatMessage],
+) -> list[ChatMessage]:
+    if not _needs_subagent_enrichment(messages):
+        return messages
+    try:
+        state_json = await store.load_harness_state(session_id)
+        enriched = enrich_session_messages(state_json, messages)
+    except Exception:
+        logger.warning(
+            "Failed to load sub-agent history detail for session %s",
+            session_id,
+            exc_info=True,
+        )
+        return messages
+    if enriched is None or enriched == messages:
+        return messages
+    try:
+        await store.replace_session_messages(
+            session_id,
+            [
+                MessageRecord(
+                    session_id=session_id,
+                    message_json=message.model_dump_json(),
+                    seq=index,
+                )
+                for index, message in enumerate(enriched)
+            ],
+        )
+    except Exception:
+        logger.warning(
+            "Failed to persist enriched history for session %s",
+            session_id,
+            exc_info=True,
+        )
+    return enriched
 
 
 class ChatHandler:
@@ -88,7 +164,11 @@ class ChatHandler:
                 if event.event_type == RunEvent.RUNCOMPLETED:
                     event_data = getattr(event, "event_data", None)
                     event_root = getattr(event_data, "root", None)
-                    if isinstance(event_root, RunCompletedEventData) and event_root.usage:
+                    if (
+                        isinstance(event_root, RunCompletedEventData)
+                        and event_root.usage
+                        and not event_root.parent_run_id
+                    ):
                         last_turn_usage = event_root.usage
 
                 yield (
@@ -234,8 +314,10 @@ class ChatHandler:
         if not session_id:
             return []
         _ = (runtime_provider, user_id, session)
-        records = await build_run_state_store(project.id).list_messages(session_id)
+        store = build_run_state_store(project.id)
+        records = await store.list_messages(session_id)
         messages = [ChatMessage.model_validate_json(record.message_json) for record in records]
+        messages = await _enrich_subagent_history(store, session_id, messages)
         if messages and messages[0].type == ChatMessageType.SYSTEM:
             messages = messages[1:]
         return messages

@@ -50,32 +50,25 @@ from .event_adapter import (
     TOOL_CALL_STARTED_EVENTS,
     AgnoEvent,
 )
+from .usage import context_tokens_from_messages, run_token_usage_from_metrics
+
+__all__ = ["EventConverter", "context_tokens_from_messages", "to_simple_event"]
 
 if TYPE_CHECKING:
     from agno.models.response import ToolExecution
 
 
-def context_tokens_from_messages(messages: Any) -> int | None:
-    """Tokens occupying the model context window after the latest assistant reply.
-
-    The prompt of the last assistant reply is what the next turn replays from
-    history; adding that reply's own output gives the context size after the
-    turn. Returns ``None`` when no message carries provider-reported usage.
-    """
-    if not messages:
-        return None
-    for message in reversed(list(messages)):
-        if getattr(message, "role", None) != "assistant":
-            continue
-        metrics = getattr(message, "metrics", None)
-        if metrics is None:
-            continue
-        input_tokens = int(getattr(metrics, "input_tokens", 0) or 0)
-        if input_tokens <= 0:
-            continue
-        output_tokens = int(getattr(metrics, "output_tokens", 0) or 0)
-        return input_tokens + output_tokens
-    return None
+def _sub_agent_attribution(agno_event: Any) -> dict[str, str | None]:
+    """Identify a delegated member run's completion for the wire event."""
+    agent_id = getattr(agno_event, "agent_id", None)
+    parent_run_id = getattr(agno_event, "parent_run_id", None)
+    if not agent_id or not parent_run_id:
+        return {}
+    return {
+        "agent_id": str(agent_id),
+        "agent_name": getattr(agno_event, "agent_name", None),
+        "parent_run_id": str(parent_run_id),
+    }
 
 
 class EventConverter:
@@ -130,6 +123,7 @@ class EventConverter:
                         root=RunCompletedEventData(
                             content_type=agno_event.content_type,
                             usage=self._extract_run_usage(agno_event),
+                            **_sub_agent_attribution(agno_event),
                         )
                     ),
                 )
@@ -183,6 +177,7 @@ class EventConverter:
                     root=RunCompletedEventData(
                         content_type=agno_event.content_type,
                         usage=self._extract_run_usage(agno_event),
+                        **_sub_agent_attribution(agno_event),
                     )
                 ),
             )
@@ -361,35 +356,10 @@ class EventConverter:
         return [event]
 
     def _extract_run_usage(self, agno_event: Any) -> RunTokenUsage | None:
-        """Map Agno's per-run metrics to the wire token-usage payload.
-
-        Providers that do not report usage leave the metric counters at zero;
-        treat that as unavailable instead of emitting a zero usage block.
-        """
-        metrics = getattr(agno_event, "metrics", None)
-        if metrics is None:
-            return None
-
-        input_tokens = int(getattr(metrics, "input_tokens", 0) or 0)
-        output_tokens = int(getattr(metrics, "output_tokens", 0) or 0)
-        if input_tokens == 0 and output_tokens == 0:
-            return None
-
-        total_tokens = int(getattr(metrics, "total_tokens", 0) or 0)
-        cache_read_tokens = int(getattr(metrics, "cache_read_tokens", 0) or 0)
-        cache_write_tokens = int(getattr(metrics, "cache_write_tokens", 0) or 0)
-        reasoning_tokens = int(getattr(metrics, "reasoning_tokens", 0) or 0)
-        cost = getattr(metrics, "cost", None)
-
-        return RunTokenUsage(
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            total_tokens=total_tokens or input_tokens + output_tokens,
-            cache_read_tokens=cache_read_tokens or None,
-            cache_write_tokens=cache_write_tokens or None,
-            reasoning_tokens=reasoning_tokens or None,
-            context_tokens=context_tokens_from_messages(getattr(agno_event, "messages", None)),
-            cost=cost,
+        """Map Agno's per-run metrics to the wire token-usage payload."""
+        return run_token_usage_from_metrics(
+            getattr(agno_event, "metrics", None),
+            messages=getattr(agno_event, "messages", None),
         )
 
     def _convert_tool_execution_to_tool(

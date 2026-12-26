@@ -149,7 +149,22 @@ export const RunCompletedEventDataSchema = z.object({
    contentType: z.string().nullable().optional().describe("Type of content"),
    usage: RunTokenUsageSchema.nullable()
       .optional()
-      .describe("Token usage for the completed run")
+      .describe("Token usage for the completed run"),
+   agentId: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Sub-agent identifier when a delegated member run completed"),
+   agentName: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Sub-agent display name when a delegated member run completed"),
+   parentRunId: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Coordinator run that spawned this delegated member run")
 });
 export type RunCompletedEventData = z.infer<typeof RunCompletedEventDataSchema>;
 
@@ -407,12 +422,21 @@ export const ChatToolCallSegmentSchema = ToolCallStateSchema.merge(
    segmentType: z
       .literal("tool_call")
       .default("tool_call")
-      .describe("Segment type discriminator")
+      .describe("Segment type discriminator"),
+   usage: RunTokenUsageSchema.nullish().describe(
+      "Token usage of the sub-agent run invoked by this delegation tool call"
+   ),
+   agentName: z
+      .string()
+      .nullish()
+      .describe("Sub-agent display name for a delegation tool call")
 });
 
 export type ChatToolCallSegment = ToolCallState &
    z.infer<typeof ChatBaseSegmentSchema> & {
       segmentType: "tool_call";
+      usage?: RunTokenUsage | null;
+      agentName?: string | null;
    };
 
 // Chat message segments union using discriminated union

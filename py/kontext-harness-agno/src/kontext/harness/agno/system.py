@@ -52,7 +52,11 @@ from kontext.schema import (
 
 from .agent_types import AgnoAgentOrTeam
 from .event_converters import context_tokens_from_messages
-from .history import agno_messages_to_chat_messages
+from .history import (
+    agno_messages_to_chat_messages,
+    apply_sub_agent_traces,
+    team_member_traces_from_session,
+)
 from .pauses import AgnoResumeState
 from .run import stream_agno_events
 from .storage import NeutralBackedDb
@@ -61,6 +65,13 @@ __all__ = [
     "AgnoAgenticSystem",
     "AgnoResumeState",
 ]
+
+
+def _is_sub_agent_completion(event: SimpleRunEvent) -> bool:
+    if event.event_type != RunEvent.RUNCOMPLETED:
+        return False
+    root = getattr(getattr(event, "event_data", None), "root", None)
+    return isinstance(root, RunCompletedEventData) and bool(root.parent_run_id)
 
 
 def _with_context_tokens(event: SimpleRunEvent, context_tokens: int | None) -> SimpleRunEvent:
@@ -217,9 +228,13 @@ class AgnoAgenticSystem(BaseAgenticSystem):
                 if event.event_type == RunEvent.RUNPAUSED:
                     had_paused = True
                     await self._persist_pause_blob(session_id=persisted_session_id)
-                if event.event_type == RunEvent.RUNCOMPLETED:
-                    # Hold completion until the post-run snapshot is durable:
-                    # context occupancy is read from the persisted session.
+                if event.event_type == RunEvent.RUNCOMPLETED and not _is_sub_agent_completion(
+                    event
+                ):
+                    # Hold the coordinator's completion until the post-run
+                    # snapshot is durable: context occupancy is read from the
+                    # persisted session. Member completions flow through live
+                    # so the UI can attribute usage to their delegation call.
                     pending_completed.append(event)
                     continue
                 yield event
@@ -290,9 +305,16 @@ class AgnoAgenticSystem(BaseAgenticSystem):
                 agno_messages = self.agent.get_session_messages(
                     session_id=session_id, skip_statuses=skip_statuses
                 )
-            return agno_messages_to_chat_messages(
+            messages = agno_messages_to_chat_messages(
                 agno_messages, registry=self.tool_registry, session_id=session_id
             )
+            if isinstance(self.agent, Team):
+                session = self.agent.get_session(session_id=session_id)
+                traces = team_member_traces_from_session(
+                    session, registry=self.tool_registry, session_id=session_id
+                )
+                messages = apply_sub_agent_traces(messages, traces)
+            return messages
         except Exception as e:
             self.logger.warning(f"Failed to get session messages: {e}", exc_info=True)
             return []

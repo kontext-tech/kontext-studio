@@ -11397,6 +11397,21 @@
         "$ref": "#/components/schemas/RunTokenUsage"
        }
       ]
+     },
+     "agentId": {
+      "description": "Sub-agent identifier when a delegated member run completed",
+      "nullable": true,
+      "type": "string"
+     },
+     "agentName": {
+      "description": "Sub-agent display name when a delegated member run completed",
+      "nullable": true,
+      "type": "string"
+     },
+     "parentRunId": {
+      "description": "Coordinator run that spawned this delegated member run",
+      "nullable": true,
+      "type": "string"
      }
     },
     "additionalProperties": false
@@ -11984,6 +11999,20 @@
         "$ref": "#/components/schemas/ChatMessageSegmentType"
        }
       ]
+     },
+     "usage": {
+      "description": "Token usage of the sub-agent run invoked by this delegation tool call",
+      "nullable": true,
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/RunTokenUsage"
+       }
+      ]
+     },
+     "agentName": {
+      "description": "Sub-agent display name for a delegation tool call",
+      "nullable": true,
+      "type": "string"
      }
     },
     "required": [

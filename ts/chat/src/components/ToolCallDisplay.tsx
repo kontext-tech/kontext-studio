@@ -11,6 +11,7 @@ import { useInstallMissingPythonPackage } from "../hooks/useInstallMissingPython
 import { findMissingPythonModule } from "../utils/pythonMissingModule";
 import { getToolDisplayName, isDelegationTool } from "../utils/toolNameUtils";
 import { summarizeToolCall } from "../utils/toolResultSummary";
+import { formatExactTokenCount, formatTokenCount } from "../utils/tokenUsage";
 import MarkdownRenderer, {
    type MarkdownImageBlobResolver
 } from "./MarkdownRenderer";
@@ -178,14 +179,18 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
    let displayTitle = getToolDisplayName(toolCall.toolName);
 
    if (displayTitle === "Run Sub Agent" || displayTitle === "Run Sub Agents") {
-      const toolArgs = safeParseJson(toolCall.toolArgs) as Record<
-         string,
-         unknown
-      >;
-      const targetId = (toolArgs?.member_id || toolArgs?.agent_id) as string;
-      const formatted = formatMemberId(targetId);
-      if (formatted) {
-         displayTitle = `${displayTitle}: ${formatted}`;
+      if (toolCall.agentName) {
+         displayTitle = `${displayTitle}: ${toolCall.agentName}`;
+      } else {
+         const toolArgs = safeParseJson(toolCall.toolArgs) as Record<
+            string,
+            unknown
+         >;
+         const targetId = (toolArgs?.member_id || toolArgs?.agent_id) as string;
+         const formatted = formatMemberId(targetId);
+         if (formatted) {
+            displayTitle = `${displayTitle}: ${formatted}`;
+         }
       }
    }
 
@@ -229,6 +234,17 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
    // Plain-language outcome ("Queried orders · 1,234 rows") beside the raw tool
    // name; the structured payload stays behind the expand toggle.
    const summary = summarizeToolCall(toolCall);
+
+   const usage = toolCall.usage;
+   const hasUsage =
+      usage != null &&
+      ((usage.inputTokens ?? 0) > 0 || (usage.outputTokens ?? 0) > 0);
+   const usageLabel = hasUsage
+      ? `${formatTokenCount(usage.inputTokens ?? 0)} in · ${formatTokenCount(usage.outputTokens ?? 0)} out`
+      : null;
+   const usageTitle = hasUsage
+      ? `${formatExactTokenCount(usage.inputTokens ?? 0)} in · ${formatExactTokenCount(usage.outputTokens ?? 0)} out`
+      : undefined;
 
    const descriptionItems: DescriptionsProps["items"] = [
       hasArguments && {
@@ -367,6 +383,22 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
                         }}
                      >
                         {summary}
+                     </Text>
+                  )}
+                  {usageLabel && (
+                     <Text
+                        type="secondary"
+                        data-testid="tool-call-usage"
+                        title={usageTitle}
+                        style={{
+                           fontSize: token.fontSizeSM - 2,
+                           minWidth: 0,
+                           overflow: "hidden",
+                           textOverflow: "ellipsis",
+                           whiteSpace: "nowrap"
+                        }}
+                     >
+                        {usageLabel}
                      </Text>
                   )}
                </div>

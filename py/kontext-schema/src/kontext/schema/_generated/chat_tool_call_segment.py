@@ -9,6 +9,7 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
+from .run_token_usage import RunTokenUsage
 from .tool_call_result import ToolCallResult
 from .tool_call_status import ToolCallStatus
 
@@ -46,3 +47,14 @@ class ChatToolCallSegment(SchemaModel):
         Literal["tool_call"],
         Field(alias="segmentType", description="Segment type discriminator"),
     ] = "tool_call"
+    usage: Annotated[
+        RunTokenUsage | None,
+        Field(description="Token usage of the sub-agent run invoked by this delegation tool call"),
+    ] = None
+    agent_name: Annotated[
+        str | None,
+        Field(
+            alias="agentName",
+            description="Sub-agent display name for a delegation tool call",
+        ),
+    ] = None
