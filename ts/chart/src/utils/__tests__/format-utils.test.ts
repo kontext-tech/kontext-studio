@@ -62,7 +62,8 @@ describe("formatNumber", () => {
       expect(formatNumber(0, "thousands")).toBe("0");
       expect(formatNumber(42, "thousands")).toBe("0.042K");
       expect(formatNumber(400, "millions")).toBe("0.0004M");
-      expect(formatNumber(1000000, "thousands")).toBe("1000K");
+      expect(formatNumber(1000000, "thousands")).toBe("1,000K");
+      expect(formatNumber(1234567, "thousands")).toBe("1,230K");
    });
 
    it("handles non-finite and empty inputs", () => {

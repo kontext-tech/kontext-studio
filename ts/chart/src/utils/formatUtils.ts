@@ -63,8 +63,7 @@ function scaledFormatter(significantDigits: number): Intl.NumberFormat {
       `scaled:${significantDigits}`,
       () =>
          new Intl.NumberFormat(undefined, {
-            maximumSignificantDigits: significantDigits,
-            useGrouping: false
+            maximumSignificantDigits: significantDigits
          })
    );
 }

@@ -68,11 +68,11 @@ describe("convertChartConfig", () => {
       const converted = convertChartConfig(config) as Record<string, unknown>;
       expect(converted.scale).toBeUndefined();
       expect(converted.children[0].scale.y.formatter(1000)).toBe("1K");
-      expect(converted.children[1].scale.y.formatter(1000000)).toBe("1000K");
+      expect(converted.children[1].scale.y.formatter(1000000)).toBe("1,000K");
 
       expect(converted.children[0].axis.y.labelFormatter(1000)).toBe("1K");
       expect(converted.children[1].axis.y.labelFormatter(1000000)).toBe(
-         "1000K"
+         "1,000K"
       );
    });
 
