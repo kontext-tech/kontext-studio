@@ -5,18 +5,16 @@ loads at runtime, and which sources are supported.
 
 ## Sources
 
-The pipeline supports multiple sources, but the product ships **Australia
-only** (ABS ASGS Edition 3, GDA2020): States and Territories (STE), SA4, SA3,
-and Local Government Areas (LGA).
+The pipeline ships one source: **Australia** (ABS ASGS Edition 3, GDA2020):
+States and Territories (STE), SA4, SA3, and Local Government Areas (LGA).
 
 ## Pipeline
 
 `py/kontext-map-data` turns published SHP archives into per-level TopoJSON:
 
 1. `manifests/sources.toml` declares the contract (`EPSG:4326`,
-   `kv_id`/`kv_name`/`kv_parent_id`), each source's download archives (with
-   sha256 pins where ABS publishes them), and the per-level id/name/parent
-   field mapping.
+   `kv_id`/`kv_name`/`kv_parent_id`), the Australia source's download archives
+   (with sha256 pins), and the per-level id/name/parent field mapping.
 2. The CLI stages, processes, and quantizes each level:
    `kontext-data --root . run-all --source au`. Topology is delta-encoded and
    quantized, which makes the payload deterministic: equal input → equal
@@ -66,5 +64,5 @@ release. Discovery uses the GitHub releases API filtered on the
    bundled rather than streamed.
 4. Dispatch the map-data release workflow, then re-run
    `scripts/sync-map-builtins.mjs` to refresh the bundled assets.
-5. If the source is global, note in this document why its license and border
-   representation are acceptable.
+5. If a future source is global, note in this document why its license and
+   border representation are acceptable.

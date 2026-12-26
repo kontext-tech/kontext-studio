@@ -293,7 +293,6 @@ class ExecutionLifecycleService:
             await WorkflowOrchestrationService().handle_run_status_change_async(
                 project_id=project_id,
                 run_id=platform_run_id,
-                queue_client=None,
             )
             return event
 
@@ -323,7 +322,6 @@ class ExecutionLifecycleService:
             await WorkflowOrchestrationService().handle_run_status_change_async(
                 project_id=project_id,
                 run_id=platform_run_id,
-                queue_client=None,
             )
             return event
 
@@ -352,7 +350,6 @@ class ExecutionLifecycleService:
             await WorkflowOrchestrationService().handle_run_status_change_async(
                 project_id=project_id,
                 run_id=platform_run_id,
-                queue_client=None,
             )
             return event
 
@@ -545,7 +542,6 @@ class ExecutionLifecycleService:
             await WorkflowOrchestrationService().handle_run_status_change_async(
                 project_id=project_id,
                 run_id=run_id,
-                queue_client=None,
             )
         elif event.event_type == RunEvent.RUNERROR:
             payload = {
@@ -573,7 +569,6 @@ class ExecutionLifecycleService:
             await WorkflowOrchestrationService().handle_run_status_change_async(
                 project_id=project_id,
                 run_id=run_id,
-                queue_client=None,
             )
         elif event.event_type == RunEvent.RUNCANCELLED:
             payload = {
@@ -600,7 +595,6 @@ class ExecutionLifecycleService:
             await WorkflowOrchestrationService().handle_run_status_change_async(
                 project_id=project_id,
                 run_id=run_id,
-                queue_client=None,
             )
 
     async def mark_resume_failed_async(
@@ -639,7 +633,6 @@ class ExecutionLifecycleService:
         await WorkflowOrchestrationService().handle_run_status_change_async(
             project_id=project_id,
             run_id=run_id,
-            queue_client=None,
         )
 
     async def process_resumed_agent_stream_async(

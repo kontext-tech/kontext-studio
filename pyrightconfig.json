@@ -24,7 +24,6 @@
             "py/kontext-api/src",
             "py/kontext-auth/src",
             "py/kontext-catalog/src",
-            "py/kontext-chat/src",
             "py/kontext-common/src",
             "py/kontext-data/src",
             "py/kontext-engine/src",

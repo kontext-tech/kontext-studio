@@ -1,6 +1,8 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import {
    ChatInputArea as SharedChatInputArea,
+   ChatInputAreaView,
+   type ChatInputAreaChatState,
    type ChatInputAreaProps as SharedChatInputAreaProps
 } from "@kontext-tech/chat";
 import { useProject } from "@kontext-tech/project";
@@ -24,6 +26,8 @@ interface ChatInputAreaProps {
    composerHeaderContent?: SharedChatInputAreaProps["composerHeaderContent"];
    composerContent?: SharedChatInputAreaProps["composerContent"];
    isBusy?: boolean;
+   /** Screen-owned chat hook state; avoids a second useChat instance. */
+   chat?: ChatInputAreaChatState;
 }
 
 const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
@@ -39,7 +43,8 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
    statusBanner,
    composerHeaderContent,
    composerContent,
-   isBusy
+   isBusy,
+   chat
 }) => {
    const { currentProject } = useProject();
    const apiErrorHandler = useApiErrorHandler();
@@ -84,7 +89,11 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
       }
    };
 
-   return <SharedChatInputArea {...sharedProps} />;
+   return chat ? (
+      <ChatInputAreaView {...sharedProps} chat={chat} />
+   ) : (
+      <SharedChatInputArea {...sharedProps} />
+   );
 };
 
 export default ProjectChatInputArea;

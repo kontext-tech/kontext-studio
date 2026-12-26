@@ -19,7 +19,6 @@ from typing import Any
 from fastapi import APIRouter
 
 from kontext.auth import QuerySessionPermissions
-from kontext.common.messaging import IQueueClient
 from kontext.schema import (
     ProjectFeature,
     QueryExecRequest,
@@ -27,7 +26,6 @@ from kontext.schema import (
 )
 
 from ..dependencies import (
-    QUEUE_CLIENT_DEP,
     AuthContext,
     create_auth_dependency,
 )
@@ -52,7 +50,6 @@ QUERY_EXECUTE_AUTH = create_auth_dependency(
 async def execute_query(
     request: QueryExecRequest,
     auth_context: AuthContext[Any] = QUERY_EXECUTE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> QueryResponse:
     """
     Execute a query in a DuckDB session.
@@ -68,5 +65,4 @@ async def execute_query(
     return await execute_query_service(
         request=request,
         auth_context=auth_context,
-        queue_client=queue_client,
     )

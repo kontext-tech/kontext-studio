@@ -29,7 +29,6 @@ from kontext.auth import (
     FilePermissions,
 )
 from kontext.common import NotFoundError
-from kontext.common.messaging import IQueueClient
 from kontext.schema import (
     ArtifactListResponse,
     ChatMessage,
@@ -53,7 +52,6 @@ from ..dependencies import (
     PAGE_INDEX_QUERY,
     PAGE_SIZE_QUERY,
     PROJECT_ID_QUERY,
-    QUEUE_CLIENT_DEP,
     RUN_ID_PATH,
     AuthContext,
     create_auth_dependency,
@@ -120,7 +118,6 @@ async def ai_chat_stream(
     request: ChatRequest,
     fastapi_request: Request,
     auth_context: AuthContext[ChatSessionModel] = CHAT_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> StreamingResponse:
     logger.info(f"AI chat stream requested for project {request.project_id}")
 
@@ -129,7 +126,6 @@ async def ai_chat_stream(
             request=request,
             headers=dict(fastapi_request.headers),
             auth_context=auth_context,
-            queue_client=queue_client,
         )
         return StreamingResponse(
             stream,
@@ -210,7 +206,6 @@ async def start_chat_upload_preparation(
     project_id: PROJECT_ID_QUERY,
     allow_overwrite: bool = ALLOW_OVERWRITE_QUERY,
     auth_context: AuthContext[ChatSessionModel] = CHAT_UPLOAD_PREPARATION_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ):
     if not files:
         raise HTTPException(status_code=400, detail="At least one file is required")
@@ -225,7 +220,6 @@ async def start_chat_upload_preparation(
             owner_id=auth_context.user_id if auth_context.user else None,
             ip_address=get_client_ip(http_request),
             triggered_by=auth_context.trigger_actor if auth_context.user else None,
-            queue_client=queue_client,
             allow_overwrite=allow_overwrite,
         )
     except ValueError as exc:
@@ -334,7 +328,6 @@ async def execute_python_script(
 async def get_chat_session_messages(
     chat_session_id: Annotated[UUID, CHAT_SESSION_ID_PATH],
     project_id: PROJECT_ID_QUERY,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
     auth_context: AuthContext[ChatSessionModel] = CHAT_SESSION_READ_AUTH,
 ):
     """Retrieve all chat messages for a session to restate it in the UI."""
@@ -353,7 +346,6 @@ async def get_chat_session_messages(
         runtime_provider = build_authorized_runtime_provider(
             project_id=str(project_id),
             access_context=build_query_access_context(auth_context),
-            queue_client=queue_client,
         )
 
         # Read persisted harness-session messages without materializing a

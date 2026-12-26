@@ -7,7 +7,6 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request
 
 from kontext.auth import QuerySessionPermissions
-from kontext.common.messaging import IQueueClient
 from kontext.schema import (
     CreateQuerySessionRequest,
     PaginatedListOfQuerySessionModel,
@@ -23,7 +22,6 @@ from ..dependencies import (
     PAGE_INDEX_QUERY,
     PAGE_SIZE_QUERY,
     PROJECT_ID_QUERY,
-    QUEUE_CLIENT_DEP,
     SESSION_ID_PATH,
     AuthContext,
     create_auth_dependency,
@@ -111,7 +109,6 @@ async def create_query_session(
 async def initialize_session(
     request: SessionInitRequest,
     auth_context: AuthContext[Any] = SESSION_EXECUTE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> SessionInitResponse:
     """
     Initialize a query session and wait for the initialization job to finish.
@@ -129,7 +126,6 @@ async def initialize_session(
     return await initialize_session_service(
         request=request,
         auth_context=auth_context,
-        queue_client=queue_client,
     )
 
 
@@ -211,7 +207,6 @@ async def delete_query_session(
     session_id: Annotated[UUID, SESSION_ID_PATH],
     project_id: PROJECT_ID_QUERY,
     auth_context: AuthContext[QuerySessionModel] = SESSION_DELETE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> None:
     """
     Delete a query session.
@@ -226,5 +221,4 @@ async def delete_query_session(
         session_id=session_id,
         project_id=project_id,
         auth_context=auth_context,
-        queue_client=queue_client,
     )

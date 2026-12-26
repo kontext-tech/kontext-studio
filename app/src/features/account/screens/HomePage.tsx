@@ -1,4 +1,4 @@
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
@@ -19,7 +19,7 @@ import {
    useProjectListing
 } from "@kontext-tech/project";
 import { SiteFeature, type ProjectModel } from "@kontext-tech/schema";
-import { useSiteConfigStore } from "@kontext-tech/site";
+import { useSiteConfigStore } from "@kontext-tech/common";
 import { useTheme } from "@kontext-tech/theme";
 import { DebouncedSearch, useUiApp } from "@kontext-tech/ui";
 import {
@@ -522,7 +522,6 @@ const HomePage = () => {
             title="Home"
             description="Browse projects, chat with your data, and manage your workspace."
             routeName={RouteNames.HOME}
-            type="website"
             showBreadcrumb={false}
             showPageTitle={false}
             contentMaxWidth={1240}

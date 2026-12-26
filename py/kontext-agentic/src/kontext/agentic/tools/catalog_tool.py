@@ -31,7 +31,7 @@ if TYPE_CHECKING:
         CatalogEntityDetail,
         CatalogEntitySummary,
         CatalogSearchItem,
-        OkfConcept,
+        OkfConceptView,
     )
 
 # Catalog metadata and document excerpts can be arbitrarily long. Tool results
@@ -469,7 +469,7 @@ class CatalogTools(KontextToolkit):
                 errors["tables"] = str(exc)
                 return []
 
-        async def search_concepts() -> list[OkfConcept]:
+        async def search_concepts() -> list[OkfConceptView]:
             try:
                 service = (
                     self.runtime_provider.get_knowledge_service() if self.runtime_provider else None

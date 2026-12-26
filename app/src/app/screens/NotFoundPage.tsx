@@ -1,5 +1,5 @@
 import { ArrowLeftOutlined } from "@kontext-tech/icons";
-import { MetaTags } from "@kontext-tech/site";
+import MetaTags from "../../components/common/MetaTags";
 import { Button, Flex, Result } from "antd";
 import React from "react";
 import { Link } from "react-router-dom";
@@ -7,12 +7,7 @@ import { Link } from "react-router-dom";
 const NotFoundPage: React.FC = () => {
    return (
       <Flex vertical gap="small">
-         <MetaTags
-            title="Page Not Found"
-            description="The page you requested does not exist or has moved."
-            type="website"
-            canonicalUrl={window.location.href}
-         />
+         <MetaTags title="Page Not Found" />
          <Result
             status="404"
             title="404"

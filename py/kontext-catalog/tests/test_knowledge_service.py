@@ -95,7 +95,7 @@ async def test_agent_update_keeps_id_and_verification_history(service):
 
 
 @pytest.mark.asyncio
-async def test_search_follows_superseded_by_and_reports_trust_tiers(service):
+async def test_search_follows_superseded_by_and_reports_trust_tier(service):
     from kontext.catalog.knowledge_service import stamp_human_verification
 
     revenue = OkfConcept(
@@ -120,7 +120,8 @@ async def test_search_follows_superseded_by_and_reports_trust_tiers(service):
     report = await service.search_concepts_with_report("Old revenue metric", limit=1)
     assert [c.id for c in report.concepts] == ["metrics/revenue"]
     assert "metrics/old-revenue" in report.replaced_concept_ids
-    assert report.trust_tiers == {"metrics/revenue": "human-reviewed"}
+    assert report.concepts[0].trust_tier == "human-reviewed"
+    assert report.concepts[0].agent_visible is True
 
 
 def test_stamp_human_edit_tracks_content_changes():

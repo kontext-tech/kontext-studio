@@ -11,7 +11,7 @@ from kontext.schema.base import SchemaModel
 
 from .catalog_search_item import CatalogSearchItem
 from .document_search_item import DocumentSearchItem
-from .okf_concept import OkfConcept
+from .okf_concept_view import OkfConceptView
 
 
 class DiscoveryResult(SchemaModel):
@@ -32,7 +32,7 @@ class DiscoveryResult(SchemaModel):
         Field(description="Relevant catalog tables", validate_default=True),
     ] = []
     concepts: Annotated[
-        list[OkfConcept],
+        list[OkfConceptView],
         Field(description="Relevant curated knowledge concepts", validate_default=True),
     ] = []
     documents: Annotated[

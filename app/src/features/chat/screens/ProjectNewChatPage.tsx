@@ -1,4 +1,4 @@
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import ChatSessionComposerControls from "@/features/chat/components/ChatSessionComposerControls";
 import { ChatScopeCustomizationModal } from "@/features/chat/components/ChatScopeCustomizationModal";
 import ProjectChatInputArea from "@/features/chat/components/ProjectChatInputArea";
@@ -13,10 +13,11 @@ import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { FileCard } from "@ant-design/x";
+import { useFoundationModels } from "@kontext-tech/account";
 import {
    useChat,
    useChatSessionStore,
-   useFoundationModels
+   usePythonExecutionApprovalModal
 } from "@kontext-tech/chat";
 import { DatabaseOutlined, PlusOutlined } from "@kontext-tech/icons";
 import { useProject } from "@kontext-tech/project";
@@ -74,6 +75,11 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
 
    const { data: modelCatalog = [] } = useFoundationModels(apiErrorHandler);
 
+   const requestPythonExecutionApproval = usePythonExecutionApprovalModal();
+   const chat = useChat(project, {
+      requestPythonExecutionApproval,
+      errorHandler: apiErrorHandler
+   });
    const {
       sendMessage,
       isAvailable,
@@ -81,9 +87,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
       createChatSession,
       deleteChatSession,
       error
-   } = useChat(project, {
-      errorHandler: apiErrorHandler
-   });
+   } = chat;
 
    const {
       fileInputRef,
@@ -429,6 +433,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                  onChange={handleAttachmentInputChange}
                               />
                               <ProjectChatInputArea
+                                 chat={chat}
                                  foundationModels={modelCatalog}
                                  modelSelectionId={effectiveModelSelectionId}
                                  showWarning={true}

@@ -203,7 +203,7 @@ export async function runChecks({ strict = false } = {}) {
       add(
          "error",
          "inventory",
-         "inventory.generated.json is stale. Run `pnpm docs:inventory`."
+         "inventory.generated.json is stale. Run `pnpm docs:check --write`."
       );
    }
 

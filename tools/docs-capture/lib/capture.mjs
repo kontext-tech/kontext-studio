@@ -357,9 +357,3 @@ export async function capture({ only = null } = {}) {
 
    return { results, created, written, meta, report };
 }
-
-export function scaffoldPages() {
-   const created = ensurePages();
-   writeGuideIndex();
-   return created;
-}

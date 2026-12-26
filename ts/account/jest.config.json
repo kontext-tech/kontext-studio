@@ -1,0 +1,29 @@
+{
+   "preset": "ts-jest/presets/default-esm",
+   "testEnvironment": "node",
+   "extensionsToTreatAsEsm": [".ts", ".tsx"],
+   "transform": {
+      "^.+\\.(ts|tsx)$": [
+         "ts-jest",
+         {
+            "useESM": true,
+            "tsconfig": "tsconfig.test.json"
+         }
+      ]
+   },
+   "moduleNameMapper": {
+      "^.+\\.(svg|png)$": "<rootDir>/src/test/fileMock.ts",
+      "^(\\.\\.?/.*)\\.js$": "$1",
+      "^@kontext-tech/([^/]+)$": "<rootDir>/../$1/src/index.ts",
+      "^@kontext-tech/([^/]+)/(.*)$": "<rootDir>/../$1/src/$2"
+   },
+   "testMatch": [
+      "**/__tests__/**/*.test.ts",
+      "**/__tests__/**/*.test.tsx",
+      "**/?(*.)+(spec|test).ts",
+      "**/?(*.)+(spec|test).tsx"
+   ],
+   "collectCoverageFrom": ["src/**/*.ts", "src/**/*.tsx", "!src/**/*.d.ts"],
+   "coverageDirectory": "coverage",
+   "coverageReporters": ["text", "lcov", "html"]
+}

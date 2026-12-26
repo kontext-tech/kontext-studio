@@ -4,8 +4,8 @@ import asyncio
 
 from kontext.agent import RuntimeToolContext, ToolCallable
 from kontext.agent.tools import ToolAction, tool_meta
+from kontext.agentic.chat import execute_chat_session_python_script
 from kontext.agentic.utils.guid_validation import validate_guids
-from kontext.chat import execute_chat_session_python_script
 from kontext.common.jobs.trigger_actor import agent_actor
 from kontext.common.protocols import AIToolkitServiceProviderProtocol, IFileServiceProtocol
 from kontext.common.python_execution.policy import validate_python_code, whitelisted_modules

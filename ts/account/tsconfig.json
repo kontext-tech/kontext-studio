@@ -31,8 +31,6 @@
          "@kontext-tech/app-runtime/*": ["../app-runtime/src/*"],
          "@kontext-tech/schema": ["../schema/src/index.ts"],
          "@kontext-tech/schema/*": ["../schema/src/*"],
-         "@kontext-tech/auth": ["../auth/src/index.ts"],
-         "@kontext-tech/auth/*": ["../auth/src/*"],
          "@kontext-tech/identity": ["../identity/src/index.ts"],
          "@kontext-tech/identity/*": ["../identity/src/*"],
          "@kontext-tech/icons": ["../icons/src/index.ts"],
@@ -48,9 +46,6 @@
          "path": "../app-runtime"
       },
       {
-         "path": "../auth"
-      },
-      {
          "path": "../identity"
       },
       {
@@ -64,5 +59,13 @@
       }
    ],
    "include": ["src"],
-   "exclude": ["node_modules", "dist"]
+   "exclude": [
+      "node_modules",
+      "dist",
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/*.spec.ts",
+      "**/*.spec.tsx",
+      "**/__tests__/**/*"
+   ]
 }

@@ -25,31 +25,15 @@
       "declarationMap": true,
       "sourceMap": true,
       "paths": {
-         "@kontext-tech/chart": ["../chart/src/index.ts"],
-         "@kontext-tech/chat": ["../chat/src/index.ts"],
          "@kontext-tech/common": ["../common/src/index.ts"],
          "@kontext-tech/identity": ["../identity/src/index.ts"],
-         "@kontext-tech/theme": ["../theme/src/index.ts"],
          "@kontext-tech/ui": ["../ui/src/index.ts"],
-         "@kontext-tech/common/*": ["../common/src/*"],
-         "@kontext-tech/host-api": ["../host-api/src/index.ts"]
+         "@kontext-tech/common/*": ["../common/src/*"]
       }
    },
    "references": [
       {
          "path": "../common"
-      },
-      {
-         "path": "../host-api"
-      },
-      {
-         "path": "../auth"
-      },
-      {
-         "path": "../chart"
-      },
-      {
-         "path": "../chat"
       },
       {
          "path": "../identity"
@@ -65,9 +49,6 @@
       },
       {
          "path": "../ui"
-      },
-      {
-         "path": "../theme"
       }
    ],
    "include": ["src"],

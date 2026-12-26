@@ -2,7 +2,7 @@ import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useProjectTriggerActorRenderer } from "@/features/projects/hooks/useProjectTriggerActorRenderer";
 import { useNotebookHostBindings } from "@/hooks/useNotebookHostBindings";
 import {
-   ChatArtifactsPanel,
+   ArtifactsSidebar,
    useChatSessionStore,
    useChatSessionStoreApi,
    type ChatArtifactRenderParams
@@ -16,8 +16,8 @@ import { ArtifactType } from "@kontext-tech/schema";
 import { useUiFeedback } from "@kontext-tech/ui";
 import { Card, Typography } from "antd";
 import React from "react";
-import ChartViewer from "./ChartViewer";
-import DataTableViewer from "./DataTableViewer";
+import ChartFilePanel from "@/features/files/components/ChartFilePanel";
+import DataTableFilePanel from "@/features/files/components/DataTableFilePanel";
 
 const { Text } = Typography;
 
@@ -96,18 +96,35 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
                   />
                );
             case ArtifactType.Chart:
+               if (!currentProject?.id) {
+                  return (
+                     <Card size="small">Project context is unavailable.</Card>
+                  );
+               }
                return (
-                  <ChartViewer
-                     artifact={artifact}
+                  <ChartFilePanel
+                     mode="artifact"
+                     project={currentProject}
+                     fileId={artifact.artifactId}
+                     artifactTitle={artifact.title}
                      readonly={false}
                      onTitleChange={onTitleChange}
                      refreshToken={runtimeState?.refreshToken}
+                     suppressSameContentReload
                   />
                );
             case ArtifactType.DataTable:
+               if (!currentProject?.id) {
+                  return (
+                     <Card size="small">Project context is unavailable.</Card>
+                  );
+               }
                return (
-                  <DataTableViewer
-                     artifact={artifact}
+                  <DataTableFilePanel
+                     mode="artifact"
+                     project={currentProject}
+                     fileId={artifact.artifactId}
+                     artifactTitle={artifact.title}
                      onTitleChange={onTitleChange}
                   />
                );
@@ -137,11 +154,9 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
 
    return (
       <>
-         <ChatArtifactsPanel
+         <ArtifactsSidebar
             artifacts={artifacts}
-            host={{
-               renderArtifactContent
-            }}
+            renderArtifactContent={renderArtifactContent}
             onClose={onClose}
             onRemoveArtifact={onRemoveArtifact}
             onAutoRename={onAutoRename}

@@ -5,9 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from uuid import UUID
 
+from kontext.agentic.chat import ChatRuntimeProviderFactoryProtocol
 from kontext.auth import AuthManager
-from kontext.chat import ChatRuntimeProviderFactoryProtocol
-from kontext.common.messaging import IQueueClient
 from kontext.common.protocols import RuntimeProviderProtocol
 from kontext.query import QueryAccessContext
 from kontext.query.runtime_query_session_service import (
@@ -20,12 +19,10 @@ def build_authorized_runtime_provider(
     *,
     project_id: str,
     access_context: QueryAccessContext,
-    queue_client: IQueueClient | None,
 ) -> LocalRuntimeProvider:
     """Create an in-process runtime provider with canonical query behavior."""
     query_session_service = AuthorizedRuntimeQuerySessionService(
         access_context=access_context,
-        queue_client=queue_client,
     )
     return LocalRuntimeProvider(
         project_id=project_id,

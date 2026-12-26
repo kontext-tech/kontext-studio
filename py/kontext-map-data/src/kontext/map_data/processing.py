@@ -19,8 +19,6 @@ from .models import ArchiveSpec, LevelSpec, Manifest, SourceSpec
 from .paths import DataPaths
 
 _SIMPLIFICATION_TOLERANCES: dict[tuple[str, str], float] = {
-    ("world", "admin0"): 0.12,
-    ("world", "admin1"): 0.08,
     ("au", "ste"): 0.025,
     ("au", "sa4"): 0.012,
     ("au", "sa3"): 0.008,
@@ -28,8 +26,6 @@ _SIMPLIFICATION_TOLERANCES: dict[tuple[str, str], float] = {
 }
 
 _QUANTIZATION_STEPS: dict[tuple[str, str], float] = {
-    ("world", "admin0"): 0.005,
-    ("world", "admin1"): 0.002,
     ("au", "ste"): 0.0015,
     ("au", "sa4"): 0.00075,
     ("au", "sa3"): 0.0005,
@@ -156,8 +152,6 @@ def _extract_features(
                 continue
 
             record = record_value.as_dict()
-            if _should_skip_record(source, level, record):
-                continue
 
             geometry = _optimize_geometry(
                 _shape_to_geometry(shape, transformer),
@@ -172,27 +166,13 @@ def _extract_features(
                     geometry=geometry,
                     properties={
                         "kv_id": _normalize_required_value(record, level.source_id_field),
-                        "kv_name": _normalize_required_value(
-                            record,
-                            level.source_name_field,
-                            fallback_fields=_fallback_name_fields(level.source_name_field),
-                        ),
+                        "kv_name": _normalize_required_value(record, level.source_name_field),
                         "kv_parent_id": _derive_parent_id(record, level),
                     },
                 )
             )
 
     return features
-
-
-def _should_skip_record(source: SourceSpec, level: LevelSpec, record: dict[str, Any]) -> bool:
-    if source.code == "world" and level.name == "admin1":
-        parent_field = level.source_parent_id_field or ""
-        parent_id = str(record.get(parent_field, "")).strip()
-        if parent_id in {"", "-1"}:
-            return True
-
-    return False
 
 
 def _build_transformer(shapefile_path: Path) -> Transformer | None:
@@ -227,34 +207,15 @@ def _quantization_step(source_code: str, level_name: str) -> float:
     return _QUANTIZATION_STEPS.get((source_code, level_name), 0.0001)
 
 
-def _normalize_required_value(
-    record: dict[str, Any], field_name: str, fallback_fields: tuple[str, ...] = ()
-) -> str:
-    candidate_fields = (field_name, *fallback_fields)
-    for candidate_field in candidate_fields:
-        if candidate_field not in record:
-            continue
+def _normalize_required_value(record: dict[str, Any], field_name: str) -> str:
+    if field_name in record:
+        value = record[field_name]
+        if value is not None:
+            normalized = str(value).strip()
+            if normalized:
+                return normalized
 
-        value = record[candidate_field]
-        if value is None:
-            continue
-
-        normalized = str(value).strip()
-        if normalized:
-            return normalized
-
-    fallback_message = ""
-    if fallback_fields:
-        fallback_message = f" or fallbacks {', '.join(fallback_fields)}"
-    raise ProcessingError(
-        f"Field '{field_name}'{fallback_message} cannot be resolved in staged shapefile record."
-    )
-
-
-def _fallback_name_fields(field_name: str) -> tuple[str, ...]:
-    if field_name.lower() == "name":
-        return ("name_en", "admin", "note", "gn_name")
-    return ()
+    raise ProcessingError(f"Field '{field_name}' cannot be resolved in staged shapefile record.")
 
 
 def _derive_parent_id(record: dict[str, Any], level: LevelSpec) -> str | None:

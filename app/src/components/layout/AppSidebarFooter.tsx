@@ -1,18 +1,14 @@
 import { useLogoutAction } from "@/hooks/useLogoutAction";
-import { useRoute } from "@/hooks/useRoute";
-import { RouteNames } from "@/types";
 import {
-   CodeOutlined,
    DownOutlined,
-   HomeOutlined,
    LogoutOutlined,
    QuestionCircleOutlined,
    SunMoonOutlined
 } from "@kontext-tech/icons";
 import { UserAvatar, useUser } from "@kontext-tech/identity";
 import { SidebarFooter, getHelpMenuItems } from "@kontext-tech/layout";
-import { SiteFeature } from "@kontext-tech/schema";
-import { useSiteConfigStore } from "@kontext-tech/site";
+import { useSiteConfigStore } from "@kontext-tech/common";
+import { getUserMenuItems } from "@/utils/menuUtils";
 import {
    themeMenuItems as buildThemeMenuItems,
    themeModeLabel,
@@ -37,16 +33,18 @@ interface AppSidebarFooterProps {
 const AppSidebarFooter = ({ collapsed }: AppSidebarFooterProps) => {
    const { token } = theme.useToken();
    const navigate = useNavigate();
-   const { getGeneralRoutePath } = useRoute();
    const { user } = useUser();
    const { themeMode, handleThemeModeChange } = useTheme();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
    const helpMenuItems = getHelpMenuItems();
 
-   const hasModelConnections =
-      siteConfig?.features?.includes(SiteFeature.MODEL_CONNECTIONS) ?? false;
-   const hasPythonEnvironment =
-      siteConfig?.features?.includes(SiteFeature.PYTHON_ENVIRONMENT) ?? false;
+   const routeMenuItems = useMemo(
+      () =>
+         getUserMenuItems(navigate, siteConfig, {
+            includePythonEnvironment: true
+         }),
+      [navigate, siteConfig]
+   );
    const displayName = user
       ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.email
       : "";
@@ -73,40 +71,8 @@ const AppSidebarFooter = ({ collapsed }: AppSidebarFooterProps) => {
               }
             : null,
          { type: "divider" },
-         {
-            key: "user-console",
-            icon: <HomeOutlined />,
-            label: "Home",
-            onClick: () => navigate(getGeneralRoutePath(RouteNames.HOME))
-         },
-         ...(hasModelConnections
-            ? [
-                 {
-                    key: "llm-providers",
-                    icon: <QuestionCircleOutlined />,
-                    label: "AI Models",
-                    onClick: () =>
-                       navigate(
-                          getGeneralRoutePath(RouteNames.USER_MODEL_CONNECTIONS)
-                       )
-                 }
-              ]
-            : []),
-         ...(hasPythonEnvironment
-            ? [
-                 {
-                    key: "python-environment",
-                    icon: <CodeOutlined />,
-                    label: "Python Environment",
-                    onClick: () =>
-                       navigate(
-                          getGeneralRoutePath(
-                             RouteNames.USER_PYTHON_ENVIRONMENT
-                          )
-                       )
-                 }
-              ]
-            : []),
+         ...routeMenuItems,
+         { type: "divider" },
          {
             key: "help",
             icon: <QuestionCircleOutlined />,
@@ -130,12 +96,9 @@ const AppSidebarFooter = ({ collapsed }: AppSidebarFooterProps) => {
       ],
       [
          displayName,
-         getGeneralRoutePath,
          handleLogout,
-         hasModelConnections,
-         hasPythonEnvironment,
          helpMenuItems,
-         navigate,
+         routeMenuItems,
          themeLabel,
          themeMenuOptions,
          user

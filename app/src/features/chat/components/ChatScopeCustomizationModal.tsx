@@ -2,34 +2,21 @@ import { getReadinessDescription } from "@/features/projects/components/data-sou
 import { useCatalogScope } from "@/features/chat/hooks/useCatalogScope";
 import type {
    CatalogConnection,
-   CatalogSourceKind
+   CatalogProviderDefinition
 } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import { Button, Modal, Select, Typography } from "antd";
 import { useMemo } from "react";
 
-const CATALOG_PROVIDER_LABELS: Record<CatalogSourceKind, string> = {
-   iceberg_internal: "Internal Iceberg",
-   duckdb_external: "DuckDB",
-   mysql_external: "MySQL",
-   oracle_external: "Oracle",
-   postgresql_external: "PostgreSQL",
-   sqlserver_external: "SQL Server",
-   sqlite_external: "SQLite"
-};
-
-const isCatalogSourceKind = (value: string): value is CatalogSourceKind =>
-   value in CATALOG_PROVIDER_LABELS;
-
-const getCatalogProviderLabel = (providerKind?: string) =>
-   providerKind && isCatalogSourceKind(providerKind)
-      ? CATALOG_PROVIDER_LABELS[providerKind]
-      : providerKind || "Data Source";
-
-const getConnectionDescription = (connection: CatalogConnection) =>
+const getConnectionDescription = (
+   connection: CatalogConnection,
+   providerLabels: Map<string, string>
+) =>
    connection.isQueryReady
       ? connection.description ||
-        getCatalogProviderLabel(connection.providerKind)
+        providerLabels.get(connection.providerKind) ||
+        connection.providerKind ||
+        "Data Source"
       : getReadinessDescription(connection);
 
 interface ChatScopeCustomizationModalProps {
@@ -50,6 +37,7 @@ export const ChatScopeCustomizationModal = ({
    scope
 }: ChatScopeCustomizationModalProps) => {
    const {
+      providers,
       connections,
       namespaces,
       entities,
@@ -65,15 +53,26 @@ export const ChatScopeCustomizationModal = ({
       selectEntity
    } = scope;
 
+   const providerLabels = useMemo(
+      () =>
+         new Map<string, string>(
+            (providers as CatalogProviderDefinition[]).map((provider) => [
+               provider.providerKind,
+               provider.displayName
+            ])
+         ),
+      [providers]
+   );
+
    const connectionOptions = useMemo(
       () =>
          connections.map((connection) => ({
             label: connection.displayName,
             value: connection.id,
             disabled: !connection.isQueryReady,
-            description: getConnectionDescription(connection)
+            description: getConnectionDescription(connection, providerLabels)
          })),
-      [connections]
+      [connections, providerLabels]
    );
 
    const namespaceOptions = useMemo(

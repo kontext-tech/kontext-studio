@@ -84,10 +84,10 @@ class KnowledgeTools(KontextToolkit):
                 if report.concepts
                 else "No relevant curated knowledge found."
             )
-            if report.trust_tiers:
-                tiers = ", ".join(
-                    f"{concept_id} ({tier})" for concept_id, tier in report.trust_tiers.items()
-                )
+            tiers = ", ".join(
+                f"{concept.id} ({concept.trust_tier})" for concept in report.concepts if concept.id
+            )
+            if tiers:
                 message += f" Trust tiers: {tiers}."
             if report.excluded_draft_count:
                 message += (

@@ -10,7 +10,13 @@ import pytest
 from kontext.agent.tools import get_declared_tool_meta
 from kontext.agentic.tools.knowledge_tool import KnowledgeTools
 from kontext.common.protocols import KnowledgeSearchReport
-from kontext.schema import KnowledgeSaveResult, KnowledgeSearchResult, OkfConcept
+from kontext.okf import concept_view
+from kontext.schema import (
+    KnowledgeSaveResult,
+    KnowledgeSearchResult,
+    OkfConcept,
+    OkfConceptView,
+)
 
 
 class _FakeKnowledgeService:
@@ -26,22 +32,23 @@ class _FakeKnowledgeService:
         return self.report
 
     async def get_concept(self, concept_id: str):
-        return self._concepts.get(concept_id)
+        concept = self._concepts.get(concept_id)
+        return concept_view(concept) if concept is not None else None
 
     async def get_current_concept(self, concept_id: str):
         concept = self._concepts.get(concept_id)
         if concept is None or (concept.status or "").lower() in {"draft", "deprecated"}:
             return None
-        return concept
+        return concept_view(concept)
 
     async def save_agent_concept(self, *, concept, agent, chat_session_id=None):
         saved = concept.model_copy(update={"id": concept.id or "concepts/draft", "status": "draft"})
         self.saved = saved
         self._concepts[saved.id] = saved
-        return saved
+        return concept_view(saved)
 
     async def list_concepts(self):
-        return list(self._concepts.values())
+        return [concept_view(concept) for concept in self._concepts.values()]
 
 
 def _toolkit(service: _FakeKnowledgeService) -> KnowledgeTools:
@@ -64,12 +71,20 @@ def test_knowledge_tools_declare_typed_result_classes() -> None:
 
 
 @pytest.mark.asyncio
-async def test_search_reports_trust_tiers_and_excluded_concepts() -> None:
-    revenue = OkfConcept(id="metrics/revenue", type="Metric", title="Revenue")
-    service = _FakeKnowledgeService([revenue])
+async def test_search_reports_trust_tier_and_excluded_concepts() -> None:
+    revenue = OkfConceptView.model_validate(
+        {
+            "id": "metrics/revenue",
+            "type": "Metric",
+            "title": "Revenue",
+            "stale": False,
+            "agentVisible": True,
+            "trustTier": "human-reviewed",
+        }
+    )
+    service = _FakeKnowledgeService()
     service.report = KnowledgeSearchReport(
         concepts=[revenue],
-        trust_tiers={"metrics/revenue": "human-reviewed"},
         excluded_draft_count=2,
         excluded_stale_count=1,
         replaced_concept_ids=["metrics/old-revenue"],

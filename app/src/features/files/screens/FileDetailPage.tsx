@@ -1,298 +1,26 @@
-import PageHeader from "@/components/common/PageHeader";
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
-import { useChartDocument } from "@/hooks/useChartDocument";
 import { useFileResource } from "@/hooks/useFileResource";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { AccessDeniedAlert } from "@kontext-tech/auth";
-import { ChartDocumentView } from "@kontext-tech/chart";
 import {
    FileActions,
    FileDetailView,
    ImagePreviewModal,
-   fileKeys,
    useFileService,
-   useFileWorkflow,
-   useInlineDataFile
+   useFileWorkflow
 } from "@kontext-tech/file";
 import { useUser } from "@kontext-tech/identity";
+import { PageHeaderBase } from "@kontext-tech/layout";
 import { useProject } from "@kontext-tech/project";
-import { DataTablePreview } from "@kontext-tech/query";
-import {
-   FileFormatType,
-   type FileModel,
-   type ProjectModel
-} from "@kontext-tech/schema";
+import { FileFormatType, type FileModel } from "@kontext-tech/schema";
 import { LoadingSpinner, useUiApp } from "@kontext-tech/ui";
-import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Empty, Flex } from "antd";
-import { useCallback, useState } from "react";
+import { Alert, Flex } from "antd";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-
-interface FileDetailContentProps {
-   project: ProjectModel;
-   fileId: string;
-   file: FileModel;
-}
-
-const ChartFileDetail = ({ project, fileId, file }: FileDetailContentProps) => {
-   const navigate = useNavigate();
-   const { getFilesOverviewPath } = useRoute();
-   const {
-      chart,
-      isLoading,
-      isSaving,
-      error,
-      remoteTable,
-      isRemoteDataLoading,
-      remoteDataError,
-      handleSave,
-      invalidateChartData,
-      fileWorkflow
-   } = useChartDocument({ fileId, projectId: project.id });
-   const { downloadFile, deleteFile } = fileWorkflow;
-
-   const handleRename = async (newName: string) => {
-      if (!chart) return;
-      await handleSave({ ...chart, name: newName });
-   };
-
-   const handleDelete = async (fileToDelete: FileModel) => {
-      if (await deleteFile(fileToDelete)) {
-         navigate(getFilesOverviewPath(project));
-      }
-   };
-
-   if (isLoading) {
-      return <LoadingSpinner />;
-   }
-
-   if (error) {
-      return (
-         <PageContainer
-            title="Chart Error"
-            project={project}
-            routeName={RouteNames.PROJECT_FILE_DETAIL}
-         >
-            <Alert title={error} type="error" showIcon />
-         </PageContainer>
-      );
-   }
-
-   if (!chart) {
-      return (
-         <PageContainer
-            title="Chart Not Found"
-            project={project}
-            routeName={RouteNames.PROJECT_FILE_DETAIL}
-         >
-            <Empty description="The requested chart could not be found." />
-         </PageContainer>
-      );
-   }
-
-   return (
-      <PageContainer
-         title={chart.name}
-         description={`Visualize and analyze ${chart.name}.`}
-         project={project}
-         routeName={RouteNames.PROJECT_FILE_DETAIL}
-         type="website"
-         fluid
-         showPageTitle={false}
-         style={{ height: "100%" }}
-      >
-         <div
-            style={{
-               display: "flex",
-               flexDirection: "column",
-               flex: 1,
-               overflow: "hidden",
-               minHeight: 0
-            }}
-         >
-            <PageHeader
-               variant="application"
-               title={chart.name}
-               onSaveTitle={handleRename}
-               isSaving={isSaving}
-               isTitleEditable={true}
-               actions={
-                  <FileActions
-                     file={file}
-                     onDownload={downloadFile}
-                     onDelete={handleDelete}
-                     showDelete
-                  />
-               }
-            />
-            <div
-               style={{
-                  flex: 1,
-                  overflow: "auto",
-                  display: "flex",
-                  justifyContent: "center"
-               }}
-            >
-               <div
-                  style={{ width: "100%", maxWidth: 1200, padding: "0 24px" }}
-               >
-                  <ChartDocumentView
-                     chart={chart}
-                     remoteTable={remoteTable}
-                     isRemoteDataLoading={isRemoteDataLoading}
-                     remoteDataError={remoteDataError}
-                     canEdit
-                     onSave={handleSave}
-                     isSaving={isSaving}
-                     projectId={project.id}
-                     onDataRefreshed={invalidateChartData}
-                  />
-               </div>
-            </div>
-         </div>
-      </PageContainer>
-   );
-};
-
-const DataTableFileDetail = ({
-   project,
-   fileId,
-   file
-}: FileDetailContentProps) => {
-   const apiErrorHandler = useApiErrorHandler();
-   const navigate = useNavigate();
-   const { getFilesOverviewPath } = useRoute();
-   const queryClient = useQueryClient();
-   const [nameOverride, setNameOverride] = useState<string | null>(null);
-   const [isSaving, setIsSaving] = useState(false);
-
-   const { updateFile, downloadFile, deleteFile } = useFileWorkflow({
-      projectId: project.id
-   });
-
-   const {
-      table,
-      inlineData,
-      isLoading: isDataLoading,
-      error: dataError
-   } = useInlineDataFile(fileId, project.id, apiErrorHandler);
-
-   const title = nameOverride ?? file.name ?? "Data Table Details";
-
-   const handleRefreshed = useCallback(async () => {
-      await Promise.all([
-         queryClient.invalidateQueries({
-            queryKey: fileKeys.inlineDataFile(fileId, project.id)
-         }),
-         queryClient.invalidateQueries({
-            queryKey: fileKeys.fileResource(fileId, project.id)
-         })
-      ]);
-   }, [fileId, project.id, queryClient]);
-
-   const handleRename = async (newName: string) => {
-      setIsSaving(true);
-      const result = await updateFile({ fileId, name: newName });
-      if (result.success) {
-         setNameOverride(newName);
-      }
-      setIsSaving(false);
-   };
-
-   const handleDelete = async (fileToDelete: FileModel) => {
-      if (await deleteFile(fileToDelete)) {
-         navigate(getFilesOverviewPath(project));
-      }
-   };
-
-   if (dataError) {
-      return (
-         <PageContainer
-            title="Data Table"
-            project={project}
-            routeName={RouteNames.PROJECT_FILE_DETAIL}
-            type="website"
-            fluid
-            showPageTitle={false}
-         >
-            <div style={{ padding: "24px" }}>
-               <Alert
-                  title="Error"
-                  description={dataError.message || "Failed to load data table"}
-                  type="error"
-                  showIcon
-               />
-            </div>
-         </PageContainer>
-      );
-   }
-
-   if (isDataLoading && !table) {
-      return <LoadingSpinner />;
-   }
-
-   return (
-      <PageContainer
-         title="Data Table"
-         description="Explore and preview the data table."
-         project={project}
-         routeName={RouteNames.PROJECT_FILE_DETAIL}
-         type="website"
-         fluid
-         showPageTitle={false}
-         style={{ height: "100%" }}
-      >
-         <div
-            style={{
-               display: "flex",
-               flexDirection: "column",
-               flex: 1,
-               overflow: "hidden",
-               minHeight: 0
-            }}
-         >
-            <PageHeader
-               variant="application"
-               title={title}
-               onSaveTitle={handleRename}
-               isSaving={isSaving}
-               isTitleEditable={true}
-               actions={
-                  <FileActions
-                     file={{ ...file, name: title }}
-                     onDownload={downloadFile}
-                     onDelete={handleDelete}
-                     showDelete
-                  />
-               }
-            />
-            <div
-               style={{
-                  flex: 1,
-                  overflow: "auto",
-                  display: "flex",
-                  justifyContent: "center"
-               }}
-            >
-               <div style={{ width: "100%", maxWidth: 1200, padding: "24px" }}>
-                  {inlineData ? (
-                     <DataTablePreview
-                        data={inlineData}
-                        projectId={project.id}
-                        fileId={fileId}
-                        onRefreshed={handleRefreshed}
-                     />
-                  ) : (
-                     <Empty description="No compatible data found in this file." />
-                  )}
-               </div>
-            </div>
-         </div>
-      </PageContainer>
-   );
-};
+import ChartFilePanel from "../components/ChartFilePanel";
+import DataTableFilePanel from "../components/DataTableFilePanel";
 
 const FileDetailPage = () => {
    const { fileId } = useParams<{
@@ -409,7 +137,8 @@ const FileDetailPage = () => {
 
    if (file.fileType === FileFormatType.Chart) {
       return (
-         <ChartFileDetail
+         <ChartFilePanel
+            mode="file"
             project={currentProject}
             fileId={fileId}
             file={file}
@@ -419,7 +148,8 @@ const FileDetailPage = () => {
 
    if (file.fileType === FileFormatType.DataTable) {
       return (
-         <DataTableFileDetail
+         <DataTableFilePanel
+            mode="file"
             project={currentProject}
             fileId={fileId}
             file={file}
@@ -445,7 +175,7 @@ const FileDetailPage = () => {
                minHeight: 0
             }}
          >
-            <PageHeader
+            <PageHeaderBase
                variant="application"
                title={file.name}
                onSaveTitle={handleRename}

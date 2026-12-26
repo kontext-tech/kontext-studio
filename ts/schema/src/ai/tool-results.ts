@@ -9,7 +9,7 @@ import {
 } from "../core/data";
 import { ArtifactProvenanceSchema } from "../core/artifact-provenance";
 import { ProjectModelSchema } from "../core/domains/projects/index.js";
-import { OkfConceptSchema } from "../core/domains/knowledge/index.js";
+import { OkfConceptViewSchema } from "../core/domains/knowledge/index.js";
 import { CatalogSearchItemSchema } from "../data-lake";
 import { FileModelSchema } from "../data-lake/files";
 import { NotebookBlockSchema, NotebookDocumentSchema } from "../notebook";
@@ -75,7 +75,7 @@ export const KnowledgeSearchResultSchema = BaseToolResultSchema.extend({
       .literal(ToolCallResultType.knowledge_search)
       .default(ToolCallResultType.knowledge_search),
    concepts: z
-      .array(z.lazy(() => OkfConceptSchema))
+      .array(z.lazy(() => OkfConceptViewSchema))
       .default([])
       .describe("Curated OKF concepts relevant to the request")
 }).describe("Result for curated knowledge search");
@@ -85,7 +85,7 @@ export const KnowledgeSaveResultSchema = BaseToolResultSchema.extend({
       .literal(ToolCallResultType.knowledge_save)
       .default(ToolCallResultType.knowledge_save),
    concept: z
-      .lazy(() => OkfConceptSchema)
+      .lazy(() => OkfConceptViewSchema)
       .nullish()
       .describe("The saved concept")
 }).describe("Result for saving a curated knowledge concept");
@@ -372,7 +372,7 @@ export const DiscoveryResultSchema = BaseToolResultSchema.extend({
       .default([])
       .describe("Relevant catalog tables"),
    concepts: z
-      .array(z.lazy(() => OkfConceptSchema))
+      .array(z.lazy(() => OkfConceptViewSchema))
       .default([])
       .describe("Relevant curated knowledge concepts"),
    documents: z

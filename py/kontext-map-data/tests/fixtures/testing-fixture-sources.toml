@@ -1,0 +1,54 @@
+# Synthetic manifest used only by pipeline tests. The real
+# manifests/sources.toml ships Australia only (see its comment); tests keep a
+# fabricated source so the generic stage/build/download machinery is exercised
+# without depending on real boundary data.
+[contract]
+schema_version = 1
+output_crs = "EPSG:4326"
+required_properties = ["kv_id", "kv_name", "kv_parent_id"]
+payload_target_kb = 500
+
+[[sources]]
+code = "fixture"
+provider = "Synthetic"
+version = "1.0.0"
+description = "Synthetic fixture source for pipeline tests."
+
+[[sources.archives]]
+key = "base"
+mode = "download"
+filename = "fixture_base.zip"
+url = "https://example.invalid/fixture_base.zip"
+required_members = [
+  "fixture_base.shp",
+  "fixture_base.dbf",
+  "fixture_base.shx",
+  "fixture_base.prj",
+]
+
+[[sources.archives]]
+key = "regions"
+mode = "download"
+filename = "fixture_regions.zip"
+url = "https://example.invalid/fixture_regions.zip"
+required_members = [
+  "fixture_regions.shp",
+  "fixture_regions.dbf",
+  "fixture_regions.shx",
+  "fixture_regions.prj",
+]
+
+[[sources.levels]]
+name = "base"
+archive_key = "base"
+source_id_field = "ID0"
+source_name_field = "NAME0"
+kv_parent_strategy = "none"
+
+[[sources.levels]]
+name = "regions"
+archive_key = "regions"
+source_id_field = "ID1"
+source_name_field = "NAME1"
+source_parent_id_field = "PARENT1"
+kv_parent_strategy = "field"

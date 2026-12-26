@@ -1,46 +1,15 @@
-import type { OkfConcept } from "@kontext-tech/schema";
+import type {
+   OkfConcept,
+   OkfConceptView,
+   OkfProvenanceActor,
+   OkfTrustTier
+} from "@kontext-tech/schema";
 
-// OKF v0.3 lifecycle vocabulary (open vocabulary; these are the recommended
-// values). Kontext historically wrote "proposed" and "active"; both are still
-// recognized when reading older bundles.
+// OKF v0.3 lifecycle vocabulary. The server normalizes legacy status values
+// before returning concepts.
 export const DRAFT_STATUS = "draft";
 export const STABLE_STATUS = "stable";
 export const DEPRECATED_STATUS = "deprecated";
-
-const STABLE_ALIASES = new Set([STABLE_STATUS, "active"]);
-const DRAFT_ALIASES = new Set([DRAFT_STATUS, "proposed", "pending"]);
-const RETIRED_ALIASES = new Set([DEPRECATED_STATUS, "retired", "archived"]);
-
-type StatusKind = "current" | "draft" | "retired" | "unknown" | "absent";
-
-/**
- * Single place mapping an OKF status value to its lifecycle kind. Mirrors the
- * Python `status_kind` helper in kontext.okf.trust (OKF §5.4: absent means
- * stable; an unknown value is not stable).
- */
-const statusKind = (status?: string | null): StatusKind => {
-   const normalized = (status || "").trim().toLowerCase();
-   if (!normalized) {
-      return "absent";
-   }
-   if (STABLE_ALIASES.has(normalized)) {
-      return "current";
-   }
-   if (DRAFT_ALIASES.has(normalized)) {
-      return "draft";
-   }
-   if (RETIRED_ALIASES.has(normalized)) {
-      return "retired";
-   }
-   return "unknown";
-};
-
-/** Trust tiers, lowest to highest (OKF v0.3 §5.3). */
-export type TrustTier = "unverified" | "machine-confirmed" | "human-reviewed";
-
-export const TRUST_UNVERIFIED: TrustTier = "unverified";
-export const TRUST_MACHINE_CONFIRMED: TrustTier = "machine-confirmed";
-export const TRUST_HUMAN_REVIEWED: TrustTier = "human-reviewed";
 
 /** Common concept types offered by the editor; OKF accepts any custom type. */
 export const COMMON_CONCEPT_TYPES = [
@@ -140,8 +109,7 @@ Parameters and when to use this query.
 export const getConceptTitle = (concept: OkfConcept): string =>
    concept.title || concept.id || "Untitled concept";
 
-/** Turn a title into a safe bundle path segment (matches the server rules). */
-export const slugifyTitle = (title: string): string => {
+const slugifyTitle = (title: string): string => {
    const slug = title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
@@ -161,7 +129,7 @@ export const getConceptFolder = (concept: OkfConcept): string => {
 };
 
 /** Parse an OKF timestamp (date-only means midnight UTC per OKF v0.3 §5). */
-export const parseOkfDate = (value?: string | null): number | null => {
+const parseOkfDate = (value?: string | null): number | null => {
    if (!value) {
       return null;
    }
@@ -173,69 +141,41 @@ export const parseOkfDate = (value?: string | null): number | null => {
    return Number.isFinite(parsed) ? parsed : null;
 };
 
-/**
- * A concept is stale when `stale_after` is reached (now >= stale_after) or the
- * value is malformed (OKF v0.3 §5.5; malformed is never fresh).
- */
-export const isStale = (concept: OkfConcept): boolean => {
-   const staleAfter = concept.attestation?.stale_after;
-   if (!staleAfter) {
-      return false;
-   }
-   const parsed = parseOkfDate(staleAfter);
-   if (parsed === null) {
-      return true;
-   }
-   return parsed <= Date.now();
-};
+/** Whether the review date has passed; computed by the server. */
+export const isStale = (concept: OkfConceptView): boolean => concept.stale;
 
-/**
- * Whether an agent would be served this concept right now: current lifecycle
- * and fresh. Mirrors the server's OKF v0.3 rules (unknown status is not
- * stable and is excluded; malformed stale_after is not fresh).
- */
-export const isAgentVisible = (concept: OkfConcept): boolean => {
-   const kind = statusKind(concept.status);
-   return (kind === "absent" || kind === "current") && !isStale(concept);
-};
+/** Whether agents can retrieve this concept right now; computed by the server. */
+export const isAgentVisible = (concept: OkfConceptView): boolean =>
+   concept.agentVisible;
 
 export const isDraftConcept = (concept: OkfConcept): boolean =>
-   statusKind(concept.status) === "draft";
-
-export interface ConceptStatusPresentation {
-   label: string;
-   color: string;
-}
+   (concept.status || "").trim().toLowerCase() === DRAFT_STATUS;
 
 export const getConceptStatus = (
    concept: OkfConcept
-): ConceptStatusPresentation => {
+): { label: string; color: string } => {
    const raw = (concept.status || "").trim().toLowerCase();
-   switch (statusKind(concept.status)) {
-      case "draft":
-         return { label: "draft", color: "gold" };
-      case "retired":
-         return { label: raw, color: "red" };
-      case "unknown":
-         return { label: raw, color: "orange" };
-      default:
+   switch (raw) {
+      case "":
+      case STABLE_STATUS:
          return { label: "stable", color: "green" };
+      case DRAFT_STATUS:
+         return { label: "draft", color: "gold" };
+      case DEPRECATED_STATUS:
+         return { label: "deprecated", color: "red" };
+      default:
+         return { label: raw, color: "orange" };
    }
 };
 
-export interface VerificationEvent {
-   by: string;
-   at?: string;
-}
-
 export const getVerificationEvents = (
    concept: OkfConcept
-): VerificationEvent[] =>
+): OkfProvenanceActor[] =>
    (concept.attestation?.verified ?? []).filter((event) => Boolean(event.by));
 
 const latestOf = (
-   events: VerificationEvent[]
-): VerificationEvent | undefined => {
+   events: OkfProvenanceActor[]
+): OkfProvenanceActor | undefined => {
    const dated = events.filter((event) => event.at);
    if (dated.length === 0) {
       return undefined;
@@ -250,7 +190,7 @@ const latestOf = (
 /** Latest verification that still counts (after the last content change). */
 export const getLatestCurrentVerification = (
    concept: OkfConcept
-): VerificationEvent | undefined =>
+): OkfProvenanceActor | undefined =>
    latestOf(
       getVerificationEvents(concept).filter((event) =>
          isVerificationCurrent(concept, event)
@@ -263,7 +203,7 @@ export const getGeneratedBy = (concept: OkfConcept): string | undefined =>
 /** Whether a verification event happened before the last content change. */
 export const isVerificationCurrent = (
    concept: OkfConcept,
-   event: VerificationEvent
+   event: OkfProvenanceActor
 ): boolean => {
    const generatedAt = parseOkfDate(concept.attestation?.generated?.at);
    const verifiedAt = parseOkfDate(event.at);
@@ -273,39 +213,17 @@ export const isVerificationCurrent = (
    return generatedAt === null || verifiedAt >= generatedAt;
 };
 
-/**
- * Compute the OKF v0.3 trust tier (§5.3) from current verification events.
- * Only a current `human:` actor earns human-reviewed.
- */
-export const getTrustTier = (concept: OkfConcept): TrustTier => {
-   const current = getVerificationEvents(concept).filter((event) =>
-      isVerificationCurrent(concept, event)
-   );
-   if (
-      current.some((event) =>
-         event.by.trim().toLowerCase().startsWith("human:")
-      )
-   ) {
-      return TRUST_HUMAN_REVIEWED;
-   }
-   if (current.length > 0) {
-      return TRUST_MACHINE_CONFIRMED;
-   }
-   return TRUST_UNVERIFIED;
-};
-
 export const getTrustTierPresentation = (
-   concept: OkfConcept
-): { tier: TrustTier; label: string; color: string } => {
-   const tier = getTrustTier(concept);
-   switch (tier) {
-      case TRUST_HUMAN_REVIEWED:
-         return { tier, label: "Human-reviewed", color: "green" };
-      case TRUST_MACHINE_CONFIRMED:
-         return { tier, label: "Machine-confirmed", color: "blue" };
-      default:
-         return { tier, label: "Unverified", color: "default" };
+   concept: OkfConceptView
+): { tier: OkfTrustTier; label: string; color: string } => {
+   if (concept.trustTier === "human-reviewed") {
+      return {
+         tier: concept.trustTier,
+         label: "Human-reviewed",
+         color: "green"
+      };
    }
+   return { tier: concept.trustTier, label: "Unverified", color: "default" };
 };
 
 const UUID_PATTERN =

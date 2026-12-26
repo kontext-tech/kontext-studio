@@ -64,7 +64,8 @@ description: Runtime provider, protocol, and profile composition conventions in 
   config. Cloud backends (PostgreSQL, object storage, remote workers, remote
   engines) must be added behind these same seams (`RuntimeProfile`,
   `BaseStorageProvider`, `IQueueClient`, provider getters) rather than shipped
-  unverified.
+  unverified. `IQueueClient` is currently a contract only; local mode persists
+  queued runs and the embedded worker claims them from the database.
 - `local` = deployment profile, `inprocess` = execution topology. They usually
   appear together but are not interchangeable.
 - The frontend learns enabled features from `SiteConfigResponse.features`

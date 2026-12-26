@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .base import BasePythonJob, IPythonJob
     from .decorators import job, params_model_to_job_params
-    from .dispatch import build_job_execution_message
     from .events import EventService
     from .job_execution_service import JobExecutionService
     from .job_management import (
@@ -25,8 +24,8 @@ if TYPE_CHECKING:
         list_job_types_service,
     )
     from .job_run_dispatch import (
-        create_job_run_and_maybe_dispatch,
-        create_queued_job_run_and_maybe_dispatch,
+        create_job_run,
+        create_queued_job_run,
         handle_run_status_change_hook,
     )
     from .job_run_management import (
@@ -75,7 +74,6 @@ _EXPORTS = {
     "IPythonJob": "kontext.jobs.base",
     "job": "kontext.jobs.decorators",
     "params_model_to_job_params": "kontext.jobs.decorators",
-    "build_job_execution_message": "kontext.jobs.dispatch",
     "JobExecutionService": "kontext.jobs.job_execution_service",
     "JobRequiredPermissions": "kontext.jobs.permissions",
     # Orchestration (job metadata).
@@ -95,8 +93,8 @@ _EXPORTS = {
     "build_display_summary": "kontext.jobs.job_run_summary",
     "enrich_job_run_display_summary": "kontext.jobs.job_run_summary",
     # Orchestration (run creation, status hooks, execution runs).
-    "create_job_run_and_maybe_dispatch": "kontext.jobs.job_run_dispatch",
-    "create_queued_job_run_and_maybe_dispatch": "kontext.jobs.job_run_dispatch",
+    "create_job_run": "kontext.jobs.job_run_dispatch",
+    "create_queued_job_run": "kontext.jobs.job_run_dispatch",
     "handle_run_status_change_hook": "kontext.jobs.job_run_dispatch",
     "ExecutionLifecycleService": "kontext.jobs.lifecycle",
     "ExecutionRunInputValidationError": "kontext.jobs.lifecycle",
@@ -146,11 +144,10 @@ __all__ = [
     "WorkflowStartRequest",
     "add_job_run_log_service",
     "build_display_summary",
-    "build_job_execution_message",
     "build_log_event",
     "build_status_event",
-    "create_job_run_and_maybe_dispatch",
-    "create_queued_job_run_and_maybe_dispatch",
+    "create_job_run",
+    "create_queued_job_run",
     "enrich_job_run_display_summary",
     "extract_workflow_projection_metadata",
     "get_job_run_logs_service",

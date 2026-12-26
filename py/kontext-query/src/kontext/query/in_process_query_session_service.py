@@ -25,17 +25,12 @@ from uuid import UUID
 from kontext.common.artifacts.provenance import build_data_identity_key
 from kontext.common.catalog.connector_specs import resolve_query_engine_type_for_connection
 from kontext.common.constants import QueryConstants
-from kontext.common.protocols import (
-    IQuerySessionServiceProtocol,
-    RuntimeProviderProtocol,
-)
+from kontext.common.protocols import RuntimeProviderProtocol
 from kontext.common.query.engine import QueryEngineRequest
 from kontext.common.query.result_materialization import should_persist_result
 from kontext.common.query.session_compatibility import (
-    is_session_compatible,
     normalize_engine_value,
     parse_query_engine_type,
-    sort_sessions_by_preference,
 )
 from kontext.common.query.session_locks import session_execution_lock
 from kontext.common.query.session_storage import (
@@ -54,20 +49,13 @@ from kontext.schema import (
 )
 
 from .engine_factory import resolve_engine_for_session
+from .query_session_base import BaseQuerySessionService
 from .query_session_service import QuerySessionService
 
 logger = logging.getLogger(__name__)
 
 
-def _coerce_engine_type(engine_type: QueryEngineType | str | None) -> QueryEngineType | None:
-    if engine_type is None:
-        return None
-    if isinstance(engine_type, QueryEngineType):
-        return engine_type
-    return parse_query_engine_type(str(engine_type))
-
-
-class InProcessQuerySessionService(IQuerySessionServiceProtocol):
+class InProcessQuerySessionService(BaseQuerySessionService):
     """Direct-access query-session service for in-process (local) execution."""
 
     def __init__(self, project_id: str, *, runtime_provider: RuntimeProviderProtocol) -> None:
@@ -79,31 +67,6 @@ class InProcessQuerySessionService(IQuerySessionServiceProtocol):
         self._data_service = QuerySessionDataService(self._project_id)
         self._catalog_data_service = CatalogDataService(self._project_id)
 
-    def _validate_project_id(self, project_id: UUID | str | None) -> None:
-        if project_id is None:
-            return
-        if str(project_id) != self._project_id:
-            raise ValueError(f"Project ID mismatch: {project_id} != {self._project_id}")
-
-    @staticmethod
-    def _is_session_compatible(
-        session: QuerySessionModel,
-        *,
-        expected_session_id: UUID | str | None = None,
-        catalog_connection_id: UUID | str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: UUID | str | None = None,
-        engine_type: QueryEngineType | str | None = None,
-    ) -> bool:
-        return is_session_compatible(
-            session,
-            expected_session_id=expected_session_id,
-            catalog_connection_id=catalog_connection_id,
-            default_namespace=default_namespace,
-            default_entity_id=default_entity_id,
-            engine_type=engine_type,
-        )
-
     async def _resolve_effective_engine_type(
         self,
         *,
@@ -111,14 +74,14 @@ class InProcessQuerySessionService(IQuerySessionServiceProtocol):
         catalog_connection_id: UUID | str | None = None,
         session_id: UUID | str | None = None,
     ) -> QueryEngineType:
-        resolved_engine = _coerce_engine_type(engine_type)
+        resolved_engine = self._coerce_engine_type(engine_type)
         if resolved_engine is not None:
             return resolved_engine
 
         if session_id:
             session = await self.get_query_session(session_id, self._project_id)
             if session and session.engine_type:
-                return _coerce_engine_type(session.engine_type) or QueryEngineType("DuckDB")
+                return self._coerce_engine_type(session.engine_type) or QueryEngineType("DuckDB")
 
         if catalog_connection_id:
             connection = await self._catalog_data_service.get_connection_async(
@@ -133,30 +96,6 @@ class InProcessQuerySessionService(IQuerySessionServiceProtocol):
     ) -> QuerySessionModel | None:
         self._validate_project_id(project_id)
         return await self._service.get_query_session(session_id, project_id)
-
-    async def set_catalog_revision(self, session_id: UUID | str, revision: str | None) -> bool:
-        """Record the catalog revision a session materialized."""
-        return await self._data_service.set_catalog_revision_async(session_id, revision)
-
-    async def _resolve_expected_catalog_revision(
-        self,
-        *,
-        catalog_connection_id: UUID | str | None,
-        session_id: UUID | str | None,
-    ) -> str | None:
-        """Resolve the catalog revision a reusable session must match.
-
-        Prefers the connection passed with the request; falls back to the
-        session's own connection when only a session id is supplied.
-        """
-        connection_id = catalog_connection_id
-        if connection_id is None and session_id:
-            existing = await self.get_query_session(session_id, self._project_id)
-            if existing is not None:
-                connection_id = existing.catalog_connection_id
-        if connection_id is None:
-            return None
-        return await self._data_service.get_catalog_revision_async(connection_id)
 
     async def create_query_session(
         self,
@@ -195,106 +134,6 @@ class InProcessQuerySessionService(IQuerySessionServiceProtocol):
         closed = await asyncio.to_thread(self._data_service.delete_session, str(session_id), None)
         delete_session_database_file(str(project_id), str(session_id))
         return bool(closed)
-
-    async def get_most_recent_active_session(
-        self,
-        project_id: UUID | str,
-        catalog_connection_id: UUID | str | None = None,
-        default_namespace: str | None = None,
-        engine_type: str | None = None,
-    ) -> QuerySessionModel | None:
-        self._validate_project_id(project_id)
-        sessions, _ = await asyncio.to_thread(
-            self._data_service.list_sessions_by_status,
-            None,
-            [QuerySessionStatus.ACTIVE, QuerySessionStatus.INITIALIZING],
-            str(catalog_connection_id) if catalog_connection_id else None,
-            default_namespace,
-            1,
-            50,
-            False,
-        )
-
-        if not sessions:
-            return None
-
-        engine_value = normalize_engine_value(engine_type)
-        if not engine_value:
-            return sessions[0]
-
-        for session in sessions:
-            if normalize_engine_value(session.engine_type) == engine_value:
-                return session
-        return None
-
-    async def get_or_create_session(
-        self,
-        project_id: UUID | str,
-        session_id: UUID | str | None = None,
-        catalog_connection_id: UUID | str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: UUID | str | None = None,
-        session_name: str | None = None,
-        engine_type: str | None = None,
-    ) -> str:
-        self._validate_project_id(project_id)
-        session = None
-        expected_revision = await self._resolve_expected_catalog_revision(
-            catalog_connection_id=catalog_connection_id, session_id=session_id
-        )
-
-        if session_id:
-            explicit_session = await self.get_query_session(session_id, project_id)
-            if explicit_session and is_session_compatible(
-                explicit_session,
-                expected_session_id=session_id,
-                catalog_connection_id=catalog_connection_id,
-                default_namespace=default_namespace,
-                default_entity_id=default_entity_id,
-                engine_type=engine_type,
-                expected_catalog_revision=expected_revision,
-            ):
-                session = explicit_session
-
-        if not session:
-            sessions, _ = await asyncio.to_thread(
-                self._data_service.list_sessions_by_status,
-                None,
-                [QuerySessionStatus.ACTIVE, QuerySessionStatus.INITIALIZING],
-                str(catalog_connection_id) if catalog_connection_id else None,
-                default_namespace,
-                1,
-                100,
-                False,
-            )
-            compatible_sessions = [
-                candidate
-                for candidate in sessions
-                if is_session_compatible(
-                    candidate,
-                    catalog_connection_id=catalog_connection_id,
-                    default_namespace=default_namespace,
-                    default_entity_id=default_entity_id,
-                    engine_type=engine_type,
-                    expected_catalog_revision=expected_revision,
-                )
-            ]
-            ordered_sessions = sort_sessions_by_preference(compatible_sessions)
-            session = ordered_sessions[0] if ordered_sessions else None
-
-        if session:
-            return str(session.id)
-
-        session_id, _ = await self.create_query_session(
-            project_id=project_id,
-            catalog_connection_id=catalog_connection_id,
-            default_namespace=default_namespace,
-            default_entity_id=default_entity_id,
-            session_name=session_name,
-            persistent=True,
-            engine_type=engine_type,
-        )
-        return session_id
 
     async def execute_sql_with_session_management(
         self,
@@ -518,17 +357,4 @@ class InProcessQuerySessionService(IQuerySessionServiceProtocol):
             status=status,
             metadata=metadata,
             database_size_bytes=database_size_bytes,
-        )
-
-    async def invalidate_sessions_for_catalog_connection(
-        self,
-        project_id: UUID | str,
-        connection_id: UUID | str,
-        *,
-        reason: str = "Catalog structure changed",
-    ) -> list[UUID]:
-        self._validate_project_id(project_id)
-        return await self._data_service.invalidate_sessions_for_catalog_connection_async(
-            connection_id,
-            reason=reason,
         )

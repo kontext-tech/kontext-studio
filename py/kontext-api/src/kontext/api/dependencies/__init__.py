@@ -12,7 +12,6 @@ from .auth import (
     get_user_id_as_uuid,
     require_project_authorization,
 )
-from .jobs import QUEUE_CLIENT_DEP, get_queue_client
 from .params import (
     BLOCK_ID_PATH,
     CHAT_SESSION_ID_PATH,
@@ -56,7 +55,6 @@ __all__ = [
     "PROJECT_CODE_PATH",
     "PROJECT_ID_PATH",
     "PROJECT_ID_QUERY",
-    "QUEUE_CLIENT_DEP",
     "RUN_ID_PATH",
     "SESSION_ID_PATH",
     "AccessScope",
@@ -67,7 +65,6 @@ __all__ = [
     "get_auth_context",
     "get_client_ip",
     "get_project_name",
-    "get_queue_client",
     "get_user_id",
     "get_user_id_as_uuid",
     "parse_uuid_param",

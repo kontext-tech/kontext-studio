@@ -18,25 +18,59 @@
    },
    "files": [],
    "references": [
-      { "path": "./app" },
-      { "path": "./ts/account" },
-      { "path": "./ts/auth" },
-      { "path": "./ts/chart" },
-      { "path": "./ts/chat" },
-      { "path": "./ts/common" },
-      { "path": "./ts/file" },
-      { "path": "./ts/host-api" },
-      { "path": "./ts/icons" },
-      { "path": "./ts/identity" },
-      { "path": "./ts/job" },
-      { "path": "./ts/layout" },
-      { "path": "./ts/notebook" },
-      { "path": "./ts/project" },
-      { "path": "./ts/query" },
-      { "path": "./ts/app-runtime" },
-      { "path": "./ts/schema" },
-      { "path": "./ts/site" },
-      { "path": "./ts/theme" },
-      { "path": "./ts/ui" }
+      {
+         "path": "./app"
+      },
+      {
+         "path": "./ts/account"
+      },
+      {
+         "path": "./ts/auth"
+      },
+      {
+         "path": "./ts/chart"
+      },
+      {
+         "path": "./ts/chat"
+      },
+      {
+         "path": "./ts/common"
+      },
+      {
+         "path": "./ts/file"
+      },
+      {
+         "path": "./ts/icons"
+      },
+      {
+         "path": "./ts/identity"
+      },
+      {
+         "path": "./ts/job"
+      },
+      {
+         "path": "./ts/layout"
+      },
+      {
+         "path": "./ts/notebook"
+      },
+      {
+         "path": "./ts/project"
+      },
+      {
+         "path": "./ts/query"
+      },
+      {
+         "path": "./ts/app-runtime"
+      },
+      {
+         "path": "./ts/schema"
+      },
+      {
+         "path": "./ts/theme"
+      },
+      {
+         "path": "./ts/ui"
+      }
    ]
 }

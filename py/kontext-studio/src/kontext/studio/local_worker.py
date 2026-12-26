@@ -24,10 +24,10 @@ from datetime import UTC, timedelta
 from pathlib import Path
 
 from kontext.common.jobs.transport import IJobRunClaimTransport
-from kontext.engine.adapters import LocalJobRunService
-from kontext.engine.transports import LocalDbJobRunClaimTransport
 from kontext.jobs.job_execution_service import JobExecutionService
 from kontext.jobs.job_run_dispatch import handle_run_status_change_hook
+from kontext.jobs.local_adapters import LocalJobRunService
+from kontext.jobs.local_transport import LocalDbJobRunClaimTransport
 from kontext.runtime.providers.local import LocalRuntimeProvider
 
 from .parent_watchdog import parent_pid_from_env, start_parent_watchdog

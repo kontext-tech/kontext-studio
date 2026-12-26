@@ -6,7 +6,6 @@ export {
 export type { PermissionContextValue } from "./context/PermissionContext";
 export {
    createPermissionContextValue,
-   createPermissionProvider,
    type ResolvedPermissionProviderState,
    type ResolvedRoutePermission
 } from "./context/CreatePermissionProvider";

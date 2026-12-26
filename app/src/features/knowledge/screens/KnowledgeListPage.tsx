@@ -6,7 +6,6 @@ import {
    useExportBundle,
    useImportBundle,
    useKnowledgeConcepts,
-   useStoreWarnings,
    useVerifyConcept
 } from "@/features/knowledge/hooks/useKnowledge";
 import {
@@ -30,7 +29,7 @@ import {
    UploadOutlined
 } from "@kontext-tech/icons";
 import { useProject } from "@kontext-tech/project";
-import type { OkfConcept } from "@kontext-tech/schema";
+import type { OkfConceptView } from "@kontext-tech/schema";
 import { DebouncedSearch, LoadingSpinner, useUiApp } from "@kontext-tech/ui";
 import {
    Alert,
@@ -48,7 +47,10 @@ import { useNavigate } from "react-router-dom";
 
 type KnowledgeFilter = "all" | "review" | "agent";
 
-const conceptMatchesSearch = (concept: OkfConcept, needle: string): boolean =>
+const conceptMatchesSearch = (
+   concept: OkfConceptView,
+   needle: string
+): boolean =>
    !needle ||
    [
       getConceptTitle(concept),
@@ -72,7 +74,7 @@ const KnowledgeListPage = () => {
    const [searchText, setSearchText] = useState("");
    const [filter, setFilter] = useState<KnowledgeFilter>("all");
    const [editorOpen, setEditorOpen] = useState(false);
-   const [editingConcept, setEditingConcept] = useState<OkfConcept | null>(
+   const [editingConcept, setEditingConcept] = useState<OkfConceptView | null>(
       null
    );
    const [editorTemplate, setEditorTemplate] = useState<ConceptTemplate | null>(
@@ -80,7 +82,6 @@ const KnowledgeListPage = () => {
    );
 
    const conceptsQuery = useKnowledgeConcepts(projectId);
-   const warningsQuery = useStoreWarnings(projectId);
    const exportBundle = useExportBundle(projectId);
    const importBundle = useImportBundle(projectId);
    const verifyConcept = useVerifyConcept(projectId);
@@ -98,13 +99,13 @@ const KnowledgeListPage = () => {
       setEditorOpen(true);
    };
 
-   const openEdit = (concept: OkfConcept) => {
+   const openEdit = (concept: OkfConceptView) => {
       setEditingConcept(concept);
       setEditorTemplate(null);
       setEditorOpen(true);
    };
 
-   const handleVerify = async (concept: OkfConcept) => {
+   const handleVerify = async (concept: OkfConceptView) => {
       if (!concept.id) {
          return;
       }
@@ -147,7 +148,7 @@ const KnowledgeListPage = () => {
          return;
       }
 
-      const warnings = preview.conformanceWarnings ?? [];
+      const warnings = preview.warnings ?? [];
       const newIds = preview.newConceptIds ?? [];
       const replacedIds = preview.replacedConceptIds ?? [];
 
@@ -254,7 +255,7 @@ const KnowledgeListPage = () => {
               ? concepts.filter(isAgentVisible)
               : concepts.filter((concept) => !reviewIds.has(concept.id ?? ""));
 
-      const groups = new Map<string, OkfConcept[]>();
+      const groups = new Map<string, OkfConceptView[]>();
       for (const concept of source) {
          if (!conceptMatchesSearch(concept, searchNeedle)) {
             continue;
@@ -278,9 +279,7 @@ const KnowledgeListPage = () => {
       return null;
    }
 
-   const warnings = warningsQuery.data ?? [];
-
-   const renderConceptRow = (concept: OkfConcept, showVerify = false) => {
+   const renderConceptRow = (concept: OkfConceptView, showVerify = false) => {
       const latest = getLatestCurrentVerification(concept);
       return (
          <Flex
@@ -571,22 +570,6 @@ const KnowledgeListPage = () => {
                   />
                )}
             </Flex>
-
-            {warnings.length > 0 && (
-               <Alert
-                  type="warning"
-                  showIcon
-                  closable
-                  message="Some files in the knowledge store could not be loaded"
-                  description={
-                     <ul style={{ paddingLeft: 18, margin: 0 }}>
-                        {warnings.map((warning) => (
-                           <li key={warning}>{warning}</li>
-                        ))}
-                     </ul>
-                  }
-               />
-            )}
 
             {conceptsContent}
          </Flex>

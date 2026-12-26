@@ -1,4 +1,4 @@
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { ChatSessionList, useChatSessionStore } from "@kontext-tech/chat";
@@ -6,7 +6,7 @@ import { PAGE_SIZE_OPTIONS } from "@kontext-tech/common";
 import { PlusOutlined } from "@kontext-tech/icons";
 import { useUserStore } from "@kontext-tech/identity";
 import { useProject } from "@kontext-tech/project";
-import { useIsLocalMode } from "@kontext-tech/site";
+import { useIsLocalMode } from "@kontext-tech/common";
 import { type ChatSessionModel, type ProjectModel } from "@kontext-tech/schema";
 import { DebouncedSearch, LoadingSpinner, useUiApp } from "@kontext-tech/ui";
 import { Button, Empty, Flex, Pagination, Space } from "antd";

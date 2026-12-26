@@ -1,7 +1,7 @@
 """Wiring tests for query-owned job dispatch helpers.
 
 ``dispatch_cleanup_session_job`` delegates the job/run/dispatch choreography to
-``create_job_run_and_maybe_dispatch``; these tests pin the arguments it must
+``create_job_run``; these tests pin the arguments it must
 forward so a "system owns everything" rewrite cannot silently drop the caller's
 owner (which changes job ownership and listing per user).
 """
@@ -23,15 +23,14 @@ from kontext.query.jobs.dispatch import dispatch_cleanup_session_job
 async def test_cleanup_dispatch_forwards_owner(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict[str, Any] = {}
 
-    async def fake_dispatch(**kwargs: Any) -> tuple[Any, bool]:
+    async def fake_dispatch(**kwargs: Any) -> Any:
         captured.update(kwargs)
-        return MagicMock(id=str(uuid4())), True
+        return MagicMock(id=str(uuid4()))
 
-    monkeypatch.setattr(dispatch_module, "create_job_run_and_maybe_dispatch", fake_dispatch)
+    monkeypatch.setattr(dispatch_module, "create_job_run", fake_dispatch)
     project_id, owner_id, session_id = uuid4(), uuid4(), uuid4()
 
     await dispatch_cleanup_session_job(
-        queue_client=MagicMock(),
         project_id=project_id,
         session_ids=[session_id],
         owner_id=owner_id,

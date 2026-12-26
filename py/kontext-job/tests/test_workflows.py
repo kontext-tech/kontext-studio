@@ -94,7 +94,6 @@ async def test_workflow_orchestration_dispatches_dag_and_aggregates_logs(
                 ),
             ],
         ),
-        queue_client=None,
     )
 
     execution_service = ExecutionRunService()
@@ -141,7 +140,6 @@ async def test_workflow_orchestration_dispatches_dag_and_aggregates_logs(
     await workflow_service.handle_run_status_change_async(
         project_id=local_project_id,
         run_id=extract_run_id,
-        queue_client=None,
     )
 
     contexts = await context_service.list_by_root_run_id_async(root_run_id)
@@ -170,7 +168,6 @@ async def test_workflow_orchestration_dispatches_dag_and_aggregates_logs(
     await workflow_service.handle_run_status_change_async(
         project_id=local_project_id,
         run_id=index_run_id,
-        queue_client=None,
     )
 
     completed_root_run = await execution_service.get_run_async(

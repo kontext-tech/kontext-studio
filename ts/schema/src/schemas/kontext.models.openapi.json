@@ -609,6 +609,106 @@
     ],
     "additionalProperties": true
    },
+   "OkfConceptView": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "resource": {
+      "type": "string"
+     },
+     "tags": {
+      "default": [],
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "status": {
+      "type": "string"
+     },
+     "timestamp": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "superseded_by": {
+      "type": "string"
+     },
+     "body": {
+      "default": "",
+      "type": "string"
+     },
+     "attestation": {
+      "$ref": "#/components/schemas/OkfAttestation"
+     },
+     "id": {
+      "type": "string"
+     },
+     "metadata": {
+      "default": {},
+      "type": "object",
+      "additionalProperties": true
+     },
+     "stale": {
+      "type": "boolean",
+      "description": "Whether the review date has passed or could not be read"
+     },
+     "agentVisible": {
+      "type": "boolean",
+      "description": "Whether agents can retrieve the concept right now"
+     },
+     "trustTier": {
+      "description": "Human-review state derived from current verification events",
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/OkfTrustTier"
+       }
+      ]
+     }
+    },
+    "required": [
+     "type",
+     "tags",
+     "body",
+     "metadata",
+     "stale",
+     "agentVisible",
+     "trustTier"
+    ],
+    "additionalProperties": true
+   },
+   "OkfTrustTier": {
+    "type": "string",
+    "enum": [
+     "unverified",
+     "human-reviewed"
+    ],
+    "x-enumValues": [
+     {
+      "name": "Unverified",
+      "pythonName": "UNVERIFIED",
+      "value": 0,
+      "wireValue": "unverified"
+     },
+     {
+      "name": "HumanReviewed",
+      "pythonName": "HUMANREVIEWED",
+      "value": 1,
+      "wireValue": "human-reviewed"
+     }
+    ],
+    "x-enum-varnames": [
+     "UNVERIFIED",
+     "HUMANREVIEWED"
+    ]
+   },
    "OkfAttestation": {
     "type": "object",
     "properties": {
@@ -632,38 +732,11 @@
       "items": {
        "$ref": "#/components/schemas/OkfSource"
       }
-     },
-     "runtime": {
-      "type": "string"
-     },
-     "parameters": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "type": "object",
-       "additionalProperties": {}
-      }
-     },
-     "computation": {
-      "type": "string"
-     },
-     "executor": {
-      "type": "object",
-      "additionalProperties": true
-     },
-     "attester": {
-      "type": "object",
-      "additionalProperties": true
-     },
-     "usage_window": {
-      "type": "object",
-      "additionalProperties": true
      }
     },
     "required": [
      "verified",
-     "sources",
-     "parameters"
+     "sources"
     ],
     "additionalProperties": false
    },
@@ -5501,7 +5574,7 @@
       "description": "Curated OKF concepts relevant to the request",
       "type": "array",
       "items": {
-       "$ref": "#/components/schemas/OkfConcept"
+       "$ref": "#/components/schemas/OkfConceptView"
       }
      }
     },
@@ -5546,7 +5619,7 @@
       "nullable": true,
       "allOf": [
        {
-        "$ref": "#/components/schemas/OkfConcept"
+        "$ref": "#/components/schemas/OkfConceptView"
        }
       ]
      }
@@ -10496,7 +10569,7 @@
       "description": "Relevant curated knowledge concepts",
       "type": "array",
       "items": {
-       "$ref": "#/components/schemas/OkfConcept"
+       "$ref": "#/components/schemas/OkfConceptView"
       }
      },
      "documents": {

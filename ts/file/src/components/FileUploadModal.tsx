@@ -4,7 +4,7 @@ import type {
    CreateMultipleFilesResponse,
    ProjectConfiguration
 } from "@kontext-tech/schema";
-import { useIsLocalMode } from "@kontext-tech/site";
+import { useIsLocalMode } from "@kontext-tech/common";
 import { useUiApp } from "@kontext-tech/ui";
 import {
    Checkbox,

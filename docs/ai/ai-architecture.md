@@ -9,7 +9,7 @@ implementation detail; see [Harness abstraction](harness-abstraction.md).
 
 ```mermaid
 flowchart LR
-    app["app (React)"] --> api["kontext-api"] --> chat["kontext-chat"] --> agentic["kontext-agentic"]
+    app["app (React)"] --> api["kontext-api"] --> agentic["kontext-agentic"]
 
     agentic --> agent["kontext-agent<br/>contracts + harness SPI"]
     agentic --> agno["kontext-harness-agno<br/>the active adapter"]
@@ -25,7 +25,7 @@ flowchart LR
   streaming primitives, and the `SessionPersistence` port. It imports no
   harness SDK and contains no domain tools.
 - `kontext-agentic` is the application layer: blueprints, domain tools, chat
-  handling, and `create_agentic_system`.
+  handling (sessions, streaming, Python execution), and `create_agentic_system`.
 - `kontext-harness-agno` is the only package that imports Agno. It maps a spec
   to an Agno `Agent` or `Team`, builds the native model, and translates run
   events back to neutral wire events.
@@ -88,7 +88,7 @@ registered result type. See [Tool result schemas](tool-results-schema.md).
 
 1. The app sends a prompt with project, data-source, and attachment context to
    `kontext-api`.
-2. `kontext-chat` creates or continues the session and calls
+2. `kontext-agentic` (chat workflows) creates or continues the session and calls
    `create_agentic_system`, which resolves harness -> blueprint -> `AgentSpec`.
 3. The adapter materializes the spec with the resolved model runtime, tools, and
    platform-owned run-state store.

@@ -19,9 +19,11 @@ class TestTrustGate:
         # OKF lifecycle value.
         assert is_concept_fresh({"status": "draft"}) is False
 
-    def test_legacy_proposed_status_is_not_fresh(self) -> None:
-        # Kontext's historical alias for `draft`.
+    def test_legacy_alias_statuses_are_normalized(self) -> None:
+        # Kontext's historical aliases map onto the OKF vocabulary on read.
+        assert is_concept_fresh({"status": "active"}) is True
         assert is_concept_fresh({"status": "proposed"}) is False
+        assert is_concept_fresh({"status": "retired"}) is False
 
     def test_stable_status_is_fresh(self) -> None:
         assert is_concept_fresh({"status": "stable"}) is True
@@ -92,12 +94,12 @@ class TestTrustTier:
     def test_no_events_is_unverified(self) -> None:
         assert trust_tier(self._metadata("2026-01-01T00:00:00Z", [])) == "unverified"
 
-    def test_machine_event_is_machine_confirmed(self) -> None:
+    def test_non_human_event_does_not_raise_tier(self) -> None:
         meta = self._metadata(
             "2026-01-01T00:00:00Z",
             [{"by": "process:ci", "at": "2026-01-02T00:00:00Z"}],
         )
-        assert trust_tier(meta) == "machine-confirmed"
+        assert trust_tier(meta) == "unverified"
 
     def test_current_human_event_is_human_reviewed(self) -> None:
         meta = self._metadata(
@@ -126,7 +128,7 @@ class TestTrustTier:
             None,
             [{"by": "team:finance-fpa", "at": "2026-01-02T00:00:00Z"}],
         )
-        assert trust_tier(meta) == "machine-confirmed"
+        assert trust_tier(meta) == "unverified"
 
     def test_concept_trust_tier_matches_metadata(self) -> None:
         from kontext.okf import OkfAttestation, OkfConcept, OkfProvenanceActor

@@ -6,8 +6,7 @@ import logging
 from uuid import UUID
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor
-from kontext.common.messaging import IQueueClient
-from kontext.jobs.job_run_dispatch import create_job_run_and_maybe_dispatch
+from kontext.jobs.job_run_dispatch import create_job_run
 from kontext.schema import (
     JobTriggerType,
     TriggerActorModel,
@@ -19,7 +18,6 @@ logger = logging.getLogger(__name__)
 
 
 async def dispatch_cleanup_session_job(
-    queue_client: IQueueClient,
     project_id: UUID,
     session_ids: list[UUID],
     *,
@@ -36,9 +34,8 @@ async def dispatch_cleanup_session_job(
                 project_id=str(project_id),
             )
 
-            job_run, _dispatched = await create_job_run_and_maybe_dispatch(
+            job_run = await create_job_run(
                 project_id=project_id,
-                queue_client=queue_client,
                 owner_id=owner_id,
                 job_class=CleanupSessionJob,
                 job_params=params,
@@ -46,10 +43,9 @@ async def dispatch_cleanup_session_job(
                 trigger_type=JobTriggerType.INTERACTIVE,
                 created_by=triggered_by_label,
                 timeout_minutes=1,
-                priority=5,
             )
             logger.info(
-                "Dispatched cleanup job %s for session %s",
+                "Queued cleanup job %s for session %s",
                 str(job_run.id),
                 session_id,
             )

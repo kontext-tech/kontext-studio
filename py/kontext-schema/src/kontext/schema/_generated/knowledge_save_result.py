@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
-from .okf_concept import OkfConcept
+from .okf_concept_view import OkfConceptView
 
 
 class KnowledgeSaveResult(SchemaModel):
@@ -24,4 +24,4 @@ class KnowledgeSaveResult(SchemaModel):
     success: Annotated[bool, Field(description="Whether the operation succeeded")]
     message: Annotated[str, Field(description="Operation result message")]
     error: Annotated[str | None, Field(description="Error details if any")] = None
-    concept: Annotated[OkfConcept | None, Field(description="The saved concept")] = None
+    concept: Annotated[OkfConceptView | None, Field(description="The saved concept")] = None

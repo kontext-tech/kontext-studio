@@ -3,10 +3,10 @@
  *
  * This is the reproducibility check that CI cannot run on every pull request:
  * it needs Chromium, uv, and a real app build. Run it locally before publishing
- * a docs change, or on a schedule.
+ * a docs change, or on demand via workflow_dispatch.
  *
- * Screenshot bytes depend on the host's font rasterization, so the scheduled
- * Linux run cannot compare them against images captured on a maintainer's
+ * Screenshot bytes depend on the host's font rasterization, so the Linux
+ * workflow run cannot compare them against images captured on a maintainer's
  * machine. Set `DOCS_VERIFY_SCREENSHOTS=warn` there: modified PNGs are reported
  * and uploaded for review, while changed markdown, new files, and deleted files
  * still fail. Local runs stay strict.

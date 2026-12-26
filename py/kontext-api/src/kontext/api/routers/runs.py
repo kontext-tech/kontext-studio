@@ -10,7 +10,6 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 from kontext.auth import JobPermissions, QuerySessionPermissions
-from kontext.common.messaging import IQueueClient
 from kontext.jobs.runs import ExecutionRunService
 from kontext.schema import (
     ExecutionEventModel,
@@ -21,7 +20,6 @@ from kontext.schema import (
 
 from ..dependencies import (
     PROJECT_ID_QUERY,
-    QUEUE_CLIENT_DEP,
     RUN_ID_PATH,
     AuthContext,
     create_auth_dependency,
@@ -140,7 +138,6 @@ async def submit_run_input(
     background_tasks: BackgroundTasks,
     project_id: PROJECT_ID_QUERY,
     auth_context: AuthContext[ExecutionRunModel] = RUN_WRITE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> ExecutionRunModel:
     _ = project_id
     resolved = await validate_run_input_request_async(
@@ -163,7 +160,6 @@ async def submit_run_input(
         user=auth_context.user,
         project=auth_context.project,
         query_access_context=build_query_access_context(auth_context),
-        queue_client=queue_client,
     )
 
     service = ExecutionRunService()

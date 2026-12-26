@@ -19,12 +19,10 @@
       "dev": "tsc --watch"
    },
    "dependencies": {
-      "@kontext-tech/auth": "workspace:*",
       "@kontext-tech/common": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/app-runtime": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
-      "@kontext-tech/site": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
       "@tanstack/react-query": "^5.108.9",
       "antd": "^6.7.4",

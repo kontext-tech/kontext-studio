@@ -78,7 +78,7 @@ described in the [security model](security-model.md).
 - **UI request / query**: React route → API router → `require_project_authorization`
   → application service → query runtime provider → DuckDB engine → lake/storage.
   The query engine never imports query/catalog orchestration.
-- **Agent chat**: API → `kontext-chat` → `kontext-agentic` blueprints → harness
+- **Agent chat**: API → `kontext-agentic` (chat workflows + blueprints) → harness
   adapter (`kontext-harness-agno`) → domain tools (SQL, chart, notebook, Python)
   → query/job services. Tool results cross the boundary through the shared
   schema. See [AI architecture](../ai/ai-architecture.md).

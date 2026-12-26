@@ -108,7 +108,7 @@ class LocalProviderHarness:
 
     async def claim_next_run(self, worker: str = "contract-worker") -> str | None:
         """Claim the project's oldest queued run through the claim-transport port."""
-        from kontext.engine.transports import (
+        from kontext.jobs.local_transport import (
             LocalDbJobRunClaimTransport,
             StaticProjectIds,
         )

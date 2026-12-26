@@ -123,13 +123,15 @@ macOS-only `app` target in `tauri.conf.json` is not picked up, and renames the
 NSIS setup executable to the release naming convention. Windows installers are
 unsigned for now.
 
-Pull requests that touch `desktop/`, the wheel builder, the labs/runtime
-packages, or `ts/file/` run Rust formatting, clippy on `macos-15`, and clippy
-for the Windows cfg paths on `windows-latest` (`windows-lint` job), plus the
-frontend bridge lint on `macos-15`.
+Pull requests that touch `desktop/`, the wheel builder, or the studio/runtime
+packages run `pnpm run desktop:check` on `macos-15` (`ensure-resources`,
+`rustfmt --check`, and `clippy`), a clippy pass for the Windows cfg paths on
+`windows-latest` (`windows-lint` job), and the frontend bridge lint on
+`macos-15`.
 
 A manual dispatch takes a `ref` input for pre-release test builds (built from
-any branch, never attached to a release) and `buildMacos`/`buildWindows`
+any branch, never attached to a release), `upload` to control whether both
+installers are attached to the release, and `buildMacos`/`buildWindows`
 checkboxes to skip building a platform:
 
 ```bash
@@ -151,13 +153,9 @@ exists. A manual dispatch is the retry path:
 gh workflow run desktop.yml -f version=0.262.0 -f upload=true
 ```
 
-The release job downloads the DMG, writes `SHA256SUMS-desktop.txt`, and attaches
-both assets to `v<version>`. The Python wheel and its `SHA256SUMS` stay
-untouched.
-
-Pull requests that touch `desktop/`, the wheel builder, the labs/runtime
-packages, or `ts/file/` run Rust formatting, clippy, and the frontend bridge
-lint on `macos-15`.
+The release job downloads the DMG and Windows installer, writes
+`SHA256SUMS-desktop.txt`, and attaches both assets to `v<version>`. The Python
+wheel and its `SHA256SUMS` stay untouched.
 
 ## Signing
 

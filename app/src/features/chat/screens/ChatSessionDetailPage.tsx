@@ -1,19 +1,19 @@
 import ProjectChatArtifactsPanel from "@/features/chat/components/ProjectChatArtifactsPanel";
 import ProjectChatInputArea from "@/features/chat/components/ProjectChatInputArea";
 import ChatSessionComposerControls from "@/features/chat/components/ChatSessionComposerControls";
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useFileService } from "@kontext-tech/file";
+import { useFoundationModels } from "@kontext-tech/account";
 import {
    ChatHeader,
    ChatMessagesView,
    useChat,
-   useFoundationModels,
    usePythonExecutionApprovalModal,
    type MarkdownImageBlobResolver
 } from "@kontext-tech/chat";
 import { CatalogService } from "@kontext-tech/project";
-import { useIsLocalMode } from "@kontext-tech/site";
+import { useIsLocalMode } from "@kontext-tech/common";
 import { useUiApp } from "@kontext-tech/ui";
 import { useProject } from "@kontext-tech/project";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
@@ -73,6 +73,12 @@ const ChatSessionDetailPageInternal = ({
 
    // Use the custom chat hook
    const requestPythonExecutionApproval = usePythonExecutionApprovalModal();
+   const chat = useChat(project, {
+      sessionId: chatSessionId,
+      modelSelectionId: selectedModelSelectionId,
+      requestPythonExecutionApproval,
+      errorHandler: apiErrorHandler
+   });
    const {
       messages,
       sendMessage,
@@ -89,12 +95,7 @@ const ChatSessionDetailPageInternal = ({
       // Whether messages/session are being fetched
       isMessagesLoading,
       isOwner
-   } = useChat(project, {
-      sessionId: chatSessionId,
-      modelSelectionId: selectedModelSelectionId,
-      requestPythonExecutionApproval,
-      errorHandler: apiErrorHandler
-   });
+   } = chat;
 
    // Handle initial message from navigation state
    useEffect(() => {
@@ -418,6 +419,7 @@ const ChatSessionDetailPageInternal = ({
                                  )}
                                  {!isExternalSourceUnavailable && (
                                     <ProjectChatInputArea
+                                       chat={chat}
                                        foundationModels={modelCatalog}
                                        sessionId={chatSession?.id}
                                        showWarning={true}

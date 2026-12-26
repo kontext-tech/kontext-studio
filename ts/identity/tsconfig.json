@@ -29,7 +29,6 @@
          "@kontext-tech/auth/*": ["../auth/src/*"],
          "@kontext-tech/common": ["../common/src/index.ts"],
          "@kontext-tech/common/*": ["../common/src/*"],
-         "@kontext-tech/host-api": ["../host-api/src/index.ts"],
          "@kontext-tech/icons": ["../icons/src/index.ts"],
          "@kontext-tech/icons/*": ["../icons/src/*"],
          "@kontext-tech/schema": ["../schema/src/index.ts"],
@@ -42,9 +41,6 @@
       },
       {
          "path": "../common"
-      },
-      {
-         "path": "../host-api"
       },
       {
          "path": "../icons"

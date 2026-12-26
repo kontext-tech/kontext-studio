@@ -6,10 +6,11 @@ under a temporary HOME, seeds the fixtures in `fixtures.mjs`, and writes into
 `docs/user-guide/` and `docs-site/public/media/`.
 
 ```bash
-pnpm docs:capture                       # screenshots + guide blocks
+pnpm docs:capture                       # screenshots, guide blocks, and the report
 pnpm docs:capture --only screen:files   # one page or story
 pnpm docs:media                         # GIF/MP4 clips for media stories
 pnpm docs:check                         # coverage, links, images, hashes
+pnpm docs:check --write                 # refresh inventory.generated.json, then check
 ```
 
 ## Recording needs a model

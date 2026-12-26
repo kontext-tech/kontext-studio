@@ -216,12 +216,9 @@ export const useUserStore = create<UserState>()(
             try {
                const result = await getAuthService(
                   state.tokens?.accessToken
-               ).refreshToken(
-                  state.tokens.refreshToken,
-                  async (errorResult: ApiErrorResult) => {
-                     console.error("Token refresh failed:", errorResult);
-                  }
-               );
+               ).refreshToken(async (errorResult: ApiErrorResult) => {
+                  console.error("Token refresh failed:", errorResult);
+               });
 
                if (!result.succeed) {
                   logger.debug(

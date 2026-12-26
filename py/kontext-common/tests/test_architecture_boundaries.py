@@ -12,7 +12,6 @@ TOP_LEVEL_MODULE_TO_PACKAGE = {
     "api": "kontext-api",
     "auth": "kontext-auth",
     "catalog": "kontext-catalog",
-    "chat": "kontext-chat",
     "common": "kontext-common",
     "data": "kontext-data",
     "engine": "kontext-engine",
@@ -263,7 +262,7 @@ def test_llm_does_not_depend_on_deployment_layers() -> None:
 def test_agent_imports_stay_within_its_contract_layer() -> None:
     """`kontext-agent` is the shared contract leaf for the agent stack.
 
-    `kontext-chat` and `kontext-data` import it, and harness adapters depend on
+    `kontext-agentic` and `kontext-data` import it, and harness adapters depend on
     it *instead of* the application layer. It may therefore only depend on the
     shared leaves; the resolved model binding lives in `kontext-common`, so the
     contract layer never imports the model-resolution service.
@@ -397,30 +396,6 @@ def test_query_depends_on_catalog_only_through_documented_seams() -> None:
     )
     stale = set(KNOWN_QUERY_CATALOG_OFFENDERS) - offenders
     assert not stale, "Stale KNOWN_QUERY_CATALOG_OFFENDERS entries: " + ", ".join(sorted(stale))
-
-
-# Transitional allowlist for the agentic package's dependence on the chat
-# package. It must only ever shrink: lift the shared streaming contracts into
-# kontext-common and move chat-specific helpers behind ports.
-KNOWN_AGENTIC_CHAT_OFFENDERS: frozenset[str] = frozenset(
-    {
-        # Protocols + python execution helpers for chat tools, plus the
-        # chat-context assembly/token usage split out of `chat_handler.py`
-        # (`chat_handler.py` itself no longer imports `kontext-chat`).
-        "py/kontext-agentic/src/kontext/agentic/chat_context.py",
-        "py/kontext-agentic/src/kontext/agentic/tools/python_tool.py",
-    }
-)
-
-
-def test_agentic_depends_on_chat_only_through_documented_seams() -> None:
-    offenders = _files_importing_package("kontext-agentic", "chat")
-    unexpected = offenders - set(KNOWN_AGENTIC_CHAT_OFFENDERS)
-    assert not unexpected, "Unexpected kontext-agentic -> kontext-chat imports: " + ", ".join(
-        sorted(unexpected)
-    )
-    stale = set(KNOWN_AGENTIC_CHAT_OFFENDERS) - offenders
-    assert not stale, "Stale KNOWN_AGENTIC_CHAT_OFFENDERS entries: " + ", ".join(sorted(stale))
 
 
 # Transitional allowlist for harness-SDK imports that predate the adapter

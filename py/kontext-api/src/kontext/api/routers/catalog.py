@@ -9,7 +9,6 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from kontext.auth import ProjectPermissions
 from kontext.catalog import CatalogSyncDispatchService
-from kontext.common.messaging import IQueueClient
 from kontext.common.protocols import ICatalogManagementServiceProtocol
 from kontext.schema import (
     CatalogConnection,
@@ -27,7 +26,6 @@ from ..dependencies import (
     CONNECTION_ID_PATH,
     ENTITY_ID_PATH,
     PROJECT_ID_QUERY,
-    QUEUE_CLIENT_DEP,
     AuthContext,
     create_auth_dependency,
 )
@@ -82,7 +80,6 @@ async def create_catalog_connection(
     http_request: Request,
     project_id: PROJECT_ID_QUERY,
     auth: AuthContext[Any] = CATALOG_WRITE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> CatalogConnection:
     try:
         service = await _service(project_id, http_request)
@@ -91,10 +88,7 @@ async def create_catalog_connection(
             owner_id=str(auth.user_id) if auth.user else None,
         )
         if connection.connection_kind == CatalogConnectionKind.EXTERNAL:
-            dispatch_service = CatalogSyncDispatchService(
-                project_id=project_id,
-                queue_client=queue_client,
-            )
+            dispatch_service = CatalogSyncDispatchService(project_id=project_id)
             await dispatch_service.queue_initial_sync(
                 connection,
                 triggered_by=auth.trigger_actor,
@@ -118,7 +112,6 @@ async def update_catalog_connection(
     http_request: Request,
     project_id: PROJECT_ID_QUERY,
     auth: AuthContext[Any] = CATALOG_WRITE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> CatalogConnection:
     try:
         service = await _service(project_id, http_request)
@@ -128,10 +121,7 @@ async def update_catalog_connection(
             owner_id=str(auth.user_id) if auth.user else None,
         )
         if connection.connection_kind == CatalogConnectionKind.EXTERNAL:
-            dispatch_service = CatalogSyncDispatchService(
-                project_id=project_id,
-                queue_client=queue_client,
-            )
+            dispatch_service = CatalogSyncDispatchService(project_id=project_id)
             await dispatch_service.queue_initial_sync(
                 connection,
                 triggered_by=auth.trigger_actor,

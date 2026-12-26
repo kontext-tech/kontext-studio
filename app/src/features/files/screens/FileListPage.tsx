@@ -1,4 +1,4 @@
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import {
    DownloadProgressModal,
    FileActions,
@@ -470,7 +470,6 @@ const FileListPageContent = ({
          }.`}
          routeName={RouteNames.PROJECT_FILES}
          project={currentProject}
-         type="website"
          actions={
             <Space>
                <Button

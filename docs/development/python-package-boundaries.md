@@ -32,16 +32,15 @@ Those layers are complementary, not competing:
 | `kontext-file` | File, chart, and notebook domain logic | File services, notebook/chart editing, file-owned jobs | Generic query orchestration, auth concerns |
 | `kontext-project` | Project domain logic | Project services, project stats/events, project-owned jobs | Shared auth/config primitives |
 | `kontext-query` | Query sessions and query orchestration | Query submission, session services, SQL validation, session storage, the in-process query-session adapter | FastAPI routing, generic auth, importing `kontext-engine` |
-| `kontext-job` | Job framework and durable run orchestration | Job contracts, context, registry, execution service, definitions home, run projection, events/logs, lifecycle | DuckDB engines, API bootstrap, home for domain jobs |
-| `kontext-engine` | In-process compute implementations | DuckDB engines, live-SQL engine, in-process chat/job adapters, in-process dispatchers | Deployment bootstrap, API transport, importing `kontext-query`/`kontext-catalog` |
+| `kontext-job` | Job framework and durable run orchestration | Job contracts, context, registry, execution, job definitions, run projection, events/logs, lifecycle, local adapters, DB claim transport | DuckDB engines, API bootstrap, home for domain jobs |
+| `kontext-engine` | In-process compute implementations | DuckDB engines, live-SQL engine, in-process dispatchers | Deployment bootstrap, API transport, importing `kontext-query`/`kontext-catalog` |
 | `kontext-kernel` | Separate-process Python execution topology | Execution contracts, validation policy, child harness, wire protocol, kernel manager/pool, runner backends | Deployment composition, other Kontext domain deps, provider selection |
 | `kontext-runtime` | Deployment composition/bootstrap | Provider/backend selection, local process composition, managed Python environment, startup glue | Domain logic, heavy compute engines, API router logic |
 | `kontext-api` | HTTP/SSE/WebSocket transport | Routers, dependencies, request/auth context, thin application services, transport mapping | Direct persistence internals in routers, heavy compute implementations |
 | `kontext-studio` | Local shell/bootstrap application | Local CLI/server composition, developer workflows | Reusable domain logic that belongs in packages above |
-| `kontext-agentic` | Agent application layer | Blueprints, blueprint registry, domain tools, chat workflow, `create_agentic_system` composition | Generic API routing, relational persistence internals, harness SPI definitions |
-| `kontext-agent` | Agent contracts + harness SPI | `BaseAgenticSystem`, harness SPI, run-state port, tool/streaming/client-policy primitives | LLM wiring, domain tools, blueprints, imports of `agentic`/`chat`/`data` |
+| `kontext-agentic` | Agent application layer | Blueprints and registry, domain tools, chat workflows (sessions, streaming, Python execution), `create_agentic_system` | Generic API routing, relational persistence internals, harness SPI definitions |
+| `kontext-agent` | Agent contracts + harness SPI | `BaseAgenticSystem`, harness SPI, run-state port, tool/streaming/client-policy primitives | LLM wiring, domain tools, blueprints, imports of `agentic`/`data` |
 | `kontext-harness-agno` | Agno harness adapter (plugin) | `AgentSpec` materialization, native model construction, event translation, Agno-specific storage bridging | Domain policy, blueprints, imports of `kontext-agentic`/`kontext-data` |
-| `kontext-chat` | Chat-session application workflows | Session CRUD/listing flows, chat continuation streaming orchestration | Agent runtime internals, generic API transport |
 | `kontext-llm` | LLM catalog and service wiring | Foundation model metadata, language model service wiring, the `ModelConnectionStore` resolution seam | Generic agent runtime, importing `kontext-account`/`kontext-runtime` |
 | `kontext-account` | Account/profile concerns | Local account/profile models and services, the local model-connection store | Generic auth/JWT infrastructure |
 | `kontext-catalog` | Catalog indexing and retrieval | Catalog indexing services, document retrieval, semantic schema search, durable OKF knowledge curation | Generic API transport, unrelated domain logic |
@@ -282,19 +281,18 @@ Cloud support is kept as **contracts, not implementations**:
   `kontext-query`'s `InProcessQuerySessionService`.
 - `kontext-storage` `BaseStorageProvider` / `StorageEngine` abstract the blob and
   lake store; only `LocalFilesystemProvider` / `LocalStorageEngine` ship today.
-- `IQueueClient` in `kontext-common` abstracts the message queue; only the
-  in-process/no-op local path ships today.
+- `IQueueClient` in `kontext-common` is the contract for a future message
+  queue. No implementation ships today: the local profile persists queued runs
+  and the embedded worker claims them from the database.
 - `IJobRunClaimTransport` in `kontext-common` abstracts *claiming* a queued run
   (distinct from a message queue); the local DB-poll implementation lives in
-  `kontext-engine.transports`.
+  `kontext.jobs.local_transport`.
 - `kontext-job` owns durable runs regardless of where execution happens.
 
-The claim contract lives in `kontext-common` (not `kontext-job`) because its
-consumer, the engine's DB-poll transport, must not depend on the job framework:
-`kontext-engine` sits below `kontext-job` in the graph, so hosting the contract
-there would invert the layering. It stays out of `kontext-engine` itself because
-the supervisor (in `kontext-studio`) is the consumer, and a deployment could swap
-in a different transport without touching engine compute.
+The claim contract lives in `kontext-common` because the supervisor (in
+`kontext-studio`) and future remote transports consume it without depending on
+job execution code, and a deployment can swap in a different transport without
+touching engine compute.
 
 Do not add concrete cloud backends (S3, Azure Blob, SQS, Azure Queue, managed
 Postgres) until they are actually wired and tested; add the implementation

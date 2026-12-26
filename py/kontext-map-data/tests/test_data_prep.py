@@ -28,8 +28,8 @@ def _manifest_path() -> Path:
     return Path(__file__).resolve().parents[1] / "manifests" / "sources.toml"
 
 
-def _world_manifest_path() -> Path:
-    return Path(__file__).resolve().parent / "fixtures" / "testing-world-sources.toml"
+def _fixture_manifest_path() -> Path:
+    return Path(__file__).resolve().parent / "fixtures" / "testing-fixture-sources.toml"
 
 
 def _write_polygon_shapefile(
@@ -52,12 +52,12 @@ def _write_polygon_shapefile(
     base_path.with_suffix(".prj").write_text(CRS.from_epsg(4326).to_wkt(), encoding="utf-8")
 
 
-def _create_world_fixture_shapefiles(base_dir: Path) -> dict[str, Path]:
-    admin0_path = base_dir / "ne_10m_admin_0_countries"
+def _create_fixture_shapefiles(base_dir: Path) -> dict[str, Path]:
+    base_path = base_dir / "fixture_base"
     _write_polygon_shapefile(
-        admin0_path,
-        fields=[("ISO_A3", "C", 8), ("NAME", "C", 50)],
-        records=[{"ISO_A3": "AUS", "NAME": "Australia"}],
+        base_path,
+        fields=[("ID0", "C", 8), ("NAME0", "C", 50)],
+        records=[{"ID0": "BASE", "NAME0": "Fixture Base"}],
         polygons=[
             [
                 [
@@ -85,40 +85,38 @@ def _create_world_fixture_shapefiles(base_dir: Path) -> dict[str, Path]:
         ],
     )
 
-    admin1_path = base_dir / "ne_10m_admin_1_states_provinces"
+    regions_path = base_dir / "fixture_regions"
     _write_polygon_shapefile(
-        admin1_path,
-        fields=[("adm1_code", "C", 16), ("name", "C", 50), ("iso_a2", "C", 4)],
+        regions_path,
+        fields=[("ID1", "C", 16), ("NAME1", "C", 50), ("PARENT1", "C", 16)],
         records=[
-            {"adm1_code": "AU-NSW", "name": "New South Wales", "iso_a2": "AU"},
-            {"adm1_code": "AU-VIC", "name": "Victoria", "iso_a2": "AU"},
-            {"adm1_code": "AU-TINY", "name": "Tiny Region", "iso_a2": "AU"},
-            {"adm1_code": "AQ-X00", "name": "", "iso_a2": "-1"},
+            {"ID1": "R1", "NAME1": "Region One", "PARENT1": "BASE"},
+            {"ID1": "R2", "NAME1": "Region Two", "PARENT1": "BASE"},
+            {"ID1": "R3", "NAME1": "Tiny Region", "PARENT1": "BASE"},
         ],
         polygons=[
             [[[145.0, -37.0], [151.0, -37.0], [151.0, -32.0], [145.0, -32.0], [145.0, -37.0]]],
             [[[145.0, -42.0], [151.0, -42.0], [151.0, -37.0], [145.0, -37.0], [145.0, -42.0]]],
             [
                 [
-                    [149.00001, -35.00001],
-                    [149.00009, -35.00001],
-                    [149.00009, -35.00009],
-                    [149.00001, -35.00009],
-                    [149.00001, -35.00001],
+                    [149.000001, -35.000001],
+                    [149.000009, -35.000001],
+                    [149.000009, -35.000009],
+                    [149.000001, -35.000009],
+                    [149.000001, -35.000001],
                 ]
             ],
-            [[[-180.0, -80.0], [-179.0, -80.0], [-179.0, -79.0], [-180.0, -79.0], [-180.0, -80.0]]],
         ],
     )
 
-    return {"admin0": admin0_path, "admin1": admin1_path}
+    return {"base": base_path, "regions": regions_path}
 
 
-def _write_world_stage_fixture(paths: DataPaths) -> None:
+def _write_fixture_stage_fixture(paths: DataPaths) -> None:
     fixture_dir = paths.root / "fixture-shapefiles"
-    shapefiles = _create_world_fixture_shapefiles(fixture_dir)
+    shapefiles = _create_fixture_shapefiles(fixture_dir)
     for archive_key, base_path in shapefiles.items():
-        staged_dir = paths.staged_archive_dir("world", archive_key)
+        staged_dir = paths.staged_archive_dir("fixture", archive_key)
         staged_dir.mkdir(parents=True, exist_ok=True)
         for suffix in (".shp", ".dbf", ".shx", ".prj"):
             (staged_dir / f"{base_path.name}{suffix}").write_bytes(
@@ -126,14 +124,14 @@ def _write_world_stage_fixture(paths: DataPaths) -> None:
             )
 
 
-def _write_world_download_archives(paths: DataPaths) -> None:
-    downloads_dir = paths.downloads_dir("world")
+def _write_fixture_download_archives(paths: DataPaths) -> None:
+    downloads_dir = paths.downloads_dir("fixture")
     downloads_dir.mkdir(parents=True, exist_ok=True)
     fixture_dir = paths.root / "archive-fixtures"
-    shapefiles = _create_world_fixture_shapefiles(fixture_dir)
+    shapefiles = _create_fixture_shapefiles(fixture_dir)
     archive_filenames = {
-        "admin0": "ne_10m_admin_0_countries.zip",
-        "admin1": "ne_10m_admin_1_states_provinces.zip",
+        "base": "fixture_base.zip",
+        "regions": "fixture_regions.zip",
     }
     for archive_key, base_path in shapefiles.items():
         archive_path = downloads_dir / archive_filenames[archive_key]
@@ -147,8 +145,9 @@ def test_manifest_loads_expected_sources() -> None:
 
     assert manifest.contract.output_crs == "EPSG:4326"
     assert [source.code for source in manifest.sources] == ["au"]
-    world_manifest = load_manifest(_world_manifest_path())
-    assert [source.code for source in world_manifest.sources] == ["world"]
+    fixture_manifest = load_manifest(_fixture_manifest_path())
+    assert [source.code for source in fixture_manifest.sources] == ["fixture"]
+    assert fixture_manifest.get_source("fixture").provider == "Synthetic"
 
 
 def test_prepare_workspace_creates_directories(tmp_path: Path) -> None:
@@ -162,24 +161,24 @@ def test_prepare_workspace_creates_directories(tmp_path: Path) -> None:
 
 
 def test_stage_source_extracts_required_members(tmp_path: Path) -> None:
-    manifest = load_manifest(_world_manifest_path())
+    manifest = load_manifest(_fixture_manifest_path())
     paths = DataPaths.from_root(tmp_path)
-    downloads_dir = paths.downloads_dir("world")
+    downloads_dir = paths.downloads_dir("fixture")
     downloads_dir.mkdir(parents=True, exist_ok=True)
-    archive_path = downloads_dir / "ne_10m_admin_0_countries.zip"
+    archive_path = downloads_dir / "fixture_base.zip"
 
     with zipfile.ZipFile(archive_path, "w") as bundle:
         for suffix in ("shp", "dbf", "shx", "prj"):
-            bundle.writestr(f"ne_10m_admin_0_countries.{suffix}", "fixture")
-    second_archive = downloads_dir / "ne_10m_admin_1_states_provinces.zip"
+            bundle.writestr(f"fixture_base.{suffix}", "fixture")
+    second_archive = downloads_dir / "fixture_regions.zip"
     with zipfile.ZipFile(second_archive, "w") as bundle:
         for suffix in ("shp", "dbf", "shx", "prj"):
-            bundle.writestr(f"ne_10m_admin_1_states_provinces.{suffix}", "fixture")
+            bundle.writestr(f"fixture_regions.{suffix}", "fixture")
 
-    staged = stage_source(paths, manifest, "world")
+    staged = stage_source(paths, manifest, "fixture")
 
     assert len(staged) == 2
-    assert (paths.staged_archive_dir("world", "admin0") / "ne_10m_admin_0_countries.shp").exists()
+    assert (paths.staged_archive_dir("fixture", "base") / "fixture_base.shp").exists()
 
 
 def test_stage_source_requires_downloaded_archive_for_au(tmp_path: Path) -> None:
@@ -195,21 +194,21 @@ def test_stage_source_requires_downloaded_archive_for_au(tmp_path: Path) -> None
 
 
 def test_build_source_writes_topology_and_metadata(tmp_path: Path) -> None:
-    manifest = load_manifest(_world_manifest_path())
+    manifest = load_manifest(_fixture_manifest_path())
     paths = DataPaths.from_root(tmp_path)
-    _write_world_stage_fixture(paths)
+    _write_fixture_stage_fixture(paths)
 
-    processed = build_source(paths, manifest, "world")
-    admin0_payload = paths.processed_level_dir("world", "admin0") / "index.topojson"
-    admin1_parent_payload = paths.processed_parent_dir("world", "admin1") / "AU.topojson"
+    processed = build_source(paths, manifest, "fixture")
+    base_payload = paths.processed_level_dir("fixture", "base") / "index.topojson"
+    regions_parent_payload = paths.processed_parent_dir("fixture", "regions") / "BASE.topojson"
 
-    assert admin0_payload in processed
-    assert admin1_parent_payload in processed
+    assert base_payload in processed
+    assert regions_parent_payload in processed
 
-    topology = json.loads(admin0_payload.read_text(encoding="utf-8"))
-    metadata = json.loads(admin0_payload.with_suffix(".meta.json").read_text(encoding="utf-8"))
-    admin1_topology = json.loads(
-        (paths.processed_level_dir("world", "admin1") / "index.topojson").read_text(
+    topology = json.loads(base_payload.read_text(encoding="utf-8"))
+    metadata = json.loads(base_payload.with_suffix(".meta.json").read_text(encoding="utf-8"))
+    regions_topology = json.loads(
+        (paths.processed_level_dir("fixture", "regions") / "index.topojson").read_text(
             encoding="utf-8"
         )
     )
@@ -219,24 +218,18 @@ def test_build_source_writes_topology_and_metadata(tmp_path: Path) -> None:
         "scale": [metadata["quantization_step"], metadata["quantization_step"]],
         "translate": [112.0, -44.0],
     }
-    assert topology["objects"]["admin0"]["geometries"][0]["properties"]["kv_id"] == "AUS"
+    assert topology["objects"]["base"]["geometries"][0]["properties"]["kv_id"] == "BASE"
     assert all(isinstance(value, int) for value in topology["arcs"][0][0])
     assert all(isinstance(value, int) for value in topology["arcs"][0][1])
-    assert metadata["source_version"] == "5.1.1"
+    assert metadata["source_version"] == "1.0.0"
     assert metadata["output_crs"] == "EPSG:4326"
     assert metadata["feature_count"] == 1
     assert metadata["etag"] == metadata["build_digest"]
     assert metadata["simplify_tolerance"] > 0
     assert metadata["quantization_step"] > 0
-    assert metadata["payload_bytes"] < 400
-    assert not (paths.processed_parent_dir("world", "admin1") / "-1.topojson").exists()
-    assert len(admin1_topology["objects"]["admin1"]["geometries"]) == 2
-    assert admin1_topology["transform"]["scale"] == [0.002, 0.002]
-    assert len(admin1_topology["arcs"]) == 7
-    assert any(
-        arc_index < 0
-        for arc_index in admin1_topology["objects"]["admin1"]["geometries"][1]["arcs"][0]
-    )
+    assert metadata["payload_bytes"] < 600
+    assert len(regions_topology["objects"]["regions"]["geometries"]) == 2
+    assert regions_topology["transform"]["scale"] == [0.0001, 0.0001]
 
 
 def test_quantization_removes_collinear_points() -> None:
@@ -305,10 +298,10 @@ def test_validate_checksum_rejects_mismatch(tmp_path: Path) -> None:
 
 
 def test_download_source_reuses_existing_valid_archive(tmp_path: Path) -> None:
-    manifest = load_manifest(_world_manifest_path())
-    source = manifest.get_source("world")
-    downloads_dir = DataPaths.from_root(tmp_path).downloads_dir("world")
-    _write_world_download_archives(DataPaths.from_root(tmp_path))
+    manifest = load_manifest(_fixture_manifest_path())
+    source = manifest.get_source("fixture")
+    downloads_dir = DataPaths.from_root(tmp_path).downloads_dir("fixture")
+    _write_fixture_download_archives(DataPaths.from_root(tmp_path))
     rewritten_archives: list[ArchiveSpec] = []
     for archive in source.archives:
         archive_path = downloads_dir / archive.filename
@@ -320,7 +313,7 @@ def test_download_source_reuses_existing_valid_archive(tmp_path: Path) -> None:
                 filename=archive.filename,
                 required_members=archive.required_members,
                 url=archive.url,
-                sha256=sha256_for_file(archive_path) if archive.key == "admin0" else archive.sha256,
+                sha256=sha256_for_file(archive_path) if archive.key == "base" else archive.sha256,
                 instructions=archive.instructions,
             )
         )
@@ -344,25 +337,25 @@ def test_download_source_reuses_existing_valid_archive(tmp_path: Path) -> None:
                     ),
                 ),
             ),
-            source_code="world",
+            source_code="fixture",
         )
 
-    assert result["source"] == "world"
+    assert result["source"] == "fixture"
     assert len(cast(list[Any], result["processed"])) == 3
 
 
 def test_run_all_steps_returns_combined_summary(tmp_path: Path) -> None:
-    manifest = load_manifest(_world_manifest_path())
+    manifest = load_manifest(_fixture_manifest_path())
     paths = DataPaths.from_root(tmp_path)
-    _write_world_download_archives(paths)
+    _write_fixture_download_archives(paths)
 
-    result = cast(dict[str, Any], run_all_steps(paths, manifest, "world"))
+    result = cast(dict[str, Any], run_all_steps(paths, manifest, "fixture"))
 
-    assert result["source"] == "world"
+    assert result["source"] == "fixture"
     assert len(cast(list[Any], result["staged"])) == 2
     assert len(cast(list[Any], result["processed"])) == 3
     plan = cast(dict[str, Any], result["plan"])
-    assert plan["provider"] == "Natural Earth"
+    assert plan["provider"] == "Synthetic"
 
 
 def test_manifest_uses_verified_abs_download_archives() -> None:

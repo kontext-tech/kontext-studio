@@ -74,10 +74,7 @@ async def test_get_or_create_session_reuses_compatible_session() -> None:
         "kontext.query.runtime_query_session_service.QuerySessionDataService",
         return_value=data_service,
     ):
-        service = AuthorizedRuntimeQuerySessionService(
-            access_context=access_context,
-            queue_client=MagicMock(),
-        )
+        service = AuthorizedRuntimeQuerySessionService(access_context=access_context)
 
     with (
         patch(
@@ -112,10 +109,7 @@ async def test_execute_sql_with_session_management_uses_canonical_execution_path
         "kontext.query.runtime_query_session_service.QuerySessionDataService",
         return_value=data_service,
     ):
-        service = AuthorizedRuntimeQuerySessionService(
-            access_context=access_context,
-            queue_client=MagicMock(),
-        )
+        service = AuthorizedRuntimeQuerySessionService(access_context=access_context)
 
     expected_response = QueryResponse(
         success=True,

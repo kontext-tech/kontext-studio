@@ -8,44 +8,43 @@ from uuid import UUID
 
 from fastapi import HTTPException, Request
 
-from kontext.agentic.chat_handler import DEFAULT_CHAT_AGENT_WORKFLOW
-from kontext.catalog import CatalogManagementService
-from kontext.chat import (
+from kontext.agentic.chat import (
     ChatRuntimeProviderFactoryProtocol,
     ChatServiceError,
     ChatStreamContext,
 )
-from kontext.chat import (
+from kontext.agentic.chat import (
     create_chat_session as create_chat_session_impl,
 )
-from kontext.chat import (
+from kontext.agentic.chat import (
     delete_chat_session as delete_chat_session_impl,
 )
-from kontext.chat import (
+from kontext.agentic.chat import (
     execute_chat_session_python_script as execute_chat_session_python_impl,
 )
-from kontext.chat import (
+from kontext.agentic.chat import (
     get_chat_session_artifacts as get_chat_session_artifacts_impl,
 )
-from kontext.chat import (
+from kontext.agentic.chat import (
     get_chat_session_resource as get_chat_session_resource_impl,
 )
-from kontext.chat import (
+from kontext.agentic.chat import (
     get_stream_chat_session as get_stream_chat_session_impl,
 )
-from kontext.chat import (
+from kontext.agentic.chat import (
     list_chat_sessions as list_chat_sessions_impl,
 )
-from kontext.chat import (
+from kontext.agentic.chat import (
     stream_chat_session as stream_chat_session_impl,
 )
-from kontext.chat import (
+from kontext.agentic.chat import (
     update_chat_session as update_chat_session_impl,
 )
+from kontext.agentic.chat_handler import DEFAULT_CHAT_AGENT_WORKFLOW
+from kontext.catalog import CatalogManagementService
 from kontext.common.constants import DataLakeConstants
 from kontext.common.jobs.trigger_actor import chat_session_actor
 from kontext.common.jobs.trigger_actor import system_actor as make_system_actor
-from kontext.common.messaging import IQueueClient
 from kontext.common.protocols import RuntimeProviderProtocol
 from kontext.data import (
     ChatSessionDataService,
@@ -149,7 +148,6 @@ async def start_chat_upload_preparation_service(
     owner_id: UUID | None,
     ip_address: str | None,
     triggered_by: TriggerActorModel | None,
-    queue_client: IQueueClient | None,
     allow_overwrite: bool = False,
 ) -> StartChatUploadPreparationResponse:
     catalog_service = CatalogManagementService(project_id=str(project_id))
@@ -160,7 +158,7 @@ async def start_chat_upload_preparation_service(
             detail="Unable to resolve the internal lakehouse connection.",
         )
 
-    file_service = create_file_service(project_id, queue_client)
+    file_service = create_file_service(project_id)
     validation_batch = await file_service.validate_upload_files(
         project_id=project_id,
         files=files,
@@ -587,7 +585,6 @@ async def stream_chat_session_service(
     request: ChatRequest,
     headers: Mapping[str, str],
     auth_context: AuthContext[ChatSessionModel],
-    queue_client: IQueueClient | None,
 ) -> AsyncGenerator[str, None]:
     try:
         return await stream_chat_session_impl(
@@ -600,7 +597,6 @@ async def stream_chat_session_service(
                 runtime_provider=build_authorized_runtime_provider(
                     project_id=str(auth_context.project_id),
                     access_context=build_query_access_context(auth_context),
-                    queue_client=queue_client,
                 )
             ),
             agent_workflow=DEFAULT_CHAT_AGENT_WORKFLOW,

@@ -48,7 +48,7 @@ def test_create_chat_session_resolves_model_without_project_allowlist(client):
     app.dependency_overrides[CHAT_SESSION_CREATE_AUTH.dependency] = lambda: mock_auth
 
     # Mock the service to avoid DB access
-    with patch("kontext.chat.sessions.ChatSessionDataService") as MockService:
+    with patch("kontext.agentic.chat.sessions.ChatSessionDataService") as MockService:
         mock_service_instance = MockService.return_value
         mock_service_instance.create_session_async = AsyncMock(
             return_value=ChatSessionModel(
@@ -70,7 +70,7 @@ def test_create_chat_session_resolves_model_without_project_allowlist(client):
 
         try:
             with patch(
-                "kontext.chat.sessions.resolve_model_selection",
+                "kontext.agentic.chat.sessions.resolve_model_selection",
                 new=AsyncMock(return_value=mock_resolved_model),
             ):
                 response = client.post(
@@ -110,7 +110,7 @@ def test_update_chat_session_forbidden_model(client):
     app.dependency_overrides[CHAT_SESSION_UPDATE_AUTH.dependency] = lambda: mock_auth
 
     # Mock the service to avoid DB access
-    with patch("kontext.chat.sessions.ChatSessionDataService"):
+    with patch("kontext.agentic.chat.sessions.ChatSessionDataService"):
         session_id = uuid.uuid4()
         # Mock the session model that would be returned by the resource getter
         mock_session = ChatSessionModel(

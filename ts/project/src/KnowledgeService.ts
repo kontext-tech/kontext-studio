@@ -4,7 +4,7 @@ import {
    DataApiBaseService,
    downloadBlob
 } from "@kontext-tech/common";
-import type { OkfConcept } from "@kontext-tech/schema";
+import type { OkfConcept, OkfConceptView } from "@kontext-tech/schema";
 import type { paths } from "@kontext-tech/schema/api";
 
 /** JSON request body for the OKF upsert endpoint, derived from the spec. */
@@ -18,7 +18,7 @@ type UpsertConceptBody =
 /**
  * Wraps the OKF endpoints behind the `ApiResult` contract used across the app.
  * Covers the OKF v0.3 curation surface: list/get/search, upsert/delete/verify,
- * store warnings, and portable bundle export/import (with dry-run preview).
+ * and portable bundle export/import (with dry-run preview).
  */
 export class KnowledgeService extends DataApiBaseService {
    constructor(
@@ -28,21 +28,21 @@ export class KnowledgeService extends DataApiBaseService {
       super(authContext, errorHandler);
    }
 
-   async listConcepts(projectId: string): Promise<ApiResult<OkfConcept[]>> {
+   async listConcepts(projectId: string): Promise<ApiResult<OkfConceptView[]>> {
       return this.wrap(async () => {
          const result = await this.request(
             this.apiClient.GET("/catalog/okf/concepts", {
                params: { query: { projectId } }
             })
          );
-         return result as OkfConcept[];
+         return result as OkfConceptView[];
       });
    }
 
    async getConcept(
       projectId: string,
       conceptId: string
-   ): Promise<ApiResult<OkfConcept | null>> {
+   ): Promise<ApiResult<OkfConceptView | null>> {
       return this.wrapOptional(async () => {
          const result = await this.request(
             this.apiClient.GET("/catalog/okf/concepts/{concept_id}", {
@@ -52,21 +52,7 @@ export class KnowledgeService extends DataApiBaseService {
                }
             })
          );
-         return result as OkfConcept;
-      });
-   }
-
-   async getStoreWarnings(projectId: string): Promise<ApiResult<string[]>> {
-      return this.wrap(async () => {
-         const result = await this.request(
-            this.apiClient.GET("/catalog/okf/warnings", {
-               params: { query: { projectId } }
-            })
-         );
-         return (
-            (result as unknown as { warnings?: string[] } | undefined)
-               ?.warnings ?? []
-         );
+         return result as OkfConceptView;
       });
    }
 
@@ -74,7 +60,7 @@ export class KnowledgeService extends DataApiBaseService {
       projectId: string,
       conceptId: string,
       staleAfter?: string
-   ): Promise<ApiResult<OkfConcept>> {
+   ): Promise<ApiResult<OkfConceptView>> {
       return this.wrap(async () => {
          const result = await this.request(
             this.apiClient.POST("/catalog/okf/concepts/{concept_id}/verify", {
@@ -84,7 +70,7 @@ export class KnowledgeService extends DataApiBaseService {
                }
             })
          );
-         return result as OkfConcept;
+         return result as OkfConceptView;
       });
    }
 
@@ -92,7 +78,7 @@ export class KnowledgeService extends DataApiBaseService {
       projectId: string,
       conceptId: string,
       concept: OkfConcept
-   ): Promise<ApiResult<OkfConcept>> {
+   ): Promise<ApiResult<OkfConceptView>> {
       return this.wrap(async () => {
          const result = await this.request(
             this.apiClient.PUT("/catalog/okf/concepts/{concept_id}", {
@@ -106,7 +92,7 @@ export class KnowledgeService extends DataApiBaseService {
                body: concept as unknown as UpsertConceptBody
             })
          );
-         return result as OkfConcept;
+         return result as OkfConceptView;
       });
    }
 
@@ -172,6 +158,6 @@ export interface OkfImportResult {
    readonly newConceptIds?: string[];
    /** Concept ids that already exist and would be replaced by the import. */
    readonly replacedConceptIds?: string[];
-   /** OKF §11 problems and skipped non-concept files. */
-   readonly conformanceWarnings?: string[];
+   /** Files that were not concepts or failed to parse. */
+   readonly warnings?: string[];
 }

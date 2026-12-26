@@ -11,11 +11,10 @@ The agent stack is split by direction of dependency; adapters are optional packa
   `AgentSpec`/`AgentKind`, `BaseAgenticSystem` port, toolkit/tool-metadata
   registry (`ToolMeta`), execution contexts and the tool-result sidecar port,
   shared session store, run-state persistence port
-- `kontext-chat`: chat-session domain (sessions, token usage) plus the workflow/factory
-  protocols chat glue implements
 - `kontext-llm`: model/provider registry and resolution
-- `kontext-agentic`: this package — blueprint spec builders, domain tools, and the chat
-  workflow implementation (`ChatHandler`); imports the contracts, never a harness
+- `kontext-agentic`: this package — blueprint spec builders, domain tools, chat-session
+  workflows (`kontext.agentic.chat`), and the chat workflow implementation
+  (`ChatHandler`); imports the contracts, never a harness
 - `kontext-harness-agno`: optional Agno adapter distribution registering through the
   `kontext.agent_harnesses` entry-point group (see `docs/ai/harness-abstraction.md`)
 
@@ -23,7 +22,8 @@ The agent stack is split by direction of dependency; adapters are optional packa
 
 - `kontext.agentic.blueprints`: domain blueprint builders (SQL, chart, notebook, python, coordinator) and the registry wiring (kind -> builder)
 - `kontext.agentic.tools`: Kontext data/artifact tools built on the neutral tool contracts
-- `kontext.agentic.chat_handler` / `kontext.agentic.chat_context`: the `kontext-chat` workflow
+- `kontext.agentic.chat`: chat-session orchestration, streaming, and Python execution
+- `kontext.agentic.chat_handler` / `kontext.agentic.chat_context`: the chat workflow
   implementation and agent-creation context assembly
 - `kontext.agentic.adapters`: blueprint registry and the `create_agentic_system`
   composition (harness resolution lives in `kontext.agent.harness`)

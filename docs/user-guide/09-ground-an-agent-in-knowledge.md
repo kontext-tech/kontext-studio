@@ -98,10 +98,9 @@ OKF v0.3 separates *who wrote* a concept from *who confirmed* it:
   review date. Editing the content does not mark it verified again.
 
 From those two fields the concept's **trust tier** is computed: **Unverified**
-(no current check), **Machine-confirmed** (a current non-human check such as a
-process or team), or **Human-reviewed** (a current `human:` check after the last
-content change). A verification recorded before the last edit is shown as
-"before last change" and does not count toward the tier. Agents receive only
+(no current human check) or **Human-reviewed** (a current `human:` check after
+the last content change). A verification recorded before the last edit is shown
+as "before last change" and does not count toward the tier. Agents receive only
 concepts that are current (`stable`) and fresh; their search results also say
 when matching drafts or stale concepts were held back so the agent can ask you
 to review them.
@@ -132,10 +131,10 @@ in links and agent context.
 including a root `index.md` that carries the bundle title, description, and
 license. **Import** reads a bundle into the current project and first shows a
 preview: how many concepts are new and which existing concepts will be
-overwritten, plus any notes about the bundle. Non-concept Markdown files are
-skipped with a note instead of failing the import, and broken or non-standard
-concepts are listed without blocking the rest. This is the supported way to
-promote a reviewed set of concepts from one project to another.
+overwritten, plus any notes about the bundle. Non-concept Markdown files and
+broken concepts are skipped with a note instead of failing the import. This is
+the supported way to promote a reviewed set of concepts from one project to
+another.
 
 ## Project documents
 

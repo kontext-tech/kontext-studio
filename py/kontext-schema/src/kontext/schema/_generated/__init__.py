@@ -250,8 +250,10 @@ from .notebook_upsert_block_action_payload import NotebookUpsertBlockActionPaylo
 from .number_format import NumberFormat
 from .okf_attestation import OkfAttestation
 from .okf_concept import OkfConcept
+from .okf_concept_view import OkfConceptView
 from .okf_provenance_actor import OkfProvenanceActor
 from .okf_source import OkfSource
+from .okf_trust_tier import OkfTrustTier
 from .paginated_chat_session_response import PaginatedChatSessionResponse
 from .paginated_file_response import PaginatedFileResponse
 from .paginated_list_of_job_run_model import PaginatedListOfJobRunModel
@@ -605,8 +607,10 @@ __all__ = [
     "NumberFormat",
     "OkfAttestation",
     "OkfConcept",
+    "OkfConceptView",
     "OkfProvenanceActor",
     "OkfSource",
+    "OkfTrustTier",
     "PaginatedChatSessionResponse",
     "PaginatedFileResponse",
     "PaginatedListOfJobRunModel",

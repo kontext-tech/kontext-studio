@@ -2,12 +2,19 @@ export { ChatService } from "./ChatService";
 export { ChatUploadPreparationService } from "./ChatUploadPreparationService";
 export { default as ArtifactTypeIcon } from "./components/ArtifactTypeIcon";
 export type { ArtifactTypeIconProps } from "./components/ArtifactTypeIcon";
-export { default as ChatArtifactsPanel } from "./components/ChatArtifactsPanel";
-export type { ChatArtifactsPanelProps } from "./components/ChatArtifactsPanel";
+export { default as ArtifactsSidebar } from "./components/ArtifactsSidebar";
+export type {
+   ArtifactsSidebarProps,
+   ArtifactsSidebarRenderParams
+} from "./components/ArtifactsSidebar";
 export { default as ChatHeader } from "./components/ChatHeader";
 export type { ChatHeaderProps } from "./components/ChatHeader";
-export { default as ChatInputArea } from "./components/ChatInputArea";
-export type { ChatInputAreaProps } from "./components/ChatInputArea";
+export { ChatInputArea, ChatInputAreaView } from "./components/ChatInputArea";
+export type {
+   ChatInputAreaChatState,
+   ChatInputAreaProps,
+   ChatInputAreaViewProps
+} from "./components/ChatInputArea";
 export { default as ChatMessageList } from "./components/ChatMessageList";
 export type { ChatMessageListProps } from "./components/ChatMessageList";
 export { default as ChatMessagesView } from "./components/ChatMessagesView";
@@ -23,14 +30,7 @@ export type {
 } from "./components/MarkdownRenderer";
 export { default as MessageSegmentsDisplay } from "./components/MessageSegmentsDisplay";
 export type { MessageSegmentsDisplayProps } from "./components/MessageSegmentsDisplay";
-export { ModelProviderSettingsPanel } from "./components/ModelProviderSettingsPanel";
-export type {
-   ModelProviderSettingsPanelHandle,
-   ModelProviderSettingsPanelProps
-} from "./components/ModelProviderSettingsPanel";
 export { default as ToolCallDisplay } from "./components/ToolCallDisplay";
-export { ModelCatalogService } from "./ModelCatalogService";
-export { ModelProviderService } from "./ModelProviderService";
 export { ChatSessionStoreProvider } from "./stores/ChatSessionStoreProvider";
 export type { ChatSessionStoreProviderProps } from "./stores/ChatSessionStoreProvider";
 export {
@@ -53,6 +53,4 @@ export {
 } from "./hooks/usePythonExecutionApprovalModal";
 export type { PythonExecutionApprovalDecision } from "./hooks/usePythonExecutionApprovalModal";
 export { usePythonExecutionApprovalModal } from "./hooks/usePythonExecutionApprovalModal";
-export { useFoundationModels } from "./useFoundationModels";
 export * from "./utils/toolNameUtils";
-export * from "./queryKeys";

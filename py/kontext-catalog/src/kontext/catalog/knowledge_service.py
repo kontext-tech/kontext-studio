@@ -24,12 +24,15 @@ from kontext.okf import (
     OkfAttestation,
     OkfConcept,
     OkfConceptStore,
+    OkfConceptView,
     OkfProvenanceActor,
     concept_to_index_document,
-    concept_trust_tier,
+    concept_view,
     is_concept_fresh,
     is_concept_stale,
+    normalize_status,
     status_kind,
+    strip_derived_fields,
     validate_concept_id,
 )
 
@@ -38,9 +41,7 @@ from .indexing.catalog_index import CatalogIndexService
 #: Knowledge-index scope holding curated OKF concepts.
 _KNOWLEDGE_SCOPE = "knowledge"
 
-#: Concept status for a verified and usable concept. Uses the OKF v0.3
-#: lifecycle vocabulary (``stable``); ``active`` is treated as an equivalent
-#: legacy value when reading older bundles.
+#: Concept status for a verified and usable concept (OKF v0.3 lifecycle).
 ACTIVE_STATUS = "stable"
 
 #: Lifecycle status for agent-authored concepts waiting for a person to review.
@@ -56,12 +57,6 @@ _CONTENT_FIELDS = ("type", "title", "description", "resource", "body")
 _PRESERVED_ATTESTATION_FIELDS = (
     "sources",
     "stale_after",
-    "runtime",
-    "parameters",
-    "computation",
-    "executor",
-    "attester",
-    "usage_window",
 )
 
 _SLUG_PATTERN = re.compile(r"[^a-z0-9]+")
@@ -85,25 +80,26 @@ class OKFKnowledgeService:
     def _store(self) -> OkfConceptStore:
         return OkfConceptStore.for_project(self.project_id)
 
-    async def list_concepts(self) -> list[OkfConcept]:
-        return await asyncio.to_thread(self._store().list_concepts)
+    async def list_concepts(self) -> list[OkfConceptView]:
+        concepts = await asyncio.to_thread(self._store().list_concepts)
+        return [concept_view(concept) for concept in concepts]
 
-    async def list_concepts_with_warnings(self) -> tuple[list[OkfConcept], list[str]]:
-        """List concepts plus per-file parse warnings from the durable store."""
-        return await asyncio.to_thread(self._store().list_concepts_with_warnings)
-
-    async def get_concept(self, concept_id: str) -> OkfConcept | None:
+    async def _get_concept_model(self, concept_id: str) -> OkfConcept | None:
         return await asyncio.to_thread(self._store().get_concept, concept_id)
 
-    async def get_current_concept(self, concept_id: str) -> OkfConcept | None:
+    async def get_concept(self, concept_id: str) -> OkfConceptView | None:
+        concept = await self._get_concept_model(concept_id)
+        return concept_view(concept) if concept is not None else None
+
+    async def get_current_concept(self, concept_id: str) -> OkfConceptView | None:
         """Return the concept only when it is current and fresh (agent view)."""
-        concept = await self.get_concept(concept_id)
+        concept = await self._get_concept_model(concept_id)
         if concept is None:
             return None
         metadata = concept_to_index_document(concept).metadata
-        return concept if is_concept_fresh(metadata) else None
+        return concept_view(concept) if is_concept_fresh(metadata) else None
 
-    async def search_concepts(self, query: str, limit: int = 10) -> list[OkfConcept]:
+    async def search_concepts(self, query: str, limit: int = 10) -> list[OkfConceptView]:
         """Search the current, fresh concepts an agent sees."""
         report = await self.search_concepts_with_report(query, limit=limit)
         return report.concepts
@@ -131,6 +127,7 @@ class OKFKnowledgeService:
         )
         store = self._store()
         report = KnowledgeSearchReport()
+        raw_concepts: list[OkfConcept] = []
         seen: set[str] = set()
 
         for hit in hits:
@@ -146,9 +143,9 @@ class OKFKnowledgeService:
                     concept_to_index_document(replacement).metadata
                 ):
                     report.replaced_concept_ids.append(concept.id or "")
-                    if len(report.concepts) < limit and replacement.id not in seen:
+                    if len(raw_concepts) < limit and replacement.id not in seen:
                         seen.add(replacement.id or replacement_id)
-                        report.concepts.append(replacement)
+                        raw_concepts.append(replacement)
                 else:
                     report.excluded_stale_count += 1
                 continue
@@ -163,27 +160,48 @@ class OKFKnowledgeService:
                     report.excluded_draft_count += 1
                 continue
 
-            if len(report.concepts) < limit:
-                report.concepts.append(concept)
+            if len(raw_concepts) < limit:
+                raw_concepts.append(concept)
 
-        report.trust_tiers = {
-            concept.id: concept_trust_tier(concept) for concept in report.concepts if concept.id
-        }
+        report.concepts = [concept_view(concept) for concept in raw_concepts]
         return report
 
-    async def upsert_concept(self, concept: OkfConcept) -> OkfConcept:
+    async def upsert_concept(self, concept: OkfConcept) -> OkfConceptView:
         """Persist a concept and refresh its knowledge-index projection."""
-        await self.upsert_concepts([concept])
-        return concept
+        clean = coerce_concept(concept)
+        await self.upsert_concepts([clean])
+        return concept_view(clean)
 
     async def upsert_concepts(self, concepts: list[OkfConcept]) -> int:
         """Persist several concepts with a single index refresh."""
         if not concepts:
             return 0
         store = self._store()
-        stored = await asyncio.to_thread(store.upsert_concepts, concepts)
+        stored = await asyncio.to_thread(
+            store.upsert_concepts, [coerce_concept(concept) for concept in concepts]
+        )
         await self._refresh_index()
         return stored
+
+    async def verify_concept(
+        self,
+        concept_id: str,
+        *,
+        actor: str,
+        stale_after: str | None = None,
+    ) -> OkfConceptView | None:
+        """Record a human verification for an existing concept."""
+        existing = await self._get_concept_model(concept_id)
+        if existing is None:
+            return None
+        verified = stamp_human_verification(existing, actor=actor, stale_after=stale_after)
+        return await self.upsert_concept(verified)
+
+    async def update_concept(self, concept: OkfConcept, *, actor: str) -> OkfConceptView:
+        """Apply server provenance to a human edit and persist it."""
+        clean = strip_derived_fields(concept)
+        existing = await self._get_concept_model(clean.id or "")
+        return await self.upsert_concept(stamp_human_edit(existing, clean, actor=actor))
 
     async def save_agent_concept(
         self,
@@ -191,7 +209,7 @@ class OKFKnowledgeService:
         concept: OkfConcept,
         agent: str,
         chat_session_id: str | None = None,
-    ) -> OkfConcept:
+    ) -> OkfConceptView:
         """Persist an agent-authored concept as a draft for human review.
 
         A new agent concept starts as ``draft`` so it is not served as current
@@ -200,7 +218,7 @@ class OKFKnowledgeService:
         makes them non-current for the trust tier) and refreshes ``generated``.
         """
         concept_id = concept.id or _concept_id_for(concept)
-        existing = await self.get_concept(concept_id)
+        existing = await self._get_concept_model(concept_id)
 
         existing_attestation = existing.attestation if existing is not None else None
         status = existing.status if existing is not None else DRAFT_STATUS
@@ -307,8 +325,8 @@ def _content_changed(existing: OkfConcept, edited: OkfConcept) -> bool:
 
 
 def stamp_human_edit(
-    existing: OkfConcept | None,
-    edited: OkfConcept,
+    existing: OkfConcept | OkfConceptView | None,
+    edited: OkfConcept | OkfConceptView,
     *,
     actor: str,
     now: datetime | None = None,
@@ -323,11 +341,13 @@ def stamp_human_edit(
     * A deprecated concept is no longer current, so an edit does not resurrect
       it; the caller chooses the status explicitly.
     """
+    edited_clean = strip_derived_fields(edited)
+    existing_clean = strip_derived_fields(existing) if existing is not None else None
     normalized_actor = _normalize_actor(actor)
-    existing_attestation = existing.attestation if existing is not None else None
-    edited_attestation = edited.attestation or OkfAttestation()
+    existing_attestation = existing_clean.attestation if existing_clean is not None else None
+    edited_attestation = edited_clean.attestation or OkfAttestation()
 
-    if existing is None or _content_changed(existing, edited):
+    if existing_clean is None or _content_changed(existing_clean, edited_clean):
         generated = OkfProvenanceActor(by=normalized_actor, at=now or datetime.now(UTC))
     elif existing_attestation is not None:
         generated = existing_attestation.generated
@@ -338,11 +358,11 @@ def stamp_human_edit(
     attestation = edited_attestation.model_copy(
         update={"generated": generated, "verified": verified}
     )
-    return edited.model_copy(update={"attestation": attestation})
+    return edited_clean.model_copy(update={"attestation": attestation})
 
 
 def stamp_human_verification(
-    concept: OkfConcept,
+    concept: OkfConcept | OkfConceptView,
     *,
     actor: str,
     now: datetime | None = None,
@@ -357,6 +377,7 @@ def stamp_human_verification(
     """
     from kontext.okf.trust import parse_instant
 
+    concept = strip_derived_fields(concept)
     moment = now or datetime.now(UTC)
     normalized_actor = _normalize_actor(actor)
     attestation = concept.attestation or OkfAttestation()
@@ -391,14 +412,18 @@ def stamp_human_verification(
     )
 
 
-def coerce_concept(concept: OkfConcept) -> OkfConcept:
-    """Return the canonical OKF concept model.
+def coerce_concept(concept: OkfConcept | OkfConceptView) -> OkfConcept:
+    """Return the canonical stored concept model.
 
-    ``kontext.okf`` re-exports the generated schema model, so this is an
-    identity conversion today. It remains the single conversion point for the
-    API and durable-store boundaries.
+    Drops API-view fields and normalizes legacy lifecycle status values so
+    nothing outside the OKF vocabulary is persisted.
     """
-    return concept
+    clean = strip_derived_fields(concept)
+    if clean.status is not None:
+        normalized = normalize_status(clean.status)
+        if normalized != clean.status:
+            clean = clean.model_copy(update={"status": normalized})
+    return clean
 
 
 __all__ = [

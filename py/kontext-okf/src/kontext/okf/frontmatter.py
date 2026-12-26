@@ -37,6 +37,7 @@ from typing import Any
 import yaml
 
 from .concept import OkfConcept
+from .trust import normalize_status
 
 #: OKF frontmatter is delimited by ``---`` lines.
 _FRONTMATTER_DELIMITER = "---"
@@ -148,7 +149,7 @@ def _concept_to_frontmatter_dict(concept: OkfConcept) -> dict[str, Any]:
     if concept.tags:
         data["tags"] = list(concept.tags)
     if concept.status is not None:
-        data["status"] = concept.status
+        data["status"] = normalize_status(concept.status)
     if concept.superseded_by is not None:
         data["superseded_by"] = concept.superseded_by
 
@@ -167,27 +168,16 @@ def _concept_to_frontmatter_dict(concept: OkfConcept) -> dict[str, Any]:
             # snake_case keys (``last_modified`` / ``usage_count``) per OKF; the
             # generated models alias these to camelCase for the HTTP API only.
             data["sources"] = [_source_to_frontmatter(src) for src in att.sources]
-        if att.usage_window is not None:
-            data["usage_window"] = _normalize_yaml_value(dict(att.usage_window))
-        if att.runtime is not None:
-            data["runtime"] = att.runtime
-        if att.parameters:
-            data["parameters"] = _normalize_yaml_value(list(att.parameters))
-        if att.computation is not None:
-            data["computation"] = att.computation
-        if att.executor is not None:
-            data["executor"] = _normalize_yaml_value(dict(att.executor))
-        if att.attester is not None:
-            data["attester"] = _normalize_yaml_value(dict(att.attester))
 
     if concept.metadata:
         # Kontext's internal metadata bag travels as a producer extension key
         # (OKF §4.1) rather than a bare ``metadata`` key.
         data[_METADATA_EXTENSION_KEY] = _normalize_yaml_value(dict(concept.metadata))
 
-    # Preserve unknown keys verbatim so a round-trip is lossless.
+    # Preserve unknown keys verbatim so a round-trip is lossless. Field names
+    # that exist only on the API view are never persisted.
     for key, value in (concept.additional_properties or {}).items():
-        if key not in data:
+        if key not in data and key not in _DERIVED_VIEW_FIELDS:
             data[key] = _normalize_yaml_value(value)
     return data
 
@@ -254,13 +244,12 @@ _ATTESTATION_KEYS = {
     "verified",
     "stale_after",
     "sources",
-    "runtime",
-    "parameters",
-    "computation",
-    "executor",
-    "attester",
-    "usage_window",
 }
+
+#: API-only derived fields that must never be written into concept files.
+_DERIVED_VIEW_FIELDS = frozenset(
+    {"stale", "agentVisible", "trustTier", "agent_visible", "trust_tier"}
+)
 
 
 def _as_entries(value: Any) -> list[dict[str, Any]]:
@@ -343,6 +332,8 @@ def _concept_from_mapping(data: dict[str, Any], body: str) -> OkfConcept:
     # loader overrides it with the file-path id (OKF §2).
     if "timestamp" in mapping:
         mapping["timestamp"] = _parse_timestamp_value(mapping["timestamp"])
+    if "status" in mapping:
+        mapping["status"] = normalize_status(mapping["status"])
 
     tags = _normalize_tags(mapping.get("tags"))
     if tags is None:
@@ -371,9 +362,6 @@ def _concept_from_mapping(data: dict[str, Any], body: str) -> OkfConcept:
         attestation_data["verified"] = _normalize_actor_events(attestation_data["verified"])
     if "sources" in attestation_data:
         attestation_data["sources"] = _normalize_sources(attestation_data["sources"])
-    if "parameters" in attestation_data:
-        attestation_data["parameters"] = _as_entries(attestation_data["parameters"])
-
     # Drop emptied families so they stay absent on re-serialization.
     attestation_data = {
         key: value for key, value in attestation_data.items() if value not in (None, [], {})

@@ -220,9 +220,8 @@ def test_catalog_routes_use_management_service(monkeypatch):
             )
 
     class FakeCatalogSyncDispatchService:
-        def __init__(self, *, project_id: str, queue_client=None) -> None:
+        def __init__(self, *, project_id: str) -> None:
             recorded["dispatch_project_id"] = str(project_id)
-            recorded["dispatch_queue_client"] = queue_client
 
         async def queue_initial_sync(self, connection, *, triggered_by=None):
             recorded.setdefault("queued_sync_ids", []).append(connection.id)

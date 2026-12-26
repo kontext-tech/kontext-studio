@@ -1,4 +1,4 @@
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import { usePythonEnvironment } from "@/hooks/usePythonEnvironment";
 import { RouteNames } from "@/types";
 import {
@@ -101,7 +101,6 @@ const PythonEnvironmentPage = () => {
          title="Python Environment"
          description="Inspect and prepare the Python runtime used for notebook and chat Python."
          routeName={RouteNames.USER_PYTHON_ENVIRONMENT}
-         type="website"
          showBreadcrumb={false}
          actions={actions}
          subContent={

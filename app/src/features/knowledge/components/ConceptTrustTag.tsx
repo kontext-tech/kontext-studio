@@ -2,16 +2,16 @@ import {
    getTrustTierPresentation,
    isStale
 } from "@/features/knowledge/utils/conceptPresentation";
-import type { OkfConcept } from "@kontext-tech/schema";
+import type { OkfConceptView } from "@kontext-tech/schema";
 import { Space, Tag, Tooltip } from "antd";
 
 interface ConceptTrustTagProps {
-   concept: OkfConcept;
+   concept: OkfConceptView;
 }
 
 /**
- * Trust tier (OKF v0.3 §5.3) computed from current verification events, plus a
- * stale marker when the review date has passed.
+ * Server-computed trust tier plus a stale marker when the review date has
+ * passed.
  */
 const ConceptTrustTag = ({ concept }: ConceptTrustTagProps) => {
    const trust = getTrustTierPresentation(concept);
@@ -19,7 +19,7 @@ const ConceptTrustTag = ({ concept }: ConceptTrustTagProps) => {
 
    return (
       <Space size={[4, 4]} wrap>
-         <Tooltip title="Trust tier from current verification events (OKF §5.3)">
+         <Tooltip title="Human-review state from current verification events">
             <Tag color={trust.color}>{trust.label}</Tag>
          </Tooltip>
          {stale && (

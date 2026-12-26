@@ -25,7 +25,7 @@ import os
 from pathlib import Path
 
 from .bundle import OkfBundle, load_bundle, write_bundle
-from .concept import OkfConcept
+from .concept import OkfConcept, strip_derived_fields
 from .frontmatter import concept_from_frontmatter
 from .ids import concept_file_path, validate_concept_id
 
@@ -78,17 +78,12 @@ class OkfConceptStore:
             logger.warning("Failed to read OKF concept store %s: %s", self._dir, exc)
             return OkfBundle(name=self._dir.name, warnings=[str(exc)])
 
-    def list_concepts_with_warnings(self) -> tuple[list[OkfConcept], list[str]]:
-        """Return all stored concepts plus any per-file load warnings."""
+    def list_concepts(self) -> list[OkfConcept]:
+        """Return all stored concepts. Returns ``[]`` if none exist yet."""
         bundle = self.load()
         for warning in bundle.warnings:
             logger.warning("OKF concept store %s: %s", self._dir, warning)
-        return bundle.to_list(), list(bundle.warnings)
-
-    def list_concepts(self) -> list[OkfConcept]:
-        """Return all stored concepts. Returns ``[]`` if none exist yet."""
-        concepts, _warnings = self.list_concepts_with_warnings()
-        return concepts
+        return bundle.to_list()
 
     def get_concept(self, concept_id: str) -> OkfConcept | None:
         """Return a single concept by id, or ``None`` if not present."""
@@ -120,7 +115,7 @@ class OkfConceptStore:
 
         bundle = self.load()
         for concept in concepts:
-            bundle.add(concept)
+            bundle.add(strip_derived_fields(concept))
         write_bundle(bundle, self._dir)
         return len(concepts)
 
