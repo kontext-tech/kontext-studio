@@ -100,8 +100,49 @@ export const RunContentEventDataSchema = z.object({
 });
 export type RunContentEventData = z.infer<typeof RunContentEventDataSchema>;
 
+export const RunTokenUsageSchema = z.object({
+   inputTokens: z
+      .number()
+      .int()
+      .optional()
+      .describe("Input (prompt) tokens consumed by the run"),
+   outputTokens: z
+      .number()
+      .int()
+      .optional()
+      .describe("Output (completion) tokens produced by the run"),
+   totalTokens: z
+      .number()
+      .int()
+      .optional()
+      .describe("Total tokens consumed by the run"),
+   cacheReadTokens: z
+      .number()
+      .int()
+      .optional()
+      .describe("Tokens served from the provider prompt cache"),
+   cacheWriteTokens: z
+      .number()
+      .int()
+      .optional()
+      .describe("Tokens written to the provider prompt cache"),
+   reasoningTokens: z
+      .number()
+      .int()
+      .optional()
+      .describe("Tokens used for model reasoning"),
+   cost: z
+      .number()
+      .optional()
+      .describe("Estimated model cost reported by the provider")
+});
+export type RunTokenUsage = z.infer<typeof RunTokenUsageSchema>;
+
 export const RunCompletedEventDataSchema = z.object({
-   contentType: z.string().nullable().optional().describe("Type of content")
+   contentType: z.string().nullable().optional().describe("Type of content"),
+   usage: RunTokenUsageSchema.nullable()
+      .optional()
+      .describe("Token usage for the completed run")
 });
 export type RunCompletedEventData = z.infer<typeof RunCompletedEventDataSchema>;
 

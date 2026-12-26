@@ -4,7 +4,9 @@ import type {
    ArtifactEventData,
    ChatMessage,
    ChatToolCallSegment,
+   RunCompletedEventData,
    RunPausedEventData,
+   RunTokenUsage,
    SimpleRunEvent,
    ToolCall,
    ToolCallCompletedEventData,
@@ -107,6 +109,29 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
 
          const updateAiSegments = (segments: ChatMessage["segments"]) => {
             state.updateMessage(aiMessageId, { segments });
+         };
+
+         // Keep the session's displayed totals in step with the backend, which
+         // persists the same per-run deltas when the stream finishes.
+         const recordRunTokenUsage = (
+            usage: RunTokenUsage | null | undefined
+         ) => {
+            if (!usage) {
+               return;
+            }
+            const currentSession = get().chatSession;
+            if (!currentSession || currentSession.id !== sessionId) {
+               return;
+            }
+            state.setChatSession({
+               ...currentSession,
+               tokensInbound:
+                  (currentSession.tokensInbound ?? 0) +
+                  (usage.inputTokens ?? 0),
+               tokensOutbound:
+                  (currentSession.tokensOutbound ?? 0) +
+                  (usage.outputTokens ?? 0)
+            });
          };
 
          // Stack of tool call IDs that are currently "open" for delegation
@@ -323,11 +348,18 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                         case RunEvent.RunContent:
                            handleRunContent(event);
                            break;
-                        case RunEvent.RunCompleted:
+                        case RunEvent.RunCompleted: {
                            state.updateMessage(aiMessageId, {
                               status: "completed"
                            });
+                           recordRunTokenUsage(
+                              (
+                                 event.eventData as
+                                    RunCompletedEventData | null | undefined
+                              )?.usage
+                           );
                            break;
+                        }
                         case RunEvent.RunPaused: {
                            const pauseData =
                               event.eventData as RunPausedEventData;

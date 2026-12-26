@@ -13,13 +13,15 @@ import {
    Dropdown,
    Flex,
    Input,
+   Tooltip,
    Typography,
    type MenuProps,
    theme
 } from "antd";
 import React, { useState } from "react";
+import { formatExactTokenCount, formatTokenCount } from "../utils/tokenUsage";
 
-const { Title } = Typography;
+const { Title, Text } = Typography;
 const { useToken } = theme;
 
 export interface ChatHeaderProps {
@@ -50,6 +52,43 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
    const [isEditing, setIsEditing] = useState(false);
    const [localName, setLocalName] = useState(displaySessionName);
    const [isSaving, setIsSaving] = useState(false);
+
+   const tokensInbound = chatSession?.tokensInbound ?? 0;
+   const tokensOutbound = chatSession?.tokensOutbound ?? 0;
+   const hasTokenUsage = tokensInbound > 0 || tokensOutbound > 0;
+
+   const renderTokenUsage = () => {
+      if (!hasTokenUsage) return null;
+
+      return (
+         <Tooltip
+            title={
+               <div>
+                  <div>Session token usage</div>
+                  <div>Input: {formatExactTokenCount(tokensInbound)}</div>
+                  <div>Output: {formatExactTokenCount(tokensOutbound)}</div>
+                  <div>
+                     Total:{" "}
+                     {formatExactTokenCount(tokensInbound + tokensOutbound)}
+                  </div>
+               </div>
+            }
+         >
+            <Text
+               type="secondary"
+               data-testid="chat-token-usage"
+               style={{
+                  fontSize: token.fontSizeSM,
+                  whiteSpace: "nowrap",
+                  cursor: "default"
+               }}
+            >
+               {formatTokenCount(tokensInbound)} in ·{" "}
+               {formatTokenCount(tokensOutbound)} out
+            </Text>
+         </Tooltip>
+      );
+   };
 
    const startEdit = () => {
       setLocalName(displaySessionName);
@@ -194,7 +233,10 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                </Flex>
             )}
          </Flex>
-         {renderActions()}
+         <Flex align="center" gap="small" style={{ flexShrink: 0 }}>
+            {renderTokenUsage()}
+            {renderActions()}
+         </Flex>
       </div>
    );
 };

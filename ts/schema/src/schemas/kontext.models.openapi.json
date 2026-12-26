@@ -11363,6 +11363,49 @@
       "description": "Type of content",
       "nullable": true,
       "type": "string"
+     },
+     "usage": {
+      "description": "Token usage for the completed run",
+      "nullable": true,
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/RunTokenUsage"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "RunTokenUsage": {
+    "type": "object",
+    "properties": {
+     "inputTokens": {
+      "description": "Input (prompt) tokens consumed by the run",
+      "type": "integer"
+     },
+     "outputTokens": {
+      "description": "Output (completion) tokens produced by the run",
+      "type": "integer"
+     },
+     "totalTokens": {
+      "description": "Total tokens consumed by the run",
+      "type": "integer"
+     },
+     "cacheReadTokens": {
+      "description": "Tokens served from the provider prompt cache",
+      "type": "integer"
+     },
+     "cacheWriteTokens": {
+      "description": "Tokens written to the provider prompt cache",
+      "type": "integer"
+     },
+     "reasoningTokens": {
+      "description": "Tokens used for model reasoning",
+      "type": "integer"
+     },
+     "cost": {
+      "description": "Estimated model cost reported by the provider",
+      "type": "number"
      }
     },
     "additionalProperties": false

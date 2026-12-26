@@ -24,6 +24,7 @@ from kontext.schema import (
     RunEvent,
     RunPausedEventData,
     RunStartedEventData,
+    RunTokenUsage,
     SimpleRunEvent,
     ToolCall,
     ToolCallCompletedEventData,
@@ -103,7 +104,10 @@ class EventConverter:
                     reasoning=reasoning_content,
                     done=True,
                     event_data=EventData(
-                        root=RunCompletedEventData(content_type=agno_event.content_type)
+                        root=RunCompletedEventData(
+                            content_type=agno_event.content_type,
+                            usage=self._extract_run_usage(agno_event),
+                        )
                     ),
                 )
             ]
@@ -153,7 +157,10 @@ class EventConverter:
                 done=True,
                 reasoning=agno_event.reasoning_content if self._should_emit_reasoning else None,
                 event_data=EventData(
-                    root=RunCompletedEventData(content_type=agno_event.content_type)
+                    root=RunCompletedEventData(
+                        content_type=agno_event.content_type,
+                        usage=self._extract_run_usage(agno_event),
+                    )
                 ),
             )
 
@@ -329,6 +336,37 @@ class EventConverter:
             )
 
         return [event]
+
+    def _extract_run_usage(self, agno_event: Any) -> RunTokenUsage | None:
+        """Map Agno's per-run metrics to the wire token-usage payload.
+
+        Providers that do not report usage leave the metric counters at zero;
+        treat that as unavailable instead of emitting a zero usage block.
+        """
+        metrics = getattr(agno_event, "metrics", None)
+        if metrics is None:
+            return None
+
+        input_tokens = int(getattr(metrics, "input_tokens", 0) or 0)
+        output_tokens = int(getattr(metrics, "output_tokens", 0) or 0)
+        if input_tokens == 0 and output_tokens == 0:
+            return None
+
+        total_tokens = int(getattr(metrics, "total_tokens", 0) or 0)
+        cache_read_tokens = int(getattr(metrics, "cache_read_tokens", 0) or 0)
+        cache_write_tokens = int(getattr(metrics, "cache_write_tokens", 0) or 0)
+        reasoning_tokens = int(getattr(metrics, "reasoning_tokens", 0) or 0)
+        cost = getattr(metrics, "cost", None)
+
+        return RunTokenUsage(
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            total_tokens=total_tokens or input_tokens + output_tokens,
+            cache_read_tokens=cache_read_tokens or None,
+            cache_write_tokens=cache_write_tokens or None,
+            reasoning_tokens=reasoning_tokens or None,
+            cost=cost,
+        )
 
     def _convert_tool_execution_to_tool(
         self,
