@@ -1,0 +1,93 @@
+"""Local-only user settings endpoints.
+
+Mounted only by the local platform composition (see
+``register_local_platform_routers``). Settings written here persist in
+``~/.kontext/config.toml``, which the path policy reads on every check, so a
+change applies immediately in-process and to subsequently spawned kernel
+children.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+from pathlib import Path
+
+from fastapi import APIRouter, Depends
+
+from kontext.account import UserProfile
+from kontext.common.constants.env_vars import StorageEnvVars
+from kontext.common.exceptions import BadRequestError
+from kontext.common.user_settings import load_allowed_paths, save_allowed_paths
+from kontext.common.utils.file_storage import get_file_storage_path
+from kontext.schema import FileAccessSettings, UpdateFileAccessSettingsRequest
+
+from ..dependencies.local_auth import get_current_user
+
+router = APIRouter(prefix="/host/settings", tags=["Settings"])
+
+_CURRENT_USER_DEP = Depends(get_current_user)
+
+
+def _environment_allowed_paths() -> list[str]:
+    raw = os.getenv(StorageEnvVars.ALLOWED_PATHS)
+    if not raw:
+        return []
+    paths: list[str] = []
+    for entry in raw.split(os.pathsep):
+        if not entry.strip():
+            continue
+        resolved = str(Path(entry).expanduser().resolve())
+        if resolved not in paths:
+            paths.append(resolved)
+    return paths
+
+
+def _current_file_access_settings() -> FileAccessSettings:
+    return FileAccessSettings(
+        storage_root=str(Path(get_file_storage_path()).expanduser().resolve()),
+        allowed_paths=[str(path) for path in load_allowed_paths()],
+        environment_paths=_environment_allowed_paths(),
+    )
+
+
+def _validate_granted_path(entry: str) -> Path:
+    """Validate one grant: an existing file or directory, never the root.
+
+    A directory grants its whole subtree; a file grants only that file.
+    """
+    candidate = Path(entry).expanduser()
+    if not candidate.is_absolute():
+        raise BadRequestError(f"'{entry}' must be an absolute path.")
+    if not candidate.exists():
+        raise BadRequestError(f"Path '{candidate}' does not exist.")
+    if not (candidate.is_dir() or candidate.is_file()):
+        raise BadRequestError(f"Path '{candidate}' is not a file or folder.")
+    resolved = candidate.resolve()
+    if resolved == Path(resolved.anchor):
+        raise BadRequestError("Granting the filesystem root is not allowed.")
+    return resolved
+
+
+@router.get("/file-access", response_model=FileAccessSettings)
+async def get_file_access_settings(
+    current_user: UserProfile = _CURRENT_USER_DEP,
+) -> FileAccessSettings:
+    del current_user
+    return _current_file_access_settings()
+
+
+@router.put("/file-access", response_model=FileAccessSettings)
+async def update_file_access_settings(
+    payload: UpdateFileAccessSettingsRequest,
+    current_user: UserProfile = _CURRENT_USER_DEP,
+) -> FileAccessSettings:
+    del current_user
+    validated: list[Path] = []
+    for entry in payload.allowed_paths:
+        resolved = _validate_granted_path(entry)
+        if resolved not in validated:
+            validated.append(resolved)
+
+    await asyncio.to_thread(save_allowed_paths, validated)
+    return _current_file_access_settings()

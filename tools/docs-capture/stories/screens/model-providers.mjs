@@ -9,12 +9,12 @@ export default {
    page: "10-connect-a-model-provider",
    stage: "configured",
    order: 100,
-   goto: "/llm-providers",
+   goto: "/settings/ai-models",
    steps: [
       {
          id: "model-providers",
          caption:
-            "**AI Models** groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.",
+            "**Settings → AI Models** groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.",
          before: async (page) => {
             await page.getByRole("tab", { name: /Ollama Cloud/ }).click();
             await page

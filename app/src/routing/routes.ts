@@ -46,11 +46,8 @@ const ChatSessionDetailPage = lazy(
 );
 const NotFoundPage = lazy(() => import("../app/screens/NotFoundPage"));
 const HomePage = lazy(() => import("../features/account/screens/HomePage"));
-const ModelProvidersPage = lazy(
-   () => import("../features/account/screens/ModelProvidersPage")
-);
-const PythonEnvironmentPage = lazy(
-   () => import("../features/account/screens/PythonEnvironmentPage")
+const SettingsPage = lazy(
+   () => import("../features/account/screens/SettingsPage")
 );
 
 const AuthLayout = lazy(() => import("../layouts/AuthLayout"));
@@ -92,33 +89,59 @@ export const ROUTE_CONFIG: {
       isPublic: false,
       fullWidth: false
    },
-   [RouteNames.USER_MODEL_CONNECTIONS]: {
-      path: "/llm-providers",
-      pathPattern: "/llm-providers",
-      name: RouteNames.USER_MODEL_CONNECTIONS,
-      key: "llm-providers",
-      label: "AI Models",
+   [RouteNames.USER_SETTINGS]: {
+      path: "/settings",
+      pathPattern: "/settings",
+      name: RouteNames.USER_SETTINGS,
+      key: "settings",
+      label: "Settings",
       icon: "SettingOutlined",
       parentKey: "home",
       layout: UserLayout,
-      element: () => withSuspense(ModelProvidersPage),
+      element: () => withSuspense(SettingsPage),
+      isPublic: false,
+      visible: ({ features }) =>
+         features.includes(SiteFeature.MODEL_CONNECTIONS) ||
+         features.includes(SiteFeature.PYTHON_ENVIRONMENT) ||
+         features.includes(SiteFeature.LOCAL_MODE)
+   },
+   [RouteNames.USER_MODEL_CONNECTIONS]: {
+      path: "/settings/ai-models",
+      pathPattern: "/settings/ai-models",
+      name: RouteNames.USER_MODEL_CONNECTIONS,
+      key: "settings-ai-models",
+      label: "AI Models",
+      parentKey: "settings",
+      layout: UserLayout,
+      element: () => withSuspense(SettingsPage),
       isPublic: false,
       visible: ({ features }) =>
          features.includes(SiteFeature.MODEL_CONNECTIONS)
    },
    [RouteNames.USER_PYTHON_ENVIRONMENT]: {
-      path: "/python-environment",
-      pathPattern: "/python-environment",
+      path: "/settings/python-environment",
+      pathPattern: "/settings/python-environment",
       name: RouteNames.USER_PYTHON_ENVIRONMENT,
-      key: "python-environment",
+      key: "settings-python-environment",
       label: "Python Environment",
-      icon: "CodeOutlined",
-      parentKey: "home",
+      parentKey: "settings",
       layout: UserLayout,
-      element: () => withSuspense(PythonEnvironmentPage),
+      element: () => withSuspense(SettingsPage),
       isPublic: false,
       visible: ({ features }) =>
          features.includes(SiteFeature.PYTHON_ENVIRONMENT)
+   },
+   [RouteNames.USER_SETTINGS_FILE_ACCESS]: {
+      path: "/settings/file-access",
+      pathPattern: "/settings/file-access",
+      name: RouteNames.USER_SETTINGS_FILE_ACCESS,
+      key: "settings-file-access",
+      label: "File Access",
+      parentKey: "settings",
+      layout: UserLayout,
+      element: () => withSuspense(SettingsPage),
+      isPublic: false,
+      visible: ({ features }) => features.includes(SiteFeature.LOCAL_MODE)
    },
    [RouteNames.PROJECT]: {
       path: (context: RoutingContextInfo) =>

@@ -83,7 +83,7 @@ Several instances share the same `~/.kontext` by default. Use the per-port
 | Jobs stay `Queued` | Worker disabled, crashed, or not inherited the database | Check `KONTEXT_LOCAL_WORKER_ENABLED`, start without `--no-worker`, and inspect the worker log. |
 | SQLite lock or startup timeout | Two processes initializing, or an unsupported SQLite build | Stop both, check `~/.kontext/local-init.lock`, restart one server; SQLite 3.51.0/3.51.1 is rejected. |
 | Kernel failures | Managed Python environment or repeated infrastructure errors | Check the worker log and `KONTEXT_PYTHON_MAX_CONSECUTIVE_KERNEL_FAILURES`; a dead session kernel restarts with a fresh namespace. |
-| File access denied | The path is outside managed storage and `KONTEXT_ALLOWED_PATHS` | Add the directory to `KONTEXT_ALLOWED_PATHS` or copy the file into managed storage. |
+| File access denied | Path is outside managed storage, `KONTEXT_ALLOWED_PATHS`, and Settings → File Access grants | Grant the file or folder in Settings → File Access, add it to `KONTEXT_ALLOWED_PATHS`, or copy it into storage. |
 | Model provider errors | Missing/invalid key or endpoint | Set the provider variables in `.env.local`; see [model provider configuration](../ai/model-provider-configuration.md). |
 | CORS error in the dev app | API and app origins disagree | Use the documented ports, or extend `CORS_ALLOWED_ORIGINS`; keep credentials out of a `*` wildcard. |
 

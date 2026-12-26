@@ -33,7 +33,7 @@ export default {
    stage: "configured",
    order: 120,
    slot: 1,
-   goto: "/python-environment",
+   goto: "/settings/python-environment",
    steps: [
       {
          id: "python-environment",

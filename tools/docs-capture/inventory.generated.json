@@ -1,7 +1,7 @@
 {
   "generatedFrom": "app/src/routing/routes.ts",
-  "sourceHash": "cdb3a13a789ae5994de0afb0434fd24661eb5477f9625a8f29cd45be1197174b",
-  "routeCount": 15,
+  "sourceHash": "f4ed68092f0c42b34ef43b5f524ee756323edf91149793aa5aafbad0ffdb48a8",
+  "routeCount": 17,
   "routes": [
     {
       "name": "LOGIN",
@@ -43,8 +43,21 @@
       "dynamic": false
     },
     {
+      "name": "USER_SETTINGS",
+      "pathPattern": "/settings",
+      "label": "Settings",
+      "layout": "UserLayout",
+      "public": false,
+      "hidden": false,
+      "sidebar": true,
+      "adminOnly": false,
+      "permissions": [],
+      "features": [],
+      "dynamic": false
+    },
+    {
       "name": "USER_MODEL_CONNECTIONS",
-      "pathPattern": "/llm-providers",
+      "pathPattern": "/settings/ai-models",
       "label": "AI Models",
       "layout": "UserLayout",
       "public": false,
@@ -57,8 +70,21 @@
     },
     {
       "name": "USER_PYTHON_ENVIRONMENT",
-      "pathPattern": "/python-environment",
+      "pathPattern": "/settings/python-environment",
       "label": "Python Environment",
+      "layout": "UserLayout",
+      "public": false,
+      "hidden": false,
+      "sidebar": true,
+      "adminOnly": false,
+      "permissions": [],
+      "features": [],
+      "dynamic": false
+    },
+    {
+      "name": "USER_SETTINGS_FILE_ACCESS",
+      "pathPattern": "/settings/file-access",
+      "label": "File Access",
       "layout": "UserLayout",
       "public": false,
       "hidden": false,

@@ -119,8 +119,10 @@ override.
 ## Filesystem and execution confinement
 
 - File reads and writes are confined to the managed storage directory plus
-  `KONTEXT_ALLOWED_PATHS` (OS path separator between entries). The managed
-  storage path is always allowed.
+  `KONTEXT_ALLOWED_PATHS` (OS path separator between entries) and the files
+  or folders the user grants in Settings → File Access (persisted as
+  `allowed_paths` in `~/.kontext/config.toml`). The managed storage path is
+  always allowed; a file entry allows only that exact file.
 - The kernel child receives the computed open roots
   (`KONTEXT_OPEN_ROOTS`) and module allow/blocklists
   (`KONTEXT_WHITELISTED_MODULES`, `KONTEXT_BLACKLISTED_MODULES`). These are

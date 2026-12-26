@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from kontext.auth import JwtValidationError
 from kontext.common import KontextError
+from kontext.common.utils.path_policy import PathAccessDeniedError
 from kontext.jobs.polling import (
     JobRunPollingResult as JobRunPollingResult,
 )
@@ -69,6 +70,25 @@ def register_exception_handlers(
             media_type="application/problem+json",
         )
 
+    @app.exception_handler(PathAccessDeniedError)
+    async def path_access_denied_handler(
+        request: Request, exc: PathAccessDeniedError
+    ) -> JSONResponse:
+        # Structured so callers can offer to grant the file or folder instead
+        # of parsing the message text.
+        return JSONResponse(
+            status_code=403,
+            content={
+                "type": "PathAccessDenied",
+                "title": "Path Access Denied",
+                "status": 403,
+                "detail": str(exc),
+                "path": str(exc.path) if exc.path is not None else None,
+                "allowedRoots": [str(root) for root in exc.allowed_roots],
+            },
+            media_type="application/problem+json",
+        )
+
     @app.exception_handler(KontextError)
     async def kontext_exception_handler(request: Request, exc: KontextError) -> JSONResponse:
         return JSONResponse(
@@ -114,6 +134,7 @@ def register_local_platform_routers(app: FastAPI) -> None:
 
     from .routers import (
         host,
+        local_settings,
         model_connections,
         projects,
         python_environment,
@@ -127,6 +148,7 @@ def register_local_platform_routers(app: FastAPI) -> None:
         app.include_router(model_connections.router, tags=["ModelConnections"])
     if profile.has_feature(SiteFeature.PYTHON_ENVIRONMENT):
         app.include_router(python_environment.router, tags=["Account"])
+    app.include_router(local_settings.router, tags=["Settings"])
     app.include_router(projects.router)
     app.include_router(setup.router)
 

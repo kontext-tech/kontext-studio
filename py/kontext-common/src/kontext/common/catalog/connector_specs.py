@@ -11,6 +11,7 @@ from kontext.common.utils.path_policy import ensure_within_allowed_roots
 from kontext.schema import (
     CatalogConnection,
     CatalogConnectionAuthType,
+    CatalogConnectionConfig,
     CatalogConnectionKind,
     CatalogExecutionMode,
     CatalogSourceCategory,
@@ -250,6 +251,22 @@ def resolve_query_engine_type_for_connection(
         return QueryEngineType("DuckDB")
     spec = get_catalog_connector_spec(connection.provider_kind)
     return spec.query_engine_type
+
+
+def ensure_catalog_connection_local_paths_allowed(
+    provider_kind: CatalogSourceKind | str, config: CatalogConnectionConfig
+) -> None:
+    """Confine file-backed catalog connections to the allowed roots.
+
+    Called when a connection is saved so an out-of-bounds path fails at the
+    form (with a grant path for the UI) instead of during a later sync.
+    """
+    kind = normalize_catalog_source_kind(provider_kind)
+    if (
+        kind in {CatalogSourceKind.SQLITEEXTERNAL, CatalogSourceKind.DUCKDBEXTERNAL}
+        and config.database_path
+    ):
+        ensure_within_allowed_roots(config.database_path)
 
 
 def build_sqlalchemy_connection_url(

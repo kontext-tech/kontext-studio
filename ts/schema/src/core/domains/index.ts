@@ -226,6 +226,11 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
       id: "InstallPythonPackagesRequest",
       schema: Base.InstallPythonPackagesRequestSchema
    },
+   { id: "FileAccessSettings", schema: Base.FileAccessSettingsSchema },
+   {
+      id: "UpdateFileAccessSettingsRequest",
+      schema: Base.UpdateFileAccessSettingsRequestSchema
+   },
    { id: "ProblemTypes", schema: Base.ProblemTypesSchema },
    { id: "FileFormatType", schema: Base.FileFormatTypeSchema },
    { id: "IFormFile", schema: Base.IFormFileSchema },

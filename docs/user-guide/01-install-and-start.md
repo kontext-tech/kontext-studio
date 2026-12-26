@@ -117,7 +117,8 @@ as the app, for example <http://localhost:8000/setup>.
 
 ## Connect an AI model
 
-Kontext Studio does not bundle a model. After signing in, open **AI Models** and
+Kontext Studio does not bundle a model. After signing in, open
+**Settings → AI Models** (or select **Connect** in the Home setup checklist) and
 add a local or cloud connection, then choose the default model for your work. See
 [Connect an AI model](10-connect-a-model-provider.md) for the supported
 providers and settings.

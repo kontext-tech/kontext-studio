@@ -50,6 +50,11 @@ export const manifest = {
       page: "09-ground-an-agent-in-knowledge"
    },
 
+   USER_SETTINGS: {
+      kind: "documented",
+      page: "15-settings"
+   },
+
    USER_MODEL_CONNECTIONS: {
       kind: "documented",
       page: "10-connect-a-model-provider"
@@ -58,6 +63,11 @@ export const manifest = {
    USER_PYTHON_ENVIRONMENT: {
       kind: "documented",
       page: "12-python-environment"
+   },
+
+   USER_SETTINGS_FILE_ACCESS: {
+      kind: "documented",
+      page: "15-settings"
    },
    NOT_FOUND: { kind: "excluded", reason: "not-found" }
 };

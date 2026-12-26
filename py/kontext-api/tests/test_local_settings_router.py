@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+import os
+from contextlib import contextmanager
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from kontext.api.main import create_app
+from kontext.common import user_settings
+from kontext.common.utils.path_policy import is_within_allowed_roots
+from kontext.data.database import get_engine, get_session_factory
+
+TEST_LAUNCH_TOKEN = "test-launch-token"
+
+
+def _launch_headers() -> dict[str, str]:
+    return {"X-Kontext-Launch-Token": TEST_LAUNCH_TOKEN}
+
+
+def _clear_db_caches() -> None:
+    get_engine.cache_clear()
+    get_session_factory.cache_clear()
+
+
+def _get_local_access_token(client: TestClient) -> str:
+    bootstrap_response = client.get("/host/auth/bootstrap", headers=_launch_headers())
+    if bootstrap_response.json().get("accessToken"):
+        return bootstrap_response.json()["accessToken"]["accessToken"]
+
+    setup_response = client.post(
+        "/host/setup",
+        json={"firstName": "Local", "lastName": "Tester", "email": "local-tester@example.com"},
+        headers=_launch_headers(),
+    )
+    assert setup_response.status_code == 200
+    return setup_response.json()["accessToken"]
+
+
+@contextmanager
+def _local_client(tmp_path: Path, extra_env: dict[str, str] | None = None):
+    database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
+    env = {
+        "KONTEXT_LOCAL_MODE": "true",
+        "ENVIRONMENT": "development",
+        "KONTEXT_LAKE_PATH": str(tmp_path / "lake"),
+        "FILE_STORAGE_PATH": str(tmp_path / "storage"),
+        **(extra_env or {}),
+    }
+
+    with (
+        patch.dict(os.environ, env, clear=True),
+        patch(
+            "kontext.runtime.local.config.get_local_database_url",
+            return_value=database_url,
+        ),
+        patch(
+            "kontext.runtime.local.auth.get_local_jwt_secret",
+            return_value="test-local-secret",
+        ),
+        patch.object(
+            user_settings,
+            "get_user_config_path",
+            return_value=tmp_path / "user-config" / "config.toml",
+        ),
+    ):
+        _clear_db_caches()
+        try:
+            app = create_app()
+            with TestClient(app) as client:
+                access_token = _get_local_access_token(client)
+                yield client, {"Authorization": f"Bearer {access_token}"}
+        finally:
+            _clear_db_caches()
+
+
+def test_file_access_settings_report_storage_root_and_env_paths(tmp_path: Path) -> None:
+    env_extra = tmp_path / "env-extra"
+    env_extra.mkdir()
+
+    with _local_client(tmp_path, {"KONTEXT_ALLOWED_PATHS": str(env_extra)}) as (
+        client,
+        headers,
+    ):
+        response = client.get("/host/settings/file-access", headers=headers)
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["storageRoot"] == str((tmp_path / "storage").resolve())
+    assert payload["allowedPaths"] == []
+    assert payload["environmentPaths"] == [str(env_extra.resolve())]
+
+
+def test_update_file_access_settings_persists_and_grants_access(tmp_path: Path) -> None:
+    granted = tmp_path / "customer-data"
+    granted.mkdir()
+    database = granted / "sales.sqlite"
+
+    with _local_client(tmp_path) as (client, headers):
+        response = client.put(
+            "/host/settings/file-access",
+            headers=headers,
+            json={"allowedPaths": [str(granted), str(granted)]},
+        )
+        fetched = client.get("/host/settings/file-access", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["allowedPaths"] == [str(granted.resolve())]
+    assert fetched.json()["allowedPaths"] == [str(granted.resolve())]
+    assert is_within_allowed_roots(database)
+
+
+def test_update_file_access_settings_grants_single_file_only(tmp_path: Path) -> None:
+    data_dir = tmp_path / "customer-data"
+    data_dir.mkdir()
+    granted = data_dir / "sales.sqlite"
+    granted.write_bytes(b"")
+    sibling = data_dir / "other.sqlite"
+    sibling.write_bytes(b"")
+
+    with _local_client(tmp_path) as (client, headers):
+        response = client.put(
+            "/host/settings/file-access",
+            headers=headers,
+            json={"allowedPaths": [str(granted)]},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["allowedPaths"] == [str(granted.resolve())]
+    assert is_within_allowed_roots(granted)
+    assert not is_within_allowed_roots(sibling)
+
+
+def test_update_file_access_settings_rejects_invalid_paths(tmp_path: Path) -> None:
+    missing = tmp_path / "does-not-exist"
+
+    with _local_client(tmp_path) as (client, headers):
+        missing_response = client.put(
+            "/host/settings/file-access",
+            headers=headers,
+            json={"allowedPaths": [str(missing)]},
+        )
+        relative_response = client.put(
+            "/host/settings/file-access",
+            headers=headers,
+            json={"allowedPaths": ["relative/folder"]},
+        )
+        root_response = client.put(
+            "/host/settings/file-access",
+            headers=headers,
+            json={"allowedPaths": ["/"]},
+        )
+
+    assert missing_response.status_code == 400
+    assert "does not exist" in missing_response.json()["detail"]
+    assert relative_response.status_code == 400
+    assert "absolute" in relative_response.json()["detail"]
+    assert root_response.status_code == 400
+    assert "filesystem root" in root_response.json()["detail"]

@@ -1,6 +1,4 @@
-import PageContainer from "@/components/layout/PageContainer";
 import { usePythonEnvironment } from "@/hooks/usePythonEnvironment";
-import { RouteNames } from "@/types";
 import {
    CodeOutlined,
    ImportOutlined,
@@ -22,7 +20,7 @@ import {
 } from "antd";
 import { useState } from "react";
 
-const PythonEnvironmentPage = () => {
+const PythonEnvironmentSection = () => {
    const ui = useUiFeedback();
    const {
       environment,
@@ -97,23 +95,22 @@ const PythonEnvironmentPage = () => {
    );
 
    return (
-      <PageContainer
-         title="Python Environment"
-         description="Inspect and prepare the Python runtime used for notebook and chat Python."
-         routeName={RouteNames.USER_PYTHON_ENVIRONMENT}
-         showBreadcrumb={false}
-         actions={actions}
-         subContent={
-            <Typography.Paragraph
-               type="secondary"
-               style={{ marginBottom: 0, maxWidth: 720 }}
-            >
-               Preparing the runtime is an explicit action. Extra packages are
-               installed into the managed environment and removed by
-               re-preparing.
-            </Typography.Paragraph>
-         }
-      >
+      <Flex vertical gap="middle">
+         <Flex justify="space-between" align="flex-start" gap="middle" wrap>
+            <Flex vertical gap={4} style={{ maxWidth: 720 }}>
+               <Typography.Title level={4} style={{ margin: 0 }}>
+                  Python Environment
+               </Typography.Title>
+               <Typography.Text type="secondary">
+                  Inspect and prepare the Python runtime used for notebook and
+                  chat Python. Preparing the runtime is an explicit action.
+                  Extra packages are installed into the managed environment and
+                  removed by re-preparing.
+               </Typography.Text>
+            </Flex>
+            {actions}
+         </Flex>
+
          <div style={{ maxWidth: 760 }}>
             {isLoading ? (
                <Flex justify="center" style={{ padding: "80px 0" }}>
@@ -273,8 +270,8 @@ const PythonEnvironmentPage = () => {
                </Space>
             )}
          </div>
-      </PageContainer>
+      </Flex>
    );
 };
 
-export default PythonEnvironmentPage;
+export default PythonEnvironmentSection;
