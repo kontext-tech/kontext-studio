@@ -46,7 +46,8 @@ can tell two connections to the same provider apart.
 
 ## Add or edit a provider
 
-Open **AI Models** from **Home** and select **Add Provider**. Choose
+Open **Settings → AI Models** from the sidebar, the account menu, or the
+**Connect** action in the Home setup checklist, and select **Add Provider**. Choose
 the provider type, pick or type the model, give the connection a name, then fill
 in the endpoint or credentials that provider requires. **Enabled** makes the
 connection usable; **Default Provider** makes it the first choice for new chats.
@@ -54,9 +55,9 @@ connection usable; **Default Provider** makes it the first choice for new chats.
 same form for a saved connection, and missing required fields are reported in
 place instead of saving a partial connection.
 
-<!-- docs:capture 10-connect-a-model-provider hash=8812c441ed44 -->
-1. **AI Models** groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.
-   ![AI Models groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.](assets/10-connect-a-model-provider/model-providers.png)
+<!-- docs:capture 10-connect-a-model-provider hash=6290298618ba -->
+1. **Settings → AI Models** groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.
+   ![Settings → AI Models groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.](assets/10-connect-a-model-provider/model-providers.png)
 2. **Add Provider** chooses a provider type, a curated model, a display name, and the credentials or endpoint it needs. **Add Provider** in the dialog validates the connection before it becomes available.
    ![Add Provider chooses a provider type, a curated model, a display name, and the credentials or endpoint it needs. Add Provider in the dialog validates the connection before it becomes available.](assets/10-connect-a-model-provider/add-provider.png)
 3. **Edit** reopens a saved connection with its model, endpoint, and availability. Stored credentials are not shown; leave the field blank to keep them.

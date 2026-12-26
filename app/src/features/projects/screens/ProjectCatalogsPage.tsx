@@ -15,19 +15,27 @@ import {
 import { useCatalogProviders } from "@/features/projects/hooks/useCatalogProviders";
 import { useCatalogSyncPolling } from "@/features/projects/hooks/useCatalogSyncPolling";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
+import { useFileAccessSettings } from "@/hooks/useFileAccessSettings";
 import { RouteNames } from "@/types";
+import {
+   folderContainsManagedStorage,
+   parentFolderOf
+} from "@/utils/fileAccess";
 import {
    CheckCircleOutlined,
    DatabaseOutlined,
    DeleteOutlined,
    EditOutlined,
+   KeyOutlined,
    PlusOutlined,
    ReloadOutlined,
    SyncOutlined
 } from "@kontext-tech/icons";
 import { CatalogService, useProject } from "@kontext-tech/project";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
-import type { CatalogConnection } from "@kontext-tech/schema";
+import { useSiteConfigStore } from "@kontext-tech/common";
+import type { ApiErrorResult } from "@kontext-tech/common";
+import { SiteFeature, type CatalogConnection } from "@kontext-tech/schema";
 import { useUiApp } from "@kontext-tech/ui";
 import {
    Alert,
@@ -49,6 +57,14 @@ import {
 } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+const getDeniedPath = (error?: ApiErrorResult): string | null => {
+   if (error?.problemType !== "PathAccessDenied") {
+      return null;
+   }
+   const path = error.details?.["path"];
+   return typeof path === "string" && path.length > 0 ? path : null;
+};
+
 const ProjectCatalogsPage = () => {
    const { currentProject } = useProject();
    const currentProjectId = currentProject?.id;
@@ -56,6 +72,15 @@ const ProjectCatalogsPage = () => {
    const catalogService = useDataService(CatalogService, apiErrorHandler);
    const { message, modal } = useUiApp();
    const [form] = Form.useForm<CatalogFormValues>();
+   const siteConfig = useSiteConfigStore((state) => state.siteConfig);
+   const isLocalMode =
+      siteConfig?.features?.includes(SiteFeature.LOCAL_MODE) ?? false;
+   const { settings: fileAccessSettings, addAllowedPath } =
+      useFileAccessSettings({ enabled: isLocalMode });
+   const [pathDenied, setPathDenied] = useState<{
+      deniedPath: string;
+      folder: string;
+   } | null>(null);
 
    const providersQuery = useCatalogProviders(currentProjectId);
    const providers = useMemo(
@@ -177,6 +202,7 @@ const ProjectCatalogsPage = () => {
       form.setFieldsValue(getFormValues(defaultProvider));
       setModalProviderKind(defaultProvider?.providerKind || "");
       setEditingConnection(null);
+      setPathDenied(null);
       setIsModalOpen(true);
    };
 
@@ -187,6 +213,7 @@ const ProjectCatalogsPage = () => {
       form.setFieldsValue(getFormValues(provider, connection));
       setModalProviderKind(connection.providerKind);
       setEditingConnection(connection);
+      setPathDenied(null);
       setIsModalOpen(true);
    };
 
@@ -194,6 +221,7 @@ const ProjectCatalogsPage = () => {
       setIsModalOpen(false);
       setModalProviderKind("");
       setEditingConnection(null);
+      setPathDenied(null);
       form.resetFields();
    };
 
@@ -203,6 +231,7 @@ const ProjectCatalogsPage = () => {
       );
       const currentValues = form.getFieldsValue();
       setModalProviderKind(providerKind);
+      setPathDenied(null);
       form.setFieldsValue({
          ...getFormValues(provider),
          displayName: currentValues.displayName || provider?.displayName || "",
@@ -243,8 +272,18 @@ const ProjectCatalogsPage = () => {
             : await catalogService.createConnection(currentProject.id, request);
 
          if (!result.succeed) {
+            const deniedPath = getDeniedPath(result.error);
+            if (deniedPath && isLocalMode) {
+               setPathDenied({
+                  deniedPath,
+                  folder: parentFolderOf(deniedPath)
+               });
+               return;
+            }
             message.error(
-               result.error?.title || "Failed to save the data source."
+               result.error?.messages?.[0] ||
+                  result.error?.title ||
+                  "Failed to save the data source."
             );
             return;
          }
@@ -263,6 +302,59 @@ const ProjectCatalogsPage = () => {
       } finally {
          setSubmitting(false);
       }
+   };
+
+   const grantPath = async (path: string): Promise<boolean> => {
+      try {
+         await addAllowedPath(path);
+         return true;
+      } catch (error) {
+         message.error(
+            error instanceof Error ? error.message : "Failed to grant access."
+         );
+         return false;
+      }
+   };
+
+   const confirmAndGrantPath = (
+      grantedPath: string,
+      onGranted: () => void | Promise<void>
+   ) => {
+      const run = async () => {
+         if (!(await grantPath(grantedPath))) {
+            return;
+         }
+         message.success(`Access granted to ${grantedPath}`);
+         await onGranted();
+      };
+
+      if (
+         folderContainsManagedStorage(
+            grantedPath,
+            fileAccessSettings?.storageRoot ?? ""
+         )
+      ) {
+         modal.confirm({
+            title: "Allow access to Kontext's own data folder?",
+            content: `${grantedPath} contains Kontext's managed storage and its configuration, database, and credentials. Kontext will be able to read and write everything in this folder.`,
+            okText: "Allow Anyway",
+            okButtonProps: { danger: true },
+            onOk: run
+         });
+         return;
+      }
+
+      void run();
+   };
+
+   const handleGrantDeniedPath = (grantedPath: string) => {
+      if (!pathDenied) {
+         return;
+      }
+      confirmAndGrantPath(grantedPath, async () => {
+         setPathDenied(null);
+         await handleSubmit();
+      });
    };
 
    const withConnectionAction = async (
@@ -295,8 +387,17 @@ const ProjectCatalogsPage = () => {
             connection.id!
          );
          if (!result.succeed || !result.data) {
+            const deniedPath = getDeniedPath(result.error);
+            if (deniedPath && isLocalMode) {
+               confirmAndGrantPath(deniedPath, () =>
+                  handleValidate(connection)
+               );
+               return false;
+            }
             message.error(
-               result.error?.title || "Failed to validate data source."
+               result.error?.messages?.[0] ||
+                  result.error?.title ||
+                  "Failed to validate data source."
             );
             return false;
          }
@@ -322,7 +423,16 @@ const ProjectCatalogsPage = () => {
             connection.id!
          );
          if (!result.succeed || !result.data) {
-            message.error(result.error?.title || "Failed to sync data source.");
+            const deniedPath = getDeniedPath(result.error);
+            if (deniedPath && isLocalMode) {
+               confirmAndGrantPath(deniedPath, () => handleSync(connection));
+               return false;
+            }
+            message.error(
+               result.error?.messages?.[0] ||
+                  result.error?.title ||
+                  "Failed to sync data source."
+            );
             return false;
          }
 
@@ -590,6 +700,47 @@ const ProjectCatalogsPage = () => {
             }
             destroyOnHidden
          >
+            {pathDenied && (
+               <Alert
+                  type="error"
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                  title="This path is outside Kontext's allowed files and folders"
+                  description={
+                     <Flex vertical gap="small" align="flex-start">
+                        <Typography.Text>
+                           <Typography.Text code>
+                              {pathDenied.deniedPath}
+                           </Typography.Text>{" "}
+                           cannot be reached because it is outside the managed
+                           storage folder.
+                        </Typography.Text>
+                        <Flex gap="small" wrap>
+                           <Button
+                              size="small"
+                              type="primary"
+                              icon={<KeyOutlined />}
+                              onClick={() =>
+                                 handleGrantDeniedPath(pathDenied.deniedPath)
+                              }
+                           >
+                              Allow this file
+                           </Button>
+                           {pathDenied.folder !== pathDenied.deniedPath && (
+                              <Button
+                                 size="small"
+                                 onClick={() =>
+                                    handleGrantDeniedPath(pathDenied.folder)
+                                 }
+                              >
+                                 Allow folder {pathDenied.folder}
+                              </Button>
+                           )}
+                        </Flex>
+                     </Flex>
+                  }
+               />
+            )}
             <Form
                form={form}
                layout="vertical"

@@ -1,8 +1,10 @@
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
 import type {
+   FileAccessSettings,
    InstallPythonPackagesRequest,
-   PythonEnvironmentInfo
+   PythonEnvironmentInfo,
+   UpdateFileAccessSettingsRequest
 } from "@kontext-tech/schema";
 
 export class AccountService extends HttpApiService {
@@ -48,6 +50,29 @@ export class AccountService extends HttpApiService {
             }
          );
          return response;
+      });
+   }
+
+   async getFileAccessSettings(): Promise<ApiResult<FileAccessSettings>> {
+      return this.wrapInline(async () => {
+         return await this.requestJson<FileAccessSettings>(
+            "/host/settings/file-access"
+         );
+      });
+   }
+
+   async updateFileAccessSettings(
+      request: UpdateFileAccessSettingsRequest
+   ): Promise<ApiResult<FileAccessSettings>> {
+      return this.wrapInline(async () => {
+         return await this.requestJson<FileAccessSettings>(
+            "/host/settings/file-access",
+            {
+               method: "PUT",
+               headers: { "Content-Type": "application/json" },
+               body: JSON.stringify(request)
+            }
+         );
       });
    }
 }

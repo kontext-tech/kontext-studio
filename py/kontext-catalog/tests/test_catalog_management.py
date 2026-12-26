@@ -400,6 +400,8 @@ async def test_list_provider_definitions_hides_providers_with_missing_drivers(mo
 async def test_create_connection_normalizes_provider_metadata(monkeypatch):
     project_id = "00000000-0000-0000-0000-000000000001"
     service = CatalogManagementService(project_id)
+    # Saving a file-backed connection validates its path against allowed roots.
+    monkeypatch.setenv("KONTEXT_ALLOWED_PATHS", "/tmp")
     recorded: dict[str, object] = {}
 
     async def fake_upsert_connection_async(request, **kwargs):
@@ -558,3 +560,19 @@ def test_restored_native_providers_resolve_pushdown_engine_and_capabilities() ->
         )
         assert provider.capabilities.supports_query_pushdown is True
         assert provider.capabilities.supports_duckdb_federation is False
+
+
+@pytest.mark.asyncio
+async def test_create_connection_rejects_local_path_outside_allowed_roots(monkeypatch, tmp_path):
+    monkeypatch.setenv("FILE_STORAGE_PATH", str(tmp_path / "storage"))
+    monkeypatch.delenv("KONTEXT_ALLOWED_PATHS", raising=False)
+    service = CatalogManagementService("00000000-0000-0000-0000-000000000001")
+    request = CatalogConnectionRequest(
+        provider_kind=CatalogSourceKind.SQLITEEXTERNAL,
+        connection_kind=CatalogConnectionKind.EXTERNAL,
+        display_name="Sales",
+        config=CatalogConnectionConfig(database_path=str(tmp_path / "sales.sqlite")),
+    )
+
+    with pytest.raises(PathAccessDeniedError):
+        await service.create_connection(request)

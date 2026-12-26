@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from kontext.api.helpers import register_exception_handlers
+from kontext.common.utils.path_policy import PathAccessDeniedError
 
 
 def _app_with_boom(*, cors_origins: list[str]) -> TestClient:
@@ -49,3 +51,31 @@ def test_unhandled_500_omits_cors_headers_for_disallowed_origin() -> None:
 
     assert response.status_code == 500
     assert "access-control-allow-origin" not in response.headers
+
+
+def test_path_access_denied_returns_structured_403() -> None:
+    app = FastAPI()
+    register_exception_handlers(
+        app,
+        logger=logging.getLogger("test"),
+        include_error_details=True,
+    )
+
+    @app.get("/denied")
+    async def denied() -> None:
+        raise PathAccessDeniedError(
+            "Path '/secret/sales.sqlite' is outside the allowed Kontext storage roots.",
+            path=Path("/secret/sales.sqlite"),
+            allowed_roots=(Path("/allowed"),),
+        )
+
+    client = TestClient(app, raise_server_exceptions=False)
+    response = client.get("/denied")
+
+    assert response.status_code == 403
+    assert response.headers["content-type"].startswith("application/problem+json")
+    payload = response.json()
+    assert payload["type"] == "PathAccessDenied"
+    assert payload["title"] == "Path Access Denied"
+    assert payload["path"] == "/secret/sales.sqlite"
+    assert payload["allowedRoots"] == ["/allowed"]

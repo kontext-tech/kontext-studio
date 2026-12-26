@@ -110,3 +110,37 @@ export const PythonEnvironmentInfoSchema = z
    .describe("Managed Python environment metadata");
 
 export type PythonEnvironmentInfo = z.infer<typeof PythonEnvironmentInfoSchema>;
+
+export const FileAccessSettingsSchema = z
+   .object({
+      storageRoot: z
+         .string()
+         .describe("Managed storage directory that is always accessible"),
+      allowedPaths: z
+         .array(z.string())
+         .default([])
+         .describe(
+            "Files or folders the user granted through the local Settings UI"
+         ),
+      environmentPaths: z
+         .array(z.string())
+         .default([])
+         .describe(
+            "Files or folders added through KONTEXT_ALLOWED_PATHS (read-only)"
+         )
+   })
+   .describe("Local file access settings");
+
+export type FileAccessSettings = z.infer<typeof FileAccessSettingsSchema>;
+
+export const UpdateFileAccessSettingsRequestSchema = z
+   .object({
+      allowedPaths: z
+         .array(z.string())
+         .describe("Absolute file or folder paths Kontext may read and write")
+   })
+   .describe("Request to replace the user-managed allowed paths");
+
+export type UpdateFileAccessSettingsRequest = z.infer<
+   typeof UpdateFileAccessSettingsRequestSchema
+>;

@@ -16,6 +16,14 @@ export interface ApiErrorResult {
    title: string;
    status: number;
    messages: string[];
+   /** RFC 7807 `type` member, when the response carried one. */
+   problemType?: string;
+   /**
+    * Extension members carried by a problem+json body beyond the standard
+    * RFC 7807 fields (for example `path` and `allowedRoots` on a
+    * `PathAccessDenied` problem).
+    */
+   details?: Record<string, unknown>;
    error?: unknown;
    isAuthError?: boolean;
    isReauthRequired?: boolean;

@@ -44,3 +44,13 @@ which tables and columns exist.
 5. **Delete** removes the saved connection and its synced metadata after a confirmation, without touching the database itself.
    ![Delete removes the saved connection and its synced metadata after a confirmation, without touching the database itself.](assets/03-connect-a-data-source/delete-source.png)
 <!-- /docs:capture -->
+
+## Allow a local database file
+
+Kontext can read local files only inside its managed storage folder and the
+files and folders you allow. If you point a SQLite or DuckDB source at a
+database elsewhere on disk, the form reports the blocked path and offers
+**Allow this file** or **Allow folder**. Granting the file allows only that
+database; granting the folder also allows its sibling files. See
+[Settings and file access](15-settings.md) for the full list of grants and how
+to manage them.

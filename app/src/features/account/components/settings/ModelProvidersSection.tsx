@@ -1,6 +1,4 @@
-import PageContainer from "@/components/layout/PageContainer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
-import { RouteNames } from "@/types";
 import {
    ModelProviderSettingsPanel,
    type ModelProviderSettingsPanelHandle
@@ -9,7 +7,7 @@ import { PlusOutlined } from "@kontext-tech/icons";
 import { ProjectService } from "@kontext-tech/project";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import { useUiFeedback } from "@kontext-tech/ui";
-import { Button, Typography } from "antd";
+import { Button, Flex, Typography } from "antd";
 import { useCallback, useRef } from "react";
 
 const getFoundationModelLoadError = (error?: {
@@ -18,7 +16,7 @@ const getFoundationModelLoadError = (error?: {
 }) =>
    error?.messages?.[0] || error?.title || "Failed to load the model catalog.";
 
-const ModelProvidersPage = () => {
+const ModelProvidersSection = () => {
    const apiErrorHandler = useApiErrorHandler();
    const ui = useUiFeedback();
    const projectService = useService(ProjectService, apiErrorHandler);
@@ -33,12 +31,17 @@ const ModelProvidersPage = () => {
    }, [projectService]);
 
    return (
-      <PageContainer
-         title="AI Models"
-         description="Configure the AI models available to Kontext Studio"
-         routeName={RouteNames.USER_MODEL_CONNECTIONS}
-         showBreadcrumb={false}
-         actions={
+      <Flex vertical gap="middle">
+         <Flex justify="space-between" align="flex-start" gap="middle" wrap>
+            <Flex vertical gap={4} style={{ maxWidth: 680 }}>
+               <Typography.Title level={4} style={{ margin: 0 }}>
+                  AI Models
+               </Typography.Title>
+               <Typography.Text type="secondary">
+                  Manage the model connections used for chat and other AI
+                  features.
+               </Typography.Text>
+            </Flex>
             <Button
                type="primary"
                icon={<PlusOutlined />}
@@ -46,24 +49,16 @@ const ModelProvidersPage = () => {
             >
                Add Provider
             </Button>
-         }
-         subContent={
-            <Typography.Paragraph
-               type="secondary"
-               style={{ marginBottom: 0, maxWidth: 680 }}
-            >
-               Manage the model connections used for chat and other AI features.
-            </Typography.Paragraph>
-         }
-      >
+         </Flex>
+
          <ModelProviderSettingsPanel
             ref={panelRef}
             errorHandler={apiErrorHandler}
             loadFoundationModels={loadFoundationModels}
             ui={ui}
          />
-      </PageContainer>
+      </Flex>
    );
 };
 
-export default ModelProvidersPage;
+export default ModelProvidersSection;

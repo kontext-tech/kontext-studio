@@ -5,9 +5,11 @@ managed runtime that Kontext inspects and can prepare for you.
 
 ## Runtime details
 
-**Python Environment** describes the runtime that executes Python blocks in a
-single **Runtime Details** card: runtime identity, backend, Python version,
-profile, package count, and whether the environment has been prepared.
+Open **Settings → Python Environment** from the sidebar, the account menu, or
+the **Prepare** action in the Home setup checklist. **Python Environment**
+describes the runtime that executes Python blocks in a single **Runtime
+Details** card: runtime identity, backend, Python version, profile, package
+count, and whether the environment has been prepared.
 
 The local runtime ships with a configured profile but is not prepared until you
 ask: **Prepare Environment** bootstraps the managed runtime, and **Refresh**

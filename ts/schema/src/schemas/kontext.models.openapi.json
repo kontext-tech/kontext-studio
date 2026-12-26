@@ -2691,6 +2691,55 @@
     "additionalProperties": false,
     "description": "Request to install extra packages into the managed Python runtime"
    },
+   "FileAccessSettings": {
+    "type": "object",
+    "properties": {
+     "storageRoot": {
+      "type": "string",
+      "description": "Managed storage directory that is always accessible"
+     },
+     "allowedPaths": {
+      "default": [],
+      "description": "Files or folders the user granted through the local Settings UI",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "environmentPaths": {
+      "default": [],
+      "description": "Files or folders added through KONTEXT_ALLOWED_PATHS (read-only)",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "storageRoot",
+     "allowedPaths",
+     "environmentPaths"
+    ],
+    "additionalProperties": false,
+    "description": "Local file access settings"
+   },
+   "UpdateFileAccessSettingsRequest": {
+    "type": "object",
+    "properties": {
+     "allowedPaths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Absolute file or folder paths Kontext may read and write"
+     }
+    },
+    "required": [
+     "allowedPaths"
+    ],
+    "additionalProperties": false,
+    "description": "Request to replace the user-managed allowed paths"
+   },
    "ProblemTypes": {
     "type": "string",
     "enum": [

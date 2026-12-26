@@ -220,8 +220,7 @@ export const getProjectMenuItems = (
  */
 export const getUserMenuItems = (
    navigate: (path: string) => void,
-   siteConfig?: SiteConfigResponse | null,
-   options: { includePythonEnvironment?: boolean } = {}
+   siteConfig?: SiteConfigResponse | null
 ): MenuItem[] => {
    // Build visibility context from server-advertised features.
    const visibilityCtx: RouteVisibilityContext = {
@@ -242,28 +241,13 @@ export const getUserMenuItems = (
    if (homeMenuItem) workspaceItems.push(homeMenuItem);
 
    const settingsItems: MenuItem[] = [];
-   const modelConnectionsMenuItem = getMenuItem(
-      RouteNames.USER_MODEL_CONNECTIONS,
+   const settingsMenuItem = getMenuItem(
+      RouteNames.USER_SETTINGS,
       {},
       navigate,
       visibilityCtx
    );
-   if (modelConnectionsMenuItem) settingsItems.push(modelConnectionsMenuItem);
-
-   // The Python environment is optional and normally reachable from the setup
-   // checklist and account menu, so it only joins the main user menu when a
-   // caller opts in (the account menu does).
-   if (options.includePythonEnvironment) {
-      const pythonEnvironmentMenuItem = getMenuItem(
-         RouteNames.USER_PYTHON_ENVIRONMENT,
-         {},
-         navigate,
-         visibilityCtx
-      );
-      if (pythonEnvironmentMenuItem) {
-         settingsItems.push(pythonEnvironmentMenuItem);
-      }
-   }
+   if (settingsMenuItem) settingsItems.push(settingsMenuItem);
 
    // Join non-empty sections with dividers (no leading/trailing dividers)
    const sections = [workspaceItems, settingsItems].filter(

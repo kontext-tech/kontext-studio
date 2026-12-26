@@ -199,3 +199,44 @@ describe("normalizeApiError", () => {
       );
    });
 });
+
+describe("parseApiErrorPayload problem extensions", () => {
+   it("keeps non-standard problem members on details", () => {
+      expect(
+         parseApiErrorPayload({
+            status: 403,
+            body: {
+               type: "PathAccessDenied",
+               title: "Path Access Denied",
+               status: 403,
+               detail:
+                  "Path '/data/sales.sqlite' is outside the allowed roots.",
+               path: "/data/sales.sqlite",
+               allowedRoots: ["/Users/me/.kontext/storage"]
+            }
+         })
+      ).toMatchObject({
+         title: "Path Access Denied",
+         status: 403,
+         isAuthError: true,
+         problemType: "PathAccessDenied",
+         details: {
+            path: "/data/sales.sqlite",
+            allowedRoots: ["/Users/me/.kontext/storage"]
+         }
+      });
+   });
+
+   it("omits details when the problem has only standard fields", () => {
+      const result = parseApiErrorPayload({
+         status: 400,
+         body: {
+            type: "BadRequest",
+            title: "Bad Request",
+            status: 400,
+            detail: "Nope"
+         }
+      });
+      expect(result.details).toBeUndefined();
+   });
+});

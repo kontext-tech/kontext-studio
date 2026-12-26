@@ -61,6 +61,26 @@ const isValidationErrorBody = (value: unknown): value is ValidationErrorBody =>
 const isFastApiValidationDetail = (detail: unknown): detail is unknown[] =>
    Array.isArray(detail) && detail.length > 0;
 
+const STANDARD_PROBLEM_KEYS = new Set([
+   "type",
+   "title",
+   "status",
+   "detail",
+   "instance"
+]);
+
+const problemDetailsExtensions = (
+   problemDetails: Record<string, unknown>
+): Record<string, unknown> | undefined => {
+   const extensions: Record<string, unknown> = {};
+   for (const [key, value] of Object.entries(problemDetails)) {
+      if (!STANDARD_PROBLEM_KEYS.has(key)) {
+         extensions[key] = value;
+      }
+   }
+   return Object.keys(extensions).length > 0 ? extensions : undefined;
+};
+
 const formatFastApiValidationMessages = (detail: unknown[]): string[] =>
    detail.map((entry) => {
       if (!isRecord(entry) || typeof entry["msg"] !== "string") {
@@ -133,10 +153,17 @@ export function parseApiErrorPayload({
                  "An error occurred"
            ];
 
+      const details = problemDetailsExtensions(problemDetails);
+      const problemType =
+         typeof problemDetails["type"] === "string"
+            ? problemDetails["type"]
+            : undefined;
       return {
          title: (problemDetails["title"] as string) || "Error",
          status: (problemDetails["status"] as number) || status,
          messages,
+         ...(problemType ? { problemType } : {}),
+         ...(details ? { details } : {}),
          isAuthError:
             problemDetails["status"] === 401 ||
             problemDetails["status"] === 403 ||

@@ -39,10 +39,7 @@ const AppSidebarFooter = ({ collapsed }: AppSidebarFooterProps) => {
    const helpMenuItems = getHelpMenuItems();
 
    const routeMenuItems = useMemo(
-      () =>
-         getUserMenuItems(navigate, siteConfig, {
-            includePythonEnvironment: true
-         }),
+      () => getUserMenuItems(navigate, siteConfig),
       [navigate, siteConfig]
    );
    const displayName = user

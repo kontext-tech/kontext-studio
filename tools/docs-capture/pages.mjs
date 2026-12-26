@@ -163,6 +163,17 @@ export const pages = [
       flow: "workspace-settings"
    },
    {
+      slug: "15-settings",
+      title: "Settings and file access",
+      group: "workspace",
+      order: 15,
+      status: "published",
+      summary:
+         "Manage AI models, the Python runtime, and the files and folders Kontext may read and write.",
+      routes: ["USER_SETTINGS", "USER_SETTINGS_FILE_ACCESS"],
+      flow: "workspace-settings"
+   },
+   {
       slug: "14-jobs",
       title: "Jobs and run details",
       group: "workspace",

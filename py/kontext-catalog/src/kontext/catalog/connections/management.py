@@ -6,6 +6,7 @@ import logging
 from uuid import UUID
 
 from kontext.common.catalog.connector_specs import (
+    ensure_catalog_connection_local_paths_allowed,
     resolve_query_engine_type_for_connection,
 )
 from kontext.common.utils.enum_utils import enum_value
@@ -88,6 +89,7 @@ class CatalogManagementService:
         self, request: CatalogConnectionRequest
     ) -> CatalogConnectionRequest:
         provider = self.provider_registry.get(request.provider_kind)
+        ensure_catalog_connection_local_paths_allowed(request.provider_kind, request.config)
         request_source_category = enum_value(request.source_category)
         request_auth_type = enum_value(request.auth_type)
         request_execution_mode = enum_value(request.execution_mode)

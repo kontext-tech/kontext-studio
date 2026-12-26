@@ -25,12 +25,21 @@ from collections.abc import Iterator
 
 import pytest
 
+from kontext.common import user_settings
 from kontext.common.config import enable_test_isolation, reset_config
 
 
 @pytest.fixture(autouse=True)
-def _kontext_settings_isolation() -> Iterator[None]:
+def _kontext_settings_isolation(monkeypatch: pytest.MonkeyPatch, tmp_path) -> Iterator[None]:
     """Enable settings test-isolation and reset the singleton per test."""
+    # Point the persisted user settings at a per-test path so a developer's
+    # ~/.kontext/config.toml (allowed paths written from the Settings UI)
+    # never changes test behavior.
+    monkeypatch.setattr(
+        user_settings,
+        "get_user_config_path",
+        lambda: tmp_path / "user-config" / "config.toml",
+    )
     enable_test_isolation()
     reset_config()
     try:

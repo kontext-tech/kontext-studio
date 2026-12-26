@@ -144,6 +144,7 @@ from .execution_run_kind import ExecutionRunKind
 from .execution_run_model import ExecutionRunModel
 from .execution_run_status import ExecutionRunStatus
 from .external_execution_requirement import ExternalExecutionRequirement
+from .file_access_settings import FileAccessSettings
 from .file_created_event_data import FileCreatedEventData
 from .file_deleted_event_data import FileDeletedEventData
 from .file_format_type import FileFormatType
@@ -346,6 +347,7 @@ from .type_promotion_info_model import TypePromotionInfoModel
 from .unified_job_parameter_model import UnifiedJobParameterModel
 from .unified_job_type_model import UnifiedJobTypeModel
 from .update_chat_session_request import UpdateChatSessionRequest
+from .update_file_access_settings_request import UpdateFileAccessSettingsRequest
 from .update_file_content_body import UpdateFileContentBody
 from .update_file_request import UpdateFileRequest
 from .update_file_schema_request import UpdateFileSchemaRequest
@@ -507,6 +509,7 @@ __all__ = [
     "ExecutionRunModel",
     "ExecutionRunStatus",
     "ExternalExecutionRequirement",
+    "FileAccessSettings",
     "FileCreatedEventData",
     "FileDeletedEventData",
     "FileFormatType",
@@ -703,6 +706,7 @@ __all__ = [
     "UnifiedJobParameterModel",
     "UnifiedJobTypeModel",
     "UpdateChatSessionRequest",
+    "UpdateFileAccessSettingsRequest",
     "UpdateFileContentBody",
     "UpdateFileRequest",
     "UpdateFileSchemaRequest",

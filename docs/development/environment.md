@@ -29,7 +29,7 @@ example with copy-paste values; this page is the reference.
 | `JWT_SECRET_KEY`, `KONTEXT_JWT_SECRET_KEY` | Signs and validates local tokens | Local mode generates `~/.kontext/local.key`. Set only to share a key with automation; use a strong random value. |
 | `KONTEXT_INTERNAL_API_URL`, `INTERNAL_KONTEXT_API_URL` | Server-to-server target for auth flows | Point only at a trusted API; credentials are sent there. |
 | `KONTEXT_LOCAL_CONSOLE_AUTO_AUTH` | Skips the first-run setup prompt for the seeded profile | Test/automation only. Leave unset in normal use. |
-| `KONTEXT_ALLOWED_PATHS` | Extends filesystem access outside managed storage | List only directories that must be reachable; the managed storage path is always allowed. |
+| `KONTEXT_ALLOWED_PATHS` | Extends filesystem access outside managed storage | Restrict to paths that must be reachable; managed storage is always allowed. Merged with `allowed_paths` from `~/.kontext/config.toml` (written by the Settings UI). |
 | `KONTEXT_OPEN_ROOTS`, `KONTEXT_WHITELISTED_MODULES`, `KONTEXT_BLACKLISTED_MODULES` | Kernel child open/import policy | Launcher-managed; computed by the supervisor from storage plus `KONTEXT_ALLOWED_PATHS`. |
 | `KONTEXT_PYTHON_RUNTIME_PACKAGES` | Installs packages into the managed Python environment | Pin exact versions; treat these packages as trusted code. |
 | `KONTEXT_JOB_DISCOVERY_PACKAGES` | Imports extra packages to discover jobs | Trusted, installed packages only. |
@@ -90,7 +90,7 @@ example with copy-paste values; this page is the reference.
 | `STORAGE_PROVIDER` | `local` | Storage backend selection. |
 | `FILE_STORAGE_PATH` | Unset | Legacy file-storage override. |
 | `KONTEXT_LOCAL_STORAGE_PATH` | `~/.kontext/storage` | Local storage-provider root. |
-| `KONTEXT_ALLOWED_PATHS` | Empty | Extra directories file access may reach (OS path separator between entries). |
+| `KONTEXT_ALLOWED_PATHS` | Empty | Extra directories or files file access may reach (OS path separator between entries). Merged with `allowed_paths` in `~/.kontext/config.toml`; a directory allows its subtree. |
 | `KONTEXT_OPEN_ROOTS` | Launcher-managed | Roots the kernel child may open; computed from storage plus allowed paths. |
 | `KONTEXT_WHITELISTED_MODULES` | Launcher-managed | Import allowlist for the kernel child. |
 | `KONTEXT_BLACKLISTED_MODULES` | Launcher-managed | Import blocklist for the kernel child. |

@@ -6,10 +6,12 @@ managed storage tree (stored file URIs, external catalog connection config,
 CLI arguments) is validated against a set of allowed roots before use.
 
 Roots default to the managed storage directory (``FILE_STORAGE_PATH`` or
-``~/.kontext/storage``) and can be extended with ``KONTEXT_ALLOWED_PATHS`` - an
-``os.pathsep``-separated list of directories. Everything is canonicalized with
-``Path.resolve`` first, so ``..`` traversal and symlinks that escape an allowed
-root are rejected.
+``~/.kontext/storage``) and can be extended with ``KONTEXT_ALLOWED_PATHS`` (an
+``os.pathsep``-separated list of directories) or the files and folders the
+local Settings UI persists in ``~/.kontext/config.toml``. A directory root
+allows its subtree; a file root allows only that exact file. Everything is
+canonicalized with ``Path.resolve`` first, so ``..`` traversal and symlinks
+that escape an allowed root are rejected.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from kontext.common.constants.env_vars import StorageEnvVars
+from kontext.common.user_settings import load_allowed_paths
 
 # Single source of truth for the escape-hatch variable name; also referenced in
 # ``.env.example`` and ``StorageEnvVars``.
@@ -27,6 +30,17 @@ ALLOWED_PATHS_ENV = StorageEnvVars.ALLOWED_PATHS
 
 class PathAccessDeniedError(PermissionError):
     """Raised when a path resolves outside every allowed root."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        path: Path | None = None,
+        allowed_roots: tuple[Path, ...] = (),
+    ):
+        super().__init__(message)
+        self.path = path
+        self.allowed_roots = allowed_roots
 
 
 def _resolve(path: str | os.PathLike[str]) -> Path:
@@ -49,8 +63,11 @@ def get_allowed_roots() -> tuple[Path, ...]:
     """Return the canonical directories that local file access is confined to.
 
     The managed storage directory is always included. ``KONTEXT_ALLOWED_PATHS``
-    (``os.pathsep``-separated) adds any additional opt-in roots. The value is
-    read on every call so tests and long-running processes can adjust it.
+    (``os.pathsep``-separated) and the user settings file
+    (``~/.kontext/config.toml``, written by the local Settings UI) add any
+    additional opt-in roots, each a directory (subtree) or a single file. Both
+    sources are read on every call so tests and long-running processes can
+    adjust them without a restart.
     """
     # Imported lazily: ``file_storage`` imports this module, so importing it at
     # module scope would create a cycle.
@@ -60,6 +77,7 @@ def get_allowed_roots() -> tuple[Path, ...]:
     raw = os.getenv(ALLOWED_PATHS_ENV)
     if raw:
         roots.extend(entry for entry in raw.split(os.pathsep) if entry.strip())
+    roots.extend(load_allowed_paths())
 
     return _canonicalize_roots(roots)
 
@@ -93,5 +111,8 @@ def ensure_within_allowed_roots(
     allowed = os.pathsep.join(str(root) for root in candidates) or "<none>"
     raise PathAccessDeniedError(
         f"Path '{path}' is outside the allowed Kontext storage roots ({allowed}). "
-        f"Set {ALLOWED_PATHS_ENV} to permit additional directories."
+        f"Add the file or folder under Settings → File Access or set "
+        f"{ALLOWED_PATHS_ENV} to permit additional paths.",
+        path=resolved,
+        allowed_roots=candidates,
     )
