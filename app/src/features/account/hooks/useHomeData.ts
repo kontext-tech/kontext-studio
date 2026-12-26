@@ -2,7 +2,8 @@ import { useProjectDataSummary } from "@/features/projects/hooks/useProjectDataS
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { usePythonEnvironment } from "@/hooks/usePythonEnvironment";
 import { useDataService, useService } from "@kontext-tech/app-runtime/hooks";
-import { ChatService, ModelProviderService } from "@kontext-tech/chat";
+import { ModelProviderService } from "@kontext-tech/account";
+import { ChatService } from "@kontext-tech/chat";
 import { useFileService } from "@kontext-tech/file";
 import {
    SiteFeature,
@@ -11,7 +12,7 @@ import {
    type ModelConnection,
    type ProjectModel
 } from "@kontext-tech/schema";
-import { useSiteConfigStore } from "@kontext-tech/site";
+import { useSiteConfigStore } from "@kontext-tech/common";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -55,7 +56,7 @@ export function useRecentChats(projects: ProjectModel[], limit = 4) {
       () =>
          [...projects]
             .sort((a, b) => projectTimestamp(b) - projectTimestamp(a))
-            .slice(0, 3),
+            .slice(0, 2),
       [projects]
    );
 
@@ -64,7 +65,7 @@ export function useRecentChats(projects: ProjectModel[], limit = 4) {
    const query = useQuery<RecentChat[]>({
       queryKey: ["home", "recent-chats", projectKey],
       enabled: recentProjects.length > 0,
-      staleTime: 30_000,
+      staleTime: 60_000,
       queryFn: async () => {
          const results = await Promise.all(
             recentProjects.map(async (project) => {

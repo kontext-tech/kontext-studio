@@ -156,7 +156,7 @@ for (const entry of versionFiles) {
 
 if (!rootRegistered) {
    violations.push(
-      "package.json is not registered in [tool.commitizen].version_files; scripts/build-app-image.sh reads its version as PUBLIC_KONTEXT_VERSION"
+      "package.json is not registered in [tool.commitizen].version_files; every versioned manifest must stay in lockstep"
    );
 }
 

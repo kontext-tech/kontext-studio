@@ -14,7 +14,7 @@ from uuid import UUID
 
 from fastapi import HTTPException
 
-from kontext.chat import ChatAccessContext
+from kontext.agentic.chat import ChatAccessContext
 from kontext.query import QueryAccessContext
 from kontext.schema import ChatSessionModel, QuerySessionModel
 

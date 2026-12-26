@@ -51,7 +51,6 @@ export interface RouteAccessPolicy {
 export interface RouteLayoutMetadata {
    fullWidth?: boolean; // Flag to indicate if route should render as a fluid page
    fullHeight?: boolean; // Flag to indicate if route should use full height with internal scroll
-   hideBreadcrumb?: boolean; // Flag to hide breadcrumbs for this route
 }
 
 export interface RouteConfig

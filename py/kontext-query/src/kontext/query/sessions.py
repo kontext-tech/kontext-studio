@@ -5,12 +5,11 @@ from __future__ import annotations
 from uuid import UUID
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor, user_actor
-from kontext.common.messaging import IQueueClient
 from kontext.common.pagination import page_flags as common_page_flags
 from kontext.common.pagination import total_pages as common_total_pages
 from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.data import QuerySessionDataService
-from kontext.jobs.job_run_dispatch import create_job_run_and_maybe_dispatch
+from kontext.jobs.job_run_dispatch import create_job_run
 from kontext.jobs.lifecycle import ExecutionLifecycleService
 from kontext.jobs.polling import poll_job_run_completion
 from kontext.query.jobs.dispatch import dispatch_cleanup_session_job
@@ -65,7 +64,6 @@ async def initialize_session_sync(
     *,
     request: SessionInitRequest,
     access_context: QueryAccessContext,
-    queue_client: IQueueClient | None,
 ) -> SessionInitResponse:
     _validate_project_match(request=request, access_context=access_context)
     session_vm = _get_session_for_execution(request=request, access_context=access_context)
@@ -81,18 +79,11 @@ async def initialize_session_sync(
     if existing_result is not None:
         return existing_result
 
-    if not queue_client:
-        return SessionInitResponse(
-            success=False,
-            error_message="Queue service unavailable. Cannot initialize session.",
-        )
-
     job_run = await _create_session_initialization_run(
         request=request,
         session_engine_type=session_vm.engine_type,
         user_id=access_context.user_id,
         actor_label=access_context.actor_label,
-        queue_client=queue_client,
     )
     job_run_id = UUID(str(job_run.id))
 
@@ -143,12 +134,8 @@ async def initialize_session_async(
     *,
     request: SessionInitRequest,
     access_context: QueryAccessContext,
-    queue_client: IQueueClient | None,
 ) -> ExecutionRunModel:
     _validate_project_match(request=request, access_context=access_context)
-
-    if not queue_client:
-        raise QueryServiceError(503, "Queue service unavailable. Cannot initialize session.")
 
     session_vm = _get_session_for_execution(request=request, access_context=access_context)
     if session_vm.status == QuerySessionStatus.ACTIVE:
@@ -159,7 +146,6 @@ async def initialize_session_async(
         session_engine_type=session_vm.engine_type,
         user_id=access_context.user_id,
         actor_label=access_context.actor_label,
-        queue_client=queue_client,
     )
     return _EXECUTION_LIFECYCLE.project_job_run(job_run)
 
@@ -229,7 +215,6 @@ async def delete_query_session(
     *,
     session_id: UUID,
     access_context: QueryAccessContext,
-    queue_client: IQueueClient | None,
 ) -> None:
     resource = access_context.resource
     if not resource:
@@ -253,14 +238,12 @@ async def delete_query_session(
     if not success:
         raise QueryServiceError(404, f"Session {session_id} not found")
 
-    if queue_client:
-        await dispatch_cleanup_session_job(
-            queue_client=queue_client,
-            project_id=access_context.project_id,
-            session_ids=[session_id],
-            triggered_by=user_actor(str(access_context.user_id)),
-            owner_id=access_context.user_id,
-        )
+    await dispatch_cleanup_session_job(
+        project_id=access_context.project_id,
+        session_ids=[session_id],
+        triggered_by=user_actor(str(access_context.user_id)),
+        owner_id=access_context.user_id,
+    )
 
 
 def _validate_project_match(
@@ -327,7 +310,6 @@ async def _create_session_initialization_run(
     session_engine_type: QueryEngineType | str,
     user_id: UUID,
     actor_label: str | None = None,
-    queue_client: IQueueClient,
 ):
     persistent = request.persistent if request.persistent is not None else True
     params = InitializeSessionParams(
@@ -346,9 +328,8 @@ async def _create_session_initialization_run(
     triggered_by_actor = user_actor(str(user_id))
     created_by_label = actor_label or format_trigger_actor(triggered_by_actor)
 
-    job_run, _dispatched = await create_job_run_and_maybe_dispatch(
+    job_run = await create_job_run(
         project_id=UUID(str(request.project_id)),
-        queue_client=queue_client,
         owner_id=user_id,
         job_class=InitializeSessionJob,
         job_params=params,
@@ -356,7 +337,6 @@ async def _create_session_initialization_run(
         trigger_type=JobTriggerType.INTERACTIVE,
         created_by=created_by_label,
         timeout_minutes=5,
-        priority=10,
         on_run_created=lambda run: QuerySessionDataService(str(request.project_id)).set_job_run_id(
             session_id=str(request.session_id),
             job_run_id=str(run.id),

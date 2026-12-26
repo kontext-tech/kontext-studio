@@ -1,4 +1,4 @@
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 
 /**
  * Date formatting utilities for Kontext
@@ -14,24 +14,4 @@ import { format, formatDistanceToNow } from "date-fns";
 export function formatTimeAgo(date: string | Date | undefined): string {
    if (!date) return "";
    return formatDistanceToNow(new Date(date), { addSuffix: true });
-}
-
-/**
- * Formats a date as YYYY-MM-DD HH:mm:ss
- * @param date The date to format, can be a Date object or string
- * @returns A string representing the date in YYYY-MM-DD HH:mm:ss format
- */
-export function formatFullDateTime(date: string | Date | undefined): string {
-   if (!date) return "";
-   return format(new Date(date), "yyyy-MM-dd HH:mm:ss");
-}
-
-/**
- * Formats a date as a locale string (used as a fallback)
- * @param date The date to format, can be a Date object or string
- * @returns A string representing the formatted date
- */
-export function formatDate(date: string | Date | undefined): string {
-   if (!date) return "";
-   return new Date(date).toLocaleString();
 }

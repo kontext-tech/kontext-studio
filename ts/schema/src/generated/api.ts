@@ -228,26 +228,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/catalog/okf/warnings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Okf Store Warnings
-         * @description Report files in the durable store that could not be loaded as concepts.
-         */
-        get: operations["ListOkfStoreWarnings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/catalog/okf/concepts/search": {
         parameters: {
             query?: never;
@@ -359,7 +339,8 @@ export interface paths {
          *
          *     With ``dryRun`` the bundle is parsed and classified (new vs replaced
          *     concept ids) without writing, so a UI can preview an import before
-         *     overwriting existing concepts.
+         *     overwriting existing concepts. Files that are not concepts or fail to
+         *     parse are reported in ``warnings`` instead of failing the import.
          */
         post: operations["ImportOkfBundle"];
         delete?: never;
@@ -915,8 +896,8 @@ export interface paths {
          *     Only job runs in certain statuses (Failed, Canceled, TimedOut,
          *     DeadLettered, Running, Dispatched) can be reset.
          *
-         *     After resetting to Queued status, the job runs are automatically
-         *     dispatched to the execution queue for pickup by the worker.
+         *     After resetting to Queued status, the new runs are picked up by the
+         *     embedded worker.
          */
         post: operations["ResetProjectJobRuns"];
         delete?: never;
@@ -3375,7 +3356,7 @@ export interface components {
              * @description Relevant curated knowledge concepts
              * @default []
              */
-            concepts: components["schemas"]["OkfConcept"][];
+            concepts: components["schemas"]["OkfConceptView"][];
             /**
              * Documents
              * @description Relevant document excerpts
@@ -4413,7 +4394,7 @@ export interface components {
              */
             error?: string | null;
             /** @description The saved concept */
-            concept?: components["schemas"]["OkfConcept"] | null;
+            concept?: components["schemas"]["OkfConceptView"] | null;
         };
         /**
          * KnowledgeSearchResult
@@ -4446,7 +4427,7 @@ export interface components {
              * @description Curated OKF concepts relevant to the request
              * @default []
              */
-            concepts: components["schemas"]["OkfConcept"][];
+            concepts: components["schemas"]["OkfConceptView"][];
         };
         /**
          * LevelCode
@@ -5273,29 +5254,6 @@ export interface components {
              * @default []
              */
             sources: components["schemas"]["OkfSource"][];
-            /** Runtime */
-            runtime?: string | null;
-            /**
-             * Parameters
-             * @default []
-             */
-            parameters: {
-                [key: string]: unknown;
-            }[];
-            /** Computation */
-            computation?: string | null;
-            /** Executor */
-            executor?: {
-                [key: string]: unknown;
-            } | null;
-            /** Attester */
-            attester?: {
-                [key: string]: unknown;
-            } | null;
-            /** Usage Window */
-            usage_window?: {
-                [key: string]: unknown;
-            } | null;
         };
         /** OkfConcept */
         OkfConcept: {
@@ -5339,6 +5297,60 @@ export interface components {
         } & {
             [key: string]: Record<string, never>;
         };
+        /** OkfConceptView */
+        OkfConceptView: {
+            /** Type */
+            type: string;
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Resource */
+            resource?: string | null;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** Status */
+            status?: string | null;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp?: string | null;
+            /** Superseded By */
+            superseded_by?: string | null;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            attestation?: components["schemas"]["OkfAttestation"] | null;
+            /** Id */
+            id?: string | null;
+            /**
+             * Metadata
+             * @default {}
+             */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /**
+             * Stale
+             * @description Whether the review date has passed or could not be read
+             */
+            stale: boolean;
+            /**
+             * Agentvisible
+             * @description Whether agents can retrieve the concept right now
+             */
+            agentVisible: boolean;
+            /** @description Human-review state derived from current verification events */
+            trustTier: components["schemas"]["OkfTrustTier"];
+        } & {
+            [key: string]: Record<string, never>;
+        };
         /** OkfProvenanceActor */
         OkfProvenanceActor: {
             /** By */
@@ -5371,6 +5383,11 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * OkfTrustTier
+         * @enum {string}
+         */
+        OkfTrustTier: "unverified" | "human-reviewed";
         /**
          * PaginatedChatSessionResponse
          * @description Paginated response for chat sessions
@@ -7202,41 +7219,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OkfConcept"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ListOkfStoreWarnings: {
-        parameters: {
-            query: {
-                /** @description Project ID for authorization */
-                projectId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OkfConceptView"][];
                 };
             };
             /** @description Validation Error */
@@ -7270,7 +7253,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OkfConcept"][];
+                    "application/json": components["schemas"]["OkfConceptView"][];
                 };
             };
             /** @description Validation Error */
@@ -7306,7 +7289,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OkfConcept"];
+                    "application/json": components["schemas"]["OkfConceptView"];
                 };
             };
             /** @description Validation Error */
@@ -7340,7 +7323,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OkfConcept"];
+                    "application/json": components["schemas"]["OkfConceptView"];
                 };
             };
             /** @description Validation Error */
@@ -7378,7 +7361,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OkfConcept"];
+                    "application/json": components["schemas"]["OkfConceptView"];
                 };
             };
             /** @description Validation Error */

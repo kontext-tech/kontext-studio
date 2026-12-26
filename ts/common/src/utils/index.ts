@@ -24,3 +24,4 @@ export * from "./navigationUtils";
 export * from "./routeRegistry";
 export * from "./textUtils";
 export * from "./logger";
+export * from "./modelProcessingMeta";

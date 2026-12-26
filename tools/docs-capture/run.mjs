@@ -2,36 +2,23 @@
 /**
  * Docs capture entry point.
  *
- *   node tools/docs-capture/run.mjs check [--strict]
+ *   node tools/docs-capture/run.mjs check [--strict] [--write]
  *   node tools/docs-capture/run.mjs capture [--only <page|story|flow>]
  *   node tools/docs-capture/run.mjs media [--only <page|story>]
  *   node tools/docs-capture/run.mjs record [--only <scenario>]
- *   node tools/docs-capture/run.mjs prune
- *   node tools/docs-capture/run.mjs report
+ *   node tools/docs-capture/run.mjs live [--only <theme>]
  */
 import fs from "node:fs";
 import path from "node:path";
 
-import { assetsDir, toolsDir } from "./lib/paths.mjs";
-import { markdownFiles, stripCode, walkFiles } from "./lib/guide.mjs";
 import { runChecks } from "./lib/checks.mjs";
-import { writeReport } from "./lib/report.mjs";
 
 const argv = process.argv.slice(2);
 const command = argv[0] ?? "check";
 
-const COMMANDS = new Set([
-   "check",
-   "capture",
-   "media",
-   "record",
-   "live",
-   "scaffold",
-   "prune",
-   "report"
-]);
+const COMMANDS = new Set(["check", "capture", "media", "record", "live"]);
 const FLAGS_BY_COMMAND = {
-   check: new Set(["--strict"]),
+   check: new Set(["--strict", "--write"]),
    capture: new Set(["--only"]),
    media: new Set(["--only"]),
    record: new Set(["--only"]),
@@ -44,14 +31,12 @@ function usage() {
          "Usage: node tools/docs-capture/run.mjs <command> [options]",
          "",
          "Commands:",
-         "  check [--strict]           Verify coverage, links, images, and block hashes",
-         "  capture [--only <target>]  Capture screenshots and regenerate guide blocks",
+         "  check [--strict] [--write] Verify coverage, links, images, and block hashes",
+         "                             (--write also refreshes inventory.generated.json)",
+         "  capture [--only <target>]  Capture screenshots, scaffold pages, and write the report",
          "  media [--only <target>]    Record GIF and MP4 clips for media stories",
          "  record [--only <scenario>] Record a chat transcript (needs a provider key)",
-         "  live [--only <theme>]      Record the site hero from a live agent run (needs a key)",
-         "  scaffold                   Create missing page files",
-         "  prune                      Delete images no page references",
-         "  report                     Regenerate the capture report"
+         "  live [--only <theme>]      Record the site hero from a live agent run (needs a key)"
       ].join("\n")
    );
 }
@@ -88,7 +73,7 @@ for (let index = 0; index < rest.length; index += 1) {
       index += 1;
       continue;
    }
-   if (value === "--strict") {
+   if (value === "--strict" || value === "--write") {
       flags.add(value);
       continue;
    }
@@ -144,20 +129,16 @@ function printCheck(result) {
    return 0;
 }
 
-function referencedImages() {
-   const referenced = new Set();
-   for (const file of markdownFiles(path.join(toolsDir, "..", "..", "docs"))) {
-      const markdown = stripCode(fs.readFileSync(file, "utf8"));
-      for (const match of markdown.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)) {
-         if (/^(https?:|data:)/.test(match[1])) continue;
-         referenced.add(path.resolve(path.dirname(file), match[1]));
-      }
-   }
-   return referenced;
-}
-
 async function main() {
    if (command === "check") {
+      if (flags.has("--write")) {
+         const { buildInventory, serializeInventory } = await import(
+            "./lib/inventory.mjs"
+         );
+         const { inventoryFile } = await import("./lib/paths.mjs");
+         fs.writeFileSync(inventoryFile, serializeInventory(buildInventory()));
+         console.log(`Wrote ${inventoryFile}.`);
+      }
       const result = await runChecks({ strict: flags.has("--strict") });
       process.exit(printCheck(result));
    }
@@ -264,30 +245,7 @@ async function main() {
       process.exit(0);
    }
 
-   if (command === "scaffold") {
-      const { scaffoldPages } = await import("./lib/capture.mjs");
-      const created = scaffoldPages();
-      console.log(
-         `Scaffolded ${created.length} page${created.length === 1 ? "" : "s"}.`
-      );
-      process.exit(0);
-   }
-
-   if (command === "prune") {
-      const referenced = referencedImages();
-      const images = walkFiles(assetsDir, (file) => file.endsWith(".png"));
-      const orphans = images.filter((file) => !referenced.has(file));
-      for (const file of orphans) fs.rmSync(file);
-      console.log(`Pruned ${orphans.length} orphan image${orphans.length === 1 ? "" : "s"}.`);
-      process.exit(0);
-   }
-
-   if (command === "report") {
-      console.log(`Report: ${writeReport()}`);
-      process.exit(0);
-   }
-
-   console.error(`Unknown command "${command}". Use check, capture, prune, or report.`);
+   console.error(`Unknown command "${command}". Use check, capture, media, record, or live.`);
    process.exit(1);
 }
 

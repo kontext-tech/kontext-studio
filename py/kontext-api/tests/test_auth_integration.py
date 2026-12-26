@@ -3,13 +3,12 @@ Integration tests for authentication and authorization in kontext-api.
 """
 
 import os
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
-from kontext.api.dependencies import get_queue_client
 from kontext.api.main import app
 from kontext.auth import JwtValidationError
 from kontext.schema import ProjectFeature, QueryResponse, QuerySessionStatus
@@ -209,8 +208,6 @@ def test_auth_success(client, mock_jwt_secret):
                     return_value=QueryResponse(success=True, total_execution_time_ms=1),
                 ),
             ):
-                mock_queue = AsyncMock()
-                app.dependency_overrides[get_queue_client] = lambda: mock_queue
                 try:
                     response = client.post(
                         "/query/execute",

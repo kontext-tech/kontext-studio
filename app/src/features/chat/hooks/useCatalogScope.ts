@@ -1,10 +1,12 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { useUserStore } from "@kontext-tech/identity";
 import { CatalogService } from "@kontext-tech/project";
+import { useCatalogProviders } from "@/features/projects/hooks/useCatalogProviders";
 import type {
    CatalogConnection,
    CatalogEntitySummary,
    CatalogNamespaceSummary,
+   CatalogProviderDefinition,
    ProjectModel
 } from "@kontext-tech/schema";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
@@ -17,6 +19,7 @@ type ScopeOverrides = {
 };
 
 export interface UseCatalogScopeReturn {
+   providers: CatalogProviderDefinition[];
    connections: CatalogConnection[];
    namespaces: CatalogNamespaceSummary[];
    entities: CatalogEntitySummary[];
@@ -72,6 +75,11 @@ export function useCatalogScope(
 ): UseCatalogScopeReturn {
    const tokens = useUserStore((state) => state.tokens);
    const catalogService = useDataService(CatalogService, errorHandler);
+   const providersQuery = useCatalogProviders(project.id);
+   const providers = useMemo(
+      () => providersQuery.data ?? [],
+      [providersQuery.data]
+   );
 
    const [connections, setConnections] = useState<CatalogConnection[]>([]);
    const [namespaces, setNamespaces] = useState<CatalogNamespaceSummary[]>([]);
@@ -385,6 +393,7 @@ export function useCatalogScope(
 
    return useMemo(
       () => ({
+         providers,
          connections,
          namespaces,
          entities,
@@ -407,6 +416,7 @@ export function useCatalogScope(
       }),
       [
          clearEntitySelection,
+         providers,
          connections,
          namespaces,
          entities,

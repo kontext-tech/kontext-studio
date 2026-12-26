@@ -25,18 +25,13 @@
       "declarationMap": true,
       "sourceMap": true,
       "paths": {
-         "@kontext-tech/auth": ["../auth/src/index.ts"],
          "@kontext-tech/common": ["../common/src/index.ts"],
          "@kontext-tech/common/*": ["../common/src/*"],
          "@kontext-tech/icons": ["../icons/src/index.ts"],
-         "@kontext-tech/site": ["../site/src/index.ts"],
          "@kontext-tech/ui": ["../ui/src/index.ts"]
       }
    },
    "references": [
-      {
-         "path": "../auth"
-      },
       {
          "path": "../common"
       },
@@ -48,9 +43,6 @@
       },
       {
          "path": "../schema"
-      },
-      {
-         "path": "../site"
       },
       {
          "path": "../ui"

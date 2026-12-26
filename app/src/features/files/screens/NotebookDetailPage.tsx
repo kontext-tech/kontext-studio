@@ -1,4 +1,4 @@
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import { useProjectTriggerActorRenderer } from "@/features/projects/hooks/useProjectTriggerActorRenderer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useNavigationBlock } from "@/hooks/useNavigationBlock";
@@ -62,9 +62,6 @@ const NotebookDetailPageContent = ({
    const isDirty = useNotebookStore((state) =>
       instanceId ? state.getInstanceState(instanceId)?.isDirty || false : false
    );
-
-   const canEditNotebook = true;
-   const shouldStartInPreviewMode = false;
 
    // Initialize notebook services
    const { fileSystem, executionEngine } = useNotebookHostBindings(
@@ -205,7 +202,7 @@ const NotebookDetailPageContent = ({
          createInstance(instanceId, {
             document: notebook,
             isDarkMode: false,
-            readonly: !canEditNotebook
+            readonly: false
          });
          return;
       }
@@ -222,14 +219,13 @@ const NotebookDetailPageContent = ({
       }
 
       // Keep readonly in sync with permission changes without recreating instance
-      if (instanceState.readonly !== !canEditNotebook) {
-         setReadonly(!canEditNotebook, instanceId);
+      if (instanceState.readonly) {
+         setReadonly(false, instanceId);
       }
    }, [
       notebook,
       instanceId,
       instanceState,
-      canEditNotebook,
       createInstance,
       setDocument,
       setReadonly
@@ -306,8 +302,8 @@ const NotebookDetailPageContent = ({
                   <NotebookEditor
                      instanceId={instanceId}
                      onSave={handleSave}
-                     readonly={!canEditNotebook}
-                     previewMode={shouldStartInPreviewMode}
+                     readonly={false}
+                     previewMode={false}
                      enableSqlBlock
                      enableChartBlock
                      saveButtonText={isSaving ? "Saving..." : "Save"}

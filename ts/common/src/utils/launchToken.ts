@@ -87,12 +87,3 @@ export function getLaunchToken(): string | undefined {
 
    return undefined;
 }
-
-export function clearLaunchToken(): void {
-   cachedLaunchToken = undefined;
-   try {
-      getSessionStorage()?.removeItem(LAUNCH_TOKEN_STORAGE_KEY);
-   } catch {
-      // Ignore storage failures during logout.
-   }
-}

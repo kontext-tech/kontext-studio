@@ -10,7 +10,6 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor
-from kontext.common.messaging import IQueueClient
 from kontext.data import (
     ExecutionRunContextDataService,
     JobRunDataService,
@@ -24,10 +23,7 @@ from kontext.schema import (
     TriggerActorModel,
 )
 
-from .job_run_dispatch import (
-    create_queued_job_run_and_maybe_dispatch,
-    dispatch_job_run_if_configured,
-)
+from .job_run_dispatch import create_queued_job_run
 from .workflow_models import (
     _CANCELLABLE_JOB_STATUSES,
     _RUN_STATUS_CANCELLED,
@@ -124,7 +120,6 @@ class WorkflowOrchestrationService:
         *,
         project_id: UUID,
         workflow: WorkflowStartRequest,
-        queue_client: IQueueClient | None,
     ) -> UUID:
         self._validate_definition(workflow)
 
@@ -185,7 +180,6 @@ class WorkflowOrchestrationService:
             project_id=project_id,
             root_run_id=root_run_id,
             workflow_state=workflow_state,
-            queue_client=queue_client,
         )
         return root_run_id
 
@@ -194,7 +188,6 @@ class WorkflowOrchestrationService:
         *,
         project_id: UUID,
         run_id: UUID,
-        queue_client: IQueueClient | None,
     ) -> None:
         context_service = ExecutionRunContextDataService(project_id)
         run_context = await context_service.get_by_run_id_async(run_id)
@@ -262,7 +255,6 @@ class WorkflowOrchestrationService:
             project_id=project_id,
             root_run_id=root_run_id,
             workflow_state=workflow_state,
-            queue_client=queue_client,
         )
 
     async def cancel_workflow_async(
@@ -341,7 +333,6 @@ class WorkflowOrchestrationService:
         root_run_id: UUID,
         requested_by: TriggerActorModel,
         reason: str,
-        queue_client: IQueueClient | None,
     ) -> UUID | None:
         context_service = ExecutionRunContextDataService(project_id)
         root_context = await context_service.get_by_run_id_async(root_run_id)
@@ -382,7 +373,6 @@ class WorkflowOrchestrationService:
         new_root_run_id = await self.start_workflow_async(
             project_id=project_id,
             workflow=retry_request,
-            queue_client=queue_client,
         )
         await self._append_log_async(
             project_id=project_id,
@@ -498,13 +488,11 @@ class WorkflowOrchestrationService:
         project_id: UUID,
         root_run_id: UUID,
         workflow_state: WorkflowRootState,
-        queue_client: IQueueClient | None,
     ) -> None:
         await self._dispatch_ready_steps_async(
             project_id=project_id,
             root_run_id=root_run_id,
             workflow_state=workflow_state,
-            queue_client=queue_client,
         )
         if _has_active_steps(workflow_state):
             await self._save_root_workflow_state_async(
@@ -587,7 +575,6 @@ class WorkflowOrchestrationService:
         project_id: UUID,
         root_run_id: UUID,
         workflow_state: WorkflowRootState,
-        queue_client: IQueueClient | None,
     ) -> None:
         for step in workflow_state.steps:
             if not _is_step_ready_to_dispatch(workflow_state, step):
@@ -599,7 +586,6 @@ class WorkflowOrchestrationService:
                     root_run_id=root_run_id,
                     workflow_state=workflow_state,
                     step=step,
-                    queue_client=queue_client,
                 )
             except Exception as exc:  # pragma: no cover - defensive fallback
                 logger.exception(
@@ -628,7 +614,6 @@ class WorkflowOrchestrationService:
         root_run_id: UUID,
         workflow_state: WorkflowRootState,
         step: WorkflowStepState,
-        queue_client: IQueueClient | None,
     ) -> None:
         dispatch = step.dispatch
         job_id = _coerce_optional_str(dispatch.job_id)
@@ -646,14 +631,10 @@ class WorkflowOrchestrationService:
             job_id = str(job_entity.id)
             dispatch.job_id = job_id
 
-        job_run, _ = await create_queued_job_run_and_maybe_dispatch(
+        job_run = await create_queued_job_run(
             project_id=project_id,
-            queue_client=None,
             job_id=job_id,
             parameters=dict(dispatch.parameters),
-            job_type=dispatch.job_type,
-            job_name=dispatch.job_name,
-            timeout_seconds=dispatch.timeout_seconds,
             triggered_by=workflow_state.trigger_actor,
             trigger_type=JobTriggerType.DEPENDENCY,
             trigger_configuration=json.dumps(
@@ -665,7 +646,6 @@ class WorkflowOrchestrationService:
                 default=str,
             ),
             attempt_count=int(step.attempt_count or 0),
-            priority=int(dispatch.priority or 5),
         )
         if job_run.id is None:
             raise ValueError(f"Workflow step '{step.key}' was created without a run ID")
@@ -694,16 +674,6 @@ class WorkflowOrchestrationService:
             project_id=project_id,
             root_run_id=root_run_id,
             workflow_state=workflow_state,
-        )
-        await dispatch_job_run_if_configured(
-            queue_client=queue_client,
-            project_id=project_id,
-            job_run_id=step_run_id,
-            job_type=dispatch.job_type,
-            job_name=dispatch.job_name,
-            timeout_seconds=dispatch.timeout_seconds,
-            parameters=dict(dispatch.parameters),
-            priority=int(dispatch.priority or 5),
         )
         await self._append_log_async(
             project_id=project_id,

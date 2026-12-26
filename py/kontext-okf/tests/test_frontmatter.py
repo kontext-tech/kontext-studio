@@ -46,7 +46,6 @@ def _rich_concept() -> OkfConcept:
                     last_modified=__import__("datetime").date(2026, 6, 1),
                 )
             ],
-            runtime="bigquery",
         ),
     )
 
@@ -79,7 +78,6 @@ class TestRoundTrip:
         assert restored.attestation.verified[0].by == "human:ahormati"
         assert restored.attestation.stale_after == original.attestation.stale_after
         assert restored.attestation.sources[0].resource.startswith("https://wiki")
-        assert restored.attestation.runtime == "bigquery"
 
     def test_minimal_concept_round_trips(self) -> None:
         concept = OkfConcept(id="glossary/wau", type="Reference", title="Weekly Active Users")
@@ -101,7 +99,7 @@ class TestRoundTrip:
         assert "lastModified" not in text
 
     def test_timestamps_are_iso_datetimes_with_offset(self) -> None:
-        """OKF v0.2 requires timestamp keys to carry an explicit UTC offset."""
+        """OKF v0.3 requires timestamp keys to carry an explicit UTC offset."""
         text = concept_to_frontmatter(_rich_concept())
         assert "stale_after: '2026-12-31T00:00:00Z'" in text
 
@@ -242,3 +240,35 @@ class TestV03LeniencyAndExtensions:
         text = "---\ntype: Metric\nmetadata:\n  chat_session_id: chat-old\n---\n"
         concept = concept_from_frontmatter(text)
         assert concept.metadata == {"chat_session_id": "chat-old"}
+
+    def test_unmodeled_attestation_keys_round_trip_as_extensions(self) -> None:
+        # OKF v0.3 defines fields Kontext does not model yet. They are unknown
+        # extension keys and must round-trip verbatim without typed handling.
+        text = (
+            "---\ntype: Metric\nruntime: bigquery\n"
+            "parameters:\n  - region: AU\n"
+            "computation: computations/revenue.md\n---\n"
+        )
+        concept = concept_from_frontmatter(text)
+        assert concept.additional_properties["runtime"] == "bigquery"
+        out = concept_to_frontmatter(concept)
+        assert "runtime: bigquery" in out
+        assert "computation: computations/revenue.md" in out
+        restored = concept_from_frontmatter(out)
+        assert restored.additional_properties["runtime"] == "bigquery"
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("active", "stable"),
+            ("proposed", "draft"),
+            ("pending", "draft"),
+            ("retired", "deprecated"),
+            ("archived", "deprecated"),
+            ("ACTIVE", "stable"),
+        ],
+    )
+    def test_legacy_status_aliases_normalize_on_read(self, raw: str, expected: str) -> None:
+        concept = concept_from_frontmatter(f"---\ntype: Metric\nstatus: {raw}\n---\n")
+        assert concept.status == expected
+        assert f"status: {expected}" in concept_to_frontmatter(concept)

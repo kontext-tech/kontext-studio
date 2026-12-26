@@ -399,7 +399,6 @@ class ExecutionRunService:
         await WorkflowOrchestrationService().handle_run_status_change_async(
             project_id=project_id,
             run_id=run_id,
-            queue_client=None,
         )
 
         updated = await run_service.get_run_by_id_async(

@@ -39,6 +39,8 @@ Architecture, conventions, and design decisions for contributors.
   launch token, guards, JWT, and confinement protect.
 - [Authorization and permissions](development/authorization.md) — server-side
   claims, project roles, feature gates, and the permission map.
+- [Python execution](development/python-execution.md) — internal decision
+  record for the bespoke kernel and managed virtualenv (repository-only).
 
 ## Change Kontext
 
@@ -54,6 +56,10 @@ Workflows for building, verifying, and releasing this repository.
   Python models.
 - [Releasing](development/releasing.md) — the app, wheel, TypeScript package, and
   docs publishing paths.
+- [Desktop builds](development/desktop-builds.md) — bundling CPython and the
+  local runtime into the macOS and Windows desktop apps.
+- [Map data](development/map-data.md) — the map chart's TopoJSON pipeline,
+  bundled and streamed levels, and the Australia-only boundary policy.
 - [Contributing](../CONTRIBUTING.md)
 - [App development](../app/README.md)
 - [Agent guide](../AGENTS.md)

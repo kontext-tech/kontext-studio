@@ -4,7 +4,7 @@ import { SignInButton } from "@kontext-tech/auth";
 import { UserAvatar, useUser } from "@kontext-tech/identity";
 import { RouteNames } from "@/types";
 import { getUserMenuItems } from "@/utils/menuUtils";
-import { useSiteConfigStore } from "@kontext-tech/site";
+import { useSiteConfigStore } from "@kontext-tech/common";
 import { HomeOutlined, LogoutOutlined } from "@kontext-tech/icons";
 import { Button, Dropdown, Space } from "antd";
 import { useNavigate } from "react-router-dom";

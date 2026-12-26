@@ -4,8 +4,8 @@ import { RouteNames } from "@/types";
 import { LocalSetupService } from "@/services/LocalSetupService";
 import { K_RETURN_URL } from "@kontext-tech/auth";
 import { navigateToUrl } from "@kontext-tech/common/utils";
-import { MetaTags } from "@kontext-tech/site";
-import { useIsLocalMode, useSiteConfigStore } from "@kontext-tech/site";
+import MetaTags from "../../../components/common/MetaTags";
+import { useIsLocalMode, useSiteConfigStore } from "@kontext-tech/common";
 import { useUiApp } from "@kontext-tech/ui";
 import { useUserStore } from "@kontext-tech/identity";
 import { Button, Checkbox, Flex, Form, Input, Typography } from "antd";
@@ -125,12 +125,7 @@ const LocalSetupPage = () => {
 
    return (
       <Flex vertical gap="middle">
-         <MetaTags
-            title="Local Setup"
-            description="Create your local Kontext Studio profile"
-            type="website"
-            canonicalUrl={window.location.href}
-         />
+         <MetaTags title="Local Setup" />
          <h1>Set up Kontext Studio</h1>
          <Paragraph type="secondary">
             Kontext Studio uses a local profile instead of an email/password

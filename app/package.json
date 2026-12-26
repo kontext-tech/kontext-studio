@@ -44,7 +44,6 @@
       "@kontext-tech/query": "workspace:*",
       "@kontext-tech/app-runtime": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
-      "@kontext-tech/site": "workspace:*",
       "@kontext-tech/theme": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
       "@tanstack/react-query": "^5.108.9",

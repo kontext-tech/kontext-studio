@@ -172,10 +172,7 @@ class FileUploadsMixin(FileServiceCore):
         if not files_for_event:
             return
 
-        event_service = EventService(
-            project_id=self._project_id,
-            queue_client=self._queue_client,
-        )
+        event_service = EventService(project_id=self._project_id)
         await event_service.record_files_created(
             files=files_for_event,
             user_id=user_id,
@@ -530,14 +527,12 @@ class FileUploadsMixin(FileServiceCore):
 
         project_file = persisted_batch.successful_files[0]
         processing_plan = persisted_batch.processing_plans[0]
-        has_queue = self._queue_client is not None
         logger.info(
-            "File %s created. Type: %s. Should profile: %s. Should index document: %s. Has external queue transport: %s",
+            "File %s created. Type: %s. Should profile: %s. Should index document: %s",
             project_file.id,
             validated_file.file_type,
             processing_plan.new_target == "lakehouse",
             processing_plan.new_target == "document",
-            has_queue,
         )
         await self.dispatch_post_upload_processing(
             persisted_batch=persisted_batch,

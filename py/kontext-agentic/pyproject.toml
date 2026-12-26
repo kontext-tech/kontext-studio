@@ -23,8 +23,8 @@ classifiers = [
 
 dependencies = [
     "kontext-agent",
+    "kontext-auth",
     "kontext-catalog",
-    "kontext-chat",
     "kontext-common",
     "kontext-data",
     "kontext-file",

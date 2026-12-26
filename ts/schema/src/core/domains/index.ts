@@ -82,6 +82,8 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
 
    // Knowledge
    { id: "OkfConcept", schema: Knowledge.OkfConceptSchema },
+   { id: "OkfConceptView", schema: Knowledge.OkfConceptViewSchema },
+   { id: "OkfTrustTier", schema: Knowledge.OkfTrustTierSchema },
    { id: "OkfAttestation", schema: Knowledge.OkfAttestationSchema },
    { id: "OkfProvenanceActor", schema: Knowledge.OkfProvenanceActorSchema },
    { id: "OkfSource", schema: Knowledge.OkfSourceSchema },

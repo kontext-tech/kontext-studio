@@ -46,7 +46,6 @@ const BaseLayout: React.FC<BaseLayoutProps> = ({
             toggleDrawer={toggleDrawer}
             siteLogo={siteLogo}
             smallLogo={smallLogo}
-            showProjectSelector={showProjectSelector}
          />
       ),
       renderSidebarTop: ({ collapsed, isSmallScreen, toggleCollapsed }) => (

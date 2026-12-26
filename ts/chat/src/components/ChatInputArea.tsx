@@ -1,4 +1,5 @@
 import { Sender } from "@ant-design/x";
+import { getModelProcessingMeta } from "@kontext-tech/common";
 import type {
    ModelCatalogEntry,
    PythonExecutionApprovalMode,
@@ -14,9 +15,8 @@ import {
    persistRememberedPythonApprovalMode,
    usePythonExecutionApprovalModal
 } from "../hooks/usePythonExecutionApprovalModal";
-import { useChat } from "../useChat";
+import { useChat, type UseChatReturn } from "../useChat";
 import { useChatSessionStore } from "../stores/chatSessionStore";
-import { getModelProcessingMeta } from "./modelProviderFormConfig";
 
 const { useToken } = theme;
 
@@ -74,7 +74,26 @@ export interface ChatInputAreaProps {
       : never;
 }
 
-export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
+export type ChatInputAreaChatState = Pick<
+   UseChatReturn,
+   | "sendMessage"
+   | "createChatSession"
+   | "isLoading"
+   | "isMessagesLoading"
+   | "isAvailable"
+   | "error"
+   | "navigateHistory"
+   | "chatSession"
+   | "setPythonExecutionApprovalMode"
+   | "setModelSelectionId"
+>;
+
+export interface ChatInputAreaViewProps extends ChatInputAreaProps {
+   chat: ChatInputAreaChatState;
+}
+
+export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
+   chat,
    project,
    foundationModels = [],
    sessionId,
@@ -92,8 +111,7 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
    composerHeaderContent,
    composerContent,
    onConfigureModel,
-   isBusy = false,
-   errorHandler
+   isBusy = false
 }) => {
    const { token } = useToken();
    const { message } = useUiApp();
@@ -102,7 +120,6 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
       useState<PythonExecutionApprovalMode>(() =>
          loadRememberedPythonApprovalMode()
       );
-   const requestPythonExecutionApproval = usePythonExecutionApprovalModal();
    const {
       sendMessage,
       createChatSession,
@@ -114,13 +131,7 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
       chatSession,
       setPythonExecutionApprovalMode,
       setModelSelectionId
-   } = useChat(project, {
-      sessionId: sessionId || undefined,
-      modelSelectionId,
-      pythonExecutionApprovalMode: sessionId ? undefined : pendingApprovalMode,
-      requestPythonExecutionApproval,
-      errorHandler
-   });
+   } = chat;
    const storeModelSelectionId = useChatSessionStore(
       (state) => state.modelSelectionId
    );
@@ -532,6 +543,24 @@ export const ChatInputArea: React.FC<ChatInputAreaProps> = ({
          )}
       </div>
    );
+};
+
+/**
+ * Standalone composer that owns its own chat hook. Screens that already own a
+ * `useChat` instance should render {@link ChatInputAreaView} with that state
+ * instead so only one chat hook instance exists per page.
+ */
+export const ChatInputArea: React.FC<ChatInputAreaProps> = (props) => {
+   const { project, sessionId, modelSelectionId, errorHandler } = props;
+   const requestPythonExecutionApproval = usePythonExecutionApprovalModal();
+   const chat = useChat(project, {
+      sessionId: sessionId || undefined,
+      modelSelectionId,
+      requestPythonExecutionApproval,
+      errorHandler
+   });
+
+   return <ChatInputAreaView {...props} chat={chat} />;
 };
 
 export default ChatInputArea;

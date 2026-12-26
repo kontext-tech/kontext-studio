@@ -1,6 +1,5 @@
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
-import { HostClient } from "@kontext-tech/host-api";
 import type {
    CreateProjectRequest,
    FoundationModel,
@@ -18,11 +17,7 @@ export class ProjectService extends HttpApiService {
       super(authContext, errorHandler, customBasePath);
    }
 
-   async getUserProjects(
-      userId: string,
-      filter?: string
-   ): Promise<ApiResult<ProjectModel[]>> {
-      void userId;
+   async getUserProjects(filter?: string): Promise<ApiResult<ProjectModel[]>> {
       return this.wrap(async () => {
          const result = await this.createHostClient().getProjects({ filter });
          return result.items || [];
@@ -111,16 +106,6 @@ export class ProjectService extends HttpApiService {
             this.buildPath("/project/foundation-models")
          );
          return result;
-      });
-   }
-
-   private createHostClient(): HostClient {
-      const config = this.getApiClientConfiguration();
-      return new HostClient({
-         basePath: config.basePath,
-         accessToken: this.currentAuthContext.accessToken,
-         credentials: config.credentials as RequestCredentials,
-         headers: config.headers
       });
    }
 }

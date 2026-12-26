@@ -1,23 +1,16 @@
-"""OKF v0.2 concept model: the canonical unit of curated knowledge.
+"""OKF v0.3 concept model: the canonical unit of curated knowledge.
 
 An ``OkfConcept`` is one markdown concept with YAML frontmatter, per the Open
-Knowledge Format v0.2 spec. This model carries the frontmatter fields OKF v0.2
-defines (``type``, ``title``, ``description``, ``tags``, ``status``,
-``generated``, ``verified``, ``stale_after``, ``sources``, ``runtime``,
-``parameters``, ``executor``, ``attester``, ``usage_window``) plus the
-markdown body. It is intentionally kept aligned with the OKF spec rather than
-with any older runtime-specific schema.
+Knowledge Format v0.3 spec: the core fields (``type``, ``title``,
+``description``, ``resource``, ``tags``, ``status``, ``superseded_by``) plus
+attestation (``generated``, ``verified``, ``stale_after``, ``sources``) and
+the markdown body. Unknown frontmatter keys are preserved verbatim rather than
+modeled until a real consumer needs them.
 
 This is the **source-of-truth** model. The LanceDB index layer is fed from it
 via :func:`concept_to_index_document` (a one-way projection) and is disposable.
-
-The attestation fields that OKF v0.2 added (``runtime``, ``parameters``,
-``computation``, ``executor``, ``attester``, ``usage_window``) are modeled
-*loosely* here as plain ``dict``/``list`` scalars rather than nested Pydantic
-classes. Today no internal consumer reads them; they round-trip verbatim
-through the YAML serialization in :mod:`frontmatter`. When a real consumer
-(e.g. an LLM enrichment pass or an attestation verifier) needs typed access,
-promote the field in question to a model at that point.
+:func:`concept_view` adds the server-computed lifecycle fields served by the
+API.
 
 Relationship edges are expressed as ordinary markdown links in the concept
 ``body`` (OKF §6), not as a dedicated frontmatter field, so bundles stay
@@ -30,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from kontext.schema import (
     OkfConcept,
+    OkfConceptView,
 )
 
 if TYPE_CHECKING:
@@ -37,6 +31,38 @@ if TYPE_CHECKING:
 
 #: Concept id namespace prefix used when projecting to a KnowledgeDocument.
 _KNOWLEDGE_DOC_ID_PREFIX = "knowledge"
+
+#: Fields that exist only on the API view, never on a stored concept.
+_DERIVED_VIEW_FIELDS = frozenset(
+    {"stale", "agentVisible", "trustTier", "agent_visible", "trust_tier"}
+)
+
+
+def strip_derived_fields(concept: OkfConcept | OkfConceptView) -> OkfConcept:
+    """Return the stored concept without API-computed view fields."""
+    data = concept.model_dump()
+    has_derived = any(key in data for key in _DERIVED_VIEW_FIELDS)
+    if isinstance(concept, OkfConcept) and not has_derived:
+        return concept
+    if has_derived:
+        data = {key: value for key, value in data.items() if key not in _DERIVED_VIEW_FIELDS}
+    return OkfConcept.model_validate(data)
+
+
+def concept_view(concept: OkfConcept) -> OkfConceptView:
+    """Wrap a stored concept with the server-computed lifecycle fields."""
+    from .trust import concept_trust_tier, is_concept_fresh, is_concept_stale
+
+    clean = strip_derived_fields(concept)
+    metadata = concept_to_index_document(clean).metadata
+    return OkfConceptView.model_validate(
+        {
+            **clean.model_dump(),
+            "stale": is_concept_stale(metadata),
+            "agentVisible": is_concept_fresh(metadata),
+            "trustTier": concept_trust_tier(clean),
+        }
+    )
 
 
 def concept_to_index_document(concept: OkfConcept) -> "KnowledgeDocument":  # noqa: UP037

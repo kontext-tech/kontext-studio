@@ -87,7 +87,6 @@ async def resume_execution_run_input_async(
     user,
     project,
     query_access_context: QueryAccessContext,
-    queue_client,
 ) -> None:
     """Resume a paused execution run through the existing agent/session pipeline."""
     chat_handler = ChatHandler()
@@ -101,7 +100,6 @@ async def resume_execution_run_input_async(
         runtime_provider = build_authorized_runtime_provider(
             project_id=str(project_id),
             access_context=query_access_context,
-            queue_client=queue_client,
         )
 
         effective_user_id = str(getattr(user, "id", ""))

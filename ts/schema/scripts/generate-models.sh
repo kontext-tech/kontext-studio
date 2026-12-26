@@ -61,7 +61,7 @@ rm -rf "$GEN_DIR"
 # - `--type-mappings` replaces the bytearray/UUID/EmailStr post-process passes.
 # - `--type-overrides` keeps `ChartBlockData` as its `ChartSpec` target instead
 #   of introducing a RootModel wrapper (matches the previous contract).
-# - `--base-class-map` routes the four OKF models and the update-chat-session
+# - `--base-class-map` routes the five OKF models and the update-chat-session
 #   request through the hand-written policy bases in `kontext.schema.policies`
 #   (UTC normalization and omit-only null rejection) instead of patching the
 #   generated source afterwards.
@@ -84,7 +84,7 @@ uv run --group codegen datamodel-codegen \
   --use-default-kwarg \
   --output-datetime-class datetime \
   --base-class kontext.schema.base.SchemaModel \
-  --base-class-map '{"OkfAttestation":"kontext.schema.policies.UtcModel","OkfConcept":"kontext.schema.policies.UtcModel","OkfProvenanceActor":"kontext.schema.policies.UtcModel","OkfSource":"kontext.schema.policies.UtcModel","UpdateChatSessionRequest":"kontext.schema.policies.OmitOnlyUpdateModel"}' \
+  --base-class-map '{"OkfAttestation":"kontext.schema.policies.UtcModel","OkfConcept":"kontext.schema.policies.UtcModel","OkfConceptView":"kontext.schema.policies.UtcModel","OkfProvenanceActor":"kontext.schema.policies.UtcModel","OkfSource":"kontext.schema.policies.UtcModel","UpdateChatSessionRequest":"kontext.schema.policies.OmitOnlyUpdateModel"}' \
   --model-name-map '{"BaseModel":"KontextBaseModel"}' \
   --naming-strategy primary-first \
   --type-mappings string+uuid=string string+binary=string string+email=string \

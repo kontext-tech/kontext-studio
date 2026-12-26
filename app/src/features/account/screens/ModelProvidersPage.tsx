@@ -1,10 +1,10 @@
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { RouteNames } from "@/types";
 import {
    ModelProviderSettingsPanel,
    type ModelProviderSettingsPanelHandle
-} from "@kontext-tech/chat";
+} from "@kontext-tech/account";
 import { PlusOutlined } from "@kontext-tech/icons";
 import { ProjectService } from "@kontext-tech/project";
 import { useService } from "@kontext-tech/app-runtime/hooks";
@@ -37,7 +37,6 @@ const ModelProvidersPage = () => {
          title="AI Models"
          description="Configure the AI models available to Kontext Studio"
          routeName={RouteNames.USER_MODEL_CONNECTIONS}
-         type="website"
          showBreadcrumb={false}
          actions={
             <Button
@@ -62,9 +61,6 @@ const ModelProvidersPage = () => {
             errorHandler={apiErrorHandler}
             loadFoundationModels={loadFoundationModels}
             ui={ui}
-            showDescription={false}
-            displayMode="plain"
-            advancedCollapsed
          />
       </PageContainer>
    );

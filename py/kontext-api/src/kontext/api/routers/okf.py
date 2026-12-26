@@ -24,22 +24,16 @@ from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
 from kontext.auth import ProjectPermissions
-from kontext.catalog.knowledge_service import (
-    coerce_concept,
-    stamp_human_edit,
-    stamp_human_verification,
-)
 from kontext.common.protocols import IKnowledgeServiceProtocol
 from kontext.okf import (
     OkfBundle,
     OkfConceptStore,
     is_valid_concept_id,
     load_bundle,
-    validate_bundle,
     validate_concept_id,
     write_bundle,
 )
-from kontext.schema import OkfConcept
+from kontext.schema import OkfConcept, OkfConceptView
 
 from ..dependencies import (
     PROJECT_ID_QUERY,
@@ -63,14 +57,13 @@ CATALOG_WRITE_AUTH = create_auth_dependency(required_permissions=[ProjectPermiss
 async def _service(auth_context: AuthContext[Any]) -> IKnowledgeServiceProtocol:
     """Resolve the project's knowledge service through the canonical composition.
 
-    OKF curation never dispatches background runs, so the authorized provider
-    is built without a queue client. Storage paths and the knowledge index are
-    resolved through the provider (project-scoped), never from request headers.
+    OKF curation never dispatches background runs. Storage paths and the
+    knowledge index are resolved through the provider (project-scoped), never
+    from request headers.
     """
     runtime_provider = build_authorized_runtime_provider(
         project_id=str(auth_context.project_id),
         access_context=build_query_access_context(auth_context),
-        queue_client=None,
     )
     service = runtime_provider.get_knowledge_service()
     if service is None:
@@ -90,21 +83,10 @@ def _actor_label(auth_context: AuthContext[Any]) -> str:
 async def list_okf_concepts(
     project_id: PROJECT_ID_QUERY,
     auth_context: AuthContext[Any] = CATALOG_READ_AUTH,
-) -> list[OkfConcept]:
+) -> list[OkfConceptView]:
     """List all curated OKF concepts in the project."""
     service = await _service(auth_context)
     return await service.list_concepts()
-
-
-@router.get("/warnings", operation_id="ListOkfStoreWarnings")
-async def list_okf_store_warnings(
-    project_id: PROJECT_ID_QUERY,
-    auth_context: AuthContext[Any] = CATALOG_READ_AUTH,
-) -> dict[str, Any]:
-    """Report files in the durable store that could not be loaded as concepts."""
-    service = await _service(auth_context)
-    _concepts, warnings = await service.list_concepts_with_warnings()
-    return {"projectId": str(project_id), "warnings": warnings}
 
 
 @router.get("/concepts/search", operation_id="SearchOkfConcepts")
@@ -113,7 +95,7 @@ async def search_okf_concepts(
     query: str,
     limit: int = 10,
     auth_context: AuthContext[Any] = CATALOG_READ_AUTH,
-) -> list[OkfConcept]:
+) -> list[OkfConceptView]:
     """Semantic + lexical search over curated OKF concepts.
 
     Returns what an agent sees: current, fresh, non-superseded concepts.
@@ -132,7 +114,7 @@ async def verify_okf_concept(
         description="Optional new ISO 8601 review date for the concept",
     ),
     auth_context: AuthContext[Any] = CATALOG_WRITE_AUTH,
-) -> OkfConcept:
+) -> OkfConceptView:
     """Record a human verification event, optionally refreshing ``stale_after``.
 
     Promotes a draft to ``stable``. Verification is recorded as
@@ -140,18 +122,17 @@ async def verify_okf_concept(
     """
     _validate_id(concept_id)
     service = await _service(auth_context)
-    existing = await service.get_concept(concept_id)
-    if existing is None:
-        raise HTTPException(status_code=404, detail=f"OKF concept '{concept_id}' not found")
     try:
-        verified = stamp_human_verification(
-            existing,
+        verified = await service.verify_concept(
+            concept_id,
             actor=_actor_label(auth_context),
             stale_after=stale_after,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return await service.upsert_concept(coerce_concept(verified))
+    if verified is None:
+        raise HTTPException(status_code=404, detail=f"OKF concept '{concept_id}' not found")
+    return verified
 
 
 @router.get("/concepts/{concept_id:path}", operation_id="GetOkfConcept")
@@ -159,7 +140,7 @@ async def get_okf_concept(
     project_id: PROJECT_ID_QUERY,
     concept_id: str,
     auth_context: AuthContext[Any] = CATALOG_READ_AUTH,
-) -> OkfConcept:
+) -> OkfConceptView:
     """Fetch a single curated OKF concept by id."""
     service = await _service(auth_context)
     concept = await service.get_concept(concept_id)
@@ -174,7 +155,7 @@ async def upsert_okf_concept(
     concept_id: str,
     concept: OkfConcept,
     auth_context: AuthContext[Any] = CATALOG_WRITE_AUTH,
-) -> OkfConcept:
+) -> OkfConceptView:
     """Create or replace a curated OKF concept, refreshing the knowledge index.
 
     The server stamps human provenance on content changes and preserves the
@@ -183,9 +164,7 @@ async def upsert_okf_concept(
     _validate_id(concept_id)
     payload = concept.model_copy(update={"id": concept_id})
     service = await _service(auth_context)
-    existing = await service.get_concept(concept_id)
-    stamped = stamp_human_edit(existing, payload, actor=_actor_label(auth_context))
-    return await service.upsert_concept(coerce_concept(stamped))
+    return await service.update_concept(payload, actor=_actor_label(auth_context))
 
 
 @router.delete("/concepts/{concept_id:path}", operation_id="DeleteOkfConcept")
@@ -251,7 +230,8 @@ async def import_okf_bundle(
 
     With ``dryRun`` the bundle is parsed and classified (new vs replaced
     concept ids) without writing, so a UI can preview an import before
-    overwriting existing concepts.
+    overwriting existing concepts. Files that are not concepts or fail to
+    parse are reported in ``warnings`` instead of failing the import.
     """
     if not file.filename or not file.filename.endswith(".tar.gz"):
         raise HTTPException(status_code=400, detail="Upload must be a .tar.gz bundle")
@@ -269,7 +249,6 @@ async def import_okf_bundle(
                 # Allow bundles that were not wrapped in a ``bundle/`` dir.
                 bundle_dir = Path(tmp)
             bundle = load_bundle(bundle_dir)
-            conformance = validate_bundle(bundle_dir)
     except HTTPException:
         raise
     except Exception as exc:
@@ -278,7 +257,6 @@ async def import_okf_bundle(
         raise HTTPException(status_code=400, detail=detail) from exc
 
     warnings: list[str] = list(bundle.warnings)
-    warnings.extend(f"{issue.path}: {issue.message}" for issue in conformance.issues)
 
     concepts: list[OkfConcept] = []
     for concept in bundle:
@@ -295,14 +273,14 @@ async def import_okf_bundle(
     replaced_ids = [c.id or "" for c in concepts if (c.id or "") in existing_ids]
 
     if not dry_run:
-        await service.upsert_concepts([coerce_concept(concept) for concept in concepts])
+        await service.upsert_concepts(concepts)
         _persist_bundle_metadata(str(project_id), bundle.metadata)
 
     return {
         "projectId": str(project_id),
         "dryRun": dry_run,
         "importedConceptCount": len(concepts),
-        "conformanceWarnings": warnings,
+        "warnings": warnings,
         "conceptIds": [concept.id for concept in concepts],
         "newConceptIds": new_ids,
         "replacedConceptIds": replaced_ids,

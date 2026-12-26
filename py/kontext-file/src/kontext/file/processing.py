@@ -16,11 +16,10 @@ from typing import Literal
 from uuid import UUID
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor
-from kontext.common.messaging import IQueueClient
 from kontext.common.project_scoped import ProjectScopedService
 from kontext.common.utils.enum_utils import safe_enum_conversion
 from kontext.common.utils.file_storage import is_system_managed_project_file_prefix
-from kontext.jobs.job_run_dispatch import create_queued_job_run_and_maybe_dispatch
+from kontext.jobs.job_run_dispatch import create_queued_job_run
 from kontext.jobs.service import JobService
 from kontext.jobs.workflows import (
     WorkflowJobStepDefinition,
@@ -71,10 +70,8 @@ class FileProcessingService(ProjectScopedService):
         self,
         *,
         project_id: UUID | str,
-        queue_client: IQueueClient | None = None,
     ):
         super().__init__(project_id)
-        self._queue_client = queue_client
 
     async def _queue_lakehouse_ingest(
         self,
@@ -142,20 +139,15 @@ class FileProcessingService(ProjectScopedService):
         trigger_type: JobTriggerType = JobTriggerType.MANUAL,
         trigger_configuration: dict[str, str] | None = None,
     ) -> None:
-        await create_queued_job_run_and_maybe_dispatch(
+        await create_queued_job_run(
             project_id=self.project_id,
-            queue_client=self._queue_client,
             job_id=dispatch_plan.job_id,
             parameters=dispatch_plan.parameters,
-            job_type=dispatch_plan.job_type,
-            job_name=dispatch_plan.job_name,
-            timeout_seconds=dispatch_plan.timeout_seconds,
             triggered_by=triggered_by,
             trigger_type=trigger_type,
             trigger_configuration=(
                 json.dumps(trigger_configuration) if trigger_configuration else None
             ),
-            priority=dispatch_plan.priority,
         )
 
     async def _build_lakehouse_ingest_dispatch_plan(
@@ -480,7 +472,6 @@ class FileProcessingService(ProjectScopedService):
         return await WorkflowOrchestrationService().start_workflow_async(
             project_id=self.project_uuid,
             workflow=workflow_request,
-            queue_client=self._queue_client,
         )
 
     @staticmethod

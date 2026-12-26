@@ -6,10 +6,9 @@ import logging
 from uuid import UUID
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor
-from kontext.common.messaging import IQueueClient
 from kontext.common.project_scoped import ProjectScopedService
 from kontext.data import CatalogDataService
-from kontext.jobs.job_run_dispatch import create_queued_job_run_and_maybe_dispatch
+from kontext.jobs.job_run_dispatch import create_queued_job_run
 from kontext.jobs.service import JobService
 from kontext.schema import CatalogConnection, CatalogConnectionKind, TriggerActorModel
 
@@ -21,14 +20,8 @@ logger = logging.getLogger(__name__)
 class CatalogSyncDispatchService(ProjectScopedService):
     """Dispatches catalog-owned background sync jobs."""
 
-    def __init__(
-        self,
-        *,
-        project_id: UUID | str,
-        queue_client: IQueueClient | None = None,
-    ) -> None:
+    def __init__(self, *, project_id: UUID | str) -> None:
         super().__init__(project_id)
-        self._queue_client = queue_client
         self._catalog_data_service = CatalogDataService(project_id)
 
     async def queue_initial_sync(
@@ -60,16 +53,11 @@ class CatalogSyncDispatchService(ProjectScopedService):
             error_message=None,
         )
         try:
-            await create_queued_job_run_and_maybe_dispatch(
+            await create_queued_job_run(
                 project_id=self.project_id,
-                queue_client=self._queue_client,
                 job_id=job_entity.id,
                 parameters={"connection_id": connection.id},
-                job_type=job_metadata.type,
-                job_name=job_entity.name or job_metadata.name or job_metadata.type,
-                timeout_seconds=job_entity.timeout,
                 triggered_by=triggered_by,
-                priority=5,
             )
         except Exception as exc:
             logger.exception(

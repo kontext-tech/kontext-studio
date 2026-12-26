@@ -19,19 +19,39 @@ if TYPE_CHECKING:
 
     from kontext.schema import OkfConcept
 
-#: Lifecycle status vocabulary. OKF §5.4 defines draft | stable | deprecated;
-#: ``proposed``/``active``/``pending``/``retired``/``archived`` are Kontext's
-#: legacy aliases, accepted for reading older bundles. This is the single
-#: Python definition of the mapping (the app mirrors it in
-#: ``conceptPresentation.ts``).
-CURRENT_STATUSES = frozenset({"stable", "active"})
-DRAFT_STATUSES = frozenset({"draft", "proposed", "pending"})
-RETIRED_STATUSES = frozenset({"deprecated", "retired", "archived"})
+#: Lifecycle status vocabulary (OKF §5.4): draft | stable | deprecated.
+CURRENT_STATUSES = frozenset({"stable"})
+DRAFT_STATUSES = frozenset({"draft"})
+RETIRED_STATUSES = frozenset({"deprecated"})
 
-#: Trust tier values (OKF v0.3 §5.3), lowest to highest.
+#: Kontext's legacy status values, normalized once on read and write.
+LEGACY_STATUS_ALIASES = {
+    "active": "stable",
+    "proposed": "draft",
+    "pending": "draft",
+    "retired": "deprecated",
+    "archived": "deprecated",
+}
+
+#: Trust tiers: whether a person confirmed the current content.
 TRUST_UNVERIFIED = "unverified"
-TRUST_MACHINE_CONFIRMED = "machine-confirmed"
 TRUST_HUMAN_REVIEWED = "human-reviewed"
+
+
+def normalize_status(status: Any) -> Any:
+    """Normalize a status value onto the OKF v0.3 vocabulary.
+
+    Canonical values are lowercased; Kontext's legacy aliases map onto their
+    OKF equivalent. Unknown values are returned unchanged.
+    """
+    if status is None:
+        return None
+    text = str(status).strip().lower()
+    if not text:
+        return status
+    if text in CURRENT_STATUSES or text in DRAFT_STATUSES or text in RETIRED_STATUSES:
+        return text
+    return LEGACY_STATUS_ALIASES.get(text, status)
 
 
 def parse_instant(value: Any) -> datetime | None:
@@ -78,9 +98,10 @@ def status_kind(status: Any) -> str:
     ``unknown`` (any value outside the vocabulary — not ``stable`` per OKF §5.4),
     or ``absent`` (missing/empty, which means the default ``stable``).
     """
-    if status is None:
+    normalized = normalize_status(status)
+    if normalized is None:
         return "absent"
-    text = str(status).strip().lower()
+    text = str(normalized).strip().lower()
     if not text:
         return "absent"
     if text in CURRENT_STATUSES:
@@ -150,20 +171,19 @@ def _current_verification_events(
 
 
 def trust_tier(metadata: Mapping[str, Any]) -> str:
-    """Compute the OKF v0.3 trust tier from current verification events (§5.3).
+    """Compute the trust tier from current human verification events.
 
     ``verified_events`` is the projected list of ``{"by", "at"}`` events.
     An event is current when its ``at`` is at or after ``generated.at`` (or
     when ``generated`` is absent). Events without ``by`` and ``at`` are
-    ignored. Only a current ``human:`` actor earns ``human-reviewed``.
+    ignored. Only a current ``human:`` actor earns ``human-reviewed``; other
+    verification events are preserved but do not raise the tier.
     """
     generated_at = parse_instant(metadata.get("generated_at"))
     current = _current_verification_events(metadata.get("verified_events"), generated_at)
 
     if any(by.lower().startswith("human:") for by, _ in current):
         return TRUST_HUMAN_REVIEWED
-    if current:
-        return TRUST_MACHINE_CONFIRMED
     return TRUST_UNVERIFIED
 
 

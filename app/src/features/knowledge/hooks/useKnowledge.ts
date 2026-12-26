@@ -1,7 +1,7 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
 import { KnowledgeService, type OkfImportResult } from "@kontext-tech/project";
-import type { OkfConcept } from "@kontext-tech/schema";
+import type { OkfConcept, OkfConceptView } from "@kontext-tech/schema";
 import {
    useMutation,
    useQuery,
@@ -15,9 +15,7 @@ export const knowledgeQueryKeys = {
    concepts: (projectId: string) =>
       [...knowledgeQueryKeys.all(projectId), "concepts"] as const,
    concept: (projectId: string, conceptId: string) =>
-      [...knowledgeQueryKeys.all(projectId), "concept", conceptId] as const,
-   warnings: (projectId: string) =>
-      [...knowledgeQueryKeys.all(projectId), "warnings"] as const
+      [...knowledgeQueryKeys.all(projectId), "concept", conceptId] as const
 };
 
 const unwrap = <T>(
@@ -82,7 +80,7 @@ const useInvalidateKnowledge = (projectId?: string | null) => {
 export const useUpsertConcept = (
    projectId?: string | null
 ): UseMutationResult<
-   OkfConcept,
+   OkfConceptView,
    Error,
    { conceptId: string; concept: OkfConcept }
 > => {
@@ -125,7 +123,7 @@ export const useDeleteConcept = (
 export const useVerifyConcept = (
    projectId?: string | null
 ): UseMutationResult<
-   OkfConcept,
+   OkfConceptView,
    Error,
    { conceptId: string; staleAfter?: string }
 > => {
@@ -141,18 +139,6 @@ export const useVerifyConcept = (
          return unwrap(result, "Failed to verify knowledge concept");
       },
       onSuccess: invalidate
-   });
-};
-
-export const useStoreWarnings = (projectId?: string | null) => {
-   const service = useKnowledgeService();
-   return useQuery({
-      queryKey: knowledgeQueryKeys.warnings(projectId ?? ""),
-      enabled: Boolean(projectId),
-      queryFn: async () => {
-         const result = await service.getStoreWarnings(projectId as string);
-         return unwrap(result, "Failed to load knowledge store warnings");
-      }
    });
 };
 

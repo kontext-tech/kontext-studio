@@ -1,4 +1,4 @@
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import ConnectionSettingsFields from "@/features/projects/components/data-sources/ConnectionSettingsFields";
 import {
    buildConnectionRequest,
@@ -12,6 +12,7 @@ import {
    getLatestWarning,
    getReadinessStatus
 } from "@/features/projects/components/data-sources/presentation";
+import { useCatalogProviders } from "@/features/projects/hooks/useCatalogProviders";
 import { useCatalogSyncPolling } from "@/features/projects/hooks/useCatalogSyncPolling";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { RouteNames } from "@/types";
@@ -26,10 +27,7 @@ import {
 } from "@kontext-tech/icons";
 import { CatalogService, useProject } from "@kontext-tech/project";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
-import type {
-   CatalogConnection,
-   CatalogProviderDefinition
-} from "@kontext-tech/schema";
+import type { CatalogConnection } from "@kontext-tech/schema";
 import { useUiApp } from "@kontext-tech/ui";
 import {
    Alert,
@@ -59,10 +57,22 @@ const ProjectCatalogsPage = () => {
    const { message, modal } = useUiApp();
    const [form] = Form.useForm<CatalogFormValues>();
 
-   const [providers, setProviders] = useState<CatalogProviderDefinition[]>([]);
+   const providersQuery = useCatalogProviders(currentProjectId);
+   const providers = useMemo(
+      () => providersQuery.data ?? [],
+      [providersQuery.data]
+   );
    const [connections, setConnections] = useState<CatalogConnection[]>([]);
-   const [isLoading, setIsLoading] = useState(true);
+   const [isConnectionsLoading, setIsConnectionsLoading] = useState(true);
    const [pageError, setPageError] = useState<string | null>(null);
+   const isLoading = isConnectionsLoading || providersQuery.isLoading;
+   const effectivePageError =
+      pageError ??
+      (providersQuery.error instanceof Error
+         ? providersQuery.error.message
+         : providersQuery.isError
+           ? "Failed to load data sources."
+           : null);
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [editingConnection, setEditingConnection] =
       useState<CatalogConnection | null>(null);
@@ -134,35 +144,22 @@ const ProjectCatalogsPage = () => {
          return;
       }
 
-      setIsLoading(true);
+      setIsConnectionsLoading(true);
       setPageError(null);
 
-      const [providersResult, connectionsResult] = await Promise.all([
-         catalogService.listProviders(currentProjectId),
-         catalogService.listConnections(currentProjectId)
-      ]);
-
-      if (providersResult.succeed && providersResult.data) {
-         setProviders(providersResult.data);
-      } else {
-         setProviders([]);
-      }
+      const connectionsResult =
+         await catalogService.listConnections(currentProjectId);
 
       if (connectionsResult.succeed && connectionsResult.data) {
          setConnections(connectionsResult.data);
       } else {
          setConnections([]);
-      }
-
-      if (!providersResult.succeed || !connectionsResult.succeed) {
          setPageError(
-            providersResult.error?.title ||
-               connectionsResult.error?.title ||
-               "Failed to load data sources."
+            connectionsResult.error?.title || "Failed to load data sources."
          );
       }
 
-      setIsLoading(false);
+      setIsConnectionsLoading(false);
    }, [catalogService, currentProjectId]);
 
    useEffect(() => {
@@ -417,12 +414,12 @@ const ProjectCatalogsPage = () => {
          }
       >
          <Space orientation="vertical" size="large" style={{ width: "100%" }}>
-            {pageError && (
+            {effectivePageError && (
                <Alert
                   type="warning"
                   showIcon
                   title="Data source page is partially unavailable"
-                  description={pageError}
+                  description={effectivePageError}
                />
             )}
 

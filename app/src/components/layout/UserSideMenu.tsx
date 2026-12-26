@@ -1,5 +1,5 @@
 import { getUserMenuItems } from "@/utils/menuUtils";
-import { useSiteConfigStore } from "@kontext-tech/site";
+import { useSiteConfigStore } from "@kontext-tech/common";
 import { Flex } from "antd";
 import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";

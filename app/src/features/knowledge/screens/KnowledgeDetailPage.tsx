@@ -5,7 +5,6 @@ import ConceptTrustTag from "@/features/knowledge/components/ConceptTrustTag";
 import {
    useDeleteConcept,
    useKnowledgeConcept,
-   useKnowledgeConcepts,
    useVerifyConcept
 } from "@/features/knowledge/hooks/useKnowledge";
 import {
@@ -56,7 +55,6 @@ const KnowledgeDetailPage = () => {
 
    const [editorOpen, setEditorOpen] = useState(false);
    const conceptQuery = useKnowledgeConcept(projectId, conceptId);
-   const conceptsQuery = useKnowledgeConcepts(projectId);
    const deleteConcept = useDeleteConcept(projectId);
    const verifyConcept = useVerifyConcept(projectId);
 
@@ -66,15 +64,14 @@ const KnowledgeDetailPage = () => {
       if (!concept?.body) {
          return "";
       }
-      const concepts = conceptsQuery.data ?? [];
-      const existingIds = new Set(concepts.map((item) => item.id || ""));
-      return resolveConceptLinks(concept.body, concept.id || "", (targetId) => {
-         if (!existingIds.has(targetId) || !currentProject) {
-            return null;
-         }
-         return getKnowledgeDetailPath(currentProject, targetId);
-      });
-   }, [concept, conceptsQuery.data, currentProject, getKnowledgeDetailPath]);
+      // Link resolution needs no concept list: a target that does not exist
+      // yet opens the concept page's "not found" state instead.
+      return resolveConceptLinks(concept.body, concept.id || "", (targetId) =>
+         currentProject
+            ? getKnowledgeDetailPath(currentProject, targetId)
+            : null
+      );
+   }, [concept, currentProject, getKnowledgeDetailPath]);
 
    const handleVerify = async () => {
       if (!concept?.id) {
@@ -124,9 +121,6 @@ const KnowledgeDetailPage = () => {
    const supersededTarget = concept?.superseded_by
       ? resolveConceptTarget(concept.superseded_by, concept.id || "")
       : null;
-   const supersededExists =
-      supersededTarget !== null &&
-      (conceptsQuery.data ?? []).some((item) => item.id === supersededTarget);
    const sources = concept?.attestation?.sources ?? [];
 
    return (
@@ -224,7 +218,7 @@ const KnowledgeDetailPage = () => {
                      type="info"
                      showIcon
                      message={
-                        supersededTarget && supersededExists ? (
+                        supersededTarget ? (
                            <Space>
                               <span>Deprecated — replaced by</span>
                               <Typography.Link
@@ -240,8 +234,6 @@ const KnowledgeDetailPage = () => {
                                  {supersededTarget}
                               </Typography.Link>
                            </Space>
-                        ) : supersededTarget ? (
-                           `Deprecated — replaced by ${supersededTarget} (not written yet)`
                         ) : (
                            "Deprecated — retired and no longer served to agents."
                         )

@@ -4,7 +4,6 @@ import type {
 } from "@kontext-tech/common/types";
 import { ApiResult } from "@kontext-tech/common/types";
 import { HttpApiService } from "@kontext-tech/common/services";
-import { HostClient } from "@kontext-tech/host-api";
 import type { UserWithRolesModel } from "@kontext-tech/schema";
 
 export class IdentityService extends HttpApiService {
@@ -31,15 +30,5 @@ export class IdentityService extends HttpApiService {
       } catch (error) {
          return ApiResult.failure(await this.handleApiError(error));
       }
-   }
-
-   private createHostClient(): HostClient {
-      const config = this.getApiClientConfiguration();
-      return new HostClient({
-         basePath: config.basePath,
-         accessToken: this.currentAuthContext.accessToken,
-         credentials: config.credentials as RequestCredentials,
-         headers: config.headers
-      });
    }
 }

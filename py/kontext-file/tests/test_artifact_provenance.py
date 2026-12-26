@@ -62,7 +62,6 @@ def _create_service(project_id: UUID) -> FileService:
     return FileService(
         project_id=project_id,
         storage_provider=get_storage_provider(force_new=True),
-        queue_client=None,
     )
 
 

@@ -9,14 +9,13 @@ import time
 from uuid import UUID
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor, user_actor
-from kontext.common.messaging import IQueueClient
 from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.data import (
     ExecutionRunContextDataService,
     QueryHistoryDataService,
     QuerySessionDataService,
 )
-from kontext.jobs.job_run_dispatch import create_job_run_and_maybe_dispatch
+from kontext.jobs.job_run_dispatch import create_job_run
 from kontext.jobs.lifecycle import ExecutionLifecycleService
 from kontext.jobs.polling import poll_job_run_completion
 from kontext.query.jobs.execute_query_job import ExecuteQueryJob, ExecuteQueryParams
@@ -46,13 +45,9 @@ async def execute_query_sync(
     *,
     request: QueryExecRequest,
     access_context: QueryAccessContext,
-    queue_client: IQueueClient | None,
 ) -> QueryResponse:
     session = _get_authorized_active_session(request=request, access_context=access_context)
     project_id = UUID(str(session.project_id))
-
-    if not queue_client:
-        raise QueryServiceError(503, "Queue service unavailable. Cannot execute query.")
 
     query_timeout = int(request.query_timeout_seconds or 300)
     job_run = await _create_query_execution_run(
@@ -62,7 +57,6 @@ async def execute_query_sync(
         engine_type=session.engine_type,
         user_id=access_context.user_id,
         actor_label=access_context.actor_label,
-        queue_client=queue_client,
     )
     job_run_id = UUID(str(job_run.id))
 
@@ -154,12 +148,8 @@ async def execute_query_async(
     *,
     request: QueryExecRequest,
     access_context: QueryAccessContext,
-    queue_client: IQueueClient | None,
 ) -> ExecutionRunModel:
     session = _get_authorized_active_session(request=request, access_context=access_context)
-
-    if not queue_client:
-        raise QueryServiceError(503, "Queue service unavailable. Cannot execute query.")
 
     job_run = await _create_query_execution_run(
         request=request,
@@ -168,7 +158,6 @@ async def execute_query_async(
         engine_type=session.engine_type,
         user_id=access_context.user_id,
         actor_label=access_context.actor_label,
-        queue_client=queue_client,
     )
     return _EXECUTION_LIFECYCLE.project_job_run(job_run)
 
@@ -212,7 +201,6 @@ async def _create_query_execution_run(
     engine_type: QueryEngineType | str,
     user_id: UUID,
     actor_label: str | None = None,
-    queue_client: IQueueClient,
 ):
     query_timeout = int(request.query_timeout_seconds or 300)
     params = ExecuteQueryParams(
@@ -234,9 +222,8 @@ async def _create_query_execution_run(
     triggered_by_actor = request.triggered_by or user_actor(str(user_id))
     triggered_by_label = actor_label or format_trigger_actor(triggered_by_actor)
 
-    job_run, _dispatched = await create_job_run_and_maybe_dispatch(
+    job_run = await create_job_run(
         project_id=project_id,
-        queue_client=queue_client,
         owner_id=user_id,
         job_class=ExecuteQueryJob,
         job_params=params,
@@ -244,7 +231,6 @@ async def _create_query_execution_run(
         trigger_type=JobTriggerType.INTERACTIVE,
         created_by=triggered_by_label,
         timeout_minutes=int(max(1, (query_timeout + 60) // 60)),
-        priority=10,
         on_run_created=lambda run: _upsert_query_execution_context(
             project_id=project_id,
             job_run_id=UUID(str(run.id)),

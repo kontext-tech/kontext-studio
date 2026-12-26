@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
-from .okf_concept import OkfConcept
+from .okf_concept_view import OkfConceptView
 
 
 class KnowledgeSearchResult(SchemaModel):
@@ -25,7 +25,7 @@ class KnowledgeSearchResult(SchemaModel):
     message: Annotated[str, Field(description="Operation result message")]
     error: Annotated[str | None, Field(description="Error details if any")] = None
     concepts: Annotated[
-        list[OkfConcept],
+        list[OkfConceptView],
         Field(
             description="Curated OKF concepts relevant to the request",
             validate_default=True,

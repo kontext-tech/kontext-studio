@@ -55,7 +55,7 @@ def local_project_id(monkeypatch: pytest.MonkeyPatch, tmp_path):
 async def test_event_service_creates_queued_run_without_queue(
     local_project_id, caplog: pytest.LogCaptureFixture
 ):
-    service = EventService(project_id=local_project_id, queue_client=None)
+    service = EventService(project_id=local_project_id)
     file_data = SimpleFileEventData(
         id="11111111-1111-4111-8111-111111111111",
         name="orders.csv",
@@ -79,7 +79,7 @@ async def test_event_service_creates_queued_run_without_queue(
 async def test_event_service_records_datatable_artifacts_without_ingest_jobs(
     local_project_id, caplog: pytest.LogCaptureFixture
 ):
-    service = EventService(project_id=local_project_id, queue_client=None)
+    service = EventService(project_id=local_project_id)
     file_data = SimpleFileEventData(
         id="33333333-3333-4333-8333-333333333333",
         name="query-result.dt",

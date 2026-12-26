@@ -85,7 +85,6 @@ class TestOkfConceptStore:
                 generated=OkfProvenanceActor(by="agent/v1", at=datetime(2026, 6, 1, tzinfo=UTC)),
                 stale_after=__import__("datetime").date(2026, 12, 31),
                 sources=[OkfSource(id="s1", resource="https://ex.com")],
-                runtime="bigquery",
             ),
         )
         store = OkfConceptStore(tmp_path / "okf")
@@ -96,7 +95,6 @@ class TestOkfConceptStore:
         assert restored.attestation.generated is not None
         assert restored.attestation.generated.by == "agent/v1"
         assert restored.attestation.stale_after is not None
-        assert restored.attestation.runtime == "bigquery"
         assert len(restored.attestation.sources) == 1
 
     def test_corrupt_bundle_file_returns_empty_not_raise(self, tmp_path) -> None:
@@ -127,7 +125,8 @@ class TestStoreResilienceV03:
         store.upsert_concepts([_concept("tables/orders")])
         (store._dir / "broken.md").write_text("---\ntype: [unclosed\n---\n", encoding="utf-8")
 
-        concepts, warnings = store.list_concepts_with_warnings()
+        concepts = store.list_concepts()
+        warnings = store.load().warnings
         assert [c.id for c in concepts] == ["tables/orders"]
         assert any("broken.md" in warning for warning in warnings)
 
@@ -167,6 +166,7 @@ class TestStoreResilienceV03:
         store.upsert_concepts([_concept("tables/orders")])
         (store._dir / "README.md").write_text("# Just docs\n", encoding="utf-8")
 
-        concepts, warnings = store.list_concepts_with_warnings()
+        concepts = store.list_concepts()
+        warnings = store.load().warnings
         assert [c.id for c in concepts] == ["tables/orders"]
         assert any("README.md" in warning for warning in warnings)

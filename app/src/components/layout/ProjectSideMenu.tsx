@@ -31,7 +31,6 @@ const ProjectSideMenuContent = ({
    const { hasRoutePermission } = usePermissionContext();
 
    const recentSessions = useChatSessionStore((state) => state.recentSessions);
-   const totalSessions = useChatSessionStore((state) => state.totalSessions);
    const chatService = useChatSessionStore((state) => state.chatService);
    const fetchRecentSessions = useChatSessionStore(
       (state) => state.fetchRecentSessions
@@ -58,17 +57,9 @@ const ProjectSideMenuContent = ({
          hasRoutePermission,
          routingContext,
          recentSessions,
-         totalSessions,
          collapsed
       );
-   }, [
-      project,
-      hasRoutePermission,
-      navigate,
-      recentSessions,
-      totalSessions,
-      collapsed
-   ]);
+   }, [project, hasRoutePermission, navigate, recentSessions, collapsed]);
 
    // Determine active keys
    const selectedKeys = useMemo(() => {

@@ -9,7 +9,6 @@ from uuid import UUID
 
 from kontext.common import BadRequestError, NotFoundError
 from kontext.common.jobs.trigger_actor import system_actor, user_actor
-from kontext.common.messaging import IQueueClient
 from kontext.data import JobRunDataService, JobRunLogDataService
 from kontext.schema import (
     AddJobRunLogRequest,
@@ -27,10 +26,7 @@ from kontext.schema import (
     UpdateJobRunWorkerRequest,
 )
 
-from .job_run_dispatch import (
-    create_queued_job_run_and_maybe_dispatch,
-    dispatch_job_run_if_configured,
-)
+from .job_run_dispatch import create_queued_job_run
 from .job_run_summary import enrich_job_run_display_summary
 from .workflows import WorkflowOrchestrationService
 
@@ -140,7 +136,6 @@ async def update_job_run_status_service(
     run_id: UUID,
     request: UpdateJobRunStatusRequest,
     auth_context: Any,
-    queue_client: IQueueClient | None = None,
 ) -> None:
     if not auth_context.resource:
         raise NotFoundError(f"Job run {run_id} not found")
@@ -163,7 +158,6 @@ async def update_job_run_status_service(
         await WorkflowOrchestrationService().handle_run_status_change_async(
             project_id=auth_context.project_id,
             run_id=run_id,
-            queue_client=queue_client,
         )
 
 
@@ -223,7 +217,6 @@ async def reset_job_runs_service(
     request: ResetJobRunsRequest,
     project_id: UUID,
     auth_context: Any,
-    queue_client: IQueueClient | None,
 ) -> JobResetResponse:
     logger.info(
         "Reset job runs request received: project_id=%s, job_run_ids=%s, reason=%s",
@@ -237,7 +230,6 @@ async def reset_job_runs_service(
     request_actor = get_request_actor(auth_context)
 
     reset_count = 0
-    dispatched_count = 0
 
     for run_id_str in request.job_run_ids:
         try:
@@ -263,17 +255,10 @@ async def reset_job_runs_service(
 
         try:
             trigger_config = json.dumps({"OriginalJobRunId": str(run_id)})
-            job_type = job_run.job.type if job_run.job and job_run.job.type else "unknown"
-            job_name = job_run.job.name if job_run.job and job_run.job.name else "Unknown Job"
-            timeout_seconds = job_run.job.timeout if job_run.job else 300
-            new_job_run, dispatched = await create_queued_job_run_and_maybe_dispatch(
+            new_job_run = await create_queued_job_run(
                 project_id=project_id,
-                queue_client=None,
                 job_id=job_run.job_id,
                 parameters=job_run.parameters,
-                job_type=job_type,
-                job_name=job_name,
-                timeout_seconds=timeout_seconds,
                 triggered_by=request_actor,
                 trigger_type=JobTriggerType.RETRY,
                 trigger_configuration=trigger_config,
@@ -313,35 +298,14 @@ async def reset_job_runs_service(
                 requested_by=request_actor,
                 reason=request.reason,
             )
-            dispatched = await dispatch_job_run_if_configured(
-                queue_client=queue_client,
-                project_id=project_id,
-                job_run_id=dispatch_run_id,
-                job_type=job_type,
-                job_name=job_name,
-                timeout_seconds=timeout_seconds,
-                parameters=job_run.parameters,
-            )
         except Exception as create_error:
             logger.error("Failed to create retry run for %s: %s", run_id, create_error)
             continue
 
-        if dispatched:
-            dispatched_count += 1
-        else:
-            logger.info(
-                "Queue client not available, reset job run %s will be picked up "
-                "locally if a worker is running",
-                dispatch_run_id,
-            )
-
-    message = f"Successfully reset {reset_count} job run(s)"
-    if dispatched_count > 0:
-        message += f", {dispatched_count} dispatched to queue"
-    elif reset_count > 0:
-        message += " (queue unavailable - jobs not dispatched)"
-
-    return JobResetResponse(reset_count=reset_count, message=message)
+    return JobResetResponse(
+        reset_count=reset_count,
+        message=f"Successfully reset {reset_count} job run(s)",
+    )
 
 
 __all__ = [

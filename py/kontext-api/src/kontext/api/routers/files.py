@@ -17,7 +17,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from kontext.auth import FilePermissions
 from kontext.common.jobs.trigger_actor import notebook_actor
-from kontext.common.messaging import IQueueClient
 from kontext.file import file_to_model, infer_file_type
 from kontext.file.factories import create_file_service
 from kontext.file.factories import get_file_resource as load_file_resource
@@ -43,7 +42,6 @@ from ..dependencies import (
     PAGE_INDEX_QUERY,
     PAGE_SIZE_QUERY,
     PROJECT_ID_QUERY,
-    QUEUE_CLIENT_DEP,
     AuthContext,
     create_auth_dependency,
     extract_path_param,
@@ -374,7 +372,6 @@ async def update_file_schema(
     http_request: Request,
     project_id: PROJECT_ID_QUERY,
     auth_context: AuthContext[Any] = FILE_UPDATE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> FileModel:
     """
     Update a file's schema and statistics.
@@ -384,7 +381,7 @@ async def update_file_schema(
     file metadata.
     """
     try:
-        service = create_file_service(project_id, queue_client)
+        service = create_file_service(project_id)
 
         # Use the resource already fetched by the auth dependency
         file = auth_context.resource
@@ -433,7 +430,6 @@ async def delete_file(
     http_request: Request,
     project_id: PROJECT_ID_QUERY,
     auth_context: AuthContext[Any] = FILE_DELETE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> None:
     """
     Soft delete a file.
@@ -441,7 +437,7 @@ async def delete_file(
     The project_id query parameter is required for authorization.
     """
     try:
-        service = create_file_service(project_id, queue_client)
+        service = create_file_service(project_id)
 
         # Use the resource already fetched by the auth dependency
         file = auth_context.resource
@@ -601,7 +597,6 @@ async def upload_file(
     name: str | None = None,
     prefix: str | None = PREFIX_QUERY,
     auth_context: AuthContext[Any] = FILE_CREATE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> FileUploadResponse:
     """
     Upload a file and create a file.
@@ -617,12 +612,11 @@ async def upload_file(
 
     try:
         logger.info(
-            "UploadFile request received (project_id=%s, filename=%s, has_queue=%s)",
+            "UploadFile request received (project_id=%s, filename=%s)",
             project_id,
             file.filename,
-            queue_client is not None,
         )
-        service = create_file_service(project_id, queue_client)
+        service = create_file_service(project_id)
 
         effective_owner_id = auth_context.user_id
         ip_address = get_client_ip(http_request)
@@ -659,7 +653,6 @@ async def upload_multiple_files(
     allow_overwrite: bool = ALLOW_OVERWRITE_QUERY,
     prefix: str | None = PREFIX_QUERY,
     auth_context: AuthContext[Any] = FILE_CREATE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> CreateMultipleFilesResponse:
     """
     Upload multiple files and create files.
@@ -675,16 +668,12 @@ async def upload_multiple_files(
         raise HTTPException(status_code=400, detail="Project context required")
 
     logger.info(
-        (
-            "UploadMultipleFiles request received (project_id=%s, files=%s, "
-            "allow_overwrite=%s, has_queue=%s)"
-        ),
+        "UploadMultipleFiles request received (project_id=%s, files=%s, allow_overwrite=%s)",
         project_id,
         len(files),
         allow_overwrite,
-        queue_client is not None,
     )
-    service = create_file_service(project_id, queue_client)
+    service = create_file_service(project_id)
 
     effective_owner_id = auth_context.user_id
     ip_address = get_client_ip(http_request)

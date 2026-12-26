@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -8,7 +7,6 @@ import pytest
 
 from kontext.catalog.sync_dispatch import CatalogSyncDispatchService
 from kontext.common.jobs.trigger_actor import user_actor
-from kontext.common.messaging import IQueueClient, QueueMessage
 from kontext.schema import (
     CatalogConnection,
     CatalogConnectionCapabilities,
@@ -16,35 +14,6 @@ from kontext.schema import (
     CatalogConnectionKind,
     CatalogSourceKind,
 )
-
-
-class _FakeQueueClient(IQueueClient):
-    async def send_message(self, message: str) -> str:
-        _ = message
-        return "message-id"
-
-    async def delete_message(self, message_id: str, receipt_handle: str) -> None:
-        _ = (message_id, receipt_handle)
-
-    async def update_message(
-        self, message_id: str, receipt_handle: str, visibility_timeout: int
-    ) -> str:
-        _ = (message_id, receipt_handle, visibility_timeout)
-        return "pop-receipt"
-
-    async def close(self) -> None:
-        return None
-
-    async def receive_messages(
-        self, max_messages: int, visibility_timeout: int
-    ) -> AsyncIterator[QueueMessage]:
-        _ = (max_messages, visibility_timeout)
-        if False:
-            yield QueueMessage(
-                message_id="",
-                body="",
-                receipt_handle="",
-            )
 
 
 @pytest.mark.asyncio
@@ -64,7 +33,7 @@ async def test_queue_initial_sync_creates_job_run_and_marks_connection_queued(
         ),
         capabilities=CatalogConnectionCapabilities(),
     )
-    service = CatalogSyncDispatchService(project_id=project_id, queue_client=_FakeQueueClient())
+    service = CatalogSyncDispatchService(project_id=project_id)
     recorded: dict[str, object] = {}
     call_order: list[str] = []
 
@@ -76,7 +45,7 @@ async def test_queue_initial_sync_creates_job_run_and_marks_connection_queued(
         call_order.append("dispatch")
         recorded["parameters"] = kwargs["parameters"]
         recorded["triggered_by"] = kwargs["triggered_by"]
-        return SimpleNamespace(id=str(uuid4())), True
+        return SimpleNamespace(id=str(uuid4()))
 
     async def fake_update_sync_status_async(connection_id, **kwargs):
         call_order.append(f"status:{kwargs['status']}")
@@ -89,7 +58,7 @@ async def test_queue_initial_sync_creates_job_run_and_marks_connection_queued(
         fake_ensure_job_exists_async,
     )
     monkeypatch.setattr(
-        "kontext.catalog.sync_dispatch.create_queued_job_run_and_maybe_dispatch",
+        "kontext.catalog.sync_dispatch.create_queued_job_run",
         fake_dispatch,
     )
     monkeypatch.setattr(

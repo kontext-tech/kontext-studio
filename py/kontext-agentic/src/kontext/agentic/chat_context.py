@@ -17,7 +17,7 @@ import uuid
 from typing import TYPE_CHECKING
 
 from kontext.agent.harness import AgentCreationContext
-from kontext.chat import (
+from kontext.agentic.chat import (
     get_chat_session_resource,
 )
 from kontext.common.constants import AgentTaskProfile

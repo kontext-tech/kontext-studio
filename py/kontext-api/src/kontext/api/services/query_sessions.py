@@ -63,13 +63,11 @@ async def initialize_session_service(
     *,
     request: SessionInitRequest,
     auth_context: AuthContext[Any],
-    queue_client,
 ) -> SessionInitResponse:
     try:
         return await initialize_session_sync(
             request=request,
             access_context=build_query_access_context(auth_context),
-            queue_client=queue_client,
         )
     except QueryServiceError as exc:
         raise domain_error_to_http(exc) from exc
@@ -114,14 +112,12 @@ async def delete_query_session_service(
     session_id: UUID,
     project_id: UUID,
     auth_context: AuthContext[QuerySessionModel],
-    queue_client,
 ) -> None:
     _ = project_id
     try:
         await delete_query_session(
             session_id=session_id,
             access_context=build_query_access_context(auth_context, resource=auth_context.resource),
-            queue_client=queue_client,
         )
     except QueryServiceError as exc:
         raise domain_error_to_http(exc) from exc

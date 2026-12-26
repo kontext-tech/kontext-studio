@@ -27,7 +27,6 @@
       "paths": {
          "@kontext-tech/common": ["../common/src/index.ts"],
          "@kontext-tech/common/*": ["../common/src/*"],
-         "@kontext-tech/host-api": ["../host-api/src/index.ts"],
          "@kontext-tech/ui": ["../ui/src/index.ts"],
          "@kontext-tech/schema": ["../schema/src/index.ts"]
       }
@@ -35,9 +34,6 @@
    "references": [
       {
          "path": "../common"
-      },
-      {
-         "path": "../host-api"
       },
       {
          "path": "../schema"

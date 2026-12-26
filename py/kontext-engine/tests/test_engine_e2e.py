@@ -1,7 +1,7 @@
 """
 Engine end-to-end tests.
 
-Validates the runtime ``LocalRuntimeProvider`` and ``LocalJobRunService``
+Validates the runtime ``LocalRuntimeProvider`` and job run adapters
 integration against a real local storage back-end (temporary directory).
 """
 

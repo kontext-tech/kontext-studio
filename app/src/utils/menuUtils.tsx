@@ -72,7 +72,6 @@ const getMenuItem = (
  * @param hasRoutePermission Function to check if user has permission for a route
  * @param context Full routing context for robust permission checking
  * @param recentChatSessions Recent chat sessions
- * @param totalChatSessions Total number of chat sessions
  * @param collapsed Whether the sidebar is collapsed
  * @returns Structured menu items
  */
@@ -85,7 +84,6 @@ export const getProjectMenuItems = (
    ) => boolean,
    context?: RoutingContextInfo,
    recentChatSessions: ChatSessionModel[] = [],
-   _totalChatSessions: number = 0,
    collapsed: boolean = false
 ): ProjectMenuResult => {
    if (!project) {
@@ -222,7 +220,8 @@ export const getProjectMenuItems = (
  */
 export const getUserMenuItems = (
    navigate: (path: string) => void,
-   siteConfig?: SiteConfigResponse | null
+   siteConfig?: SiteConfigResponse | null,
+   options: { includePythonEnvironment?: boolean } = {}
 ): MenuItem[] => {
    // Build visibility context from server-advertised features.
    const visibilityCtx: RouteVisibilityContext = {
@@ -251,8 +250,20 @@ export const getUserMenuItems = (
    );
    if (modelConnectionsMenuItem) settingsItems.push(modelConnectionsMenuItem);
 
-   // Analysis tools are optional and reachable from the setup checklist and
-   // account menu, so they stay out of the main user menu.
+   // The Python environment is optional and normally reachable from the setup
+   // checklist and account menu, so it only joins the main user menu when a
+   // caller opts in (the account menu does).
+   if (options.includePythonEnvironment) {
+      const pythonEnvironmentMenuItem = getMenuItem(
+         RouteNames.USER_PYTHON_ENVIRONMENT,
+         {},
+         navigate,
+         visibilityCtx
+      );
+      if (pythonEnvironmentMenuItem) {
+         settingsItems.push(pythonEnvironmentMenuItem);
+      }
+   }
 
    // Join non-empty sections with dividers (no leading/trailing dividers)
    const sections = [workspaceItems, settingsItems].filter(

@@ -110,13 +110,11 @@ async def execute_query_service(
     *,
     request: QueryExecRequest,
     auth_context: AuthContext[Any],
-    queue_client,
 ) -> QueryResponse:
     try:
         query_response = await execute_query_sync(
             request=request,
             access_context=build_query_access_context(auth_context),
-            queue_client=queue_client,
         )
         if (
             query_response.success

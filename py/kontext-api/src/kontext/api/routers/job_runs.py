@@ -10,7 +10,6 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request
 
 from kontext.auth import JobPermissions
-from kontext.common.messaging import IQueueClient
 from kontext.jobs.job_run_management import (
     add_job_run_log_service,
     get_job_run_logs_service,
@@ -40,12 +39,10 @@ from ..dependencies import (
     PAGE_INDEX_QUERY,
     PAGE_SIZE_QUERY,
     PROJECT_ID_QUERY,
-    QUEUE_CLIENT_DEP,
     RUN_ID_PATH,
     AuthContext,
     create_auth_dependency,
     extract_path_param,
-    get_queue_client,
 )
 
 logger = logging.getLogger(__name__)
@@ -156,7 +153,6 @@ async def update_job_run_status(
     request: UpdateJobRunStatusRequest,
     project_id: PROJECT_ID_QUERY,
     auth_context: AuthContext[JobRunModel] = JOB_RUN_WRITE_AUTH,
-    queue_client: IQueueClient | None = QUEUE_CLIENT_DEP,
 ) -> None:
     """Update job run status.
 
@@ -167,7 +163,6 @@ async def update_job_run_status(
         run_id=run_id,
         request=request,
         auth_context=auth_context,
-        queue_client=queue_client,
     )
 
 
@@ -244,14 +239,12 @@ async def reset_job_runs(
     Only job runs in certain statuses (Failed, Canceled, TimedOut,
     DeadLettered, Running, Dispatched) can be reset.
 
-    After resetting to Queued status, the job runs are automatically
-    dispatched to the execution queue for pickup by the worker.
+    After resetting to Queued status, the new runs are picked up by the
+    embedded worker.
     """
 
-    queue_client = await get_queue_client()
     return await reset_job_runs_service(
         request=request,
         project_id=project_id,
         auth_context=auth_context,
-        queue_client=queue_client,
     )

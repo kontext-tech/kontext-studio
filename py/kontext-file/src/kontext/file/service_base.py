@@ -10,7 +10,6 @@ import os
 from uuid import UUID
 
 from kontext.common.jobs.trigger_actor import user_actor
-from kontext.common.messaging import IQueueClient
 from kontext.common.project_scoped import ProjectScopedService
 from kontext.common.utils.enum_utils import safe_enum_conversion
 from kontext.common.utils.file_storage import (
@@ -40,16 +39,12 @@ class FileServiceCore(ProjectScopedService):
         *,
         project_id: UUID | str,
         storage_provider: BaseStorageProvider,
-        queue_client: IQueueClient | None = None,
     ):
         super().__init__(project_id)
         self._storage_provider = storage_provider
-        self._queue_client = queue_client
         self._data_service = FileDataService(project_id)
         self._navigation_service = FileNavigationService(project_id, self._data_service)
-        self._processing_service = FileProcessingService(
-            project_id=project_id, queue_client=queue_client
-        )
+        self._processing_service = FileProcessingService(project_id=project_id)
 
     @staticmethod
     def _resolve_trigger_actor(

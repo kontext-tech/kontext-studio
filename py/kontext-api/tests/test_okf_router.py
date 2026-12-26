@@ -13,7 +13,8 @@ from fastapi.testclient import TestClient
 from kontext.api.dependencies import AuthContext
 from kontext.api.main import app
 from kontext.api.routers.okf import CATALOG_READ_AUTH, CATALOG_WRITE_AUTH
-from kontext.okf import OkfConcept, OkfConceptStore
+from kontext.catalog.knowledge_service import stamp_human_edit, stamp_human_verification
+from kontext.okf import OkfConcept, OkfConceptStore, concept_view
 from kontext.schema import (
     AccessLevel,
     ProjectConfiguration,
@@ -137,27 +138,20 @@ def test_import_validates_bundle_and_reports_concept_count(monkeypatch, tmp_path
     assert body["projectId"] == project_id
     assert body["importedConceptCount"] == 1
     assert body["conceptIds"] == ["glossary/test"]
-    assert body["conformanceWarnings"] == []
+    assert body["warnings"] == []
     assert store.get_concept("glossary/test") is not None
 
 
-def test_import_surfaces_conformance_warnings(monkeypatch, tmp_path):
-    """A structurally off bundle imports but reports §11 rule-3 warnings."""
+def test_import_reports_unparseable_files_as_warnings(monkeypatch, tmp_path):
+    """A broken concept file is skipped and reported, without failing the import."""
     project_id = str(uuid.uuid4())
     store = OkfConceptStore(tmp_path / "okf")
-    concept_md = "---\ntype: Reference\ntitle: Test\n---\nBody.\n"
-    bad_log = "# Log\n\n## June 1\n* init\n"
-    buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-        for name, content in [
-            ("bundle/glossary/test.md", concept_md),
-            ("bundle/log.md", bad_log),
-        ]:
-            info = tarfile.TarInfo(name=name)
-            data = content.encode("utf-8")
-            info.size = len(data)
-            tar.addfile(info, io.BytesIO(data))
-    buf.seek(0)
+    buf = _make_bundle_tar(
+        {
+            "bundle/glossary/test.md": "---\ntype: Reference\ntitle: Test\n---\nBody.\n",
+            "bundle/glossary/broken.md": "---\ntype: [unclosed\n---\n",
+        }
+    )
 
     monkeypatch.setattr(
         "kontext.api.routers.okf.OkfConceptStore.for_project",
@@ -175,7 +169,7 @@ def test_import_surfaces_conformance_warnings(monkeypatch, tmp_path):
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["importedConceptCount"] == 1
-    assert any("log.md" in warning for warning in body["conformanceWarnings"])
+    assert any("broken.md" in warning for warning in body["warnings"])
 
 
 def test_import_rejects_non_tar_gz(monkeypatch, tmp_path):
@@ -201,18 +195,13 @@ class _FakeKnowledgeService:
 
     def __init__(self, concepts):
         self._concepts = {c.id: c for c in concepts}
-        self.warnings: list[str] = []
 
     async def list_concepts(self):
-        return list(self._concepts.values())
-
-    async def list_concepts_with_warnings(self):
-        return list(self._concepts.values()), list(self.warnings)
+        return [concept_view(c) for c in self._concepts.values()]
 
     async def search_concepts(self, query, limit=10):
-        return [c for c in self._concepts.values() if query.lower() in (c.title or "").lower()][
-            :limit
-        ]
+        matches = [c for c in self._concepts.values() if query.lower() in (c.title or "").lower()]
+        return [concept_view(c) for c in matches[:limit]]
 
     async def search_concepts_with_report(self, query, limit=10):
         from kontext.common.protocols import KnowledgeSearchReport
@@ -223,19 +212,34 @@ class _FakeKnowledgeService:
     async def save_agent_concept(self, *, concept, agent, chat_session_id=None):
         saved = concept.model_copy(update={"id": concept.id or "concepts/draft"})
         self._concepts[saved.id] = saved
-        return saved
+        return concept_view(saved)
 
     async def get_concept(self, concept_id):
-        return self._concepts.get(concept_id)
+        concept = self._concepts.get(concept_id)
+        return concept_view(concept) if concept is not None else None
 
     async def upsert_concept(self, concept):
         self._concepts[concept.id] = concept
-        return concept
+        return concept_view(concept)
 
     async def upsert_concepts(self, concepts):
         for concept in concepts:
             self._concepts[concept.id] = concept
         return len(concepts)
+
+    async def verify_concept(self, concept_id, *, actor, stale_after=None):
+        existing = self._concepts.get(concept_id)
+        if existing is None:
+            return None
+        verified = stamp_human_verification(existing, actor=actor, stale_after=stale_after)
+        self._concepts[verified.id] = verified
+        return concept_view(verified)
+
+    async def update_concept(self, concept, *, actor):
+        existing = self._concepts.get(concept.id)
+        updated = stamp_human_edit(existing, concept, actor=actor)
+        self._concepts[updated.id] = updated
+        return concept_view(updated)
 
     async def delete_concept(self, concept_id):
         return self._concepts.pop(concept_id, None) is not None
@@ -396,17 +400,6 @@ class TestVerifyAndSearch:
         )
         assert response.status_code == 404
 
-    def test_warnings_endpoint_reports_store_warnings(self, monkeypatch):
-        project_id = str(uuid.uuid4())
-        fake = _patch_knowledge_service(monkeypatch, [])
-        fake.warnings = ["broken.md: skipped"]
-        app.dependency_overrides[CATALOG_READ_AUTH.dependency] = lambda: _mock_auth(project_id)
-        client = TestClient(app)
-
-        response = client.get("/catalog/okf/warnings", params={"projectId": project_id})
-        assert response.status_code == 200
-        assert response.json()["warnings"] == ["broken.md: skipped"]
-
 
 def _make_bundle_tar(files: dict[str, str]) -> io.BytesIO:
     buf = io.BytesIO()
@@ -448,6 +441,6 @@ def test_import_dry_run_reports_new_and_replaced_without_writing(monkeypatch):
     assert body["newConceptIds"] == ["metrics/margin"]
     assert body["replacedConceptIds"] == ["metrics/revenue"]
     # Non-concept markdown is skipped with a warning, not rejected or imported.
-    assert any("README.md" in warning for warning in body["conformanceWarnings"])
+    assert any("README.md" in warning for warning in body["warnings"])
     assert fake._concepts["metrics/revenue"].title == "Old revenue"
     assert "metrics/margin" not in fake._concepts

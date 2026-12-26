@@ -9,16 +9,12 @@ import {
    type PermissionCheckOptions
 } from "../utils/permissionEvaluator";
 import { SystemRoleUtils } from "../utils/systemRoleUtils";
-import {
-   PermissionContext,
-   type PermissionContextValue
-} from "./PermissionContext";
+import type { PermissionContextValue } from "./PermissionContext";
 import type {
    ProjectFeature,
    ProjectModel,
    ProjectNavModel
 } from "@kontext-tech/schema";
-import React, { useMemo } from "react";
 
 type ProjectLike = ProjectModel | ProjectNavModel | null | undefined;
 
@@ -144,29 +140,4 @@ export const createPermissionContextValue = <
       isLoading,
       isAuthenticated
    };
-};
-
-export const createPermissionProvider = <
-   TRouteName extends string = string,
-   TRouteContext = unknown
->(
-   useResolvedState: () => ResolvedPermissionProviderState<
-      TRouteName,
-      TRouteContext
-   >
-) => {
-   const PermissionProvider: React.FC<{ children: React.ReactNode }> = ({
-      children
-   }) => {
-      const state = useResolvedState();
-      const value = useMemo(() => createPermissionContextValue(state), [state]);
-
-      return (
-         <PermissionContext.Provider value={value}>
-            {children}
-         </PermissionContext.Provider>
-      );
-   };
-
-   return PermissionProvider;
 };

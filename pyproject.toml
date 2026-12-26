@@ -9,7 +9,6 @@ members = [
     "py/kontext-api",
     "py/kontext-auth",
     "py/kontext-catalog",
-    "py/kontext-chat",
     "py/kontext-common",
     "py/kontext-data",
     "py/kontext-engine",
@@ -35,7 +34,6 @@ kontext-agentic = { workspace = true }
 kontext-api = { workspace = true }
 kontext-auth = { workspace = true }
 kontext-catalog = { workspace = true }
-kontext-chat = { workspace = true }
 kontext-common = { workspace = true }
 kontext-data = { workspace = true }
 kontext-engine = { workspace = true }
@@ -103,7 +101,6 @@ version_files = [
     "py/kontext-api/pyproject.toml:version",
     "py/kontext-auth/pyproject.toml:version",
     "py/kontext-catalog/pyproject.toml:version",
-    "py/kontext-chat/pyproject.toml:version",
     "py/kontext-common/pyproject.toml:version",
     "py/kontext-data/pyproject.toml:version",
     "py/kontext-engine/pyproject.toml:version",
@@ -128,7 +125,6 @@ version_files = [
     "ts/chat/package.json:version",
     "ts/common/package.json:version",
     "ts/file/package.json:version",
-    "ts/host-api/package.json:version",
     "ts/icons/package.json:version",
     "ts/identity/package.json:version",
     "ts/job/package.json:version",
@@ -137,7 +133,6 @@ version_files = [
     "ts/project/package.json:version",
     "ts/query/package.json:version",
     "ts/schema/package.json:version",
-    "ts/site/package.json:version",
     "ts/theme/package.json:version",
     "ts/ui/package.json:version",
 ]

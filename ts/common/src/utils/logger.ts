@@ -39,5 +39,3 @@ export const logger = {
    warn: (prefix: string, ...args: unknown[]) => write("warn", prefix, args),
    error: (prefix: string, ...args: unknown[]) => write("error", prefix, args)
 };
-
-export type Logger = typeof logger;

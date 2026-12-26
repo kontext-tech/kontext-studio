@@ -744,62 +744,9 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/OkfConcept"
+                    "$ref": "#/components/schemas/OkfConceptView"
                   },
                   "title": "Response Listokfconcepts"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/catalog/okf/warnings": {
-      "get": {
-        "tags": [
-          "Catalog"
-        ],
-        "summary": "List Okf Store Warnings",
-        "description": "Report files in the durable store that could not be loaded as concepts.",
-        "operationId": "ListOkfStoreWarnings",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Project ID for authorization",
-              "title": "Projectid"
-            },
-            "description": "Project ID for authorization"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Listokfstorewarnings"
                 }
               }
             }
@@ -871,7 +818,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/OkfConcept"
+                    "$ref": "#/components/schemas/OkfConceptView"
                   },
                   "title": "Response Searchokfconcepts"
                 }
@@ -945,7 +892,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OkfConcept"
+                  "$ref": "#/components/schemas/OkfConceptView"
                 }
               }
             }
@@ -1005,7 +952,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OkfConcept"
+                  "$ref": "#/components/schemas/OkfConceptView"
                 }
               }
             }
@@ -1073,7 +1020,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OkfConcept"
+                  "$ref": "#/components/schemas/OkfConceptView"
                 }
               }
             }
@@ -1206,7 +1153,7 @@
           "Catalog"
         ],
         "summary": "Import Okf Bundle",
-        "description": "Import an OKF bundle (``.tar.gz``) into the project's durable OKF store.\n\nWith ``dryRun`` the bundle is parsed and classified (new vs replaced\nconcept ids) without writing, so a UI can preview an import before\noverwriting existing concepts.",
+        "description": "Import an OKF bundle (``.tar.gz``) into the project's durable OKF store.\n\nWith ``dryRun`` the bundle is parsed and classified (new vs replaced\nconcept ids) without writing, so a UI can preview an import before\noverwriting existing concepts. Files that are not concepts or fail to\nparse are reported in ``warnings`` instead of failing the import.",
         "operationId": "ImportOkfBundle",
         "security": [
           {
@@ -3289,7 +3236,7 @@
           "Jobs"
         ],
         "summary": "Reset Job Runs",
-        "description": "Reset job runs back to queued status for retry.\n\nOnly job runs in certain statuses (Failed, Canceled, TimedOut,\nDeadLettered, Running, Dispatched) can be reset.\n\nAfter resetting to Queued status, the job runs are automatically\ndispatched to the execution queue for pickup by the worker.",
+        "description": "Reset job runs back to queued status for retry.\n\nOnly job runs in certain statuses (Failed, Canceled, TimedOut,\nDeadLettered, Running, Dispatched) can be reset.\n\nAfter resetting to Queued status, the new runs are picked up by the\nembedded worker.",
         "operationId": "ResetProjectJobRuns",
         "security": [
           {
@@ -8291,7 +8238,7 @@
           },
           "concepts": {
             "items": {
-              "$ref": "#/components/schemas/OkfConcept"
+              "$ref": "#/components/schemas/OkfConceptView"
             },
             "type": "array",
             "title": "Concepts",
@@ -10206,7 +10153,7 @@
             "description": "The saved concept",
             "allOf": [
               {
-                "$ref": "#/components/schemas/OkfConcept"
+                "$ref": "#/components/schemas/OkfConceptView"
               }
             ],
             "nullable": true
@@ -10247,7 +10194,7 @@
           },
           "concepts": {
             "items": {
-              "$ref": "#/components/schemas/OkfConcept"
+              "$ref": "#/components/schemas/OkfConceptView"
             },
             "type": "array",
             "title": "Concepts",
@@ -11599,43 +11546,6 @@
             "type": "array",
             "title": "Sources",
             "default": []
-          },
-          "runtime": {
-            "title": "Runtime",
-            "type": "string",
-            "nullable": true
-          },
-          "parameters": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "type": "array",
-            "title": "Parameters",
-            "default": []
-          },
-          "computation": {
-            "title": "Computation",
-            "type": "string",
-            "nullable": true
-          },
-          "executor": {
-            "title": "Executor",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
-          },
-          "attester": {
-            "title": "Attester",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
-          },
-          "usage_window": {
-            "title": "Usage Window",
-            "additionalProperties": true,
-            "type": "object",
-            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -11721,6 +11631,102 @@
         ],
         "title": "OkfConcept"
       },
+      "OkfConceptView": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "title": "Description",
+            "type": "string",
+            "nullable": true
+          },
+          "resource": {
+            "title": "Resource",
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "default": []
+          },
+          "status": {
+            "title": "Status",
+            "type": "string",
+            "nullable": true
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "superseded_by": {
+            "title": "Superseded By",
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "default": ""
+          },
+          "attestation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OkfAttestation"
+              }
+            ],
+            "nullable": true
+          },
+          "id": {
+            "title": "Id",
+            "type": "string",
+            "nullable": true
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata",
+            "default": {}
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "Whether the review date has passed or could not be read"
+          },
+          "agentVisible": {
+            "type": "boolean",
+            "title": "Agentvisible",
+            "description": "Whether agents can retrieve the concept right now"
+          },
+          "trustTier": {
+            "$ref": "#/components/schemas/OkfTrustTier",
+            "description": "Human-review state derived from current verification events"
+          }
+        },
+        "additionalProperties": {
+          "type": "object"
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "stale",
+          "agentVisible",
+          "trustTier"
+        ],
+        "title": "OkfConceptView"
+      },
       "OkfProvenanceActor": {
         "properties": {
           "by": {
@@ -11786,6 +11792,14 @@
           "resource"
         ],
         "title": "OkfSource"
+      },
+      "OkfTrustTier": {
+        "type": "string",
+        "enum": [
+          "unverified",
+          "human-reviewed"
+        ],
+        "title": "OkfTrustTier"
       },
       "PaginatedChatSessionResponse": {
         "properties": {

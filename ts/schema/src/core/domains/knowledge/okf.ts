@@ -29,15 +29,7 @@ export const OkfAttestationSchema = z.object({
    // than rejecting the concept, so both stay lenient here.
    verified: z.array(OkfProvenanceActorSchema).default([]),
    stale_after: IsoDateTimeStringSchema.optional(),
-   sources: z.array(OkfSourceSchema).default([]),
-   runtime: z.string().optional(),
-   parameters: z.array(z.record(z.string(), z.unknown())).default([]),
-   //: OKF §10.2 `computation` — path to a file holding an Attested
-   //: Computation, used instead of an inline `# Computation` body fence.
-   computation: z.string().optional(),
-   executor: z.record(z.string(), z.unknown()).optional(),
-   attester: z.record(z.string(), z.unknown()).optional(),
-   usage_window: z.record(z.string(), z.unknown()).optional()
+   sources: z.array(OkfSourceSchema).default([])
 });
 
 export const OkfConceptSchema = z
@@ -66,7 +58,30 @@ export const OkfConceptSchema = z
    // documents with unrecognized frontmatter fields.
    .catchall(z.unknown());
 
+/**
+ * Trust tier derived from a concept's current verification events.
+ *
+ * Kontext only writes human verifications, so the tier answers one question:
+ * has a person confirmed the current content?
+ */
+export const OkfTrustTierSchema = z.enum(["unverified", "human-reviewed"]);
+
+/** Concept as served by the API, with server-computed lifecycle state. */
+export const OkfConceptViewSchema = OkfConceptSchema.extend({
+   stale: z
+      .boolean()
+      .describe("Whether the review date has passed or could not be read"),
+   agentVisible: z
+      .boolean()
+      .describe("Whether agents can retrieve the concept right now"),
+   trustTier: OkfTrustTierSchema.describe(
+      "Human-review state derived from current verification events"
+   )
+});
+
 export type OkfProvenanceActor = z.infer<typeof OkfProvenanceActorSchema>;
 export type OkfSource = z.infer<typeof OkfSourceSchema>;
 export type OkfAttestation = z.infer<typeof OkfAttestationSchema>;
 export type OkfConcept = z.infer<typeof OkfConceptSchema>;
+export type OkfTrustTier = z.infer<typeof OkfTrustTierSchema>;
+export type OkfConceptView = z.infer<typeof OkfConceptViewSchema>;

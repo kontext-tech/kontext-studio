@@ -1,12 +1,9 @@
-import ProjectSelectorLazy from "@/shell/project/ProjectSelectorLazy";
-import { useProject } from "@kontext-tech/project";
 import { useUser } from "@kontext-tech/identity";
 import { getAppUrl } from "@kontext-tech/common/utils";
 import { MenuOutlined, QuestionCircleOutlined } from "@kontext-tech/icons";
 import { getHelpMenuItems } from "@kontext-tech/layout";
 import { ThemeSelector } from "@kontext-tech/theme";
 import { Button, Dropdown, Flex, Layout, theme } from "antd";
-import { Suspense } from "react";
 import UserNav from "./UserNav";
 
 const { Header } = Layout;
@@ -18,7 +15,6 @@ interface AppHeaderProps {
    toggleDrawer?: () => void;
    siteLogo: string;
    smallLogo?: string;
-   showProjectSelector?: boolean;
 }
 
 const AppHeader = ({
@@ -27,13 +23,11 @@ const AppHeader = ({
    isSmallScreen = false,
    toggleDrawer = () => {},
    siteLogo,
-   smallLogo,
-   showProjectSelector = false
+   smallLogo
 }: AppHeaderProps) => {
    const { useToken } = theme;
    const { token } = useToken();
    const { isAuthenticated, user } = useUser();
-   const { currentProject } = useProject();
 
    const helpMenuItems = getHelpMenuItems() ?? [];
 
@@ -98,13 +92,6 @@ const AppHeader = ({
                   }}
                />
             </a>
-
-            {/* Project Selector - only show when explicitly enabled */}
-            {currentProject && !isSmallScreen && showProjectSelector && (
-               <Suspense fallback={null}>
-                  <ProjectSelectorLazy />
-               </Suspense>
-            )}
 
             <Flex align="center" gap="small" style={{ marginLeft: "auto" }}>
                <Dropdown menu={{ items: helpMenuItems }} trigger={["click"]}>

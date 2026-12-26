@@ -10,8 +10,6 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
-import secrets
-from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -39,17 +37,6 @@ class _LocalPreferencesDB(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default="default")
     theme: Mapped[str] = mapped_column(String, default="light")
     locale: Mapped[str] = mapped_column(String, default="en")
-
-
-class _LocalPasswordResetDB(Base):
-    """Ephemeral table for forgot-password reset codes."""
-
-    __tablename__ = "local_password_resets"
-
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid4()))
-    email: Mapped[str] = mapped_column(String, nullable=False, index=True)
-    code: Mapped[str] = mapped_column(String, nullable=False)
-    expires_at: Mapped[str] = mapped_column(String, nullable=False)
 
 
 class UserProfile(BaseModel):
@@ -229,31 +216,6 @@ def write_preferences(engine: Any, prefs: UserPreferences) -> None:
         session.commit()
 
 
-def create_reset_code(email: str) -> str:
-    """Generate, persist, and return a one-time reset code for *email*."""
-    normalized_email = _normalize_email(email)
-    code = secrets.token_urlsafe(32)
-    expires_at = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
-    with get_sync_db_session() as session:
-        existing = (
-            session.execute(
-                select(_LocalPasswordResetDB).where(
-                    func.lower(_LocalPasswordResetDB.email) == normalized_email
-                )
-            )
-            .scalars()
-            .all()
-        )
-        for row in existing:
-            session.delete(row)
-        row = _LocalPasswordResetDB(
-            id=str(uuid4()), email=normalized_email, code=code, expires_at=expires_at
-        )
-        session.add(row)
-        session.commit()
-    return code
-
-
 def is_setup_complete(engine: Any = None) -> bool:
     """Return True once local mode should skip first-run setup.
 
@@ -284,25 +246,3 @@ def workspace_has_user_content() -> bool:
             if found is not None:
                 return True
     return False
-
-
-def validate_and_consume_reset_code(email: str, code: str) -> bool:
-    """Return True and delete the code if valid and not expired."""
-    with get_sync_db_session() as session:
-        row = session.execute(
-            select(_LocalPasswordResetDB).where(
-                func.lower(_LocalPasswordResetDB.email) == _normalize_email(email),
-                _LocalPasswordResetDB.code == code,
-            )
-        ).scalar_one_or_none()
-        if row is None:
-            return False
-        try:
-            expires = datetime.fromisoformat(row.expires_at)
-            if datetime.now(UTC) > expires:
-                return False
-        except Exception:
-            return False
-        session.delete(row)
-        session.commit()
-        return True

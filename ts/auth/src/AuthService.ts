@@ -1,10 +1,6 @@
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
-import {
-   ApiResult,
-   getLaunchToken,
-   HttpApiService
-} from "@kontext-tech/common";
-import { HostClient, type HostAuthBootstrap } from "@kontext-tech/host-api";
+import { ApiResult, HttpApiService } from "@kontext-tech/common";
+import type { HostAuthBootstrap } from "@kontext-tech/common";
 import type { AccessTokenResponse } from "@kontext-tech/schema";
 
 export class AuthService extends HttpApiService {
@@ -38,10 +34,8 @@ export class AuthService extends HttpApiService {
    }
 
    async refreshToken(
-      refreshToken: string,
       errorHandler?: (errorResult: ApiErrorResult) => Promise<void>
    ): Promise<ApiResult<AccessTokenResponse>> {
-      void refreshToken;
       try {
          const bootstrap = await this.createHostClient().refresh();
          if (!bootstrap.accessToken) {
@@ -68,17 +62,6 @@ export class AuthService extends HttpApiService {
       return this.wrap(async () => {
          await this.createHostClient().logout();
          return true;
-      });
-   }
-
-   private createHostClient(): HostClient {
-      const config = this.getApiClientConfiguration();
-      return new HostClient({
-         basePath: config.basePath,
-         accessToken: this.currentAuthContext.accessToken,
-         launchToken: getLaunchToken(),
-         credentials: config.credentials as RequestCredentials,
-         headers: config.headers
       });
    }
 }

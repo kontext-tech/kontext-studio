@@ -1,6 +1,6 @@
 """Execution-run tracking for chat streaming workflows.
 
-Single seam between kontext-chat's ``ChatExecutionTrackerProtocol`` and the
+Single seam between the chat workflow's ``ChatExecutionTrackerProtocol`` and the
 execution lifecycle. Lives apart from both chats and execution_runs so the
 modules cannot import each other: ``execution_runs`` (the /runs transport
 adapter) may read from chats; chats reads only from here.
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from kontext.chat import ChatExecutionTrackerProtocol
+from kontext.agentic.chat import ChatExecutionTrackerProtocol
 from kontext.jobs.lifecycle import ExecutionLifecycleService
 from kontext.schema import (
     ExecutionRunModel,

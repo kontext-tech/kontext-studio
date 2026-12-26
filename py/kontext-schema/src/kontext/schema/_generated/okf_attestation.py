@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
@@ -22,9 +22,3 @@ class OkfAttestation(UtcModel):
     verified: Annotated[list[OkfProvenanceActor], Field(validate_default=True)] = []
     stale_after: datetime | None = None
     sources: Annotated[list[OkfSource], Field(validate_default=True)] = []
-    runtime: str | None = None
-    parameters: list[dict[str, Any]] = []
-    computation: str | None = None
-    executor: dict[str, Any] | None = None
-    attester: dict[str, Any] | None = None
-    usage_window: dict[str, Any] | None = None

@@ -9,6 +9,8 @@ import {
    parseApiErrorPayload
 } from "../utils/apiError";
 import { API_BASE_PATH } from "../utils/envUtils";
+import { getLaunchToken } from "../utils/launchToken";
+import { HostClient } from "./HostClient";
 
 /** Typed openapi-fetch client shared by every API service. */
 type ApiClient = Client<paths>;
@@ -55,12 +57,28 @@ export abstract class ApiBaseService {
    }
 
    /**
+    * Builds a Host API client sharing this service's base URL, auth headers,
+    * credentials, and the local launch token.
+    */
+   protected createHostClient(): HostClient {
+      const config = this.getApiClientConfiguration();
+      return new HostClient({
+         basePath: config.baseUrl || API_BASE_PATH,
+         accessToken: this.currentAuthContext.accessToken,
+         launchToken: getLaunchToken(),
+         credentials: config.credentials as RequestCredentials,
+         headers: (config.headers ?? {}) as Record<string, string>
+      });
+   }
+
+   /**
     * Prepares the configuration object for API client creation.
     * Contains common logic for auth, headers, and request setup.
     */
    protected getApiClientConfiguration(): ClientOptions {
+      const basePath = this.customBasePath || API_BASE_PATH;
       // Determine if we're making cross-origin requests (when using API subdomain)
-      const isAbsoluteUrl = API_BASE_PATH.startsWith("http");
+      const isAbsoluteUrl = basePath.startsWith("http");
       const credentials: RequestCredentials = isAbsoluteUrl
          ? "include"
          : "same-origin";
@@ -84,7 +102,7 @@ export abstract class ApiBaseService {
       }
 
       return {
-         baseUrl: this.customBasePath || API_BASE_PATH,
+         baseUrl: basePath,
          credentials,
          headers: baseHeaders
       };

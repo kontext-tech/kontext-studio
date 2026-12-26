@@ -2,8 +2,8 @@ import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { AuthService, K_RETURN_URL } from "@kontext-tech/auth";
 import { navigateToUrl } from "@kontext-tech/common/utils";
-import { MetaTags } from "@kontext-tech/site";
-import { useIsLocalMode, useSiteConfigStore } from "@kontext-tech/site";
+import MetaTags from "../../../components/common/MetaTags";
+import { useIsLocalMode, useSiteConfigStore } from "@kontext-tech/common";
 import { useUser, useUserStore } from "@kontext-tech/identity";
 import { Alert, Button, Flex, Spin } from "antd";
 import React, { useEffect, useMemo, useState } from "react";
@@ -125,12 +125,7 @@ const LoginPage: React.FC = () => {
 
    return (
       <Flex vertical gap="small">
-         <MetaTags
-            title="Sign In"
-            description="Sign in to your Kontext account"
-            type="website"
-            canonicalUrl={window.location.href}
-         />
+         <MetaTags title="Sign In" />
 
          <h1>{localMode ? "Starting local Kontext" : "Continue to Kontext"}</h1>
          {wasRedirected && (

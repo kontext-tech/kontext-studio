@@ -2,8 +2,6 @@ import type {
    ResolvedRouteAccessPolicy,
    RouteAccessPolicy,
    RouteConfig,
-   RouteDefinition,
-   RouteLayoutMetadata,
    RouteNames,
    RouteNavigationMetadata,
    RoutingContextInfo
@@ -21,22 +19,6 @@ export class RouteRegistry extends BaseRouteRegistry<
          routeConfigs,
          (pathPattern, pathname) => matchPath(pathPattern, pathname) !== null
       );
-   }
-
-   getRouteDefinition(
-      routeName: RouteNames,
-      context?: RoutingContextInfo
-   ): RouteDefinition {
-      const routeConfig = this.getRouteConfig(routeName, context);
-
-      return {
-         path: routeConfig.path,
-         pathPattern: routeConfig.pathPattern,
-         name: routeConfig.name,
-         layout: routeConfig.layout,
-         element: routeConfig.element,
-         requiresProject: routeConfig.requiresProject
-      };
    }
 
    getNavigationMetadata(
@@ -73,16 +55,6 @@ export class RouteRegistry extends BaseRouteRegistry<
             typeof policy.isPublic === "function"
                ? policy.isPublic(context || {})
                : policy.isPublic
-      };
-   }
-
-   getLayoutMetadata(routeName: RouteNames): RouteLayoutMetadata {
-      const routeConfig = this.getRawRouteConfig(routeName);
-
-      return {
-         fullWidth: routeConfig.fullWidth,
-         fullHeight: routeConfig.fullHeight,
-         hideBreadcrumb: routeConfig.hideBreadcrumb
       };
    }
 }

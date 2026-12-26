@@ -452,7 +452,7 @@ class FileService(FileResultMaterializationMixin):
             FileFormatType, project_file.file_type, FileFormatType.DEFAULT
         )
         if should_trigger_profiling_job(f_type):
-            event_service = EventService(project_id=project_id, queue_client=self._queue_client)
+            event_service = EventService(project_id=project_id)
             await event_service.record_file_schema_updated(
                 file_id=file_id,
                 file_type=project_file.file_type,
@@ -517,7 +517,7 @@ class FileService(FileResultMaterializationMixin):
         await self._data_service.mark_file_as_deleted_async(project_file)
 
         if processing_target == "lakehouse":
-            event_service = EventService(project_id=project_id, queue_client=self._queue_client)
+            event_service = EventService(project_id=project_id)
             await event_service.record_resource_deleted(
                 file_id=file_id,
                 file_type=file_type,

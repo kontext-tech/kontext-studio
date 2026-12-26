@@ -10,7 +10,6 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from kontext.common.jobs.trigger_actor import event_actor
-from kontext.common.messaging import IQueueClient
 from kontext.data.event_service import EventDataService
 from kontext.data.models import Event
 from kontext.jobs.service import JobService
@@ -26,7 +25,7 @@ from kontext.schema import (
     SimpleFileEventData,
 )
 
-from .job_run_dispatch import create_queued_job_run_and_maybe_dispatch
+from .job_run_dispatch import create_queued_job_run
 
 logger = logging.getLogger(__name__)
 
@@ -108,21 +107,16 @@ class EventService:
     2. Converts events to job parameters
     3. Schedules corresponding background jobs using local data services
 
-    Uses queue_client to dispatch job execution messages to the Python job queue.
     """
 
-    def __init__(self, *, project_id: UUID | str, queue_client: IQueueClient | None = None):
+    def __init__(self, *, project_id: UUID | str):
         """
         Initialize the event service.
 
         Args:
             project_id: Project ID for event recording and job scheduling.
-            queue_client: Queue client for dispatching job execution messages.
-                         If provided, jobs are scheduled locally via SQLite
-                         and dispatched via the Python job queue.
         """
         self._project_id = str(project_id)
-        self._queue_client = queue_client
 
     # =========================================================================
     # Resource Event Recording
@@ -417,17 +411,12 @@ class EventService:
                     triggered_by=event_actor(str(event.id)),
                 )
 
-                job_run, dispatched = await create_queued_job_run_and_maybe_dispatch(
+                job_run = await create_queued_job_run(
                     project_id=self._project_id,
-                    queue_client=self._queue_client,
                     job_id=job_id,
                     parameters=parameters,
-                    job_type=converter.job_type,
-                    job_name=job_entity.name or converter.job_type,
-                    timeout_seconds=job_entity.timeout,
                     triggered_by=event_actor(str(event.id)),
                     trigger_id=trigger.id,
-                    priority=5,
                 )
 
                 if not job_run.id:
@@ -441,12 +430,11 @@ class EventService:
                 scheduled_job_run_ids.append(UUID(str(job_run.id)))
 
                 logger.info(
-                    "Created queued job run %s for %s from event %s (%s)%s",
+                    "Created queued job run %s for %s from event %s (%s)",
                     job_run.id,
                     converter.job_type,
                     event.id,
                     event_type.value,
-                    "" if dispatched else " - awaiting embedded local worker",
                 )
 
             except Exception as e:

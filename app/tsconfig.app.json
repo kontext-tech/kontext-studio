@@ -10,8 +10,6 @@
          "@kontext-tech/schema": ["../ts/schema"],
          "@kontext-tech/app-runtime": ["../ts/app-runtime/src/index.ts"],
          "@kontext-tech/app-runtime/*": ["../ts/app-runtime/src/*"],
-         "@kontext-tech/site": ["../ts/site/src/index.ts"],
-         "@kontext-tech/site/*": ["../ts/site/src/*"],
          "@kontext-tech/project": ["../ts/project/src/index.ts"],
          "@kontext-tech/project/*": ["../ts/project/src/*"],
          "@kontext-tech/account": ["../ts/account/src/index.ts"],
@@ -37,9 +35,7 @@
          "@kontext-tech/job": ["../ts/job/src/index.ts"],
          "@kontext-tech/job/*": ["../ts/job/src/*"],
          "@kontext-tech/icons": ["../ts/icons/src/index.ts"],
-         "@kontext-tech/icons/*": ["../ts/icons/src/*"],
-         "@kontext-tech/host-api": ["../ts/host-api/src/index.ts"],
-         "@kontext-tech/host-api/*": ["../ts/host-api/src/*"]
+         "@kontext-tech/icons/*": ["../ts/icons/src/*"]
       }
    },
    "include": ["src"]

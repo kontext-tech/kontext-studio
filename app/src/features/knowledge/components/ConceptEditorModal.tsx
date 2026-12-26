@@ -8,7 +8,11 @@ import {
    suggestConceptId
 } from "@/features/knowledge/utils/conceptPresentation";
 import { MarkdownRenderer } from "@kontext-tech/chat";
-import type { OkfConcept, OkfSource } from "@kontext-tech/schema";
+import type {
+   OkfConcept,
+   OkfConceptView,
+   OkfSource
+} from "@kontext-tech/schema";
 import { useUiApp } from "@kontext-tech/ui";
 import {
    AutoComplete,
@@ -44,11 +48,11 @@ interface ConceptFormValues {
 interface ConceptEditorModalProps {
    open: boolean;
    projectId?: string | null;
-   concept?: OkfConcept | null;
+   concept?: OkfConceptView | null;
    /** Optional starter content when creating a new concept. */
    template?: ConceptTemplate | null;
    onClose: () => void;
-   onSaved?: (concept: OkfConcept) => void;
+   onSaved?: (concept: OkfConceptView) => void;
 }
 
 // OKF v0.3 lifecycle vocabulary (open vocabulary; these are the recommended ones).
@@ -65,7 +69,7 @@ const toDayjs = (value?: string): Dayjs | undefined =>
    value ? dayjs(value) : undefined;
 
 const toFormValues = (
-   concept?: OkfConcept | null,
+   concept?: OkfConceptView | null,
    template?: ConceptTemplate | null
 ): Partial<ConceptFormValues> => {
    if (!concept) {
@@ -95,7 +99,7 @@ const toFormValues = (
 
 const toConcept = (
    values: ConceptFormValues,
-   existing?: OkfConcept | null
+   existing?: OkfConceptView | null
 ): OkfConcept => {
    const sources = (values.sources ?? [])
       .filter((source) => Boolean(source?.resource))
@@ -103,8 +107,18 @@ const toConcept = (
          ...source,
          title: source.title || undefined
       }));
+   // Drop server-computed view fields; the stored concept keeps only its own
+   // fields and any preserved frontmatter extensions.
+   const existingBase = existing
+      ? (({
+           stale: _stale,
+           agentVisible: _agentVisible,
+           trustTier: _trustTier,
+           ...rest
+        }) => rest)(existing)
+      : {};
    return {
-      ...(existing ?? {}),
+      ...existingBase,
       id: values.id,
       type: values.type,
       title: values.title,
@@ -120,7 +134,6 @@ const toConcept = (
          ...(existing?.attestation ?? {}),
          verified: existing?.attestation?.verified ?? [],
          sources,
-         parameters: existing?.attestation?.parameters ?? [],
          stale_after: toIsoString(values.staleAfter)
       }
    };
