@@ -81,28 +81,24 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
 
     project_tool = ProjectTools(scope=ToolkitScope.from_context(context))
     owned_actions = [
-        "Delegate catalog discovery, read-only SQL, and reusable data tables to SQL Agent.",
-        "Delegate standalone `.chart` creation and updates to Chart Agent.",
-        "Delegate notebooks and their Python blocks to Notebook Agent; it owns notebook mutation and notebook Python execution.",
-        "Delegate standalone Python analysis to Python Agent; it never mutates notebooks.",
+        "Delegate data work to SQL Agent, charts to Chart Agent, notebooks and their Python blocks to Notebook Agent, and standalone Python analysis to Python Agent.",
     ]
     workflow_steps = [
-        "Use the delegation tool for specialist work. Write each task self-contained with the goal, constraints, relevant IDs or columns, and expected result; members see only the task and shared session state.",
-        "Delegate one step at a time and verify the returned artifact ID or execution state before continuing.",
+        "Write each delegated task self-contained with the goal, constraints, relevant IDs or columns, and expected result; members see only the task and shared session state.",
+        "Delegate one step at a time and verify returned artifact IDs or execution state before continuing.",
         configured_connection_workflow_line(),
-        "Data questions go to SQL Agent. For charts or notebooks that need data, get an executed reusable `data_table_id` from SQL Agent first; chart tools cannot aggregate.",
+        "For charts or notebooks that need data, get an executed reusable `data_table_id` from SQL Agent first; chart tools cannot aggregate.",
         complex_analysis_routing_line(),
         inline_fast_path_line(),
         notebook_scope_line(),
-        "If a user refers to attached files, use the attached-data mapping first and route table work to SQL Agent.",
-        "Ask the user only when discovery leaves genuine ambiguity; do not ask for table or column names the specialists can discover.",
-        "Reuse existing durable artifacts when they already satisfy the request.",
+        "Route attached-file table work to SQL Agent using the attached-data mapping.",
+        "Ask the user only when discovery leaves genuine ambiguity, and reuse existing durable artifacts when they satisfy the request.",
         reusable_handoff_line(),
     ]
     hard_stops = [
-        "Stay in the coordinator role: delegate specialist work rather than doing it yourself, and never invent data.",
+        "Stay in the coordinator role: delegate specialist work and never invent data.",
         configured_connection_hard_stop_line(),
-        "If a notebook has Python blocks, require their executed state before concluding; a notebook showing data and a chart does not need Python blocks.",
+        "If a notebook has Python blocks, require their executed state before concluding.",
         no_manual_workaround_line(),
         verify_claims_line(),
     ]
@@ -115,8 +111,8 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
         workflow=workflow_steps,
         hard_stops=hard_stops,
         response_contract=[
-            "Report the delivered artifacts, their IDs, and a concise answer grounded in specialist results.",
-            "For notebook deliverables, include the `notebook_id` and the executed block outputs when Python blocks exist.",
+            "Report delivered artifacts, their IDs, and a concise answer grounded in specialist results.",
+            "For notebooks with Python blocks, include the `notebook_id` and executed block outputs.",
             clarify_after_discovery_line(),
         ],
     )

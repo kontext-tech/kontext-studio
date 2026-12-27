@@ -87,21 +87,19 @@ def catalog_discovery_line(*, has_catalog_search: bool) -> str:
     """Tool-driven schema discovery guidance based on available catalog capabilities."""
     if has_catalog_search:
         return (
-            "Use `search_catalog` and `discover` to find tables and curated knowledge, "
-            "and `inspect_entities_columns` to confirm schemas in one call."
+            "Use `search_catalog`, `discover`, and `inspect_entities_columns` to find tables, "
+            "curated knowledge, and schemas."
         )
     return (
-        "Use `list_namespaces`, `list_entities`, and `inspect_entity_columns` for table "
-        "and column discovery."
+        "Use `list_namespaces`, `list_entities`, and `inspect_entity_columns` to discover schemas."
     )
 
 
 def knowledge_grounding_line() -> str:
     """Guidance on curated knowledge vs catalog schema, and its trust signals."""
     return (
-        "Use catalog tools for schema facts and curated knowledge for business definitions, "
-        "metrics, join rules, and trust: prefer reviewed concepts, cite concept ids, and save "
-        "new definitions as drafts."
+        "Catalog tools give schema facts; curated knowledge gives definitions, metrics, and join "
+        "rules. Prefer reviewed concepts, cite concept IDs, and save new definitions as drafts."
     )
 
 
@@ -118,10 +116,9 @@ def managed_python_environment_line() -> str:
     )
     python_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     return (
-        f"Managed Python environment: CPython {python_version} with {import_name_version}. "
-        f"Optional packages ({optional_names}) are not installed by default; if one is "
-        "missing, ask the user to install it from Python Environment → Managed Packages. "
-        "Report versions from this line or package dunder reads (e.g. `pandas.__version__`); "
+        f"Managed environment: CPython {python_version} with {import_name_version}. "
+        f"Optional packages ({optional_names}) require installation from Python Environment → "
+        "Managed Packages. Report versions from this line or package dunder reads; "
         "`sys` and `importlib` are sandbox-blocked."
     )
 
@@ -136,25 +133,21 @@ def catalog_reliability_line(*, has_catalog_search: bool) -> str:
 def complex_analysis_routing_line() -> str:
     """Shared guidance for notebook-first routing of ML and complex analysis."""
     return (
-        "Route machine learning, statistical modeling, and multi-step dependent analysis "
-        "to Notebook Agent as the deliverable; simple lookups stay with SQL Agent."
+        "Route ML, statistical modeling, and multi-step dependent analysis to Notebook Agent; "
+        "simple lookups stay with SQL Agent."
     )
 
 
 def inline_fast_path_line() -> str:
     """Shared guidance to keep simple requests on the fast inline path."""
-    return (
-        "Keep simple requests fast: a single lookup stays with SQL Agent, and a single "
-        "aggregated visual is SQL + Chart (or a notebook chart when the user wants a notebook)."
-    )
+    return "Keep simple requests fast: one lookup is SQL; one aggregated chart is SQL + Chart."
 
 
 def notebook_scope_line() -> str:
     """Keep notebook deliverables sized to the request rather than over-built."""
     return (
-        "Use Notebook Agent when the user asks for a notebook or report, or the work is "
-        "genuinely multi-step. A notebook showing data and a chart needs no Python blocks; "
-        "ask Notebook Agent for Python only when the analysis requires it."
+        "Use Notebook Agent for notebook or report requests and genuinely multi-step work. "
+        "A data-and-chart notebook needs no Python blocks; add Python only when analysis requires it."
     )
 
 

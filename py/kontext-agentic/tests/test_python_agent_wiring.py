@@ -123,12 +123,12 @@ async def test_coordinator_spec_composes_specialists_by_members(
     assert spec.delegation.share_session_state is True
 
     instructions = _instructions(spec)
-    assert "Notebook Agent; it owns notebook mutation and notebook Python execution" in instructions
+    assert "notebooks and their Python blocks to Notebook Agent" in instructions
     assert "Delegate one step at a time" in instructions
-    assert "Write each task self-contained" in instructions
+    assert "Write each delegated task self-contained" in instructions
     assert "get an executed reusable `data_table_id` from SQL Agent first" in instructions
-    assert "notebook showing data and a chart does not need Python blocks" in instructions
-    assert "Report the delivered artifacts, their IDs" in instructions
+    assert "A data-and-chart notebook needs no Python blocks" in instructions
+    assert "Report delivered artifacts, their IDs" in instructions
     assert "Pass reusable IDs and handles forward rather than pasting previews" in instructions
     assert "Do not ask the user to manually" in instructions
     assert "Ask the user only when discovery leaves genuine ambiguity" in instructions
@@ -150,16 +150,13 @@ async def test_coordinator_routes_complex_analysis_to_notebooks(
     instructions = _instructions(spec)
 
     assert (
-        "Route machine learning, statistical modeling, and multi-step dependent analysis "
-        "to Notebook Agent as the deliverable; simple lookups stay with SQL Agent." in instructions
+        "Route ML, statistical modeling, and multi-step dependent analysis to Notebook Agent; "
+        "simple lookups stay with SQL Agent." in instructions
     )
     assert "Keep simple requests fast" in instructions
-    assert "notebook showing data and a chart does not need Python blocks" in instructions
+    assert "A data-and-chart notebook needs no Python blocks" in instructions
     assert "require their executed state before concluding" in instructions
-    assert (
-        "include the `notebook_id` and the executed block outputs when Python blocks exist"
-        in instructions
-    )
+    assert "include the `notebook_id` and executed block outputs" in instructions
 
 
 @pytest.mark.asyncio
@@ -169,8 +166,11 @@ async def test_sql_spec_instructions_require_durable_reruns_for_downstream_hando
     spec = await build_sql_spec(_context(sample_project, mock_service_provider))
     instructions = _instructions(spec)
 
-    assert "Reuse an existing `data_table_id` when it already fits" in instructions
-    assert "Infer likely tables for business concepts through catalog discovery" in instructions
+    assert "Reuse an existing `data_table_id` when it fits" in instructions
+    assert (
+        "infer likely tables for business concepts through discovery before asking the user"
+        in instructions
+    )
     assert "Use `sample_records`" in instructions
     assert "persist executed SQL when downstream work needs a reusable result" in instructions
     assert "Do not ask the user to manually run SQL, export CSV, or persist results" in instructions
@@ -242,7 +242,7 @@ async def test_chart_spec_instructions_keep_sql_persistence_internal(
     spec = await build_chart_spec(_context(sample_project, mock_service_provider))
     instructions = _instructions(spec)
 
-    assert "session-resolvable data handle" in instructions
+    assert "session-resolvable handle" in instructions
     assert "ask the coordinator for an executed SQL result" in instructions
     assert "Charts render data as-is without aggregating." in instructions
     assert (
@@ -273,16 +273,16 @@ async def test_python_spec_can_disable_sql_tools(
     instructions = _instructions(spec)
 
     assert _tool_names(spec) == ["CatalogTools", "PythonTools"]
-    assert "do not rerun SQL when a suitable `data_table_id` already exists" in instructions
-    assert "Never rebuild SQL results from preview literals" in instructions
-    assert "For standalone analysis, execute the final code" in instructions
+    assert "treat SQL Agent results as the source of truth" in instructions
+    assert "never rebuild SQL results from preview literals" in instructions
+    assert "For standalone analysis, run the final code" in instructions
     assert "Notebook Agent owns notebook blocks and their execution" in instructions
     assert "do not create, edit, delete, or run notebook blocks" in instructions
-    assert "Do not use session-only helpers" in instructions
-    assert "Use `search_catalog` and `discover`" in instructions
-    assert "Code intended for a notebook must run from a fresh kernel" in instructions
-    assert 'await kontext.execute_sql("SELECT ...")' in instructions
-    assert "Every referenced table must exist as a notebook data source first." in instructions
+    assert "Do not use session-only helpers in notebook-bound code" in instructions
+    assert "Use `search_catalog`, `discover`, and `inspect_entities_columns`" in instructions
+    assert "Notebook-bound code must run from a fresh kernel" in instructions
+    assert 'await execute_sql("SELECT ...")' in instructions
+    assert 'load inputs with `await kontext.load_data("<data_id_or_block_alias>")`' in instructions
     assert "Python execution is serialized per session" in instructions
     assert "run scripts in sequence or combine them, never in parallel" in instructions
     assert (
@@ -310,15 +310,12 @@ async def test_notebook_spec_python_instructions_require_handoff_and_persistence
     instructions = _instructions(spec)
 
     assert "Use Python blocks only when the task needs computation" in instructions
+    assert "narrative, linked data tables, and charts are complete without them" in instructions
     assert (
-        "a notebook with narrative, linked data tables, and charts is complete without them"
+        "Create or update a Python block, then run it with `execute_python_code` before finishing"
         in instructions
     )
-    assert (
-        "Create or update a Python block, then run it with `execute_python_code(notebook_id, block_id)`"
-        in instructions
-    )
-    assert "a block without execution state is not complete" in instructions
+    assert "blocks without execution state are incomplete" in instructions
     assert "Python blocks must run from a fresh kernel" in instructions
     assert (
         "Notebook Agent owns the notebook end-to-end, including running its Python blocks"
@@ -335,7 +332,7 @@ async def test_notebook_spec_python_instructions_require_handoff_and_persistence
     assert (
         "link the aggregated SQL `data_table_id` rather than adding Python blocks" in instructions
     )
-    assert "Prefer in-place edits (`edit_block`, `edit_list_block`)" in instructions
+    assert "prefer in-place edits because block IDs and Python execution state" in instructions
 
     callable_names = _spec_callable_names(spec)
     assert "execute_python_code" in callable_names

@@ -103,11 +103,10 @@ async def build_notebook_spec(
             "embedded charts, and executed Python analysis blocks."
         )
         python_workflow = [
-            "Use Python blocks only when the task needs computation, modeling, or custom analysis; a notebook with narrative, linked data tables, and charts is complete without them.",
-            'Python blocks must run from a fresh kernel: include their own imports and load inputs with `await kontext.load_data(...)` from SQL/data table blocks in the notebook. Prefer the block alias (e.g. "df_1"); `data_id` values also work.',
-            "Create or update a Python block, then run it with `execute_python_code(notebook_id, block_id)` before finishing; a block without execution state is not complete.",
-            "`notebook_id` defaults when one notebook is linked to the chat; pass it explicitly when more than one is linked.",
-            "Use `edit_python_code` for corrections, then rerun. `kontext.list_data_sources()` shows loadable aliases and data IDs.",
+            "Use Python blocks only when the task needs computation, modeling, or custom analysis; narrative, linked data tables, and charts are complete without them.",
+            "Python blocks must run from a fresh kernel: include imports and load inputs with `await kontext.load_data(...)` from notebook SQL/data blocks, preferring block aliases.",
+            "Create or update a Python block, then run it with `execute_python_code` before finishing; blocks without execution state are incomplete. `notebook_id` defaults when one notebook is linked; pass it explicitly otherwise.",
+            "Use `edit_python_code` for corrections and `kontext.list_data_sources()` to see loadable aliases and data IDs.",
             f"Supported libraries: {allowed_libraries}",
             managed_python_environment_line(),
         ]
@@ -116,8 +115,8 @@ async def build_notebook_spec(
     if allow_charts:
         charts_workflow = [
             "Prefer notebook-local charts unless the user asks for a standalone chart; use `import_chart` to reuse an existing `chart_id`.",
-            "Update an existing notebook chart in place with `edit_chart_block(notebook_id, block_id, config)` instead of delete-and-re-add.",
-            "Chart tools render the linked data table as-is without aggregating. For grouped or aggregated visuals, link the aggregated SQL `data_table_id` rather than adding Python blocks to compute it.",
+            "Update an existing notebook chart in place with `edit_chart_block` instead of delete-and-re-add.",
+            "Chart tools render the linked data table as-is without aggregating. For grouped or aggregated visuals, link the aggregated SQL `data_table_id` rather than adding Python blocks.",
         ]
 
     instructions = build_role_instructions(
@@ -140,8 +139,7 @@ async def build_notebook_spec(
             delegated_specialist_line(),
             notebook_scope_line(),
             "Keep notebooks sized to the request; prefer updating an existing `notebook_id` over creating duplicates.",
-            "Use `get_notebook_outline` to inspect structure, then `get_block`/`get_blocks` only for relevant blocks.",
-            "Use `add_data_table` so tables store a `data_ref` instead of copied rows. Prefer in-place edits (`edit_block`, `edit_list_block`) because block IDs and Python execution state are identity-bearing.",
+            "Inspect efficiently and prefer in-place edits because block IDs and Python execution state are identity-bearing. Use `add_data_table` so tables store a `data_ref` instead of copied rows.",
             *charts_workflow,
             *python_workflow,
         ],

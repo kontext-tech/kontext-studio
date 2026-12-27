@@ -98,10 +98,9 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
             configured_connection_workflow_line(),
             discovery_line,
             knowledge_grounding_line(),
-            "When the user refers to an attached file, use the attached-data mapping to choose the relevant table first.",
-            "Infer likely tables for business concepts through catalog discovery before asking the user to specify schema names.",
-            f"Use `sample_records` with modest samples such as `{default_sample_limit}` to inspect rows, and `execute_sql` for queries.",
-            "Reuse an existing `data_table_id` when it already fits; persist executed SQL when downstream work needs a reusable result.",
+            "Use the attached-data mapping first when the user refers to an attached file, and infer likely tables for business concepts through discovery before asking the user.",
+            f"Use `sample_records` (e.g. `{default_sample_limit}` rows) to inspect rows and `execute_sql` for queries.",
+            "Reuse an existing `data_table_id` when it fits; persist executed SQL when downstream work needs a reusable result.",
             reliability_line,
         ],
         hard_stops=[

@@ -23,11 +23,9 @@ from ..utils.project_helpers import generate_project_summary
 from .instructions import (
     build_role_instructions,
     catalog_discovery_line,
-    catalog_reliability_line,
     clarify_after_discovery_line,
     delegated_specialist_line,
     managed_python_environment_line,
-    reusable_handoff_line,
 )
 
 if TYPE_CHECKING:
@@ -69,7 +67,6 @@ async def build_python_spec(
 
     can_search_catalog = runtime_provider.get_catalog_index_service() is not None
     discovery_line = catalog_discovery_line(has_catalog_search=can_search_catalog)
-    reliability_line = catalog_reliability_line(has_catalog_search=can_search_catalog)
 
     logger.info(f"Using pre-loaded project context for {project_id}")
     project_context_summary = generate_project_summary(project)
@@ -83,31 +80,30 @@ async def build_python_spec(
     if include_sql_tools:
         workflow.extend(
             [
-                f"Use SQL tools for grounded retrieval and validation; keep exploratory queries small (e.g. `{default_sample_limit}` rows).",
-                "Persist executed SQL results when downstream work needs a reusable `data_table_id`.",
+                f"Use SQL tools for grounded retrieval; keep exploratory queries small (e.g. `{default_sample_limit}` rows).",
+                "Persist executed SQL when downstream work needs a reusable `data_table_id`.",
             ]
         )
     else:
-        workflow.extend(
-            [
-                "Use existing `data_table_id` values from SQL Agent or session state; do not rerun SQL when a suitable `data_table_id` already exists.",
-                "Treat SQL Agent results as the source of truth for data inputs.",
-            ]
+        workflow.append(
+            "Use existing `data_table_id` values from SQL Agent or session state; treat SQL Agent results as the source of truth."
         )
     workflow.extend(
         [
-            "For standalone analysis, execute the final code in managed Python and return the referenced `data_table_id` and `execution_run_id`.",
+            "For standalone analysis, run the final code in managed Python and return the referenced `data_table_id` and `execution_run_id`.",
             "Use session-scoped execution for exploratory or standalone analysis; Notebook Agent owns notebook blocks and their execution.",
             (
-                "Code intended for a notebook must run from a fresh kernel: include imports, load inputs with "
-                '`await kontext.load_data("<data_id_or_block_alias>")`, and avoid session-only helpers. '
-                "Every referenced table must exist as a notebook data source first."
+                "Notebook-bound code must run from a fresh kernel: include imports, load inputs with "
+                '`await kontext.load_data("<data_id_or_block_alias>")`, and avoid session-only helpers.'
             ),
-            '`kontext` helpers are available in the sandbox: `kontext.list_data_sources()` lists loadable aliases/data IDs; `await kontext.execute_sql("SELECT ...")` runs transient read-only SQL in session scripts; `kontext.save_table(df, "name")` returns `{"dataTableId": ...}` for a durable deliverable table. Do not save scratch frames.',
-            "Fix validation or execution errors and rerun until the code succeeds.",
+            (
+                "`kontext` helpers are available in the sandbox: `list_data_sources()` lists loadable "
+                'aliases/data IDs, `await execute_sql("SELECT ...")` runs transient read-only SQL in '
+                'session scripts, and `save_table(df, "name")` returns `{"dataTableId": ...}` for a '
+                "durable deliverable table. Do not save scratch frames."
+            ),
             f"Supported libraries: {allowed_libraries}",
             managed_python_environment_line(),
-            reliability_line,
         ]
     )
 
@@ -123,13 +119,11 @@ async def build_python_spec(
             "Notebook Agent owns notebook creation, block structure, and block execution; do not create, edit, delete, or run notebook blocks.",
             "Python execution is serialized per session; run scripts in sequence or combine them, never in parallel.",
             "Use catalog tools instead of `SHOW`, `DESCRIBE`, or `information_schema` when catalog discovery is available.",
-            "Do not use session-only helpers or hidden session state in code intended for a notebook.",
-            "Never rebuild SQL results from preview literals or paste preview rows into deliverables.",
-            reusable_handoff_line(),
+            "Do not use session-only helpers in notebook-bound code, and never rebuild SQL results from preview literals or paste preview rows into deliverables.",
         ],
         response_contract=[
-            "Return `execution_run_id` and the referenced `data_table_id` / block IDs when execution succeeds; for notebook-bound code, return the code and loaded data IDs.",
-            "Summarize conclusions using executed outputs and tool-grounded data only.",
+            "Return `execution_run_id` and referenced `data_table_id` / block IDs; for notebook-bound code, return the code and loaded data IDs.",
+            "Answer from executed outputs and tool-grounded data only.",
             clarify_after_discovery_line(),
         ],
     )
