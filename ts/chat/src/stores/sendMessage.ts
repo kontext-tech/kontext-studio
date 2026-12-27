@@ -253,7 +253,7 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                   contextTokens:
                      usage.inputTokens != null && usage.outputTokens != null
                         ? usage.inputTokens + usage.outputTokens
-                        : currentSession.contextTokens
+                        : (currentSession.contextTokens ?? undefined)
                })
             );
          };

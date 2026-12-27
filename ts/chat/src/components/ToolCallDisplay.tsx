@@ -16,7 +16,7 @@ import MarkdownRenderer, {
    type MarkdownImageBlobResolver
 } from "./MarkdownRenderer";
 import { Alert, Button, Descriptions, Typography, theme } from "antd";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 
 interface ToolCallDisplayProps {
    toolCall: ChatToolCallSegment;
@@ -147,7 +147,10 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
    const { token } = useToken();
    const { install, installingModule } = useInstallMissingPythonPackage();
    const isDelegation = isDelegationTool(toolCall.toolName);
-   const argumentRows = getToolArgumentRows(toolCall.toolArgs);
+   const argumentRows = useMemo(
+      () => getToolArgumentRows(toolCall.toolArgs),
+      [toolCall.toolArgs]
+   );
    const hasArguments = argumentRows.length > 0;
    const resultText =
       toolCall.result == null
@@ -233,7 +236,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
 
    // Plain-language outcome ("Queried orders · 1,234 rows") beside the raw tool
    // name; the structured payload stays behind the expand toggle.
-   const summary = summarizeToolCall(toolCall);
+   const summary = useMemo(() => summarizeToolCall(toolCall), [toolCall]);
 
    const usage = toolCall.usage;
    const hasUsage =
@@ -246,80 +249,81 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
       ? formatExactTokenPair(usage.inputTokens ?? 0, usage.outputTokens ?? 0)
       : undefined;
 
-   const descriptionItems: DescriptionsProps["items"] = [
-      hasArguments && {
-         key: "args",
-         label: "Arguments",
-         children: (
-            <div
-               style={{
-                  padding: "4px 0",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: token.paddingXXS
-               }}
-            >
-               {argumentRows.map(({ key, value }) => (
-                  <div
-                     key={`${key}:${value}`}
-                     style={{
-                        display: "grid",
-                        gridTemplateColumns:
-                           "minmax(120px, 32%) minmax(0, 1fr)",
-                        gap: token.paddingXS,
-                        alignItems: "center"
-                     }}
-                  >
+   const buildDescriptionItems = (): DescriptionsProps["items"] =>
+      [
+         hasArguments && {
+            key: "args",
+            label: "Arguments",
+            children: (
+               <div
+                  style={{
+                     padding: "4px 0",
+                     display: "flex",
+                     flexDirection: "column",
+                     gap: token.paddingXXS
+                  }}
+               >
+                  {argumentRows.map(({ key, value }) => (
                      <div
-                        title={key}
+                        key={`${key}:${value}`}
                         style={{
-                           ...ellipsisStyle,
-                           color: token.colorTextSecondary,
-                           fontFamily: token.fontFamilyCode
+                           display: "grid",
+                           gridTemplateColumns:
+                              "minmax(120px, 32%) minmax(0, 1fr)",
+                           gap: token.paddingXS,
+                           alignItems: "center"
                         }}
                      >
-                        {key}
+                        <div
+                           title={key}
+                           style={{
+                              ...ellipsisStyle,
+                              color: token.colorTextSecondary,
+                              fontFamily: token.fontFamilyCode
+                           }}
+                        >
+                           {key}
+                        </div>
+                        <div
+                           title={value}
+                           style={{
+                              ...ellipsisStyle,
+                              fontFamily: token.fontFamilyCode
+                           }}
+                        >
+                           {value}
+                        </div>
                      </div>
-                     <div
-                        title={value}
-                        style={{
-                           ...ellipsisStyle,
-                           fontFamily: token.fontFamilyCode
-                        }}
-                     >
-                        {value}
-                     </div>
-                  </div>
-               ))}
-            </div>
-         )
-      },
-      toolCall.result && {
-         key: "result",
-         label: "Result",
-         children: isDelegation ? (
-            <div style={{ padding: "4px 0" }}>
-               <MarkdownRenderer
-                  content={String(toolCall.result)}
-                  resolveImageBlob={resolveImageBlob}
-               />
-            </div>
-         ) : (
-            <CodeHighlighter lang="json">
-               {JSON.stringify(safeParseJson(toolCall.result), null, 2)}
-            </CodeHighlighter>
-         )
-      },
-      toolCall.toolCallError && {
-         key: "error",
-         label: "Error",
-         children: (
-            <Typography.Text type="danger">
-               {toolCall.toolCallError}
-            </Typography.Text>
-         )
-      }
-   ].filter(Boolean) as DescriptionsProps["items"];
+                  ))}
+               </div>
+            )
+         },
+         toolCall.result && {
+            key: "result",
+            label: "Result",
+            children: isDelegation ? (
+               <div style={{ padding: "4px 0" }}>
+                  <MarkdownRenderer
+                     content={String(toolCall.result)}
+                     resolveImageBlob={resolveImageBlob}
+                  />
+               </div>
+            ) : (
+               <CodeHighlighter lang="json">
+                  {JSON.stringify(safeParseJson(toolCall.result), null, 2)}
+               </CodeHighlighter>
+            )
+         },
+         toolCall.toolCallError && {
+            key: "error",
+            label: "Error",
+            children: (
+               <Typography.Text type="danger">
+                  {toolCall.toolCallError}
+               </Typography.Text>
+            )
+         }
+      ].filter(Boolean) as DescriptionsProps["items"];
 
    return (
       <div
@@ -467,7 +471,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
                   column={1}
                   size="small"
                   layout="vertical"
-                  items={descriptionItems}
+                  items={buildDescriptionItems()}
                />
             </div>
          )}

@@ -344,6 +344,7 @@ const ChatSessionDetailPageInternal = ({
                            chatSession={chatSession}
                            contextWindow={contextWindow}
                            messagesCount={messages.length}
+                           messages={messages}
                            hasArtifacts={artifacts.length > 0}
                            isSidebarOpen={isSidebarOpen}
                            setSidebarOpen={setSidebarOpen}
