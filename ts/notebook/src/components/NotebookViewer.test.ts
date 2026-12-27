@@ -270,6 +270,45 @@ describe("NotebookViewer streaming + reconcile", () => {
          { timeout: 2000 }
       );
    });
+
+   it("does not replace the document for key-order-only differences", async () => {
+      const action: ArtifactAction = {
+         actionType: "upsertBlock",
+         sequence: 1,
+         payload: {
+            cid: BLOCK_A_ID,
+            blockType: "paragraph",
+            data: { text: "first" },
+            position: 0
+         }
+      };
+      const utils = render(createViewer({ streamingActions: [action] }));
+      await waitFor(() =>
+         expect(storeDocument()?.blocks.map((block) => block.id)).toEqual([
+            BLOCK_A_ID
+         ])
+      );
+      const localModified = storeDocument()?.modified;
+      expect(localModified).toBe(EMPTY_DOC.modified);
+
+      servedDoc = {
+         ...SERVER_DOC,
+         modified: 3000,
+         blocks: [
+            {
+               data: { text: "first" },
+               type: "paragraph",
+               id: BLOCK_A_ID
+            }
+         ]
+      };
+      utils.rerender(createViewer({ refreshToken: 2 }));
+      await waitFor(() => expect(fileFetches.count).toBeGreaterThan(1), {
+         timeout: 2000
+      });
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      expect(storeDocument()?.modified).toBe(localModified);
+   });
 });
 
 describe("findFirstChangedBlockId", () => {
@@ -305,5 +344,18 @@ describe("findFirstChangedBlockId", () => {
    it("returns null on pure deletions (nothing left to scroll to)", () => {
       const before = [block(BLOCK_A_ID, "x"), block(BLOCK_B_ID, "y")];
       expect(findFirstChangedBlockId(before, [])).toBeNull();
+   });
+
+   it("ignores key order when comparing blocks", () => {
+      const reordered = [
+         {
+            data: { text: "same" },
+            type: "paragraph",
+            id: BLOCK_A_ID
+         }
+      ];
+      expect(
+         findFirstChangedBlockId([block(BLOCK_A_ID, "same")], reordered)
+      ).toBeNull();
    });
 });

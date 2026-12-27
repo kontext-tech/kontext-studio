@@ -11,6 +11,7 @@ import asyncio
 import json
 from collections.abc import Sequence
 from contextlib import suppress
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
@@ -118,7 +119,14 @@ def _resume_state_from_run(run: RunOutput) -> AgnoResumeState | None:
     """Build the resume state for a run that is paused with active requirements."""
     if not run.is_paused or not run.active_requirements:
         return None
-    return AgnoResumeState(run_id=run.run_id, requirements=list(run.active_requirements))
+    # Callers write client answers onto these requirements before acontinue_run.
+    # Copy them so the cached session's objects stay unresolved until Agno
+    # merges the answers (mutating in place makes Agno treat the requirement as
+    # already resolved and drop the resumed tool result).
+    return AgnoResumeState(
+        run_id=run.run_id,
+        requirements=deepcopy(list(run.active_requirements)),
+    )
 
 
 async def recover_paused_run(

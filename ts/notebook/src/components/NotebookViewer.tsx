@@ -11,6 +11,20 @@ import NotebookEditor from "./NotebookEditor";
 import { NotebookServiceProvider } from "../context/NotebookServiceContext";
 import { useNotebookStore } from "../stores/notebookStore";
 
+// Key-order-independent JSON so live-replayed blocks (built as
+// {id, type, data}) compare equal to server-loaded blocks ({type, id, data})
+// instead of forcing a full document replacement + EditorJS re-init on every
+// reconcile.
+const canonicalJson = (value: unknown): string =>
+   JSON.stringify(value, (_key, nested) => {
+      if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+         return Object.fromEntries(
+            Object.entries(nested).sort(([a], [b]) => a.localeCompare(b))
+         );
+      }
+      return nested;
+   });
+
 const hasSameContent = (a: NotebookDocument, b: NotebookDocument): boolean => {
    if (a.blocks.length !== b.blocks.length) return false;
    return a.blocks.every((block, index) => {
@@ -18,7 +32,7 @@ const hasSameContent = (a: NotebookDocument, b: NotebookDocument): boolean => {
       // Compare full block content, not just id/type: content patches keep
       // both stable, so an id/type-only check would treat a missed content
       // update as "already reconciled" and never recover it.
-      return !!other && JSON.stringify(block) === JSON.stringify(other);
+      return !!other && canonicalJson(block) === canonicalJson(other);
    });
 };
 
@@ -36,7 +50,7 @@ export const findFirstChangedBlockId = (
    const paired = Math.min(previous.length, next.length);
    for (let index = 0; index < paired; index++) {
       // Same comparison granularity as hasSameContent: full block content.
-      if (JSON.stringify(previous[index]) !== JSON.stringify(next[index])) {
+      if (canonicalJson(previous[index]) !== canonicalJson(next[index])) {
          return next[index].id;
       }
    }
