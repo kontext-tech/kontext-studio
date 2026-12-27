@@ -28,7 +28,7 @@ flowchart BT
     end
 
     subgraph harness["Harness adapter"]
-        agno["kontext-harness-agno<br/>Agno adapter: spec → Agent/Team"]
+        agno["kontext-harness-agno<br/>Agno adapter: spec → Agent + delegation tools"]
     end
 
     runtime["kontext-runtime / entry points<br/>select the default harness"]
@@ -45,13 +45,15 @@ flowchart BT
 `AgentSpec` (`py/kontext-agent/src/kontext/agent/spec.py`) describes an agent
 declaratively and carries its members:
 
-- `members == ()` -> leaf agent (Agno `Agent`, ADK `LlmAgent`)
-- `members != ()` -> coordinating agent (Agno `Team`, ADK `LlmAgent(sub_agents=...)`)
+- `members == ()` -> leaf agent
+- `members != ()` -> coordinating agent that delegates to its members according
+  to its `DelegationPolicy`
 
-There is no neutral "team" type. `AgentKind.COORDINATOR` is a *blueprint
-selector* only; it does not imply a distinct runtime type. This is what lets a
-harness with a separate team class (Agno) and a harness with hierarchical agents
-(ADK) share one spec.
+There is no separate coordinator runtime type. `AgentKind.COORDINATOR` is a
+*blueprint selector* only; it does not imply a distinct runtime type. The Agno
+adapter materializes the coordinator as a plain `Agent` whose tools include an
+explicit delegation tool that runs each member `Agent`; another harness (e.g.
+Google ADK) can map the same policy to its own sub-agent mechanism.
 
 ## Registries
 
@@ -82,38 +84,38 @@ chat, execution, or API code.
 ## Composition contract (coordinator & members)
 
 `AgentSpec` intents must produce the same *observable* behavior regardless of
-the harness's internal primitive (`Team` classes, sub-agent hierarchies, or
+the harness's internal primitive (delegation tools, sub-agent hierarchies, or
 plain loops):
 
 - **`members == ()`** — leaf agent. **`members != ()`** — coordinating agent
-  exposing one delegation tool per member (conventionally
-  `delegate_task_to_member[_s]` display metadata is pre-registered in the
-  `ToolRegistry`).
-- **`stream_member_events=True`** — member tool calls and text reach the
-  client stream inline (in run order); the coordinator's UI shows member
+  exposing a delegation tool `delegate_task_to_member(member_id, task)`
+  (display metadata is pre-registered in the `ToolRegistry`).
+- **`delegation.stream_member_events=True`** — member tool calls and text reach
+  the client stream inline (in run order); the coordinator's UI shows member
   activity as it happens. This is a presentation intent only.
-- **`share_member_context=False`** — opt-in forwarding of prior member
-  interactions into later delegated member tasks. It is off by default because
-  repeating that context on every delegation is expensive; the coordinator
-  should pass only the task details a member needs.
-- **`add_member_history=False`** — when enabled, a member receives its own
-  prior messages for that session. Team history is never implicitly copied
-  into member tasks; the coordinator carries what it puts in the delegation.
-- **`persist_member_responses=True`** — history replay contains the
-  coordinator's delegation call and the member's final output (it arrives as
-  the delegation tool result). The platform snapshot stays wire-shaped; the
-  adapter's optional `SessionHistoryEnricher` capability restores nested member
-  tool calls and usage from the harness-state blob when history is loaded.
-- **`session_state` (`SharedSessionStore`)** — the same mutable store instance
-  (or the same persisted state post-M1) must be observable across the
+- **`delegation.member_history="none"`** — every delegation starts from the task
+  plus shared session state. `"session"` gives a member its own prior messages
+  for the session. Coordinator history is never implicitly copied into member
+  tasks; the coordinator carries what it puts in the delegation.
+- **`delegation.persist_traces=True`** — the persisted wire snapshot contains
+  the coordinator's delegation call, the member's final output (the delegation
+  tool result), and the nested member tool calls and usage under the delegation
+  segment (`parentId` = delegation tool call id).
+- **`delegation.share_session_state=True`** / **`session_state`
+  (`SharedSessionStore`)** — the same mutable store is observable across the
   coordinator and all members within a session: artifacts and aliases written
   by a member are visible to the coordinator's subsequent tool calls.
 
+External-execution pauses raised inside a member run propagate through the
+delegation call: the paused wire event carries the member's pending external
+tool call (with its own `toolCallId`), and resuming with the client result
+continues the member and then the coordinator.
+
 Harnesses realize these intents however they like; conformance scenarios pin
-the observable outcomes above (see
-`assert_coordinator_delegation_contract`: delegation on the wire, real member
-tool execution and live visibility, cross-member shared state, member output in
-history).
+the observable outcomes above (see `assert_coordinator_delegation_contract` and
+`assert_coordinator_delegation_hitl_contract`: delegation on the wire, real
+member tool execution and live visibility, cross-member shared state, member
+output in history, delegated pause/resume).
 
 ## Streaming contract
 
@@ -137,25 +139,29 @@ primitives:
 
 Live runs report neutral `RunTokenUsage` on the `RunCompleted` event. The
 platform treats those completion events as the source of truth for session
-totals rather than reading harness session metrics. The coordinator completion
-carries `contextTokens` for the latest model call; sub-agent completions carry
-`agentId`, `agentName`, and `parentRunId` so the client attaches their usage
-to the open delegation step while session totals include every agent and call.
+totals rather than reading harness session metrics. While a run streams,
+adapters also emit a `RunUsage` event after each completed model call
+(input/output/cache/reasoning tokens, attributed with `agentId`/`agentName`/
+`parentRunId` when the call belongs to a delegated member), so the client can
+show live token usage; the `RunCompleted` usage then reconciles the final
+turn and context figures instead of being added again. The coordinator
+completion carries `contextTokens` for the latest model call; sub-agent
+completions carry `agentId`, `agentName`, and `parentRunId` so the client
+attaches their usage to the open delegation step while session totals include
+every agent and call.
 
-Two optional, runtime-checkable capabilities let application code recover
+An optional, runtime-checkable capability lets application code recover
 detail from the opaque harness state without interpreting it:
 
 - `SessionUsageExtractor.extract_session_usage(state_json)` returns a
   `SessionUsageSnapshot` (`last_turn_input_tokens`, `last_turn_output_tokens`,
   `context_tokens`) for sessions recorded before usage fields were stored.
-- `SessionHistoryEnricher.enrich_session_messages(state_json, messages)`
-  returns an enriched wire history snapshot (or `None` when unchanged), used
-  to restore sub-agent nested tool calls and per-call usage on reload.
 
-Adapters that do not implement either capability still stream and persist
-history; the platform simply has fewer recovered details. The platform calls
-both through the active adapter (never through a harness SDK) and persists
-enriched history back to `agent_run_messages`.
+Adapters that do not implement the capability still stream and persist history;
+the platform simply has fewer recovered usage details. The platform calls it
+through the active adapter (never through a harness SDK). Delegated-run traces
+are written directly into the wire snapshot at snapshot time, so history reads
+never need to interpret the harness blob.
 
 ## Context compaction
 
@@ -183,8 +189,8 @@ opaque session blob (a sidecar in `NeutralBackedDb`), not in platform tables.
    `context.model.binding` + `context.model.credentials`; never read
    `MODEL_PROVIDER` or the process-global credential store, and do not import
    `kontext-data` or `kontext-agentic`. Implement the optional
-   `SessionUsageExtractor` and `SessionHistoryEnricher` capabilities when the
-   harness can recover usage or nested sub-agent traces from its state blob.
+   `SessionUsageExtractor` capability when the harness can recover usage from
+   its state blob.
 3. Register it via the `kontext.agent_harnesses` entry-point group (also used
    by the in-repo Agno adapter; no in-repo code hardcodes adapters).
 4. Add the adapter directory to `_HARNESS_ADAPTER_DIRS` in the boundary test.
@@ -218,12 +224,17 @@ harness-side delete must never wipe platform history.
 
 History reads are platform-owned end to end: `ChatHandler.load_session_messages`
 reads `list_messages` without materializing an agent tree or loading
-credentials. When the active adapter implements `SessionHistoryEnricher`, the
-loaded snapshot is enriched from the opaque harness blob (restoring sub-agent
-detail for older snapshots) and persisted back; the platform never parses the
-blob itself. Paused turns snapshot their partial conversation post-stream
-(`include_paused`), so a mid-pause history reload still returns the run's
-messages. There is no harness-side fallback path and no second read surface.
+credentials and without parsing the harness blob. Paused turns snapshot their
+partial conversation post-stream (`include_paused`), so a mid-pause history
+reload still returns the run's messages. There is no harness-side fallback path
+and no second read surface.
+
+Explicit delegation keeps delegated member runs as child sessions inside the
+coordinator's opaque blob (`__member_sessions__`), and the nested wire traces in
+a sidecar list (`__delegation_traces__`). The member session exists only while a
+delegation is in flight (needed for pause/resume) and is dropped once the
+member completes, unless the policy keeps per-member session history; traces
+are written into the wire snapshot when the turn is snapshotted.
 
 Loop-safety rules the facade guarantees (see `storage.py`):
 

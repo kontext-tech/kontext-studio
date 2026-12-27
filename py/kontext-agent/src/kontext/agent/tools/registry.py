@@ -73,7 +73,7 @@ class ToolMeta:
 
     name: str
     display_name: str | None = None
-    result_class: type[Any] | None = None
+    result_class: type[Any] | tuple[type[Any], ...] | None = None
     action: ToolAction = ToolAction.NONE
     artifact_type: ArtifactType | None = None
     emit_tool_call: bool = False
@@ -101,7 +101,7 @@ class ToolRegistry:
     def register_tool(
         self,
         name: str,
-        result_class: type[Any] | None = None,
+        result_class: type[Any] | tuple[type[Any], ...] | None = None,
         action: ToolAction = ToolAction.NONE,
         artifact_type: ArtifactType | None = None,
         display_name: str | None = None,
@@ -161,7 +161,7 @@ def create_tool_registry(namespace: str = "default") -> ToolRegistry:
 
 def register_tool(
     name: str,
-    result_class: type[Any] | None = None,
+    result_class: type[Any] | tuple[type[Any], ...] | None = None,
     action: ToolAction = ToolAction.NONE,
     artifact_type: ArtifactType | None = None,
     display_name: str | None = None,
@@ -251,7 +251,7 @@ def register_tools_from_callables(
 
 
 def tool_meta(
-    result_class: type[Any] | None = None,
+    result_class: type[Any] | tuple[type[Any], ...] | None = None,
     action: ToolAction = ToolAction.NONE,
     name: str | None = None,
     display_name: str | None = None,
@@ -300,7 +300,7 @@ def tool_meta(
 
 
 def creates_artifact(
-    result_class: type[Any],
+    result_class: type[Any] | tuple[type[Any], ...],
     *,
     artifact_type: ArtifactType,
     display_name: str | None = None,
@@ -320,7 +320,7 @@ def creates_artifact(
 
 
 def updates_artifact(
-    result_class: type[Any],
+    result_class: type[Any] | tuple[type[Any], ...],
     *,
     artifact_type: ArtifactType,
     display_name: str | None = None,
@@ -340,7 +340,7 @@ def updates_artifact(
 
 
 def deletes_artifact(
-    result_class: type[Any],
+    result_class: type[Any] | tuple[type[Any], ...],
     *,
     artifact_type: ArtifactType,
     display_name: str | None = None,
@@ -360,7 +360,7 @@ def deletes_artifact(
 
 
 def reads_artifact(
-    result_class: type[Any],
+    result_class: type[Any] | tuple[type[Any], ...],
     *,
     artifact_type: ArtifactType | None = None,
     display_name: str | None = None,
@@ -456,19 +456,28 @@ class ToolResultParser:
             return obj
 
         result_data = normalize_enums(result_data)
+        candidates = result_class if isinstance(result_class, tuple) else (result_class,)
+        last_error: Exception | None = None
+        for candidate in candidates:
+            try:
+                if candidate is ToolCallResult:
+                    parsed_result = ToolCallResult.model_validate(result_data)
+                elif candidate and hasattr(candidate, "model_validate"):
+                    parsed_result = candidate.model_validate(result_data)
+                elif candidate:
+                    parsed_result = candidate(**result_data)
+                else:
+                    continue
+            except Exception as exc:
+                last_error = exc
+                continue
+            self._evict_parse_cache()
+            self._cache[result_json] = parsed_result
+            return parsed_result
 
-        if result_class is ToolCallResult:
-            parsed_result = ToolCallResult.model_validate(result_data)
-        elif result_class and hasattr(result_class, "model_validate"):
-            parsed_result = result_class.model_validate(result_data)
-        elif result_class:
-            parsed_result = result_class(**result_data)
-        else:
-            return None
-
-        self._evict_parse_cache()
-        self._cache[result_json] = parsed_result
-        return parsed_result
+        if last_error is not None:
+            raise last_error
+        return None
 
     def _evict_parse_cache(self) -> None:
         if len(self._cache) >= ToolResultParser._PARSE_CACHE_MAX_SIZE:

@@ -89,6 +89,7 @@ import {
    RunPausedEventDataSchema,
    RunStartedEventDataSchema,
    RunTokenUsageSchema,
+   RunUsageEventDataSchema,
    SimpleRunEventSchema,
    ToolCallCompletedEventDataSchema,
    ToolCallSchema,
@@ -787,6 +788,9 @@ function registerDefinitions() {
    });
    z.globalRegistry.add(RunCompletedEventDataSchema, {
       id: "RunCompletedEventData"
+   });
+   z.globalRegistry.add(RunUsageEventDataSchema, {
+      id: "RunUsageEventData"
    });
    z.globalRegistry.add(RunTokenUsageSchema, { id: "RunTokenUsage" });
    z.globalRegistry.add(RunPausedEventDataSchema, {

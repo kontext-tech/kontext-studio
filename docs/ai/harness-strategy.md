@@ -7,16 +7,18 @@ keeps the decision and the conditions that would reopen it.
 
 ## Why the decision was worth reviewing
 
-`py/kontext-harness-agno` is about 3.1k lines of adapter code plus 1.8k lines of
-tests. Agno provides four things the product consumes:
+`py/kontext-harness-agno` is a few thousand lines of adapter code plus its
+tests. Agno provides three things the product consumes:
 
 - the agent loop and tool calling (all tools are first-party `KontextToolkit`s;
   no Agno built-in toolkits are used);
-- `Team` orchestration: a coordinator, specialist members, shared session
-  state, and member event streaming;
 - provider client classes (construction only; provider policy lives in
   `kontext-llm`);
 - the pause/resume requirement model behind human-in-the-loop tool execution.
+
+Coordinator delegation is adapter-owned: the coordinator is a plain Agno
+`Agent` with explicit delegation tools that run member `Agent`s (see
+[Harness abstraction](harness-abstraction.md)).
 
 The integration is deep on three seams only:
 
@@ -24,12 +26,12 @@ The integration is deep on three seams only:
    requirement state is persisted so recovery survives process restarts.
 2. **Streaming event translation.** Agno's event types are mapped onto the
    neutral `SimpleRunEvent`, including member activity.
-3. **Shared mutable team state.** `SharedSessionStore` lets specialists exchange
-   artifact and table handles.
+3. **Shared mutable session state.** `SharedSessionStore` lets specialists
+   exchange artifact and table handles.
 
 Known frictions are adapter-owned and tolerable: Agno's async surface still runs
 sync internals, so the adapter bridges a thread pool into the event loop, and a
-few upstream behaviors need small workarounds. Framework churn lands in four
+few upstream behaviors need small workarounds. Framework churn lands in the
 adapter modules, not in the domain layer.
 
 ## Options considered

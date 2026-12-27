@@ -3,10 +3,11 @@ import { AttachedDataSourceSchema } from "./chat-attachment-context";
 import { ArtifactTypeSchema } from "./types";
 
 /**
- * Agent session state schemas for Agno team/agent context
+ * Agent session state schemas for the coordinator/specialist agent context
  *
  * These schemas define the structure of data stored in Agno's RunContext.session_state
- * dictionary, which is shared across all team members and persisted to the database.
+ * dictionary, which is shared across the coordinator and its delegating member agents
+ * and persisted to the database.
  *
  * Shared session state is durable-only:
  * - transient payloads stay in local run state and are never stored here
@@ -38,7 +39,7 @@ export type DataStateType = z.infer<typeof DataStateTypeSchema>;
 /**
  * Data-state entry in Agno session state
  *
- * Tracks data tables created during a team/agent session for cross-agent
+ * Tracks data tables created during a coordinator session for cross-agent
  * coordination (e.g., SQL Agent creates data, Chart Agent references it).
  *
  * When a transient data table is promoted to a persistent file:
@@ -156,7 +157,7 @@ export type SharedArtifactDescriptor = z.infer<
 // ============================================================================
 
 /**
- * Complete session state structure for Agno teams
+ * Complete session state structure for the coordinator and member agents
  *
  * This is the root dictionary stored in RunContext.session_state and
  * persisted to the database across agent interactions.
@@ -195,6 +196,8 @@ export const AgentSessionStateSchema = z
             "Structured attached-file data sources available to the chat session"
          )
    })
-   .describe("Session state structure for Agno team agents");
+   .describe(
+      "Session state structure shared across coordinator and member agents"
+   );
 
 export type AgentSessionState = z.infer<typeof AgentSessionStateSchema>;

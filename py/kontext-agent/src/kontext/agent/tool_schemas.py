@@ -44,6 +44,8 @@ from .toolkits import ToolCallable, ToolRuntimeSpec
 
 type ToolSchemaDocument = dict[str, Any]
 
+# Agno injects these parameter names (agent/team/run_context) plus media into
+# tool callables; they stay out of the model-facing tool schema.
 _CONTAINER_PARAMS = frozenset(
     {"self", "return", "agent", "team", "run_context", "images", "videos", "audios", "files"}
 )

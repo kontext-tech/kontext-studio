@@ -135,7 +135,7 @@ Profile selection and process topology are separate axes; see
 | Topic | Page |
 | --- | --- |
 | Package matrix, import rules, runtime/engine/execution placement | [Python package boundaries](python-package-boundaries.md) |
-| Agents, teams, tools, SQL validation | [AI architecture](../ai/ai-architecture.md) |
+| Agents, delegation, tools, SQL validation | [AI architecture](../ai/ai-architecture.md) |
 | Harness contracts and plugin selection | [Harness abstraction](../ai/harness-abstraction.md), [Harness strategy](../ai/harness-strategy.md) |
 | Model providers and credentials | [Model provider configuration](../ai/model-provider-configuration.md) |
 | Notebook document model and execution | [Notebook system](../notebook/notebook-system.md) |

@@ -250,7 +250,7 @@ describe("chatSessionStore artifact event flow", () => {
                   tool: {
                      toolCallId: "delegation-1",
                      toolName: "delegate_task_to_member",
-                     toolArgs: { member_id: "team-sql" }
+                     toolArgs: { member_id: "member-sql" }
                   }
                }
             });
@@ -268,9 +268,9 @@ describe("chatSessionStore artifact event flow", () => {
                eventType: "RunCompleted",
                eventData: {
                   contentType: "str",
-                  agentId: "team-sql",
+                  agentId: "member-sql",
                   agentName: "SQL Agent",
-                  parentRunId: "team-run-1",
+                  parentRunId: "coordinator-run-1",
                   usage: {
                      inputTokens: 680,
                      outputTokens: 70,
@@ -345,6 +345,145 @@ describe("chatSessionStore artifact event flow", () => {
       expect(session?.tokensOutbound).toBe(170);
       expect(session?.lastTurnTokensInbound).toBe(250);
       expect(session?.lastTurnTokensOutbound).toBe(60);
+      expect(session?.contextTokens).toBe(4200);
+   });
+
+   it("streams per-model-call usage live and reconciles RunCompleted without double counting", async () => {
+      chatSessionStore.getState().setChatSession({
+         id: "session-1",
+         projectId: "project-1",
+         sessionName: "Session",
+         ownerId: null,
+         dateCreated: "2026-05-08T00:00:00Z",
+         pythonExecutionApprovalMode: "always_ask",
+         isDeleted: false,
+         tokensInbound: 100,
+         tokensOutbound: 40
+      });
+
+      const chatService: Partial<ChatSessionService> = {
+         chatStream: async (_projectId, _sessionId, _message, options) => {
+            await options.onEvent?.({
+               eventType: "ToolCallStarted",
+               eventData: {
+                  tool: {
+                     toolCallId: "delegation-1",
+                     toolName: "delegate_task_to_member",
+                     toolArgs: { member_id: "member-sql" }
+                  }
+               }
+            });
+            // Coordinator's first model call (routing)
+            await options.onEvent?.({
+               eventType: "RunUsage",
+               eventData: {
+                  usage: {
+                     inputTokens: 10,
+                     outputTokens: 3,
+                     totalTokens: 13
+                  }
+               }
+            });
+            // Delegated member's calls
+            await options.onEvent?.({
+               eventType: "RunUsage",
+               eventData: {
+                  usage: {
+                     inputTokens: 10,
+                     outputTokens: 2,
+                     totalTokens: 12
+                  },
+                  agentId: "member-sql",
+                  agentName: "SQL Agent",
+                  parentRunId: "coordinator-run-1"
+               }
+            });
+            await options.onEvent?.({
+               eventType: "RunUsage",
+               eventData: {
+                  usage: {
+                     inputTokens: 8,
+                     outputTokens: 3,
+                     totalTokens: 11
+                  },
+                  agentId: "member-sql",
+                  agentName: "SQL Agent",
+                  parentRunId: "coordinator-run-1"
+               }
+            });
+            // Coordinator's synthesis call
+            await options.onEvent?.({
+               eventType: "RunUsage",
+               eventData: {
+                  usage: {
+                     inputTokens: 20,
+                     outputTokens: 5,
+                     totalTokens: 25
+                  }
+               }
+            });
+            await options.onEvent?.({
+               eventType: "RunCompleted",
+               eventData: {
+                  contentType: "str",
+                  agentId: "member-sql",
+                  agentName: "SQL Agent",
+                  parentRunId: "coordinator-run-1",
+                  usage: {
+                     inputTokens: 18,
+                     outputTokens: 5,
+                     totalTokens: 23
+                  }
+               }
+            });
+            await options.onEvent?.({
+               eventType: "RunCompleted",
+               eventData: {
+                  contentType: "str",
+                  usage: {
+                     inputTokens: 30,
+                     outputTokens: 8,
+                     totalTokens: 38,
+                     contextTokens: 4200
+                  }
+               }
+            });
+            options.onComplete?.();
+            return {
+               succeed: true,
+               data: undefined
+            };
+         }
+      };
+
+      chatSessionStore
+         .getState()
+         .setChatService(chatService as ChatSessionService);
+
+      await chatSessionStore.getState().sendMessage("hello");
+
+      const state = chatSessionStore.getState();
+      const assistant = state.messages[state.messages.length - 1];
+      const delegation = assistant.segments.find(
+         (segment) =>
+            segment.segmentType === "tool_call" &&
+            "toolCallId" in segment &&
+            segment.toolCallId === "delegation-1"
+      );
+      expect(delegation).toMatchObject({
+         agentName: "SQL Agent",
+         usage: {
+            inputTokens: 18,
+            outputTokens: 5,
+            totalTokens: 23
+         }
+      });
+
+      const session = state.chatSession;
+      expect(session?.tokensInbound).toBe(148);
+      expect(session?.tokensOutbound).toBe(53);
+      expect(session?.lastTurnTokensInbound).toBe(30);
+      expect(session?.lastTurnTokensOutbound).toBe(8);
       expect(session?.contextTokens).toBe(4200);
    });
 });

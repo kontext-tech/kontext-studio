@@ -84,8 +84,8 @@ def run_token_usage_from_metrics(
 def _root_runs_latest_first(runs: list[Any]) -> list[dict[str, Any]]:
     """Top-level runs (coordinator or single agent) ordered newest first.
 
-    Team member runs carry ``parent_run_id`` and report their own model calls
-    and context; the session's context window belongs to the root run only.
+    Delegated member runs carry ``parent_run_id`` and report their own model
+    calls and context; the session's context window belongs to the root run only.
     """
     dict_runs = [run for run in runs if isinstance(run, dict)]
     root_runs = [run for run in dict_runs if not run.get("parent_run_id")] or dict_runs

@@ -11,6 +11,7 @@ class RunEvent(StrEnum):
     RUNCONTENT = "RunContent"
     RUNINTERMEDIATECONTENT = "RunIntermediateContent"
     RUNCOMPLETED = "RunCompleted"
+    RUNUSAGE = "RunUsage"
     RUNERROR = "RunError"
     RUNCANCELLED = "RunCancelled"
     RUNPAUSED = "RunPaused"

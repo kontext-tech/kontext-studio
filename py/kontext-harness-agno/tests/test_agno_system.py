@@ -6,12 +6,6 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
-from agno.models.response import ToolExecution
-from agno.run.agent import RunOutput
-from agno.run.base import RunStatus
-from agno.run.requirement import RunRequirement
-from agno.run.team import TeamRunOutput
-from agno.session.team import TeamSession
 
 from kontext.agent import (
     KONTEXT_SESSION_CURRENT_EXECUTION_RUN_ID_KEY,
@@ -19,15 +13,13 @@ from kontext.agent import (
     AgentDescriptor,
     AgentKind,
     AgentSpec,
+    DelegationPolicy,
     create_kontext_session_state,
 )
+from kontext.agent.tools import create_tool_registry
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
 from kontext.harness.agno import materialize
-from kontext.harness.agno.materialize import (
-    create_agno_agent,
-    create_agno_team,
-)
-from kontext.harness.agno.pauses import recover_paused_run
+from kontext.harness.agno.materialize import create_agno_agent
 from kontext.harness.agno.storage import NeutralBackedDb
 from kontext.harness.agno.system import AgnoAgenticSystem
 from kontext.schema import ToolCall
@@ -59,133 +51,18 @@ def _model_runtime() -> ModelRuntime:
     )
 
 
-def _external_requirement(tool_call_id: str) -> RunRequirement:
-    return RunRequirement(
-        ToolExecution(
-            tool_call_id=tool_call_id,
-            external_execution_required=True,
-        )
-    )
-
-
-@pytest.mark.asyncio
-async def test_aget_paused_run_state_supports_team_sessions() -> None:
-    requirement = _external_requirement("tool-1")
-    runs: list[TeamRunOutput | RunOutput] = [
-        TeamRunOutput(
-            run_id="run-1",
-            status=RunStatus.paused,
-            requirements=[requirement],
-        )
-    ]
-    team_session = TeamSession(
-        session_id="session-1",
-        runs=runs,
-    )
-
-    agent = MagicMock()
-    agent.db = object()
-    agent.get_session.return_value = team_session
-
-    _ = _TestAgnoSystem  # subclasses verified constructible; recovery is module-level
-
-    state = await recover_paused_run(
-        agent,
-        session_id="session-1",
-        tool_outputs=[ToolCall(tool_call_id="tool-1")],
-        run_id="run-1",
-        logger=MagicMock(),
-    )
-
-    assert state is not None
-    assert state.run_id == "run-1"
-    assert state.requirements == [requirement]
-
-
-@pytest.mark.asyncio
-async def test_aget_paused_run_state_ignores_member_run_ids_for_team_sessions() -> None:
-    requirement = _external_requirement("tool-1")
-    runs: list[TeamRunOutput | RunOutput] = [
-        RunOutput(
-            run_id="member-run-1",
-            status=RunStatus.paused,
-            requirements=[requirement],
-        ),
-        TeamRunOutput(
-            run_id="team-run-1",
-            status=RunStatus.paused,
-            requirements=[requirement],
-        ),
-    ]
-    team_session = TeamSession(
-        session_id="session-1",
-        runs=runs,
-    )
-
-    agent = MagicMock()
-    agent.db = object()
-    agent.get_session.return_value = team_session
-
-    _ = _TestAgnoSystem  # subclasses verified constructible; recovery is module-level
-
-    state = await recover_paused_run(
-        agent,
-        session_id="session-1",
-        tool_outputs=[ToolCall(tool_call_id="tool-1")],
-        run_id="member-run-1",
-        logger=MagicMock(),
-    )
-
-    assert state is not None
-    assert state.run_id == "team-run-1"
-    assert state.requirements == [requirement]
-
-
-def test_create_agno_team_enables_member_response_storage(monkeypatch) -> None:
-    captured: dict[str, object] = {}
-
-    monkeypatch.setattr("kontext.harness.agno.materialize.create_model", lambda **_kwargs: object())
-
-    def fake_team(**kwargs):
-        captured.update(kwargs)
-        return MagicMock()
-
-    monkeypatch.setattr("kontext.harness.agno.materialize.Team", fake_team)
-
-    create_agno_team(
-        team_id="team-1",
-        name="Team",
-        members=[],
-        instructions="test",
-        config=_sample_config(),
-        db=NeutralBackedDb(None),
-        model=_model_runtime(),
-    )
-
-    assert captured["store_member_responses"] is True
-    assert captured["stream_member_events"] is True
-    assert captured["share_member_interactions"] is False
-    assert captured["add_team_history_to_members"] is False
-    assert captured["compress_tool_results"] is True
-    assert captured["add_session_summary_to_context"] is False
-    assert captured["compaction"] is not None
-    assert captured["max_tool_calls_from_history"] == 3
-
-
-def test_materialize_spec_separates_streaming_context_and_member_history(monkeypatch) -> None:
+def test_materialize_explicit_coordinator_builds_delegation_tool(monkeypatch) -> None:
+    captured_coordinator: dict[str, Any] = {}
     captured_members: list[dict[str, Any]] = []
-    captured_team: dict[str, Any] = {}
 
     def fake_agent(**kwargs):
-        captured_members.append(kwargs)
-        return MagicMock()
-
-    def fake_team(**kwargs):
-        captured_team.update(kwargs)
-        return MagicMock()
+        if kwargs.get("session_id") is None:
+            captured_members.append(kwargs)
+        else:
+            captured_coordinator.update(kwargs)
+        return MagicMock(id=kwargs.get("agent_id"), name=kwargs.get("name"))
 
     monkeypatch.setattr(materialize, "create_agno_agent", fake_agent)
-    monkeypatch.setattr(materialize, "create_agno_team", fake_team)
 
     member = AgentSpec(
         descriptor=AgentDescriptor(
@@ -205,9 +82,7 @@ def test_materialize_spec_separates_streaming_context_and_member_history(monkeyp
         ),
         instructions="coordinator instructions",
         members=(member,),
-        stream_member_events=True,
-        share_member_context=False,
-        add_member_history=False,
+        delegation=DelegationPolicy(),
     )
     context = cast(
         "Any",
@@ -219,17 +94,21 @@ def test_materialize_spec_separates_streaming_context_and_member_history(monkeyp
         ),
     )
 
-    materialize._materialize_spec(
+    _coordinator, runtime = materialize._materialize_explicit_coordinator(
         spec,
         context=context,
         project_id="project-1",
         db=NeutralBackedDb(None),
+        tool_registry=create_tool_registry(namespace="agno"),
     )
 
-    assert captured_team["stream_member_events"] is True
-    assert captured_team["share_member_context"] is False
-    assert captured_team["add_team_history_to_members"] is False
+    assert len(captured_members) == 1
     assert captured_members[0]["config"].add_history_to_context is False
+    assert [member.member_id for member in runtime.members] == ["project-1-sql"]
+    coordinator_tools = captured_coordinator["tools"]
+    assert any(
+        getattr(tool, "name", None) == "delegate_task_to_member" for tool in coordinator_tools
+    )
 
 
 def test_create_agno_agent_enables_tool_result_compression(monkeypatch) -> None:
@@ -265,7 +144,7 @@ async def test_resume_registers_saved_tables_in_shared_state(monkeypatch) -> Non
 
     The Python tool bodies never run for external-execution tools, so the
     resume hook is the only place the harness can put saved tables into the
-    shared session state that team members read.
+    shared session state that specialist agents read.
     """
 
     from kontext.agent import SharedSessionStore, create_kontext_session_state

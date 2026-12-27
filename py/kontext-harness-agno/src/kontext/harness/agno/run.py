@@ -1,6 +1,6 @@
 """Agno run execution and event streaming.
 
-Runs the Agno agent/team in a dedicated thread with its own event loop so sync
+Runs the Agno agent in a dedicated thread with its own event loop so sync
 Agno internals (SQLite persistence, provider SDK calls) cannot block the API
 event loop, and converts the produced events into the neutral `SimpleRunEvent`
 stream with consolidated buffering.
@@ -15,7 +15,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from agno.agent import RunErrorEvent, RunPausedEvent
+from agno.agent import Agent, RunErrorEvent, RunPausedEvent
 from kontext.agent import (
     AgentContext,
     InMemoryToolResultSidecar,
@@ -25,7 +25,7 @@ from kontext.agent import (
 from kontext.agent.streaming import BoundedEventQueue, EventBuffer
 from kontext.schema import RunEvent, SimpleRunEvent, ToolCall
 
-from .agent_types import AgnoAgentOrTeam
+from .delegation import DelegationRuntime
 from .event_converters import to_simple_event
 from .pauses import AgnoResumeState, apply_tool_outputs, recover_paused_run
 
@@ -55,7 +55,7 @@ def _is_critical_event(item: Any) -> bool:
 
 async def _recover_paused_state_into(
     *,
-    agent: AgnoAgentOrTeam,
+    agent: Agent,
     session_id: str | None,
     tool_outputs: Sequence[ToolCall] | None,
     run_id: str | None,
@@ -91,7 +91,7 @@ async def _recover_paused_state_into(
 
 async def _stream_agent_turn(
     *,
-    agent: AgnoAgentOrTeam,
+    agent: Agent,
     message: str,
     session_id: str | None,
     user_id: str | None,
@@ -142,7 +142,7 @@ async def _stream_agent_turn(
 
 async def stream_agno_events(
     *,
-    agent: AgnoAgentOrTeam,
+    agent: Agent,
     message: str,
     session_id: str | None,
     user_id: str | None,
@@ -153,6 +153,7 @@ async def stream_agno_events(
     emit_tool_call_events: bool = True,
     event_buffer: EventBuffer,
     process_tool_outputs: (Callable[[str, Sequence[ToolCall]], Awaitable[None]] | None) = None,
+    delegation: DelegationRuntime | None = None,
     logger: Any,
 ) -> AsyncGenerator[SimpleRunEvent, None]:
     """Run the Agno agent (or resume a paused run) and stream neutral events.
@@ -183,6 +184,11 @@ async def stream_agno_events(
         except RuntimeError:
             # Consumer loop already closed (e.g. client disconnected).
             logger.debug("Dropping agent stream event: consumer loop is closed")
+
+    # Explicit delegation forwards member events through this same queue so
+    # they interleave with the coordinator's stream in real time.
+    if delegation is not None:
+        delegation.set_emitter(_emit)
 
     async def agent_runner() -> None:
         with agent_context_scope(context, tool_ctx):
@@ -233,76 +239,82 @@ async def stream_agno_events(
 
     _agent_stream_executor.submit(run_agent_in_thread)
 
-    with agent_context_scope(context):
-        while True:
-            try:
-                event = await queue.take()
-                if event is None:  # End of stream
-                    break
+    try:
+        with agent_context_scope(context):
+            while True:
+                try:
+                    event = await queue.take()
+                    if event is None:  # End of stream
+                        break
 
-                current_session_id = session_id or getattr(agent, "session_id", None)
+                    current_session_id = session_id or getattr(agent, "session_id", None)
 
-                if isinstance(event, RunErrorEvent):
-                    had_error = True
-                    buffered_event = event_buffer.flush()
-                    if buffered_event:
-                        yield buffered_event
+                    if isinstance(event, RunErrorEvent):
+                        had_error = True
+                        buffered_event = event_buffer.flush()
+                        if buffered_event:
+                            yield buffered_event
 
-                    simple_events = to_simple_event(
+                        simple_events = to_simple_event(
+                            event,
+                            emit_tool_call_events=emit_tool_call_events,
+                            session_id=current_session_id,
+                        )
+                        simple_event = (
+                            simple_events[0]
+                            if simple_events
+                            else SimpleRunEvent(event_type=RunEvent.RUNERROR)
+                        )
+                        yield simple_event
+                        break
+
+                    converted_events = to_simple_event(
                         event,
                         emit_tool_call_events=emit_tool_call_events,
                         session_id=current_session_id,
                     )
-                    simple_event = (
-                        simple_events[0]
-                        if simple_events
-                        else SimpleRunEvent(event_type=RunEvent.RUNERROR)
-                    )
-                    yield simple_event
-                    break
 
-                converted_events = to_simple_event(
-                    event,
-                    emit_tool_call_events=emit_tool_call_events,
-                    session_id=current_session_id,
-                )
-
-                for simple_event in converted_events:
-                    if simple_event.event_type == RunEvent.RUNPAUSED:
-                        had_paused = True
-                        if isinstance(event, RunPausedEvent):
-                            resume_state.run_id = event.run_id
-                            resume_state.requirements = event.active_requirements
-                        else:
-                            logger.warning(
-                                f"Captured RunPaused SimpleRunEvent but underlying event type was {type(event)}"
+                    for simple_event in converted_events:
+                        if simple_event.event_type == RunEvent.RUNPAUSED:
+                            had_paused = True
+                            if isinstance(event, RunPausedEvent):
+                                resume_state.run_id = event.run_id
+                                resume_state.requirements = event.active_requirements
+                            else:
+                                logger.warning(
+                                    f"Captured RunPaused SimpleRunEvent but underlying event type was {type(event)}"
+                                )
+                            logger.info(
+                                f"Captured pause event: run_id={resume_state.run_id}, "
+                                f"num_requirements={len(resume_state.requirements) if resume_state.requirements else 0}"
                             )
-                        logger.info(
-                            f"Captured pause event: run_id={resume_state.run_id}, "
-                            f"num_requirements={len(resume_state.requirements) if resume_state.requirements else 0}"
+
+                        # Disabled buffers pass events through unchanged (the buffer's
+                        # `add_event` yields non-bufferable events immediately).
+                        flush_event = event_buffer.flush_on_event_type_change(
+                            simple_event.event_type
                         )
+                        if flush_event:
+                            yield flush_event
 
-                    # Disabled buffers pass events through unchanged (the buffer's
-                    # `add_event` yields non-bufferable events immediately).
-                    flush_event = event_buffer.flush_on_event_type_change(simple_event.event_type)
-                    if flush_event:
-                        yield flush_event
+                        buffered_result = event_buffer.add_event(simple_event)
+                        if buffered_result:
+                            yield buffered_result
 
-                    buffered_result = event_buffer.add_event(simple_event)
-                    if buffered_result:
-                        yield buffered_result
+                except TimeoutError:
+                    continue
+                except Exception as e:
+                    had_error = True
+                    logger.error(f"Streaming error: {e}")
+                    buffered_event = event_buffer.flush()
+                    if buffered_event:
+                        yield buffered_event
 
-            except TimeoutError:
-                continue
-            except Exception as e:
-                had_error = True
-                logger.error(f"Streaming error: {e}")
-                buffered_event = event_buffer.flush()
-                if buffered_event:
-                    yield buffered_event
-
-                yield SimpleRunEvent(event_type=RunEvent.RUNERROR, error_details=str(e))
-                break
+                    yield SimpleRunEvent(event_type=RunEvent.RUNERROR, error_details=str(e))
+                    break
+    finally:
+        if delegation is not None:
+            delegation.set_emitter(None)
 
     buffered_event = event_buffer.flush() if not had_error else None
     if buffered_event:

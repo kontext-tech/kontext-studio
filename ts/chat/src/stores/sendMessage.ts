@@ -3,10 +3,12 @@ import { RunEvent } from "@kontext-tech/schema";
 import type {
    ArtifactEventData,
    ChatMessage,
+   ChatSessionModel,
    ChatToolCallSegment,
    RunCompletedEventData,
    RunPausedEventData,
    RunTokenUsage,
+   RunUsageEventData,
    SimpleRunEvent,
    ToolCall,
    ToolCallCompletedEventData,
@@ -94,6 +96,12 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
          let nextToolOutputs: ToolCall[] | undefined = undefined;
          let nextRunId: string | undefined = undefined;
          let iteration = 0;
+         // Per-model-call usage events stream mid-run; when present they are
+         // counted live and RunCompleted usage reconciles instead of adding again.
+         let rootUsageStreamed = false;
+         let memberUsageStreamed = false;
+         let streamedRootInbound = 0;
+         let streamedRootOutbound = 0;
 
          const getAiMessage = () =>
             get().messages.find((m: ChatMessage) => m.id === aiMessageId);
@@ -111,6 +119,49 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             state.updateMessage(aiMessageId, { segments });
          };
 
+         const sumTokenUsage = (
+            base: RunTokenUsage,
+            delta: RunTokenUsage
+         ): RunTokenUsage => ({
+            ...base,
+            inputTokens: (base.inputTokens ?? 0) + (delta.inputTokens ?? 0),
+            outputTokens: (base.outputTokens ?? 0) + (delta.outputTokens ?? 0),
+            totalTokens: (base.totalTokens ?? 0) + (delta.totalTokens ?? 0)
+         });
+
+         const withTokenDelta = (
+            currentSession: ChatSessionModel,
+            usage: RunTokenUsage
+         ): ChatSessionModel => ({
+            ...currentSession,
+            tokensInbound:
+               (currentSession.tokensInbound ?? 0) + (usage.inputTokens ?? 0),
+            tokensOutbound:
+               (currentSession.tokensOutbound ?? 0) + (usage.outputTokens ?? 0)
+         });
+
+         const withRootTurnUsage = (
+            currentSession: ChatSessionModel,
+            usage: RunTokenUsage | null | undefined
+         ): ChatSessionModel => {
+            if (!usage) {
+               return currentSession;
+            }
+            return {
+               ...currentSession,
+               lastTurnTokensInbound:
+                  usage.inputTokens ??
+                  currentSession.lastTurnTokensInbound ??
+                  null,
+               lastTurnTokensOutbound:
+                  usage.outputTokens ??
+                  currentSession.lastTurnTokensOutbound ??
+                  null,
+               contextTokens:
+                  usage.contextTokens ?? currentSession.contextTokens ?? null
+            };
+         };
+
          // Keep the session's displayed totals in step with the backend, which
          // persists the same per-run deltas when the stream finishes. Member
          // run completions also count toward the session total, but only the
@@ -126,32 +177,10 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             if (!currentSession || currentSession.id !== sessionId) {
                return;
             }
-            const nextSession = {
-               ...currentSession,
-               tokensInbound:
-                  (currentSession.tokensInbound ?? 0) +
-                  (usage.inputTokens ?? 0),
-               tokensOutbound:
-                  (currentSession.tokensOutbound ?? 0) +
-                  (usage.outputTokens ?? 0)
-            };
-            if (isSubAgent) {
-               state.setChatSession(nextSession);
-               return;
-            }
-            state.setChatSession({
-               ...nextSession,
-               lastTurnTokensInbound:
-                  usage.inputTokens ??
-                  currentSession.lastTurnTokensInbound ??
-                  null,
-               lastTurnTokensOutbound:
-                  usage.outputTokens ??
-                  currentSession.lastTurnTokensOutbound ??
-                  null,
-               contextTokens:
-                  usage.contextTokens ?? currentSession.contextTokens ?? null
-            });
+            const nextSession = withTokenDelta(currentSession, usage);
+            state.setChatSession(
+               isSubAgent ? nextSession : withRootTurnUsage(nextSession, usage)
+            );
          };
 
          // Stack of tool call IDs that are currently "open" for delegation
@@ -159,7 +188,8 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
 
          const attachSubAgentUsage = (
             usage: RunTokenUsage | null | undefined,
-            agentName?: string | null
+            agentName?: string | null,
+            accumulate = false
          ) => {
             if (!usage && !agentName) {
                return;
@@ -180,15 +210,52 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                   isToolCallSegment(segment) &&
                   segment.toolCallId === parentId
                ) {
+                  const nextUsage =
+                     usage && accumulate && segment.usage
+                        ? sumTokenUsage(segment.usage, usage)
+                        : usage;
                   return {
                      ...segment,
-                     ...(usage ? { usage } : {}),
+                     ...(nextUsage ? { usage: nextUsage } : {}),
                      ...(agentName ? { agentName } : {})
                   };
                }
                return segment;
             });
             updateAiSegments(updated);
+         };
+
+         const accumulateStreamedUsage = (
+            usageData: RunUsageEventData | null | undefined
+         ) => {
+            const usage = usageData?.usage;
+            if (!usage) {
+               return;
+            }
+            const currentSession = get().chatSession;
+            if (!currentSession || currentSession.id !== sessionId) {
+               return;
+            }
+            const nextSession = withTokenDelta(currentSession, usage);
+            if (usageData?.parentRunId) {
+               memberUsageStreamed = true;
+               state.setChatSession(nextSession);
+               attachSubAgentUsage(usage, usageData.agentName, true);
+               return;
+            }
+            rootUsageStreamed = true;
+            streamedRootInbound += usage.inputTokens ?? 0;
+            streamedRootOutbound += usage.outputTokens ?? 0;
+            state.setChatSession(
+               withRootTurnUsage(nextSession, {
+                  inputTokens: streamedRootInbound,
+                  outputTokens: streamedRootOutbound,
+                  contextTokens:
+                     usage.inputTokens != null && usage.outputTokens != null
+                        ? usage.inputTokens + usage.outputTokens
+                        : (currentSession.contextTokens ?? undefined)
+               })
+            );
          };
 
          const handleRunContent = (event: SimpleRunEvent) => {
@@ -410,13 +477,37 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                                  completedData.usage,
                                  completedData.agentName
                               );
-                              recordRunTokenUsage(completedData.usage, true);
+                              if (!memberUsageStreamed) {
+                                 recordRunTokenUsage(completedData.usage, true);
+                              }
                               break;
                            }
                            state.updateMessage(aiMessageId, {
                               status: "completed"
                            });
-                           recordRunTokenUsage(completedData?.usage);
+                           if (!rootUsageStreamed) {
+                              recordRunTokenUsage(completedData?.usage);
+                           } else if (completedData?.usage) {
+                              const currentSession = get().chatSession;
+                              if (
+                                 currentSession &&
+                                 currentSession.id === sessionId
+                              ) {
+                                 state.setChatSession(
+                                    withRootTurnUsage(
+                                       currentSession,
+                                       completedData.usage
+                                    )
+                                 );
+                              }
+                           }
+                           break;
+                        }
+                        case RunEvent.RunUsage: {
+                           accumulateStreamedUsage(
+                              event.eventData as
+                                 RunUsageEventData | null | undefined
+                           );
                            break;
                         }
                         case RunEvent.RunPaused: {

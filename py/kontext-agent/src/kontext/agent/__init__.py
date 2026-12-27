@@ -28,7 +28,6 @@ from .harness import (
     HARNESS_ENTRY_POINT_GROUP,
     AgentCreationContext,
     AgentFrameworkAdapter,
-    SessionHistoryEnricher,
     SessionUsageExtractor,
     SessionUsageSnapshot,
     get_framework_adapter,
@@ -55,6 +54,7 @@ from .shared_session_store import (
 )
 from .spec import (
     AgentSpec,
+    DelegationPolicy,
     collect_tools,
     normalize_agent_kind,
 )
@@ -87,12 +87,12 @@ __all__ = [
     "AgentKind",
     "AgentSpec",
     "BaseAgenticSystem",
+    "DelegationPolicy",
     "FrameworkToolkit",
     "InMemorySessionPersistence",
     "InMemoryToolResultSidecar",
     "MessageRecord",
     "RuntimeToolContext",
-    "SessionHistoryEnricher",
     "SessionPersistence",
     "SessionUsageExtractor",
     "SessionUsageSnapshot",

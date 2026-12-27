@@ -14,6 +14,7 @@ from kontext.schema import (
     RunCompletedEventData,
     RunEvent,
     RunTokenUsage,
+    RunUsageEventData,
     SimpleRunEvent,
 )
 
@@ -147,10 +148,10 @@ def test_member_run_completion_carries_agent_attribution_and_is_not_root() -> No
 
     events = EventConverter().to_simple_event(
         RunCompletedEvent(
-            agent_id="team-sql",
+            agent_id="member-sql",
             agent_name="SQL Agent",
             run_id="member-run-1",
-            parent_run_id="team-run-1",
+            parent_run_id="coordinator-run-1",
             metrics=RunMetrics(input_tokens=680, output_tokens=70, total_tokens=750),
         )
     )
@@ -158,22 +159,23 @@ def test_member_run_completion_carries_agent_attribution_and_is_not_root() -> No
     root = events[0].event_data.root  # type: ignore[union-attr]
     assert isinstance(root, RunCompletedEventData)
     assert (root.agent_id, root.agent_name, root.parent_run_id) == (
-        "team-sql",
+        "member-sql",
         "SQL Agent",
-        "team-run-1",
+        "coordinator-run-1",
     )
     assert root.usage is not None
     assert (root.usage.input_tokens, root.usage.output_tokens) == (680, 70)
     assert _is_sub_agent_completion(events[0]) is True
 
 
-def test_team_run_completion_has_no_member_attribution() -> None:
-    from agno.run.team import RunCompletedEvent as TeamRunCompletedEvent
+def test_root_run_completion_has_no_member_attribution() -> None:
+    from agno.run.agent import RunCompletedEvent
 
     events = EventConverter().to_simple_event(
-        TeamRunCompletedEvent(
-            team_id="team-1",
-            run_id="team-run-1",
+        RunCompletedEvent(
+            agent_id="agent-1",
+            agent_name="Coordinator",
+            run_id="coordinator-run-1",
             metrics=RunMetrics(input_tokens=1200, output_tokens=80, total_tokens=1280),
         )
     )
@@ -184,3 +186,73 @@ def test_team_run_completion_has_no_member_attribution() -> None:
     assert root.agent_name is None
     assert root.parent_run_id is None
     assert _is_sub_agent_completion(events[0]) is False
+
+
+def test_content_completed_step_marker_is_not_a_run_completion() -> None:
+    from agno.run.agent import RunContentCompletedEvent
+
+    events = EventConverter().to_simple_event(RunContentCompletedEvent(run_id="run-1"))
+
+    assert events == []
+
+
+def test_model_request_completed_maps_to_live_run_usage() -> None:
+    from agno.run.agent import ModelRequestCompletedEvent
+
+    events = EventConverter().to_simple_event(
+        ModelRequestCompletedEvent(
+            agent_id="agent-1",
+            agent_name="Coordinator",
+            run_id="run-1",
+            input_tokens=100,
+            output_tokens=20,
+            total_tokens=120,
+            cache_read_tokens=40,
+            reasoning_tokens=5,
+        )
+    )
+
+    assert len(events) == 1
+    assert events[0].event_type is RunEvent.RUNUSAGE
+    root = events[0].event_data.root  # type: ignore[union-attr]
+    assert isinstance(root, RunUsageEventData)
+    assert root.agent_id is None
+    assert root.parent_run_id is None
+    assert root.usage is not None
+    assert (root.usage.input_tokens, root.usage.output_tokens) == (100, 20)
+    assert root.usage.total_tokens == 120
+    assert root.usage.cache_read_tokens == 40
+    assert root.usage.reasoning_tokens == 5
+
+
+def test_member_model_request_completed_carries_attribution() -> None:
+    from agno.run.agent import ModelRequestCompletedEvent
+
+    events = EventConverter().to_simple_event(
+        ModelRequestCompletedEvent(
+            agent_id="member-sql",
+            agent_name="SQL Agent",
+            run_id="member-run-1",
+            parent_run_id="coordinator-run-1",
+            input_tokens=50,
+            output_tokens=10,
+            total_tokens=60,
+        )
+    )
+
+    root = events[0].event_data.root  # type: ignore[union-attr]
+    assert isinstance(root, RunUsageEventData)
+    assert (root.agent_id, root.agent_name, root.parent_run_id) == (
+        "member-sql",
+        "SQL Agent",
+        "coordinator-run-1",
+    )
+
+
+def test_internal_model_and_unknown_events_are_not_surfaced() -> None:
+    from agno.run.agent import ModelRequestCompletedEvent, ModelRequestStartedEvent
+
+    converter = EventConverter()
+    assert converter.to_simple_event(ModelRequestStartedEvent(run_id="run-1")) == []
+    assert converter.to_simple_event(ModelRequestCompletedEvent(run_id="run-1")) == []
+    assert converter.to_simple_event(object()) == []

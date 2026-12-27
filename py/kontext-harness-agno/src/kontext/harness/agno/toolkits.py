@@ -57,21 +57,28 @@ def _required_argument_message(
 def _serialize_tool_error(tool_callable: ToolCallable, message: str) -> str:
     meta = get_declared_tool_meta(tool_callable)
     result_class = meta.result_class if meta else None
+    candidates = result_class if isinstance(result_class, tuple) else (result_class,)
 
     payload: dict[str, Any] = {
         "success": False,
         "message": message,
     }
-    model_fields = getattr(result_class, "model_fields", None)
-    if isinstance(model_fields, dict) and "error" in model_fields:
+    if any(
+        isinstance(getattr(candidate, "model_fields", None), dict)
+        and "error" in candidate.model_fields
+        for candidate in candidates
+        if candidate is not None
+    ):
         payload["error"] = message
 
-    if result_class and hasattr(result_class, "model_validate"):
+    for candidate in candidates:
+        if candidate is None or not hasattr(candidate, "model_validate"):
+            continue
         try:
-            result = result_class.model_validate(payload)
+            result = candidate.model_validate(payload)
             return result.model_dump_json(by_alias=True, exclude_none=True)
         except Exception:
-            pass
+            continue
 
     payload.setdefault("error", message)
     return json.dumps(payload)

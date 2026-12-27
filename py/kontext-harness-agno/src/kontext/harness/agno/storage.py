@@ -54,6 +54,19 @@ _logger = logging.getLogger(__name__)
 #: harness-internal state that travels with the session it belongs to.
 COMPACTIONS_KEY = "__compactions__"
 
+#: Child agent sessions of an explicit-delegation coordinator (member runs live
+#: inside the coordinator's blob, keyed by a child session id, so the platform
+#: still stores exactly one opaque row per chat session).
+CHILD_SESSIONS_KEY = "__member_sessions__"
+
+#: Persisted delegated-run traces, one list per session in delegation order.
+#: They carry the nested member tool calls/usage that the wire message snapshot
+#: embeds under each delegation call.
+DELEGATION_TRACES_KEY = "__delegation_traces__"
+
+#: Separator between a coordinator session id and a member child session suffix.
+CHILD_SESSION_SEP = "\x1f"
+
 
 @dataclass
 class _SaveJob:
@@ -106,19 +119,44 @@ class NeutralBackedDb(InMemoryDb):
         self.label = label
         # Agno's optional compaction records, session_id -> {compaction_id: row}.
         self._compactions: dict[str, dict[str, dict[str, Any]]] = {}
+        # Delegated-run traces, session_id -> ordered trace records.
+        self._delegation_traces: dict[str, list[dict[str, Any]]] = {}
+
+    @staticmethod
+    def child_session_key(parent_session_id: str, suffix: str) -> str:
+        """Session id for a delegated member run nested under its coordinator."""
+        return f"{parent_session_id}{CHILD_SESSION_SEP}{suffix}"
+
+    @staticmethod
+    def _parent_session_id(session_id: str) -> str:
+        return session_id.split(CHILD_SESSION_SEP, 1)[0]
+
+    def _child_session_ids(self, parent_session_id: str) -> list[str]:
+        prefix = f"{parent_session_id}{CHILD_SESSION_SEP}"
+        return [key for key in self._sessions if key.startswith(prefix)]
 
     # ------------------------------------------------------------------
     # Blob serialization and hydration
     # ------------------------------------------------------------------
 
     def _serialize_row(self, session_id: str) -> str | None:
+        session_id = self._parent_session_id(session_id)
         row = self._sessions.get(session_id)
         compactions = self._compactions.get(session_id)
-        if row is None and not compactions:
+        child_sessions = {
+            child_key: self._sessions[child_key]
+            for child_key in self._child_session_ids(session_id)
+        }
+        traces = self._delegation_traces.get(session_id)
+        if row is None and not compactions and not child_sessions and not traces:
             return None
         payload: dict[str, Any] = dict(row) if row is not None else {}
         if compactions:
             payload[COMPACTIONS_KEY] = list(compactions.values())
+        if child_sessions:
+            payload[CHILD_SESSIONS_KEY] = child_sessions
+        if traces:
+            payload[DELEGATION_TRACES_KEY] = list(traces)
         return json.dumps(payload, default=str)
 
     def _hydrate_row(self, session_id: str, state_json: str | None) -> bool:
@@ -143,6 +181,17 @@ class NeutralBackedDb(InMemoryDb):
                 for entry in compactions
                 if isinstance(entry, dict) and entry.get("compaction_id")
             }
+        child_sessions = row.pop(CHILD_SESSIONS_KEY, None)
+        if isinstance(child_sessions, dict):
+            for child_key, child_row in child_sessions.items():
+                if isinstance(child_row, dict):
+                    self._sessions[str(child_key)] = child_row
+                    self._run_object_cache.pop(str(child_key), None)
+        traces = row.pop(DELEGATION_TRACES_KEY, None)
+        if isinstance(traces, list):
+            self._delegation_traces[session_id] = [
+                trace for trace in traces if isinstance(trace, dict)
+            ]
         if not row:
             return False
         self._sessions[session_id] = row
@@ -163,6 +212,7 @@ class NeutralBackedDb(InMemoryDb):
         """
         if self.persistence is None:
             return
+        session_id = self._parent_session_id(session_id)
         state_json = self._serialize_row(session_id)
         if state_json is None:
             return
@@ -184,6 +234,7 @@ class NeutralBackedDb(InMemoryDb):
 
     async def preload(self, session_id: str) -> None:
         """Hydrate the working set from the port before a turn reads it."""
+        session_id = self._parent_session_id(session_id)
         if self.persistence is None or session_id in self._sessions:
             return
         state_json = await self.persistence.load_harness_state(session_id)
@@ -198,6 +249,7 @@ class NeutralBackedDb(InMemoryDb):
         single worker runs this snapshot after every earlier queued write, and
         `await` may be used from any event loop.
         """
+        session_id = self._parent_session_id(session_id)
         if self.persistence is None or session_id not in self._sessions:
             return
         state_json = self._serialize_row(session_id)
@@ -205,6 +257,44 @@ class NeutralBackedDb(InMemoryDb):
             return
         future = _submit_save(self.persistence, session_id, state_json)
         await asyncio.wrap_future(future)
+
+    # ------------------------------------------------------------------
+    # Child sessions and delegation traces (explicit delegation)
+    # ------------------------------------------------------------------
+
+    def drop_child_session(self, child_session_id: str) -> None:
+        """Discard a completed member run session (paused members are kept)."""
+        if CHILD_SESSION_SEP not in child_session_id:
+            return
+        removed = self._sessions.pop(child_session_id, None)
+        self._run_object_cache.pop(child_session_id, None)
+        if removed is not None:
+            self._persist_row(child_session_id)
+
+    def append_delegation_trace(
+        self,
+        session_id: str,
+        trace: dict[str, Any],
+        *,
+        replace_key: str | None = None,
+    ) -> None:
+        """Record one delegated-run trace, replacing an earlier attempt in place."""
+        session_id = self._parent_session_id(session_id)
+        traces = self._delegation_traces.setdefault(session_id, [])
+        if replace_key is not None:
+            for index, existing in enumerate(traces):
+                if existing.get("delegation_id") == replace_key:
+                    traces[index] = trace
+                    break
+            else:
+                traces.append(trace)
+        else:
+            traces.append(trace)
+        self._persist_row(session_id)
+
+    def get_delegation_traces(self, session_id: str) -> list[dict[str, Any]]:
+        traces = self._delegation_traces.get(self._parent_session_id(session_id))
+        return list(traces) if traces else []
 
     # ------------------------------------------------------------------
     # Sync overrides (what agno actually calls)
@@ -228,9 +318,14 @@ class NeutralBackedDb(InMemoryDb):
         try:
             asyncio.get_running_loop()
         except RuntimeError:
-            if self.persistence is not None and session_id not in self._sessions:
-                state_json = asyncio.run(self.persistence.load_harness_state(session_id))
-                self._hydrate_row(session_id, state_json)
+            parent_id = self._parent_session_id(session_id)
+            if (
+                self.persistence is not None
+                and session_id not in self._sessions
+                and parent_id not in self._sessions
+            ):
+                state_json = asyncio.run(self.persistence.load_harness_state(parent_id))
+                self._hydrate_row(parent_id, state_json)
         return super().get_session(
             session_id=session_id,
             session_type=session_type,

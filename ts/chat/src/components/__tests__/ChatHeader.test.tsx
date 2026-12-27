@@ -2,7 +2,7 @@
 
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ChatSessionModel } from "@kontext-tech/schema";
+import type { ChatMessage, ChatSessionModel } from "@kontext-tech/schema";
 import ChatHeader from "../ChatHeader";
 
 jest.mock("@kontext-tech/ui", () => ({
@@ -44,13 +44,15 @@ const makeSession = (
 
 const renderHeader = (
    chatSession: ChatSessionModel | null,
-   contextWindow?: number | null
+   contextWindow?: number | null,
+   messages?: ChatMessage[]
 ) =>
    render(
       <ChatHeader
          displaySessionName="Session"
          chatSession={chatSession}
-         messagesCount={1}
+         messagesCount={messages?.length ?? 1}
+         messages={messages}
          hasArtifacts={false}
          isSidebarOpen={false}
          setSidebarOpen={jest.fn()}
@@ -110,14 +112,54 @@ describe("ChatHeader context usage", () => {
       const details = await screen.findByTestId("chat-context-details");
       expect(details).toHaveTextContent("0.7% used");
       expect(details).toHaveTextContent("7.3K / 1M");
-      expect(details).toHaveTextContent("Latest model call (prompt + reply)");
-      expect(details).toHaveTextContent("Last turn (all calls)");
+      expect(details).toHaveTextContent("Latest call (prompt + reply)");
+      expect(details).toHaveTextContent("Last turn");
       expect(screen.getByTestId("context-last-turn")).toHaveTextContent(
          "14.4K in · 2K out"
       );
       expect(screen.getByTestId("context-remaining")).toHaveTextContent(
          "1,041,326 tokens"
       );
+   });
+
+   it("shows sub-agent usage separately from the coordinator context", async () => {
+      renderHeader(
+         makeSession({
+            tokensInbound: 45_482,
+            tokensOutbound: 3_943,
+            contextTokens: 3_559,
+            lastTurnTokensInbound: 5_313,
+            lastTurnTokensOutbound: 763
+         }),
+         1_048_576,
+         [
+            {
+               id: "assistant-1",
+               type: "assistant",
+               status: "completed",
+               segments: [
+                  {
+                     segmentType: "tool_call",
+                     toolCallId: "delegation-1",
+                     toolName: "delegate_task_to_member",
+                     agentName: "SQL Agent",
+                     usage: {
+                        inputTokens: 40_169,
+                        outputTokens: 3_180,
+                        totalTokens: 43_349
+                     }
+                  }
+               ]
+            } as ChatMessage
+         ]
+      );
+
+      fireEvent.mouseEnter(screen.getByTestId("chat-context-usage"));
+
+      const subAgents = await screen.findByTestId("context-sub-agents");
+      expect(subAgents).toHaveTextContent("Sub-agents");
+      expect(subAgents).toHaveTextContent(/SQL Agent/);
+      expect(subAgents).toHaveTextContent("40.2K in · 3.2K out");
    });
 
    it("falls back to token totals when the context window is unknown", () => {

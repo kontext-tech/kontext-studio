@@ -27,8 +27,8 @@ flowchart LR
 - `kontext-agentic` is the application layer: blueprints, domain tools, chat
   handling (sessions, streaming, Python execution), and `create_agentic_system`.
 - `kontext-harness-agno` is the only package that imports Agno. It maps a spec
-  to an Agno `Agent` or `Team`, builds the native model, and translates run
-  events back to neutral wire events.
+  to Agno `Agent`s (a coordinator plus delegated member Agents), builds the
+  native model, and translates run events back to neutral wire events.
 - `kontext-llm` owns provider metadata and selection resolution. The adapter
   receives a `ModelRuntime` binding plus run-scoped credentials; it never reads
   the process-global credential store.
@@ -38,15 +38,20 @@ flowchart LR
 The adapter boundary is enforced by
 `py/kontext-common/tests/test_architecture_boundaries.py`.
 
-## Team composition
+## Coordinator composition
 
 The coordinator blueprint composes four specialist blueprints: SQL, Chart,
 Notebook, and Python. `AgentKind.COORDINATOR` is a blueprint selector, not a
-runtime type; a spec with `members` can become an Agno `Team` or a hierarchical
-agent in another harness. Members share session state, so table and artifact
-handles written by one specialist are visible to the others. Member
-completions stream live with their own usage, and reload restores nested
-member tool calls and usage from the harness blob.
+runtime type; a spec with `members` carries a `DelegationPolicy`. Agno
+materializes the coordinator as a plain `Agent` with an explicit
+`delegate_task_to_member(member_id, task)` tool that runs each member `Agent`
+inside the coordinator's run; another harness can map the same policy to its own
+sub-agent mechanism. Members share session state, so table and artifact handles
+written by one specialist are visible to the others. Member activity streams
+live, per-model-call `RunUsage` events update token totals as the run
+progresses, a member's external-execution pause propagates through the
+delegation call, and the persisted snapshot embeds nested member tool calls and
+usage under the delegation call.
 
 Ownership is by artifact, not by language:
 
@@ -97,10 +102,11 @@ registered result type. See [Tool result schemas](tool-results-schema.md).
 4. The agent calls tools. SQL goes through the `kontext-query` port to the
    active engine; artifacts persist through the owning domain service.
 5. The adapter streams neutral `SimpleRunEvent`s to the API, which forwards
-   them over SSE. Root and sub-agent completions carry neutral `RunTokenUsage`
-   (with sub-agent attribution), so the client can show per-sub-agent and
-   session totals. A client-side tool pauses the run and resumes it when the
-   result returns.
+   them over SSE. Per-model-call `RunUsage` events update token totals live
+   while the run streams; root and sub-agent completions carry neutral
+   `RunTokenUsage` (with sub-agent attribution) that reconciles the final
+   totals. A client-side tool pauses the run and resumes it when the result
+   returns.
 6. `SessionPersistence` stores platform-facing messages and an opaque
    harness-state blob; the blob also carries compaction records. Post-run
    usage is accumulated from the neutral completion events and persisted to

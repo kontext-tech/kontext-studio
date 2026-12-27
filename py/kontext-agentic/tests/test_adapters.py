@@ -95,12 +95,12 @@ def empty_blueprints(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(adapters, "_BLUEPRINTS_LOADED", True)
 
 
-def test_blueprint_registry_normalizes_legacy_kinds(empty_blueprints: None) -> None:
+def test_blueprint_registry_normalizes_coordinating_kinds(empty_blueprints: None) -> None:
     adapters.register_agent_blueprint("sql", _stub_blueprint)
-    adapters.register_agent_blueprint("team", _stub_blueprint)
+    adapters.register_agent_blueprint("coordinator", _stub_blueprint)
 
     assert adapters.get_agent_blueprint("sql") is _stub_blueprint
-    # Legacy/coordinating strings normalize onto the coordinator blueprint.
+    # Unknown agent-type strings normalize onto the coordinator blueprint.
     assert adapters.get_agent_blueprint("unified") is _stub_blueprint
 
 
@@ -181,26 +181,3 @@ def test_extract_session_usage_returns_none_when_no_adapter(
 
     assert adapters.extract_session_usage("blob") is None
     assert adapters.extract_session_usage(None) is None
-
-
-class HistoryEnricherAdapter(DummyAdapter):
-    def enrich_session_messages(self, state_json: str, messages: list[Any]) -> list[Any] | None:
-        return [f"{state_json}:{len(messages)}"]
-
-
-def test_enrich_session_messages_delegates_to_capable_adapter(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    adapter = HistoryEnricherAdapter("agno")
-    monkeypatch.setattr(adapters, "get_framework_adapter", lambda: adapter)
-
-    assert adapters.enrich_session_messages("blob", [cast("Any", object())]) == ["blob:1"]
-
-
-def test_enrich_session_messages_returns_none_without_capability(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(adapters, "get_framework_adapter", lambda: DummyAdapter("plain"))
-
-    assert adapters.enrich_session_messages("blob", []) is None
-    assert adapters.enrich_session_messages(None, []) is None

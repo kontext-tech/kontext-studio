@@ -7,7 +7,7 @@ import {
    PanelLeftCloseOutlined,
    PanelLeftOpenOutlined
 } from "@kontext-tech/icons";
-import { type ChatSessionModel } from "@kontext-tech/schema";
+import { type ChatMessage, type ChatSessionModel } from "@kontext-tech/schema";
 import {
    Button,
    Dropdown,
@@ -33,6 +33,7 @@ export interface ChatHeaderProps {
    hasArtifacts: boolean;
    chatSession: ChatSessionModel | null;
    messagesCount: number;
+   messages?: readonly ChatMessage[] | null;
    contextWindow?: number | null;
 }
 
@@ -46,6 +47,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
    hasArtifacts,
    chatSession,
    messagesCount,
+   messages,
    contextWindow
 }) => {
    const { token } = useToken();
@@ -201,6 +203,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
             <ContextUsageMeter
                chatSession={chatSession}
                contextWindow={contextWindow}
+               messages={messages}
             />
             {renderActions()}
          </Flex>

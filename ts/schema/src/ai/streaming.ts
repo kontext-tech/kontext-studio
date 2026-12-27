@@ -15,8 +15,9 @@ import { ArtifactEventKindSchema, ArtifactTypeSchema } from "./types";
 //
 // Contract note: these are behavior-named events any harness adapter may emit.
 // Adapter-emitted today:
-//   RunContent, RunIntermediateContent, RunCompleted, RunError, RunCancelled,
-//   RunPaused, RunContinued, ToolCallStarted, ToolCallCompleted, CustomEvent
+//   RunContent, RunIntermediateContent, RunCompleted, RunUsage, RunError,
+//   RunCancelled, RunPaused, RunContinued, ToolCallStarted, ToolCallCompleted,
+//   CustomEvent
 // and (optionally) RunStarted and the Reasoning* family; ArtifactEvent carries
 // artifact lifecycle payloads. CustomEvent may wrap harness-internal events the
 // client policy declines to surface as structured events; consumers must
@@ -27,6 +28,8 @@ export const RunEventSchema = z.enum([
    "RunContent",
    "RunIntermediateContent",
    "RunCompleted",
+   // Token usage for one completed model call, emitted while the run streams.
+   "RunUsage",
    "RunError",
    "RunCancelled",
    "RunPaused",
@@ -168,6 +171,32 @@ export const RunCompletedEventDataSchema = z.object({
 });
 export type RunCompletedEventData = z.infer<typeof RunCompletedEventDataSchema>;
 
+export const RunUsageEventDataSchema = z.object({
+   usage: RunTokenUsageSchema.nullable()
+      .optional()
+      .describe("Token usage for one completed model call"),
+   agentId: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+         "Sub-agent identifier when the model call belongs to a delegated member"
+      ),
+   agentName: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+         "Sub-agent display name when the model call belongs to a delegated member"
+      ),
+   parentRunId: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Coordinator run that spawned this delegated member run")
+});
+export type RunUsageEventData = z.infer<typeof RunUsageEventDataSchema>;
+
 export const RunPausedEventDataSchema = z.object({
    model: z.string().nullish().describe("Model name"),
    runId: z.string().nullish().describe("Run identifier"),
@@ -229,6 +258,7 @@ export const EventDataSchema = z.union([
    RunStartedEventDataSchema,
    RunContentEventDataSchema,
    RunCompletedEventDataSchema,
+   RunUsageEventDataSchema,
    RunPausedEventDataSchema,
    ToolCallStartedEventDataSchema,
    ToolCallCompletedEventDataSchema,
@@ -271,6 +301,7 @@ const simpleRunEventDataSchemas: Partial<Record<RunEvent, z.ZodType>> = {
    RunStarted: RunStartedEventDataSchema,
    RunContent: RunContentEventDataSchema,
    RunCompleted: RunCompletedEventDataSchema,
+   RunUsage: RunUsageEventDataSchema,
    RunPaused: RunPausedEventDataSchema,
    ToolCallStarted: ToolCallStartedEventDataSchema,
    ToolCallCompleted: ToolCallCompletedEventDataSchema,

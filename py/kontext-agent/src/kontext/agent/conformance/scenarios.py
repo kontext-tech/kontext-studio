@@ -53,6 +53,7 @@ __all__ = [
     "ScenarioMember",
     "ScenarioTool",
     "assert_coordinator_delegation_contract",
+    "assert_coordinator_delegation_hitl_contract",
     "assert_hitl_pause_and_resume_contract",
     "assert_leaf_streaming_contract",
     "assert_missing_argument_contract",
@@ -603,8 +604,7 @@ async def assert_coordinator_delegation_contract(
     - shared session state written by the member is visible to the
       coordinator's subsequent tool call (same store across members);
     - history replay carries the coordinator's delegation call and the
-      member's output (`persist_member_responses`); member-internal tool
-      messages stay harness-internal.
+      member's output; the snapshot is wire-shaped.
     """
     recorded: list[str] = []
     member_lookup = make_scenario_tool(recorded, "conf_member_lookup")
@@ -656,6 +656,68 @@ async def assert_coordinator_delegation_contract(
 
     reads = [entry for entry in recorded if entry.startswith(f"{coordinator_read.name}:")]
     assert reads and reads[0].endswith(":artifact-member-1"), recorded
+
+    persisted = await store.list_messages(scenario.session_id)
+    flattened = "\n".join(record.message_json for record in persisted)
+    assert "delegate_task_to_member" in flattened, "delegation must persist in history"
+    assert "Member finished." in flattened, "member output must persist in history"
+
+
+async def assert_coordinator_delegation_hitl_contract(
+    build_with_store: Callable[[Scenario], tuple[BaseAgenticSystem, SessionPersistence]],
+) -> None:
+    """A member's external-execution pause must propagate through delegation.
+
+    Verdicts that must hold:
+    - the coordinator run pauses with the member's external tool call on the
+      wire (same tool call id the client executes and resumes with);
+    - the member tool body never executes server-side;
+    - resuming with the client's result completes the coordinator run;
+    - history carries the delegation call and the member's final output.
+    """
+    recorded: list[str] = []
+    member = ScenarioMember(
+        name="member-1",
+        tools=(make_scenario_tool(recorded, "conf_member_python", external_execution=True),),
+        script=(
+            ModelStep.call("conf_member_python", notebook_id="nb-1"),
+            ModelStep.done("Member finished."),
+        ),
+    )
+    scenario = Scenario(
+        name="coordinator-delegation-hitl",
+        session_id="coordinator-hitl-session",
+        members=(member,),
+        script=(
+            ModelStep.delegate(member.name, "Execute the notebook block."),
+            ModelStep.done("Coordinator done."),
+        ),
+        recorded_calls=recorded,
+    )
+    system, store = build_with_store(scenario)
+    pause_events = await collect_events(system, scenario)
+    pause_types = event_types(pause_events)
+    assert RunEvent.RUNPAUSED in pause_types, pause_types
+    assert pause_types.count(RunEvent.RUNPAUSED) == 1, (
+        "a delegated pause must surface once at the coordinator boundary"
+    )
+    assert RunEvent.RUNERROR not in pause_types, pause_types
+    assert recorded == [], "external-execution tool bodies must not run server-side"
+
+    paused_calls = paused_tool_calls(pause_events)
+    assert paused_calls, pause_types
+    assert paused_calls[0].tool_name == "conf_member_python"
+    assert paused_calls[0].tool_call_id, "paused calls must carry ids for resume"
+
+    resumed_events = await collect_events(
+        system,
+        scenario,
+        tool_outputs=resume_outputs(paused_calls, result=json.dumps({"success": True})),
+    )
+    resumed_types = event_types(resumed_events)
+    assert RunEvent.RUNCOMPLETED in resumed_types, resumed_types
+    assert RunEvent.RUNPAUSED not in resumed_types, resumed_types
+    assert RunEvent.RUNERROR not in resumed_types, resumed_types
 
     persisted = await store.list_messages(scenario.session_id)
     flattened = "\n".join(record.message_json for record in persisted)

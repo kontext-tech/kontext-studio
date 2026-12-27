@@ -53,7 +53,7 @@ export const developerDocs = [
       route: "develop/ai/ai-architecture",
       title: "AI architecture",
       description:
-         "Agents, teams, tools, and the SQL validation path behind Kontext's AI features.",
+         "Agents, delegation, tools, and the SQL validation path behind Kontext's AI features.",
       group: "ai",
       order: 1
    },

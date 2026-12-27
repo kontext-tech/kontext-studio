@@ -10,9 +10,7 @@ from itertools import groupby
 from typing import Any
 
 from agno.agent import Message
-from agno.session.team import TeamSession
 from kontext.agent.tools import ToolRegistry, ToolResultParser
-from kontext.common.constants import is_delegation_tool_name
 from kontext.schema import (
     ChatMessage as SchemaChatMessage,
 )
@@ -27,7 +25,6 @@ from kontext.schema import (
     ToolCallResult,
 )
 
-from .storage import COMPACTIONS_KEY
 from .usage import run_token_usage_from_metrics
 
 
@@ -90,7 +87,7 @@ class SubAgentTrace:
     segments: tuple[ChatMessageSegment, ...] = ()
 
 
-def _with_parent_id(segment: ChatMessageSegment, parent_id: str | None) -> ChatMessageSegment:
+def with_parent_id(segment: ChatMessageSegment, parent_id: str | None) -> ChatMessageSegment:
     if not parent_id:
         return segment
     root = segment.root
@@ -129,7 +126,7 @@ def _message_segments(
                 tool_call_error=result_info.tool_call_error if result_info else None,
                 session_id=session_id,
             )
-            segments.extend(_with_parent_id(seg, parent_id) for seg in tool_segments)
+            segments.extend(with_parent_id(seg, parent_id) for seg in tool_segments)
     return segments
 
 
@@ -192,13 +189,16 @@ def agno_messages_to_chat_messages(
     return chat_messages
 
 
-def _member_trace(
+def sub_agent_trace_from_member_run(
     member_run: Any,
     *,
-    tool_call_id: str,
-    tool_parser: ToolResultParser,
-    session_id: str | None,
+    registry: ToolRegistry | None = None,
+    tool_parser: ToolResultParser | None = None,
+    session_id: str | None = None,
+    parent_id: str | None = None,
 ) -> SubAgentTrace:
+    """Build a delegated-run trace from a member's Agno run output."""
+    tool_parser = tool_parser or ToolResultParser(registry=registry)
     messages: list[Message] = list(getattr(member_run, "messages", None) or [])
     tool_results = _collect_tool_results(messages)
     segments: list[ChatMessageSegment] = []
@@ -211,7 +211,7 @@ def _member_trace(
                 tool_results,
                 tool_parser,
                 session_id=session_id,
-                parent_id=tool_call_id,
+                parent_id=parent_id,
             )
         )
     return SubAgentTrace(
@@ -221,93 +221,41 @@ def _member_trace(
     )
 
 
-def _match_member_response(
-    member_responses: Sequence[Any],
-    used: set[int],
-    args: Mapping[str, Any],
-) -> int | None:
-    member_id = args.get("member_id") or args.get("agent_id")
-    if member_id:
-        for index, response in enumerate(member_responses):
-            if index not in used and str(getattr(response, "agent_id", "")) == str(member_id):
-                return index
-        return None
-    return next((index for index in range(len(member_responses)) if index not in used), None)
+def serialize_sub_agent_trace(
+    trace: SubAgentTrace, *, member_session_id: str | None = None
+) -> dict[str, Any]:
+    """Serialize a delegated-run trace for the harness blob."""
+    return {
+        "member_session_id": member_session_id,
+        "agent_name": trace.agent_name,
+        "usage": trace.usage.model_dump_json() if trace.usage is not None else None,
+        "segments": [segment.model_dump_json() for segment in trace.segments],
+    }
 
 
-def team_member_traces_from_session(
-    session: Any,
-    *,
-    registry: ToolRegistry | None = None,
-    session_id: str | None = None,
-) -> dict[str, SubAgentTrace]:
-    """Map each coordinator delegation tool call id to its member run trace."""
-    traces: dict[str, SubAgentTrace] = {}
-    tool_parser = ToolResultParser(registry=registry)
+def sub_agent_trace_from_record(record: Mapping[str, Any]) -> SubAgentTrace:
+    """Rehydrate a serialized delegated-run trace record.
 
-    for run in getattr(session, "runs", None) or []:
-        if getattr(run, "parent_run_id", None):
+    A record may be empty (a delegation that failed before producing output);
+    it is still returned so records stay aligned with delegation calls.
+    """
+    segments: list[ChatMessageSegment] = []
+    for raw_segment in record.get("segments") or []:
+        if not isinstance(raw_segment, str):
             continue
-        member_responses = list(getattr(run, "member_responses", None) or [])
-        if not member_responses:
-            continue
-
-        delegation_calls: list[tuple[str, dict[str, Any]]] = []
-        for msg in getattr(run, "messages", None) or []:
-            if getattr(msg, "role", None) != "assistant":
-                continue
-            for tc in getattr(msg, "tool_calls", None) or []:
-                tc_id, tool_name, _ = _tool_call_identity(tc)
-                if tc_id and is_delegation_tool_name(tool_name):
-                    _, _, args = _parse_tool_call(tc)
-                    delegation_calls.append((tc_id, args or {}))
-
-        used: set[int] = set()
-        for tc_id, args in delegation_calls:
-            member_index = _match_member_response(member_responses, used, args)
-            if member_index is None:
-                continue
-            used.add(member_index)
-            traces[tc_id] = _member_trace(
-                member_responses[member_index],
-                tool_call_id=tc_id,
-                tool_parser=tool_parser,
-                session_id=session_id,
-            )
-
-    return traces
-
-
-def sub_agent_traces_from_harness_state(
-    state_json: str | None,
-    *,
-    registry: ToolRegistry | None = None,
-    session_id: str | None = None,
-) -> dict[str, SubAgentTrace] | None:
-    """Recover member-run traces from an opaque Agno session blob."""
-    if not state_json:
-        return None
-    try:
-        data = json.loads(state_json)
-    except (TypeError, ValueError):
-        return None
-    if not isinstance(data, dict):
-        return None
-    data.pop(COMPACTIONS_KEY, None)
-    runs = data.get("runs")
-    if not isinstance(runs, list) or not runs:
-        return None
-    has_team_runs = data.get("session_type") == "team" or any(
-        isinstance(run, dict) and (run.get("member_responses") or run.get("team_id"))
-        for run in runs
+        with contextlib.suppress(Exception):
+            segments.append(ChatMessageSegment.model_validate_json(raw_segment))
+    usage: RunTokenUsage | None = None
+    raw_usage = record.get("usage")
+    if isinstance(raw_usage, str):
+        with contextlib.suppress(Exception):
+            usage = RunTokenUsage.model_validate_json(raw_usage)
+    agent_name = record.get("agent_name")
+    return SubAgentTrace(
+        agent_name=str(agent_name) if agent_name else None,
+        usage=usage,
+        segments=tuple(segments),
     )
-    if not has_team_runs:
-        return None
-    try:
-        session = TeamSession.from_dict(data)
-    except Exception:
-        return None
-    return team_member_traces_from_session(session, registry=registry, session_id=session_id)
 
 
 def apply_sub_agent_traces(

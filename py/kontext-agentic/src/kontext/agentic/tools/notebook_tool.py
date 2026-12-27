@@ -689,7 +689,7 @@ class NotebookTools(
         )
 
     @updates_artifact(
-        NotebookBlockResult,
+        (NotebookBlockResult, NotebookMultiBlockResult),
         artifact_type=ArtifactType.NOTEBOOK,
         display_name="Add Paragraph",
         emit_tool_call=True,

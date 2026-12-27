@@ -1,12 +1,13 @@
-import type { ChatSessionModel } from "@kontext-tech/schema";
+import type { ChatMessage, ChatSessionModel } from "@kontext-tech/schema";
 import { Popover, Progress, Typography, theme } from "antd";
-import React from "react";
+import React, { useMemo } from "react";
 import {
    formatExactTokenCount,
    formatExactTokenPair,
    formatTokenCount,
    formatTokenPair,
-   formatUsagePercent
+   formatUsagePercent,
+   summarizeSubAgentUsage
 } from "../utils/tokenUsage";
 
 const { Text } = Typography;
@@ -23,6 +24,7 @@ const DANGER_PERCENT = 95;
 export interface ContextUsageMeterProps {
    chatSession?: ChatSessionModel | null;
    contextWindow?: number | null;
+   messages?: readonly ChatMessage[] | null;
 }
 
 interface ContextRingProps {
@@ -93,9 +95,14 @@ const DetailRow = ({ label, value, title, testId }: DetailRowProps) => (
 
 const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
    chatSession,
-   contextWindow
+   contextWindow,
+   messages
 }) => {
    const { token } = useToken();
+   const subAgentUsage = useMemo(
+      () => summarizeSubAgentUsage(messages ?? []),
+      [messages]
+   );
 
    const sessionIn = chatSession?.tokensInbound ?? 0;
    const sessionOut = chatSession?.tokensOutbound ?? 0;
@@ -124,13 +131,6 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
    const lastIn = chatSession?.lastTurnTokensInbound ?? null;
    const lastOut = chatSession?.lastTurnTokensOutbound ?? null;
    const hasLastTurn = lastIn != null || lastOut != null;
-   // A turn can make several model calls (team delegation, tool loops); the
-   // context meter only tracks the final call, so say so when they differ.
-   const lastTurnSpansCalls =
-      contextUsed != null &&
-      lastIn != null &&
-      lastOut != null &&
-      lastIn + lastOut > contextUsed;
    const remaining =
       percent != null && contextUsed != null && windowTokens != null
          ? Math.max(windowTokens - contextUsed, 0)
@@ -171,31 +171,29 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                   style={{ margin: "6px 0 2px" }}
                />
                <div style={{ marginBottom: 10 }}>
-                  <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                     Latest model call (prompt + reply)
+                  <Text
+                     type="secondary"
+                     style={{ fontSize: token.fontSizeSM }}
+                     title="Includes the system prompt, tools, and conversation history"
+                  >
+                     Latest call (prompt + reply)
                   </Text>
                </div>
             </>
          )}
          {hasLastTurn && (
             <DetailRow
-               label={
-                  lastTurnSpansCalls ? "Last turn (all calls)" : "Last turn"
-               }
+               label="Last turn"
                testId="context-last-turn"
                value={formatTokenPair(lastIn ?? 0, lastOut ?? 0)}
-               title={
-                  lastTurnSpansCalls
-                     ? `${formatExactTokenPair(lastIn ?? 0, lastOut ?? 0)} across every model call in the latest turn`
-                     : formatExactTokenPair(lastIn ?? 0, lastOut ?? 0)
-               }
+               title={`${formatExactTokenPair(lastIn ?? 0, lastOut ?? 0)} across coordinator model calls in the latest turn`}
             />
          )}
          <DetailRow
             label="Session total"
             testId="context-session-total"
             value={formatTokenPair(sessionIn, sessionOut)}
-            title={`${formatExactTokenPair(sessionIn, sessionOut)} across every agent and model call in this session`}
+            title={`${formatExactTokenPair(sessionIn, sessionOut)} across all agents and model calls`}
          />
          {remaining != null && (
             <DetailRow
@@ -203,6 +201,34 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                testId="context-remaining"
                value={`${formatExactTokenCount(remaining)} tokens`}
             />
+         )}
+         {subAgentUsage.length > 0 && (
+            <div style={{ marginTop: 10 }} data-testid="context-sub-agents">
+               <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+                  Sub-agents
+               </Text>
+               {subAgentUsage.map((summary) => (
+                  <DetailRow
+                     key={summary.agentName}
+                     label={
+                        summary.delegations > 1
+                           ? `${summary.agentName} ×${summary.delegations}`
+                           : summary.agentName
+                     }
+                     testId="context-sub-agent-usage"
+                     value={formatTokenPair(
+                        summary.inputTokens,
+                        summary.outputTokens
+                     )}
+                     title={`${formatExactTokenPair(
+                        summary.inputTokens,
+                        summary.outputTokens
+                     )} · ${summary.delegations} delegation${
+                        summary.delegations === 1 ? "" : "s"
+                     }, separate context per sub-agent`}
+                  />
+               ))}
+            </div>
          )}
       </div>
    );

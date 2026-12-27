@@ -24,7 +24,6 @@ from kontext.harness.agno import materialize
 from kontext.harness.agno.materialize import (
     _build_compaction,
     create_agno_agent,
-    create_agno_team,
 )
 from kontext.harness.agno.storage import NeutralBackedDb
 from kontext.harness.agno.system import AgnoAgenticSystem
@@ -99,32 +98,10 @@ def _capture_agent_kwargs(monkeypatch: pytest.MonkeyPatch, config: AgentConfig) 
     return captured
 
 
-def _capture_team_kwargs(monkeypatch: pytest.MonkeyPatch, config: AgentConfig) -> dict[str, Any]:
-    captured: dict[str, Any] = {}
-    monkeypatch.setattr(materialize, "create_model", lambda **_kwargs: object())
-
-    def fake_team(**kwargs: Any) -> Any:
-        captured.update(kwargs)
-        return MagicMock()
-
-    monkeypatch.setattr(materialize, "Team", fake_team)
-    create_agno_team(
-        team_id="team-1",
-        name="Team",
-        members=[],
-        instructions="test",
-        config=config,
-        db=NeutralBackedDb(None),
-        model=_model_runtime(),
-    )
-    return captured
-
-
-@pytest.mark.parametrize("build_kwargs", [_capture_agent_kwargs, _capture_team_kwargs])
 def test_compaction_replaces_rolling_session_summaries(
-    monkeypatch: pytest.MonkeyPatch, build_kwargs: Any
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    captured = build_kwargs(monkeypatch, AgentConfig(summary=True))
+    captured = _capture_agent_kwargs(monkeypatch, AgentConfig(summary=True))
 
     assert isinstance(captured["compaction"], Compaction)
     assert captured["enable_session_summaries"] is False
@@ -132,13 +109,12 @@ def test_compaction_replaces_rolling_session_summaries(
     assert captured["add_session_summary_to_context"] is False
 
 
-@pytest.mark.parametrize("build_kwargs", [_capture_agent_kwargs, _capture_team_kwargs])
 def test_disabled_compaction_keeps_session_summaries(
-    monkeypatch: pytest.MonkeyPatch, build_kwargs: Any
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     config = AgentConfig(summary=True, compaction=CompactionSettings(enabled=False))
 
-    captured = build_kwargs(monkeypatch, config)
+    captured = _capture_agent_kwargs(monkeypatch, config)
 
     assert captured["compaction"] is None
     assert captured["enable_session_summaries"] is True

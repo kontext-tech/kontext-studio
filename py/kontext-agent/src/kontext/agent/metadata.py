@@ -11,12 +11,8 @@ class AgentKind(StrEnum):
     CHART = "chart"
     NOTEBOOK = "notebook"
     PYTHON = "python"
-    # A coordinating agent that owns member agents. This replaces the old
-    # "team" concept: "team" is a harness detail (Agno `Team`), not a neutral
-    # runtime type. `TEAM` is kept as an alias so persisted agent-type strings
-    # and existing call sites keep resolving.
-    COORDINATOR = "team"
-    TEAM = "team"
+    # A coordinating agent that delegates to member agents.
+    COORDINATOR = "coordinator"
 
 
 @dataclass(frozen=True)

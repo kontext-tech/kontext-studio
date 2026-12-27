@@ -10,16 +10,50 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
 
-from agno.agent import AgentSession, RunOutput
+from agno.agent import Agent, AgentSession, RunOutput
 from agno.run.requirement import RunRequirement
-from agno.run.team import TeamRunOutput
-from agno.session.team import TeamSession
 from kontext.schema import ToolCall
 
-from .agent_types import AgnoAgentOrTeam
+#: Marks a mid-call pause created by the explicit-delegation tool. The paused
+#: requirement belongs to the delegation call, while the pending external tool
+#: calls live in the tool's resume state.
+DELEGATION_PAUSE_SOURCE = "kontext_delegation"
+DELEGATION_PAUSE_STATE_KIND = "kontext.delegation.pause"
+
+
+def delegation_pause_pending(requirement: Any) -> list[dict[str, Any]] | None:
+    """Pending external tool calls carried by a delegation pause requirement."""
+    tool_execution = getattr(requirement, "tool_execution", None)
+    if tool_execution is None:
+        return None
+    if getattr(tool_execution, "pause_source", None) != DELEGATION_PAUSE_SOURCE:
+        return None
+    state = getattr(tool_execution, "resume_state", None)
+    if not isinstance(state, dict) or state.get("kind") != DELEGATION_PAUSE_STATE_KIND:
+        return None
+    pending = state.get("pending")
+    if not isinstance(pending, list):
+        return []
+    return [entry for entry in pending if isinstance(entry, dict)]
+
+
+def requirement_tool_call_ids(requirement: Any) -> set[str]:
+    """Tool call ids a client's tool outputs can resolve for this requirement."""
+    ids: set[str] = set()
+    tool_execution = getattr(requirement, "tool_execution", None)
+    if tool_execution is None:
+        return ids
+    if getattr(requirement, "needs_external_execution", False) and tool_execution.tool_call_id:
+        ids.add(str(tool_execution.tool_call_id))
+    for pending in delegation_pause_pending(requirement) or []:
+        tool_call_id = pending.get("tool_call_id")
+        if tool_call_id:
+            ids.add(str(tool_call_id))
+    return ids
 
 
 @dataclass
@@ -60,6 +94,18 @@ def apply_tool_outputs(
     """Attach external-execution results to matching Agno run requirements."""
     results_map = build_results_map(tool_outputs)
     for req in requirements:
+        pending = delegation_pause_pending(req)
+        if pending is not None:
+            values = {
+                str(entry["tool_call_id"]): results_map[str(entry["tool_call_id"])]
+                for entry in pending
+                if str(entry.get("tool_call_id") or "") in results_map
+            }
+            if values:
+                with suppress(ValueError):
+                    # A retried resume of an already-answered requirement is a no-op.
+                    req.provide_user_input(values)
+            continue
         if (
             req.needs_external_execution
             and req.tool_execution
@@ -68,9 +114,7 @@ def apply_tool_outputs(
             req.set_external_execution_result(results_map[req.tool_execution.tool_call_id])
 
 
-def _resume_state_from_run(
-    run: RunOutput | TeamRunOutput,
-) -> AgnoResumeState | None:
+def _resume_state_from_run(run: RunOutput) -> AgnoResumeState | None:
     """Build the resume state for a run that is paused with active requirements."""
     if not run.is_paused or not run.active_requirements:
         return None
@@ -78,7 +122,7 @@ def _resume_state_from_run(
 
 
 async def recover_paused_run(
-    agent: AgnoAgentOrTeam,
+    agent: Agent,
     *,
     session_id: str | None,
     tool_outputs: Sequence[ToolCall] | None,
@@ -112,19 +156,11 @@ async def recover_paused_run(
         log.warning(f"Failed to load Agno session {session_id}: {e}", exc_info=True)
         return None
 
-    if not isinstance(session, AgentSession | TeamSession):
+    if not isinstance(session, AgentSession):
         log.warning(f"recover_paused_run: unexpected session type: {type(session)}")
         return None
 
-    is_team_session = isinstance(session, TeamSession)
-
-    # AgentSession stores RunOutput; TeamSession stores TeamRunOutput plus member entries.
-    raw_runs = session.runs or []
-    runs: list[RunOutput | TeamRunOutput] = (
-        [r for r in raw_runs if isinstance(r, TeamRunOutput)]
-        if is_team_session
-        else [r for r in raw_runs if isinstance(r, RunOutput)]
-    )
+    runs: list[RunOutput] = [r for r in (session.runs or []) if isinstance(r, RunOutput)]
     log.debug(f"recover_paused_run: session has {len(runs)} runs")
     if not runs:
         return None
@@ -166,13 +202,11 @@ async def recover_paused_run(
         if tool_call_ids:
             matches = False
             for req in run.active_requirements or []:
-                tool_exec = req.tool_execution
-                if tool_exec is None:
-                    continue
-                if not req.needs_external_execution:
-                    continue
-                if tool_exec.tool_call_id in tool_call_ids:
-                    log.debug(f"recover_paused_run: matched tool_call_id {tool_exec.tool_call_id}")
+                if requirement_tool_call_ids(req) & tool_call_ids:
+                    log.debug(
+                        "recover_paused_run: matched requirement for tool_call_ids %s",
+                        sorted(requirement_tool_call_ids(req) & tool_call_ids),
+                    )
                     matches = True
                     break
             if not matches:

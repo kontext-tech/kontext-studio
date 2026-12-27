@@ -25,6 +25,7 @@ from kontext.schema import (
     RunPausedEventData,
     RunStartedEventData,
     RunTokenUsage,
+    RunUsageEventData,
     SimpleRunEvent,
     ToolCall,
     ToolCallCompletedEventData,
@@ -34,6 +35,8 @@ from kontext.schema import (
 
 from .event_adapter import (
     INTERMEDIATE_RUN_CONTENT_EVENTS,
+    MODEL_REQUEST_COMPLETED_EVENTS,
+    MODEL_REQUEST_STARTED_EVENTS,
     REASONING_CONTENT_DELTA_EVENTS,
     REASONING_EVENTS,
     REASONING_STEP_EVENTS,
@@ -50,6 +53,7 @@ from .event_adapter import (
     TOOL_CALL_STARTED_EVENTS,
     AgnoEvent,
 )
+from .pauses import delegation_pause_pending
 from .usage import run_token_usage_from_metrics
 
 __all__ = ["EventConverter", "to_simple_event"]
@@ -69,6 +73,23 @@ def _sub_agent_attribution(agno_event: Any) -> dict[str, str | None]:
         "agent_name": getattr(agno_event, "agent_name", None),
         "parent_run_id": str(parent_run_id),
     }
+
+
+def _model_request_usage(agno_event: Any) -> RunTokenUsage | None:
+    """Map one completed model call's token counters to the wire usage payload."""
+    input_tokens = int(getattr(agno_event, "input_tokens", 0) or 0)
+    output_tokens = int(getattr(agno_event, "output_tokens", 0) or 0)
+    if input_tokens <= 0 and output_tokens <= 0:
+        return None
+    return RunTokenUsage(
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        total_tokens=int(getattr(agno_event, "total_tokens", 0) or 0)
+        or input_tokens + output_tokens,
+        cache_read_tokens=int(getattr(agno_event, "cache_read_tokens", 0) or 0) or None,
+        cache_write_tokens=int(getattr(agno_event, "cache_write_tokens", 0) or 0) or None,
+        reasoning_tokens=int(getattr(agno_event, "reasoning_tokens", 0) or 0) or None,
+    )
 
 
 class EventConverter:
@@ -212,6 +233,19 @@ class EventConverter:
                                 tool_args=getattr(tool_exec, "tool_args", None),
                             )
                         )
+                        continue
+                    # A delegation pause surfaces the member's pending external
+                    # tool calls, so the client executes the member tool as it
+                    # does on the flat path.
+                    pending = delegation_pause_pending(req)
+                    for entry in pending or []:
+                        tool_calls.append(
+                            ToolCall(
+                                tool_call_id=entry.get("tool_call_id"),
+                                tool_name=entry.get("tool_name"),
+                                tool_args=entry.get("tool_args"),
+                            )
+                        )
 
             event = SimpleRunEvent(
                 event_type=RunEvent.RUNPAUSED,
@@ -339,7 +373,25 @@ class EventConverter:
             return []
 
         elif isinstance(agno_event, RUN_CONTENT_COMPLETED_EVENTS):
-            event = SimpleRunEvent(event_type=RunEvent.RUNCOMPLETED, done=False)
+            # Internal Agno step marker; the wire RunCompleted is reserved for
+            # an actual run completion (clients treat it as end-of-message).
+            return []
+
+        elif isinstance(agno_event, MODEL_REQUEST_COMPLETED_EVENTS):
+            # Per-model-call usage arrives mid-run, so live token totals can
+            # update before the run completes.
+            usage = _model_request_usage(agno_event)
+            if usage is None:
+                return []
+            event = SimpleRunEvent(
+                event_type=RunEvent.RUNUSAGE,
+                event_data=EventData(
+                    root=RunUsageEventData(usage=usage, **_sub_agent_attribution(agno_event))
+                ),
+            )
+
+        elif isinstance(agno_event, MODEL_REQUEST_STARTED_EVENTS):
+            return []
 
         elif isinstance(agno_event, INTERMEDIATE_RUN_CONTENT_EVENTS):
             event = SimpleRunEvent(
@@ -348,10 +400,8 @@ class EventConverter:
             )
 
         else:
-            # Fallback for unknown event types
-            event = SimpleRunEvent(
-                event_type=RunEvent.CUSTOMEVENT, content=f"Event: {type(agno_event).__name__}"
-            )
+            # Harness-internal events outside the wire contract are not surfaced.
+            return []
 
         return [event]
 

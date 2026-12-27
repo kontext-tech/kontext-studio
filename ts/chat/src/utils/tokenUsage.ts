@@ -1,4 +1,6 @@
 import { formatNumberWithCommas } from "@kontext-tech/common";
+import type { ChatMessage } from "@kontext-tech/schema";
+import { isDelegationTool } from "./toolNameUtils";
 
 const compactTokenFormatter = new Intl.NumberFormat("en-US", {
    notation: "compact",
@@ -29,4 +31,53 @@ export const formatUsagePercent = (value: number): string => {
       return rounded % 1 === 0 ? `${rounded}%` : `${rounded.toFixed(1)}%`;
    }
    return `${Math.round(value)}%`;
+};
+
+export interface SubAgentUsageSummary {
+   agentName: string;
+   inputTokens: number;
+   outputTokens: number;
+   totalTokens: number;
+   delegations: number;
+}
+
+/**
+ * Sum delegated sub-agent usage across a conversation's top-level delegation
+ * calls. Nested member segments and non-delegation tools are ignored.
+ */
+export const summarizeSubAgentUsage = (
+   messages: readonly ChatMessage[]
+): SubAgentUsageSummary[] => {
+   const byAgent = new Map<string, SubAgentUsageSummary>();
+   for (const message of messages) {
+      for (const segment of message.segments) {
+         if (
+            segment.segmentType !== "tool_call" ||
+            segment.parentId ||
+            !isDelegationTool(segment.toolName) ||
+            !segment.usage
+         ) {
+            continue;
+         }
+         const agentName = segment.agentName?.trim() || "Sub-agent";
+         const entry = byAgent.get(agentName) ?? {
+            agentName,
+            inputTokens: 0,
+            outputTokens: 0,
+            totalTokens: 0,
+            delegations: 0
+         };
+         entry.inputTokens += segment.usage.inputTokens ?? 0;
+         entry.outputTokens += segment.usage.outputTokens ?? 0;
+         entry.totalTokens +=
+            segment.usage.totalTokens ??
+            (segment.usage.inputTokens ?? 0) +
+               (segment.usage.outputTokens ?? 0);
+         entry.delegations += 1;
+         byAgent.set(agentName, entry);
+      }
+   }
+   return Array.from(byAgent.values()).sort(
+      (a, b) => b.totalTokens - a.totalTokens
+   );
 };

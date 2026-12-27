@@ -2,7 +2,7 @@
 
 `AgnoAgenticSystem` composes the split adapter modules:
 
-- :mod:`.materialize` — neutral `AgentSpec` -> Agno `Agent`/`Team`
+- :mod:`.materialize` — neutral `AgentSpec` -> Agno `Agent` + delegation tools
 - :mod:`.run` — thread-offloaded run execution and event streaming
 - :mod:`.pauses` — paused-run recovery for external execution (HITL)
 - :mod:`.history` — persisted Agno sessions -> neutral `ChatMessage`
@@ -19,7 +19,7 @@ from collections.abc import AsyncGenerator, Sequence
 from contextlib import suppress
 from typing import Any
 
-from agno.team import Team
+from agno.agent import Agent
 from agno.utils.log import logger as agno_logger
 from kontext.agent import (
     AgentContext,
@@ -37,11 +37,13 @@ from kontext.agent import (
 )
 from kontext.agent.streaming import EventBuffer
 from kontext.agent.tools import ToolRegistry, create_tool_registry
+from kontext.common.constants import is_delegation_tool_name
 from kontext.common.protocols import AgentRuntimeProviderProtocol
 from kontext.schema import (
     ArtifactProvenance,
     ArtifactType,
     ChatMessage,
+    ChatToolCallSegment,
     CodeImageRefOutput,
     PythonExecutionResult,
     RunCompletedEventData,
@@ -50,11 +52,13 @@ from kontext.schema import (
     ToolCall,
 )
 
-from .agent_types import AgnoAgentOrTeam
+from .delegation import DelegationRuntime
 from .history import (
+    SubAgentTrace,
     agno_messages_to_chat_messages,
     apply_sub_agent_traces,
-    team_member_traces_from_session,
+    sub_agent_trace_from_record,
+    with_parent_id,
 )
 from .pauses import AgnoResumeState
 from .run import stream_agno_events
@@ -96,13 +100,14 @@ class AgnoAgenticSystem(BaseAgenticSystem):
 
     def __init__(
         self,
-        agent: AgnoAgentOrTeam,
+        agent: Agent,
         runtime_provider: AgentRuntimeProviderProtocol,
         project_id: str | None = None,
         tool_registry: ToolRegistry | None = None,
         descriptor: AgentDescriptor | None = None,
         persistence: SessionPersistence | None = None,
         session_db: NeutralBackedDb | None = None,
+        delegation: DelegationRuntime | None = None,
     ):
         definition = descriptor or type(self).agent_definition
         self.agent_definition = definition
@@ -116,6 +121,7 @@ class AgnoAgenticSystem(BaseAgenticSystem):
         self.tool_registry = tool_registry or create_tool_registry(namespace="agno")
         self.persistence = persistence
         self.session_db = session_db
+        self.delegation = delegation
         self.logger = agno_logger
 
     def bind_current_execution_run_id(self, current_execution_run_id: str | None) -> None:
@@ -167,6 +173,7 @@ class AgnoAgenticSystem(BaseAgenticSystem):
         except Exception:
             return
         messages = self._read_harness_messages(session_id, include_paused=include_paused)
+        messages = self._apply_delegation_traces(messages, session_id)
         records = [
             MessageRecord(
                 session_id=session_id,
@@ -176,6 +183,47 @@ class AgnoAgenticSystem(BaseAgenticSystem):
             for index, message in enumerate(messages)
         ]
         await self.persistence.replace_session_messages(session_id, records)
+
+    def _apply_delegation_traces(
+        self, messages: list[ChatMessage], session_id: str | None
+    ) -> list[ChatMessage]:
+        """Embed persisted delegated-run traces under their delegation calls."""
+        if (
+            self.delegation is None
+            or self.session_db is None
+            or not session_id
+            or not self.delegation.persist_traces
+        ):
+            return messages
+        records = self.session_db.get_delegation_traces(session_id)
+        if not records:
+            return messages
+        traces = [sub_agent_trace_from_record(record) for record in records]
+        mapping: dict[str, SubAgentTrace] = {}
+        trace_index = 0
+        for message in messages:
+            for segment in message.segments:
+                root = segment.root
+                if not isinstance(root, ChatToolCallSegment):
+                    continue
+                if not root.tool_call_id or not is_delegation_tool_name(root.tool_name):
+                    continue
+                if trace_index >= len(traces):
+                    break
+                trace = traces[trace_index]
+                trace_index += 1
+                if trace.usage is None and not trace.agent_name and not trace.segments:
+                    continue
+                mapping[root.tool_call_id] = SubAgentTrace(
+                    agent_name=trace.agent_name,
+                    usage=trace.usage,
+                    segments=tuple(
+                        with_parent_id(child, root.tool_call_id) for child in trace.segments
+                    ),
+                )
+        if not mapping:
+            return messages
+        return apply_sub_agent_traces(messages, mapping)
 
     # ------------------------------------------------------------------
     # Streaming
@@ -220,6 +268,7 @@ class AgnoAgenticSystem(BaseAgenticSystem):
                 # content chunks are merged; disabled systems pass through).
                 event_buffer=EventBuffer(max_buffer_size=128),
                 process_tool_outputs=self._process_tool_output_artifacts,
+                delegation=self.delegation,
                 logger=self.logger,
             ):
                 # Persist-before-surface: the harness blob (paused run +
@@ -268,14 +317,7 @@ class AgnoAgenticSystem(BaseAgenticSystem):
         if not self.agent or not session_id:
             return None
         try:
-            if isinstance(self.agent, Team):
-                messages: list[Any] = list(
-                    self.agent.get_session_messages(
-                        session_id=session_id, skip_member_messages=False
-                    )
-                )
-            else:
-                messages = list(self.agent.get_session_messages(session_id=session_id))
+            messages = list(self.agent.get_session_messages(session_id=session_id))
         except Exception as e:
             self.logger.warning(f"Failed to read context tokens for session {session_id}: {e}")
             return None
@@ -290,31 +332,12 @@ class AgnoAgenticSystem(BaseAgenticSystem):
 
         skip_statuses: list = [] if include_paused else None  # type: ignore[assignment]
         try:
-            if isinstance(self.agent, Team):
-                # Team history is read at team level. Agno filters member runs
-                # out of this read (they are keyed by member id), so the
-                # platform snapshot carries coordinator messages plus the
-                # member's output as the delegation tool result — not
-                # member-internal tool messages.
-                agno_messages = self.agent.get_session_messages(
-                    session_id=session_id,
-                    skip_member_messages=False,
-                    skip_statuses=skip_statuses,
-                )
-            else:
-                agno_messages = self.agent.get_session_messages(
-                    session_id=session_id, skip_statuses=skip_statuses
-                )
-            messages = agno_messages_to_chat_messages(
+            agno_messages = self.agent.get_session_messages(
+                session_id=session_id, skip_statuses=skip_statuses
+            )
+            return agno_messages_to_chat_messages(
                 agno_messages, registry=self.tool_registry, session_id=session_id
             )
-            if isinstance(self.agent, Team):
-                session = self.agent.get_session(session_id=session_id)
-                traces = team_member_traces_from_session(
-                    session, registry=self.tool_registry, session_id=session_id
-                )
-                messages = apply_sub_agent_traces(messages, traces)
-            return messages
         except Exception as e:
             self.logger.warning(f"Failed to get session messages: {e}", exc_info=True)
             return []
@@ -341,9 +364,9 @@ class AgnoAgenticSystem(BaseAgenticSystem):
 
             # ``kontext.save_table`` outputs are already linked to the chat
             # artifact panel by the execution bridge, but only the harness owns
-            # the agent session state that lets other team members resolve them.
-            # HITL runs resume with client-provided results, so this is the only
-            # server-side place the registration can happen.
+            # the agent session state that lets other specialist agents resolve
+            # them. HITL runs resume with client-provided results, so this is
+            # the only server-side place the registration can happen.
             for saved in result.saved_tables or []:
                 try:
                     await self._link_saved_table_artifact(
@@ -412,7 +435,7 @@ class AgnoAgenticSystem(BaseAgenticSystem):
         row_count: int | None,
         provenance: ArtifactProvenance | None,
     ) -> bool:
-        """Register a ``kontext.save_table`` output for the whole team.
+        """Register a ``kontext.save_table`` output for the whole session.
 
         Mirrors what the Python tools do when they run server-side: a shared
         artifact descriptor (title/row count) plus a chat-session artifact link
