@@ -712,7 +712,10 @@ async def assert_coordinator_delegation_hitl_contract(
     resumed_events = await collect_events(
         system,
         scenario,
-        tool_outputs=resume_outputs(paused_calls, result=json.dumps({"success": True})),
+        tool_outputs=resume_outputs(
+            paused_calls,
+            result=json.dumps({"success": True, "marker": "resumed-result"}),
+        ),
     )
     resumed_types = event_types(resumed_events)
     assert RunEvent.RUNCOMPLETED in resumed_types, resumed_types
@@ -723,6 +726,7 @@ async def assert_coordinator_delegation_hitl_contract(
     flattened = "\n".join(record.message_json for record in persisted)
     assert "delegate_task_to_member" in flattened, "delegation must persist in history"
     assert "Member finished." in flattened, "member output must persist in history"
+    assert "resumed-result" in flattened, "member must receive the client's tool result"
 
 
 async def assert_restart_recovery_contract(build: Callable[[], BaseAgenticSystem]) -> None:

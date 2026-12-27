@@ -11,6 +11,7 @@ import asyncio
 import json
 from collections.abc import Sequence
 from contextlib import suppress
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
@@ -174,7 +175,11 @@ async def recover_paused_run(
         for run in reversed(runs):
             if run.run_id == run_id:
                 fallback_run_found = True
-                state = _resume_state_from_run(run)
+                # Work on a copy: callers write client answers onto these
+                # requirements before acontinue_run, and mutating the cached
+                # session's objects would make Agno treat them as already
+                # resolved and drop the answers from the resumed tool call.
+                state = _resume_state_from_run(deepcopy(run))
                 if state is not None:
                     log.info(
                         f"recover_paused_run: found client-specified run {run_id} "
@@ -213,21 +218,25 @@ async def recover_paused_run(
                 log.debug(f"recover_paused_run: run {run.run_id} has no matching tool_call_ids")
                 continue
 
+        copied = _resume_state_from_run(deepcopy(run))
+        assert copied is not None
         log.info(
             f"recover_paused_run: found paused run {run.run_id} "
-            f"with {len(state.requirements or [])} requirements"
+            f"with {len(copied.requirements or [])} requirements"
         )
-        return state
+        return copied
 
     # Fallback: most recent paused run, even if we can't match tool_call_ids
     for run in reversed(runs):
         state = _resume_state_from_run(run)
         if state is not None:
+            copied = _resume_state_from_run(deepcopy(run))
+            assert copied is not None
             log.info(
                 f"recover_paused_run: fallback to paused run {run.run_id} "
-                f"with {len(state.requirements or [])} requirements"
+                f"with {len(copied.requirements or [])} requirements"
             )
-            return state
+            return copied
 
     log.warning(f"recover_paused_run: no paused runs found in session {session_id}")
     return None
