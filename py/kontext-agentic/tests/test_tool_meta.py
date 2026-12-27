@@ -390,3 +390,60 @@ def test_tool_result_parser_uses_custom_registry_result_class() -> None:
 
     assert isinstance(parsed, _CustomToolResult)
     assert parsed.value == "ok"
+
+
+class _SecondToolResult(BaseModel):
+    success: bool
+    items: list[str]
+
+
+def test_tool_result_parser_accepts_result_class_tuple() -> None:
+    registry = create_tool_registry(namespace="parser")
+    registry.register_tool(
+        name="multi_tool",
+        display_name="Multi Tool",
+        result_class=(_CustomToolResult, _SecondToolResult),
+        action=ToolAction.UPDATE,
+    )
+
+    parser = ToolResultParser(registry=registry)
+    first = parser.parse_tool_result("multi_tool", '{"success": true, "value": "ok"}')
+    second = parser.parse_tool_result("multi_tool", '{"success": true, "items": ["a", "b"]}')
+
+    assert isinstance(first, _CustomToolResult)
+    assert isinstance(second, _SecondToolResult)
+    assert second.items == ["a", "b"]
+
+
+def _reload_notebook_tools() -> None:
+    import importlib
+
+    from kontext.agentic.tools import notebook_tool
+
+    importlib.reload(notebook_tool)
+
+
+def test_add_paragraph_registers_multiple_result_classes() -> None:
+    from kontext.agent.tools import get_tool_meta
+    from kontext.schema import NotebookMultiBlockResult
+
+    _reload_notebook_tools()
+    meta = get_tool_meta("add_paragraph")
+    assert meta is not None
+    assert meta.result_class == (NotebookBlockResult, NotebookMultiBlockResult)
+
+
+def test_add_paragraph_parses_multi_block_result() -> None:
+    from kontext.agent.tools import get_tool_meta
+    from kontext.schema import NotebookMultiBlockResult
+
+    _reload_notebook_tools()
+    meta = get_tool_meta("add_paragraph")
+    assert meta is not None
+    parser = ToolResultParser()
+    parsed = parser.parse_tool_result(
+        "add_paragraph",
+        '{"success": true, "notebookId": "nb", "blockIds": ["b1", "b2"], "message": "added"}',
+    )
+    assert isinstance(parsed, NotebookMultiBlockResult)
+    assert parsed.success is True

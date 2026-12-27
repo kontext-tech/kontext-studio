@@ -698,6 +698,9 @@ async def assert_coordinator_delegation_hitl_contract(
     pause_events = await collect_events(system, scenario)
     pause_types = event_types(pause_events)
     assert RunEvent.RUNPAUSED in pause_types, pause_types
+    assert pause_types.count(RunEvent.RUNPAUSED) == 1, (
+        "a delegated pause must surface once at the coordinator boundary"
+    )
     assert RunEvent.RUNERROR not in pause_types, pause_types
     assert recorded == [], "external-execution tool bodies must not run server-side"
 

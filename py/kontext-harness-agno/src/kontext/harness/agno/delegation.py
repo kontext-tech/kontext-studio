@@ -34,7 +34,13 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 from uuid import uuid4
 
-from agno.agent import Agent
+from agno.agent import (
+    Agent,
+    RunCancelledEvent,
+    RunErrorEvent,
+    RunPausedEvent,
+    RunStartedEvent,
+)
 from agno.run.agent import RunOutput
 from agno.run.base import RunContext
 from agno.tools.function import Function, UserInputField
@@ -57,6 +63,11 @@ __all__ = [
 ]
 
 _logger = logging.getLogger(__name__)
+
+#: Member lifecycle events the coordinator owns: a member pause is bridged as
+#: a coordinator pause, so forwarding the member's own would duplicate the
+#: pause and let a client execute pending tools twice.
+_MEMBER_LIFECYCLE_EVENTS = (RunStartedEvent, RunPausedEvent, RunCancelledEvent, RunErrorEvent)
 
 
 def _is_delegation_pause(state: Any) -> bool:
@@ -329,6 +340,8 @@ class DelegationRuntime:
     def _forward_member_event(
         self, event: Any, member: DelegationMember, run_context: RunContext
     ) -> None:
+        if isinstance(event, _MEMBER_LIFECYCLE_EVENTS):
+            return
         try:
             if not getattr(event, "parent_run_id", None):
                 event.parent_run_id = run_context.run_id
