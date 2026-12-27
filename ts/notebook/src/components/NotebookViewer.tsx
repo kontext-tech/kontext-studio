@@ -18,12 +18,9 @@ import { useNotebookStore } from "../stores/notebookStore";
 const canonicalJson = (value: unknown): string =>
    JSON.stringify(value, (_key, nested) => {
       if (nested && typeof nested === "object" && !Array.isArray(nested)) {
-         return Object.keys(nested as Record<string, unknown>)
-            .sort()
-            .reduce<Record<string, unknown>>((sorted, key) => {
-               sorted[key] = (nested as Record<string, unknown>)[key];
-               return sorted;
-            }, {});
+         return Object.fromEntries(
+            Object.entries(nested).sort(([a], [b]) => a.localeCompare(b))
+         );
       }
       return nested;
    });

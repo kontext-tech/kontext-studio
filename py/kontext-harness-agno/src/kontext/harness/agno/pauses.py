@@ -119,7 +119,14 @@ def _resume_state_from_run(run: RunOutput) -> AgnoResumeState | None:
     """Build the resume state for a run that is paused with active requirements."""
     if not run.is_paused or not run.active_requirements:
         return None
-    return AgnoResumeState(run_id=run.run_id, requirements=list(run.active_requirements))
+    # Callers write client answers onto these requirements before acontinue_run.
+    # Copy them so the cached session's objects stay unresolved until Agno
+    # merges the answers (mutating in place makes Agno treat the requirement as
+    # already resolved and drop the resumed tool result).
+    return AgnoResumeState(
+        run_id=run.run_id,
+        requirements=deepcopy(list(run.active_requirements)),
+    )
 
 
 async def recover_paused_run(
@@ -175,11 +182,7 @@ async def recover_paused_run(
         for run in reversed(runs):
             if run.run_id == run_id:
                 fallback_run_found = True
-                # Work on a copy: callers write client answers onto these
-                # requirements before acontinue_run, and mutating the cached
-                # session's objects would make Agno treat them as already
-                # resolved and drop the answers from the resumed tool call.
-                state = _resume_state_from_run(deepcopy(run))
+                state = _resume_state_from_run(run)
                 if state is not None:
                     log.info(
                         f"recover_paused_run: found client-specified run {run_id} "
@@ -218,25 +221,21 @@ async def recover_paused_run(
                 log.debug(f"recover_paused_run: run {run.run_id} has no matching tool_call_ids")
                 continue
 
-        copied = _resume_state_from_run(deepcopy(run))
-        assert copied is not None
         log.info(
             f"recover_paused_run: found paused run {run.run_id} "
-            f"with {len(copied.requirements or [])} requirements"
+            f"with {len(state.requirements or [])} requirements"
         )
-        return copied
+        return state
 
     # Fallback: most recent paused run, even if we can't match tool_call_ids
     for run in reversed(runs):
         state = _resume_state_from_run(run)
         if state is not None:
-            copied = _resume_state_from_run(deepcopy(run))
-            assert copied is not None
             log.info(
                 f"recover_paused_run: fallback to paused run {run.run_id} "
-                f"with {len(copied.requirements or [])} requirements"
+                f"with {len(state.requirements or [])} requirements"
             )
-            return copied
+            return state
 
     log.warning(f"recover_paused_run: no paused runs found in session {session_id}")
     return None
