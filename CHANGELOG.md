@@ -1,3 +1,17 @@
+## ts-packages-v0.269.0 (2026-12-27)
+
+### Feat
+
+- **chat**: auto-compact long sessions and show context usage (#128)
+
+### Fix
+
+- **chart**: correct number formatting across axes and tooltips (#127)
+
+### Refactor
+
+- **agent**: replace Team with explicit coordinator delegation (#129)
+
 ## ts-packages-v0.268.0 (2026-12-26)
 
 ### Feat
