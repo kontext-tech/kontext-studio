@@ -1,3 +1,9 @@
+## ts-packages-v0.269.1 (2026-12-27)
+
+### Fix
+
+- **chat**: prevent notebook streaming freezes and delegated HITL retries (#131)
+
 ## ts-packages-v0.269.0 (2026-12-27)
 
 ### Feat

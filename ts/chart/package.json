@@ -1,6 +1,6 @@
 {
    "name": "@kontext-tech/chart",
-   "version": "0.269.0",
+   "version": "0.269.1",
    "type": "module",
    "description": "Chart components and utilities for Kontext",
    "files": [
