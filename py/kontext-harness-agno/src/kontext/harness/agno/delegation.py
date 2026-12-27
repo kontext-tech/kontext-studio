@@ -13,7 +13,8 @@ A coordinating spec materializes as a normal Agno ``Agent`` whose tools include
   which pauses the coordinator run mid-call. On ``acontinue_run`` the delegation
   tool resumes the member with the client's result and returns its final answer;
 - each delegation's trace (nested segments + usage) is stored in the session
-  blob sidecar, keyed by delegation order, for the wire snapshot to embed.
+  blob sidecar and embedded under its delegation call when the snapshot is
+  written.
 
 Agno has no in-process "agent as tool" primitive (``Agent.as_tool()`` is an
 AgentOS/MCP publication marker rejected in ``Agent(tools=[...])``), so the
@@ -28,7 +29,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 from uuid import uuid4
@@ -132,20 +133,19 @@ class DelegationRuntime:
         delegation_id = uuid4().hex
         member_session_id = self._new_member_session_id(run_context.session_id, member)
         session_state = self._member_session_state(run_context)
-        final: RunOutput | None = None
-        async for event in member.agent.arun(
-            task,
-            session_id=member_session_id,
-            user_id=run_context.user_id,
-            session_state=session_state,
-            stream=True,
-            stream_events=True,
-            yield_run_output=True,
-        ):
-            if isinstance(event, RunOutput):
-                final = event
-                continue
-            self._forward_member_event(event, member, run_context)
+        final = await self._drain_member_stream(
+            member.agent.arun(
+                task,
+                session_id=member_session_id,
+                user_id=run_context.user_id,
+                session_state=session_state,
+                stream=True,
+                stream_events=True,
+                yield_run_output=True,
+            ),
+            member=member,
+            run_context=run_context,
+        )
 
         return await self._finish_run(
             member,
@@ -193,20 +193,19 @@ class DelegationRuntime:
 
         if self.share_session_state:
             member.agent.session_state = run_context.session_state
-        final: RunOutput | None = None
-        async for event in member.agent.acontinue_run(
-            run_id=recovered.run_id,
-            requirements=recovered.requirements,
-            session_id=member_session_id,
-            user_id=run_context.user_id,
-            stream=True,
-            stream_events=True,
-            yield_run_output=True,
-        ):
-            if isinstance(event, RunOutput):
-                final = event
-                continue
-            self._forward_member_event(event, member, run_context)
+        final = await self._drain_member_stream(
+            member.agent.acontinue_run(
+                run_id=recovered.run_id,
+                requirements=recovered.requirements,
+                session_id=member_session_id,
+                user_id=run_context.user_id,
+                stream=True,
+                stream_events=True,
+                yield_run_output=True,
+            ),
+            member=member,
+            run_context=run_context,
+        )
 
         return await self._finish_run(
             member,
@@ -215,6 +214,21 @@ class DelegationRuntime:
             member_session_id=member_session_id,
             delegation_id=delegation_id,
         )
+
+    async def _drain_member_stream(
+        self,
+        events: AsyncIterator[Any],
+        *,
+        member: DelegationMember,
+        run_context: RunContext,
+    ) -> RunOutput | None:
+        final: RunOutput | None = None
+        async for event in events:
+            if isinstance(event, RunOutput):
+                final = event
+                continue
+            self._forward_member_event(event, member, run_context)
+        return final
 
     # ------------------------------------------------------------------
     # Result handling
@@ -249,11 +263,9 @@ class DelegationRuntime:
         pending = _pending_external_requirements(final)
         if pending:
             raise _delegation_pause(
-                member=member,
                 member_run=final,
                 member_session_id=member_session_id,
                 delegation_id=delegation_id,
-                run_context=run_context,
                 pending=pending,
             )
         if getattr(final, "is_paused", False):
@@ -367,11 +379,9 @@ def _pending_external_requirements(run_output: Any) -> list[Any]:
 
 def _delegation_pause(
     *,
-    member: DelegationMember,
     member_run: RunOutput,
     member_session_id: str,
     delegation_id: str,
-    run_context: RunContext,
     pending: list[Any],
 ) -> ToolInputRequired:
     fields: list[UserInputField] = []
@@ -396,11 +406,8 @@ def _delegation_pause(
     resume_state = {
         "kind": DELEGATION_PAUSE_STATE_KIND,
         "delegation_id": delegation_id,
-        "member_id": member.member_id,
-        "member_name": member.name,
         "member_session_id": member_session_id,
         "member_run_id": member_run.run_id,
-        "parent_run_id": run_context.run_id,
         "pending": pending_records,
     }
     return ToolInputRequired(

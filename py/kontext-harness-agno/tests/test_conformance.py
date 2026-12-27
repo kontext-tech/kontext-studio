@@ -336,24 +336,6 @@ def _pending_system_builder(
     return build_with_store
 
 
-def _pending_scenario() -> Scenario:
-    """A scenario whose script pauses on an external-execution tool."""
-    recorded: list[str] = []
-    return Scenario(
-        name="persistence-reflection",
-        session_id="persist-session",
-        tools=(
-            make_scenario_tool(recorded, "conf_search_catalog"),
-            make_scenario_tool(recorded, "conf_execute_python_code", external_execution=True),
-        ),
-        script=(
-            ModelStep.call("conf_execute_python_code", notebook_id="nb-1"),
-            ModelStep.done(),
-        ),
-        recorded_calls=recorded,
-    )
-
-
 def _conformance_builder(monkeypatch: pytest.MonkeyPatch) -> Any:
     """Return a scenario -> AgnoAgenticSystem factory."""
 

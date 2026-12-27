@@ -47,10 +47,11 @@ materializes the coordinator as a plain `Agent` with an explicit
 `delegate_task_to_member(member_id, task)` tool that runs each member `Agent`
 inside the coordinator's run; another harness can map the same policy to its own
 sub-agent mechanism. Members share session state, so table and artifact handles
-written by one specialist are visible to the others. Member completions stream
-live with their own usage, a member's external-execution pause propagates
-through the delegation call, and the persisted snapshot embeds nested member
-tool calls and usage under the delegation call.
+written by one specialist are visible to the others. Member activity streams
+live, per-model-call `RunUsage` events update token totals as the run
+progresses, a member's external-execution pause propagates through the
+delegation call, and the persisted snapshot embeds nested member tool calls and
+usage under the delegation call.
 
 Ownership is by artifact, not by language:
 
@@ -101,10 +102,11 @@ registered result type. See [Tool result schemas](tool-results-schema.md).
 4. The agent calls tools. SQL goes through the `kontext-query` port to the
    active engine; artifacts persist through the owning domain service.
 5. The adapter streams neutral `SimpleRunEvent`s to the API, which forwards
-   them over SSE. Root and sub-agent completions carry neutral `RunTokenUsage`
-   (with sub-agent attribution), so the client can show per-sub-agent and
-   session totals. A client-side tool pauses the run and resumes it when the
-   result returns.
+   them over SSE. Per-model-call `RunUsage` events update token totals live
+   while the run streams; root and sub-agent completions carry neutral
+   `RunTokenUsage` (with sub-agent attribution) that reconciles the final
+   totals. A client-side tool pauses the run and resumes it when the result
+   returns.
 6. `SessionPersistence` stores platform-facing messages and an opaque
    harness-state blob; the blob also carries compaction records. Post-run
    usage is accumulated from the neutral completion events and persisted to

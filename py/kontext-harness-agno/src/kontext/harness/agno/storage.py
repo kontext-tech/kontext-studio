@@ -263,7 +263,7 @@ class NeutralBackedDb(InMemoryDb):
     # ------------------------------------------------------------------
 
     def drop_child_session(self, child_session_id: str) -> None:
-        """Discard a completed member run session; only paused members persist."""
+        """Discard a completed member run session (paused members are kept)."""
         if CHILD_SESSION_SEP not in child_session_id:
             return
         removed = self._sessions.pop(child_session_id, None)

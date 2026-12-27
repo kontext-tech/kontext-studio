@@ -233,8 +233,8 @@ Explicit delegation keeps delegated member runs as child sessions inside the
 coordinator's opaque blob (`__member_sessions__`), and the nested wire traces in
 a sidecar list (`__delegation_traces__`). The member session exists only while a
 delegation is in flight (needed for pause/resume) and is dropped once the
-member completes; traces are written into the wire snapshot when the turn is
-snapshotted.
+member completes, unless the policy keeps per-member session history; traces
+are written into the wire snapshot when the turn is snapshotted.
 
 Loop-safety rules the facade guarantees (see `storage.py`):
 

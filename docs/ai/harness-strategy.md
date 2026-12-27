@@ -7,8 +7,8 @@ keeps the decision and the conditions that would reopen it.
 
 ## Why the decision was worth reviewing
 
-`py/kontext-harness-agno` is about 3.1k lines of adapter code plus 1.8k lines of
-tests. Agno provides four things the product consumes:
+`py/kontext-harness-agno` is a few thousand lines of adapter code plus its
+tests. Agno provides three things the product consumes:
 
 - the agent loop and tool calling (all tools are first-party `KontextToolkit`s;
   no Agno built-in toolkits are used);
@@ -31,7 +31,7 @@ The integration is deep on three seams only:
 
 Known frictions are adapter-owned and tolerable: Agno's async surface still runs
 sync internals, so the adapter bridges a thread pool into the event loop, and a
-few upstream behaviors need small workarounds. Framework churn lands in four
+few upstream behaviors need small workarounds. Framework churn lands in the
 adapter modules, not in the domain layer.
 
 ## Options considered
