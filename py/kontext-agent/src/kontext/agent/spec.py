@@ -64,9 +64,8 @@ class AgentSpec:
 def normalize_agent_kind(agent_type: AgentKind | str | None) -> AgentKind:
     """Normalize an agent-type input to a canonical :class:`AgentKind`.
 
-    Coordinating kinds (the legacy ``team`` string) normalize to
-    :class:`AgentKind.COORDINATOR`. ``None`` also means the coordinator, which
-    is the default chat entrypoint.
+    Unknown strings and ``None`` normalize to :class:`AgentKind.COORDINATOR`,
+    which is the default chat entrypoint.
     """
     if isinstance(agent_type, AgentKind):
         return agent_type

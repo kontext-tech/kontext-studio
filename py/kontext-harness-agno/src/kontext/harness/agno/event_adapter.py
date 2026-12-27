@@ -18,6 +18,8 @@ from agno.agent import (
 )
 from agno.run.agent import (
     IntermediateRunContentEvent,
+    ModelRequestCompletedEvent,
+    ModelRequestStartedEvent,
     ReasoningContentDeltaEvent,
     RunContentCompletedEvent,
     RunOutput,
@@ -41,6 +43,8 @@ AgnoEvent = (
     | ReasoningContentDeltaEvent
     | RunContentCompletedEvent
     | IntermediateRunContentEvent
+    | ModelRequestStartedEvent
+    | ModelRequestCompletedEvent
 )
 
 RUN_OUTPUT_EVENTS = (RunOutput,)
@@ -63,3 +67,5 @@ REASONING_CONTENT_DELTA_EVENTS = (ReasoningContentDeltaEvent,)
 REASONING_STEP_EVENTS = (ReasoningStepEvent,)
 RUN_CONTENT_COMPLETED_EVENTS = (RunContentCompletedEvent,)
 INTERMEDIATE_RUN_CONTENT_EVENTS = (IntermediateRunContentEvent,)
+MODEL_REQUEST_STARTED_EVENTS = (ModelRequestStartedEvent,)
+MODEL_REQUEST_COMPLETED_EVENTS = (ModelRequestCompletedEvent,)

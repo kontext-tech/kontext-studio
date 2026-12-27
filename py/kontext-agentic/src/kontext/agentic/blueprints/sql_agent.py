@@ -29,6 +29,7 @@ from .instructions import (
     clarify_after_discovery_line,
     configured_connection_hard_stop_line,
     configured_connection_workflow_line,
+    delegated_specialist_line,
     discovery_first_workflow_line,
     knowledge_grounding_line,
     no_manual_workaround_line,
@@ -97,6 +98,7 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
             "Return grounded previews and reusable `data_table_id` values when they matter downstream.",
         ],
         workflow=[
+            delegated_specialist_line(),
             configured_connection_workflow_line(),
             discovery_line,
             knowledge_grounding_line(),

@@ -49,11 +49,11 @@ declaratively and carries its members:
 - `members != ()` -> coordinating agent that delegates to its members according
   to its `DelegationPolicy`
 
-There is no neutral "team" type. `AgentKind.COORDINATOR` is a *blueprint
-selector* only; it does not imply a distinct runtime type. The Agno adapter
-materializes the coordinator as a plain `Agent` whose tools include an explicit
-delegation tool that runs each member `Agent`; another harness (e.g. Google ADK)
-can map the same policy to its own sub-agent mechanism.
+There is no separate coordinator runtime type. `AgentKind.COORDINATOR` is a
+*blueprint selector* only; it does not imply a distinct runtime type. The Agno
+adapter materializes the coordinator as a plain `Agent` whose tools include an
+explicit delegation tool that runs each member `Agent`; another harness (e.g.
+Google ADK) can map the same policy to its own sub-agent mechanism.
 
 ## Registries
 
@@ -139,27 +139,29 @@ primitives:
 
 Live runs report neutral `RunTokenUsage` on the `RunCompleted` event. The
 platform treats those completion events as the source of truth for session
-totals rather than reading harness session metrics. The coordinator completion
-carries `contextTokens` for the latest model call; sub-agent completions carry
-`agentId`, `agentName`, and `parentRunId` so the client attaches their usage
-to the open delegation step while session totals include every agent and call.
+totals rather than reading harness session metrics. While a run streams,
+adapters also emit a `RunUsage` event after each completed model call
+(input/output/cache/reasoning tokens, attributed with `agentId`/`agentName`/
+`parentRunId` when the call belongs to a delegated member), so the client can
+show live token usage; the `RunCompleted` usage then reconciles the final
+turn and context figures instead of being added again. The coordinator
+completion carries `contextTokens` for the latest model call; sub-agent
+completions carry `agentId`, `agentName`, and `parentRunId` so the client
+attaches their usage to the open delegation step while session totals include
+every agent and call.
 
-Two optional, runtime-checkable capabilities let application code recover
+An optional, runtime-checkable capability lets application code recover
 detail from the opaque harness state without interpreting it:
 
 - `SessionUsageExtractor.extract_session_usage(state_json)` returns a
   `SessionUsageSnapshot` (`last_turn_input_tokens`, `last_turn_output_tokens`,
   `context_tokens`) for sessions recorded before usage fields were stored.
-- `SessionHistoryEnricher.enrich_session_messages(state_json, messages)`
-  returns an enriched wire history snapshot (or `None` when unchanged), used to
-  restore sub-agent nested tool calls and per-call usage for sessions recorded
-  before traces were written into the wire snapshot (the legacy Agno `Team`
-  blob format). New snapshots carry the nested traces directly.
 
-Adapters that do not implement either capability still stream and persist
-history; the platform simply has fewer recovered details. The platform calls
-both through the active adapter (never through a harness SDK) and persists
-enriched history back to `agent_run_messages`.
+Adapters that do not implement the capability still stream and persist history;
+the platform simply has fewer recovered usage details. The platform calls it
+through the active adapter (never through a harness SDK). Delegated-run traces
+are written directly into the wire snapshot at snapshot time, so history reads
+never need to interpret the harness blob.
 
 ## Context compaction
 
@@ -187,8 +189,8 @@ opaque session blob (a sidecar in `NeutralBackedDb`), not in platform tables.
    `context.model.binding` + `context.model.credentials`; never read
    `MODEL_PROVIDER` or the process-global credential store, and do not import
    `kontext-data` or `kontext-agentic`. Implement the optional
-   `SessionUsageExtractor` and `SessionHistoryEnricher` capabilities when the
-   harness can recover usage or nested sub-agent traces from its state blob.
+   `SessionUsageExtractor` capability when the harness can recover usage from
+   its state blob.
 3. Register it via the `kontext.agent_harnesses` entry-point group (also used
    by the in-repo Agno adapter; no in-repo code hardcodes adapters).
 4. Add the adapter directory to `_HARNESS_ADAPTER_DIRS` in the boundary test.
@@ -222,13 +224,10 @@ harness-side delete must never wipe platform history.
 
 History reads are platform-owned end to end: `ChatHandler.load_session_messages`
 reads `list_messages` without materializing an agent tree or loading
-credentials. When the active adapter implements `SessionHistoryEnricher`, the
-loaded snapshot is enriched from the opaque harness blob (restoring sub-agent
-detail for older Team-era snapshots) and persisted back; the platform never
-parses the blob itself. Paused turns snapshot their partial conversation
-post-stream (`include_paused`), so a mid-pause history reload still returns the
-run's messages. There is no harness-side fallback path and no second read
-surface.
+credentials and without parsing the harness blob. Paused turns snapshot their
+partial conversation post-stream (`include_paused`), so a mid-pause history
+reload still returns the run's messages. There is no harness-side fallback path
+and no second read surface.
 
 Explicit delegation keeps delegated member runs as child sessions inside the
 coordinator's opaque blob (`__member_sessions__`), and the nested wire traces in

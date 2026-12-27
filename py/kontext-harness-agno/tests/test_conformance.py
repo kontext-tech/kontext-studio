@@ -101,10 +101,18 @@ class _ScriptedScenarioModel(Model):
     """Interpret a conformance `Scenario` script as an Agno model."""
 
     script: tuple[Any, ...] = ()
+    usage: Any = None
 
     def __post_init__(self) -> None:
         super().__post_init__()
         self._step = 0
+
+    def _response(self, **kwargs: Any) -> ModelResponse:
+        return (
+            ModelResponse(response_usage=self.usage, **kwargs)
+            if self.usage
+            else ModelResponse(**kwargs)
+        )
 
     def _next(self) -> ModelResponse:
         steps = self.script
@@ -112,8 +120,8 @@ class _ScriptedScenarioModel(Model):
             step = steps[self._step]
             self._step += 1
             if step.final_text is not None:
-                return ModelResponse(content=step.final_text)
-            return ModelResponse(
+                return self._response(content=step.final_text)
+            return self._response(
                 content="",
                 tool_calls=[
                     {
@@ -126,7 +134,7 @@ class _ScriptedScenarioModel(Model):
                     }
                 ],
             )
-        return ModelResponse(content="Done.")
+        return self._response(content="Done.")
 
     def invoke(self, *args: Any, **kwargs: Any) -> ModelResponse:
         return self._next()
@@ -189,6 +197,7 @@ def _build_system(
     persistence: SessionPersistence | None = None,
     store: InMemorySessionPersistence | None = None,
     script: tuple[Any, ...] | None = None,
+    usage: Any = None,
 ) -> BaseAgenticSystem:
     """Materialize one scenario as an Agno-backed system (the adapter's role).
 
@@ -196,7 +205,9 @@ def _build_system(
     into; passing the SAME store across system builds emulates a process
     restart (fresh agno agent + facade, durable store retained)."""
     model = _ScriptedScenarioModel(
-        id="scripted", script=script if script is not None else _combined_script(scenario)
+        id="scripted",
+        script=script if script is not None else _combined_script(scenario),
+        usage=usage,
     )
     monkeypatch.setattr(materialize, "create_model", lambda **_: model)
     # The facade and the platform-facing port must share one store, otherwise
@@ -519,6 +530,81 @@ async def test_explicit_delegation_persists_nested_trace(
         and segment.root.parent_id == delegation_calls[0].tool_call_id
     ]
     assert any(seg.tool_name == "conf_member_lookup" for seg in nested), nested
+
+
+@pytest.mark.asyncio
+async def test_explicit_delegation_streams_member_usage_attribution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Delegated member completions carry usage attributed to the member."""
+    from agno.metrics import RunMetrics
+
+    from kontext.agent.conformance import (
+        ModelStep,
+        Scenario,
+        ScenarioMember,
+        collect_events,
+        make_scenario_tool,
+    )
+    from kontext.schema import RunCompletedEventData, RunEvent, RunUsageEventData
+
+    recorded: list[str] = []
+    member = ScenarioMember(
+        name="member-1",
+        tools=(make_scenario_tool(recorded, "conf_member_lookup"),),
+        script=(
+            ModelStep.call("conf_member_lookup", query="sales"),
+            ModelStep.done("Member finished."),
+        ),
+    )
+    scenario = Scenario(
+        name="delegation-usage",
+        session_id="delegation-usage-session",
+        members=(member,),
+        script=(
+            ModelStep.delegate(member.name, "Look up sales."),
+            ModelStep.done("Coordinator done."),
+        ),
+        recorded_calls=recorded,
+    )
+    system = _build_system(
+        scenario,
+        monkeypatch=monkeypatch,
+        usage=RunMetrics(input_tokens=12, output_tokens=3, total_tokens=15),
+    )
+    events = await collect_events(system, scenario)
+
+    member_completions = [
+        event.event_data.root
+        for event in events
+        if event.event_type == RunEvent.RUNCOMPLETED
+        and event.event_data is not None
+        and isinstance(event.event_data.root, RunCompletedEventData)
+        and event.event_data.root.parent_run_id
+    ]
+    assert member_completions, [event.event_type for event in events]
+    root = member_completions[0]
+    assert root.agent_id == "agent-1-member-1"
+    assert root.agent_name == "member-1"
+    assert root.usage is not None
+    assert root.usage.input_tokens and root.usage.input_tokens > 0
+    assert root.usage.output_tokens and root.usage.output_tokens > 0
+
+    usage_events = [
+        event.event_data.root
+        for event in events
+        if event.event_type == RunEvent.RUNUSAGE
+        and event.event_data is not None
+        and isinstance(event.event_data.root, RunUsageEventData)
+    ]
+    assert usage_events, [event.event_type for event in events]
+    member_usage = [data for data in usage_events if data.parent_run_id]
+    root_usage = [data for data in usage_events if not data.parent_run_id]
+    assert member_usage, "member model calls must stream attribution"
+    assert member_usage[0].agent_id == "agent-1-member-1"
+    assert root_usage, "coordinator model calls must stream usage"
+    assert root_usage[0].usage is not None
+    assert root_usage[0].usage.input_tokens and root_usage[0].usage.input_tokens > 0
 
 
 @pytest.mark.asyncio

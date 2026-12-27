@@ -10,9 +10,7 @@ from itertools import groupby
 from typing import Any
 
 from agno.agent import Message
-from agno.session.team import TeamSession
 from kontext.agent.tools import ToolRegistry, ToolResultParser
-from kontext.common.constants import is_delegation_tool_name
 from kontext.schema import (
     ChatMessage as SchemaChatMessage,
 )
@@ -27,7 +25,6 @@ from kontext.schema import (
     ToolCallResult,
 )
 
-from .storage import COMPACTIONS_KEY
 from .usage import run_token_usage_from_metrics
 
 
@@ -259,115 +256,6 @@ def sub_agent_trace_from_record(record: Mapping[str, Any]) -> SubAgentTrace:
         usage=usage,
         segments=tuple(segments),
     )
-
-
-def _member_trace(
-    member_run: Any,
-    *,
-    tool_call_id: str,
-    tool_parser: ToolResultParser,
-    session_id: str | None,
-) -> SubAgentTrace:
-    trace = sub_agent_trace_from_member_run(
-        member_run,
-        tool_parser=tool_parser,
-        session_id=session_id,
-        parent_id=tool_call_id,
-    )
-    return trace
-
-
-def _match_member_response(
-    member_responses: Sequence[Any],
-    used: set[int],
-    args: Mapping[str, Any],
-) -> int | None:
-    member_id = args.get("member_id") or args.get("agent_id")
-    if member_id:
-        for index, response in enumerate(member_responses):
-            if index not in used and str(getattr(response, "agent_id", "")) == str(member_id):
-                return index
-        return None
-    return next((index for index in range(len(member_responses)) if index not in used), None)
-
-
-def legacy_team_member_traces_from_session(
-    session: Any,
-    *,
-    registry: ToolRegistry | None = None,
-    session_id: str | None = None,
-) -> dict[str, SubAgentTrace]:
-    """Map legacy Agno `Team` session member runs to delegation tool call ids.
-
-    Only historical Team-era blobs reach this path; current sessions record
-    delegated traces into the snapshot themselves.
-    """
-    traces: dict[str, SubAgentTrace] = {}
-    tool_parser = ToolResultParser(registry=registry)
-
-    for run in getattr(session, "runs", None) or []:
-        if getattr(run, "parent_run_id", None):
-            continue
-        member_responses = list(getattr(run, "member_responses", None) or [])
-        if not member_responses:
-            continue
-
-        delegation_calls: list[tuple[str, dict[str, Any]]] = []
-        for msg in getattr(run, "messages", None) or []:
-            if getattr(msg, "role", None) != "assistant":
-                continue
-            for tc in getattr(msg, "tool_calls", None) or []:
-                tc_id, tool_name, _ = _tool_call_identity(tc)
-                if tc_id and is_delegation_tool_name(tool_name):
-                    _, _, args = _parse_tool_call(tc)
-                    delegation_calls.append((tc_id, args or {}))
-
-        used: set[int] = set()
-        for tc_id, args in delegation_calls:
-            member_index = _match_member_response(member_responses, used, args)
-            if member_index is None:
-                continue
-            used.add(member_index)
-            traces[tc_id] = _member_trace(
-                member_responses[member_index],
-                tool_call_id=tc_id,
-                tool_parser=tool_parser,
-                session_id=session_id,
-            )
-
-    return traces
-
-
-def sub_agent_traces_from_harness_state(
-    state_json: str | None,
-    *,
-    registry: ToolRegistry | None = None,
-    session_id: str | None = None,
-) -> dict[str, SubAgentTrace] | None:
-    """Recover member-run traces from a legacy Agno Team session blob."""
-    if not state_json:
-        return None
-    try:
-        data = json.loads(state_json)
-    except (TypeError, ValueError):
-        return None
-    if not isinstance(data, dict):
-        return None
-    data.pop(COMPACTIONS_KEY, None)
-    runs = data.get("runs")
-    if not isinstance(runs, list) or not runs:
-        return None
-    has_team_runs = data.get("session_type") == "team" or any(
-        isinstance(run, dict) and (run.get("member_responses") or run.get("team_id"))
-        for run in runs
-    )
-    if not has_team_runs:
-        return None
-    try:
-        session = TeamSession.from_dict(data)
-    except Exception:
-        return None
-    return legacy_team_member_traces_from_session(session, registry=registry, session_id=session_id)
 
 
 def apply_sub_agent_traces(

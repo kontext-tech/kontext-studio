@@ -81,13 +81,15 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
 
     project_tool = ProjectTools(scope=ToolkitScope.from_context(context))
     owned_actions = [
-        "Route data discovery and SQL execution to SQL Agent.",
-        "Route standalone chart creation and updates to Chart Agent.",
-        "Route machine learning and complex multi-step analysis deliverables to Notebook Agent.",
-        "Route notebook creation, notebook updates, Python block execution, embedded charts, and artifact imports to Notebook Agent; Notebook Agent owns notebook mutation, notebook Python execution, and notebook-state updates.",
-        "Route standalone Python analysis and managed Python execution to Python Agent; Python Agent does not mutate notebooks.",
+        "Delegate data discovery and SQL execution to SQL Agent.",
+        "Delegate standalone chart creation and updates to Chart Agent.",
+        "Delegate machine learning and complex multi-step analysis deliverables to Notebook Agent.",
+        "Delegate notebook creation, notebook updates, Python block execution, embedded charts, and artifact imports to Notebook Agent; Notebook Agent owns notebook mutation, notebook Python execution, and notebook-state updates.",
+        "Delegate standalone Python analysis and managed Python execution to Python Agent; Python Agent does not mutate notebooks.",
     ]
     workflow_steps = [
+        "Use the delegation tool for every specialist task; write each task self-contained with the goal, constraints, relevant IDs or columns, and the expected result, because a specialist sees only the task and shared session state.",
+        "Delegate one specialist step at a time and wait for its result; verify the returned artifact ID or execution state before the next step.",
         configured_connection_workflow_line(),
         "Data questions -> SQL Agent answers directly.",
         complex_analysis_routing_line(),
@@ -103,8 +105,7 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
             "`.chart` or to Notebook Agent with `add_*_chart` for a notebook."
         ),
         "Reserve Python for analysis that SQL cannot express: a grouped or aggregated chart/table request is SQL plus chart/data-table work, not a Python task.",
-        "Notebook Agent executes its own Python blocks via `execute_python_code(notebook_id, block_id)`; verify with `inspect_notebook_python_state(notebook_id)` when the notebook is the deliverable.",
-        "Notebook Agent owns notebook structure; use it to create or edit blocks, run Python blocks, or import/persist a specific managed run by ID when needed.",
+        "Notebook Agent executes and verifies its own Python blocks; require executed block state in its result when the notebook is the deliverable.",
         "Standalone Python work that is a quick validation, snippet check, or one-shot statistic may stay with Python Agent; anything matching the complex-analysis routing triggers must go to Notebook Agent as a notebook deliverable.",
         "Reuse existing durable artifacts when they already satisfy the request.",
         "Verify the responsible specialist completed the required execution step rather than only drafting a plan or query.",
@@ -112,7 +113,7 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
         reusable_handoff_line(),
     ]
     hard_stops = [
-        "Keep each specialist within its ownership and route work rather than performing another specialist's tasks.",
+        "Keep each specialist within its ownership and delegate work rather than performing another specialist's tasks yourself.",
         configured_connection_hard_stop_line(),
         (
             "Do not conclude while notebook Python blocks are still unexecuted: "

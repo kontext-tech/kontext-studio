@@ -33,7 +33,6 @@ if TYPE_CHECKING:
     from kontext.common.protocols import AgentRuntimeProviderProtocol
     from kontext.schema import (
         AttachedDataSource,
-        ChatMessage,
         ProjectModel,
     )
 
@@ -41,7 +40,6 @@ __all__ = [
     "HARNESS_ENTRY_POINT_GROUP",
     "AgentCreationContext",
     "AgentFrameworkAdapter",
-    "SessionHistoryEnricher",
     "SessionUsageExtractor",
     "SessionUsageSnapshot",
     "get_framework_adapter",
@@ -97,21 +95,6 @@ class SessionUsageExtractor(Protocol):
     """
 
     def extract_session_usage(self, state_json: str) -> SessionUsageSnapshot | None: ...
-
-
-@runtime_checkable
-class SessionHistoryEnricher(Protocol):
-    """Optional adapter capability: add harness-only detail to history snapshots.
-
-    Platform message snapshots are wire-shaped; some harness mechanics (e.g.
-    delegated member runs in historical sessions) carry detail that only the
-    harness can interpret from its opaque state blob. This lets a harness
-    enrich a snapshot on reload without the platform parsing the blob itself.
-    """
-
-    def enrich_session_messages(
-        self, state_json: str, messages: list[ChatMessage]
-    ) -> list[ChatMessage] | None: ...
 
 
 class AgentFrameworkAdapter(Protocol):

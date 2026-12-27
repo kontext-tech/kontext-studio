@@ -283,7 +283,7 @@ class NeutralBackedDb(InMemoryDb):
         traces = self._delegation_traces.setdefault(session_id, [])
         if replace_key is not None:
             for index, existing in enumerate(traces):
-                if existing.get("member_session_id") == replace_key:
+                if existing.get("delegation_id") == replace_key:
                     traces[index] = trace
                     break
             else:

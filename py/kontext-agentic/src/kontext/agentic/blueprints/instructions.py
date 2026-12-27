@@ -79,6 +79,15 @@ def reusable_handoff_line() -> str:
     return "Prefer reusable IDs and data references over pasted previews for handoff."
 
 
+def delegated_specialist_line() -> str:
+    """Frame a specialist as a delegated worker returning results to the coordinator."""
+    return (
+        "You receive a self-contained task from the coordinator and see only that task "
+        "plus shared session state; return the result, artifact IDs, or the exact missing "
+        "input in your final response so the coordinator can relay it to the user."
+    )
+
+
 def verify_claims_line(*, subject: str = "platform limitations") -> str:
     """Shared guidance so reported limitations get verified before being used.
 

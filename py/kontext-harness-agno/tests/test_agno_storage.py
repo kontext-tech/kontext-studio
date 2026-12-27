@@ -259,6 +259,36 @@ async def test_compaction_records_persist_with_the_session_blob(
     assert "__compactions__" not in stored_after
 
 
+@pytest.mark.asyncio
+async def test_delegation_traces_replace_by_delegation_id_and_survive_hydration(
+    db: NeutralBackedDb, store: InMemorySessionPersistence
+) -> None:
+    """Resuming one delegation replaces its own trace without touching others."""
+    db.upsert_session(_session_row("sess-1", user_id="user-1"))
+    db.append_delegation_trace(
+        "sess-1", {"delegation_id": "d-1", "segments": []}, replace_key="d-1"
+    )
+    db.append_delegation_trace(
+        "sess-1", {"delegation_id": "d-2", "segments": []}, replace_key="d-2"
+    )
+    db.append_delegation_trace(
+        "sess-1", {"delegation_id": "d-1", "agent_name": "SQL Agent"}, replace_key="d-1"
+    )
+    await db.persist_now("sess-1")
+
+    assert db.get_delegation_traces("sess-1") == [
+        {"delegation_id": "d-1", "agent_name": "SQL Agent"},
+        {"delegation_id": "d-2", "segments": []},
+    ]
+
+    fresh = NeutralBackedDb(store, label="test")
+    await fresh.preload("sess-1")
+    assert fresh.get_delegation_traces("sess-1") == [
+        {"delegation_id": "d-1", "agent_name": "SQL Agent"},
+        {"delegation_id": "d-2", "segments": []},
+    ]
+
+
 def _session_row(
     session_id: str,
     *,

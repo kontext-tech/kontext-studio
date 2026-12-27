@@ -18,8 +18,7 @@ tests. Agno provides four things the product consumes:
 
 Coordinator delegation is adapter-owned: the coordinator is a plain Agno
 `Agent` with explicit delegation tools that run member `Agent`s (see
-[Harness abstraction](harness-abstraction.md)). Agno's `Team` orchestration is
-not used.
+[Harness abstraction](harness-abstraction.md)).
 
 The integration is deep on three seams only:
 

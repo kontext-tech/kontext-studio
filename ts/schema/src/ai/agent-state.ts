@@ -157,7 +157,7 @@ export type SharedArtifactDescriptor = z.infer<
 // ============================================================================
 
 /**
- * Complete session state structure for Agno teams
+ * Complete session state structure for the coordinator and member agents
  *
  * This is the root dictionary stored in RunContext.session_state and
  * persisted to the database across agent interactions.

@@ -25,7 +25,11 @@ from ..tools.notebook_tool import NotebookTools
 from ..tools.python_tool import NotebookPythonTools
 from ..utils import AgentConfigBuilder
 from ..utils.project_helpers import generate_project_summary
-from .instructions import build_role_instructions, managed_python_environment_line
+from .instructions import (
+    build_role_instructions,
+    delegated_specialist_line,
+    managed_python_environment_line,
+)
 
 if TYPE_CHECKING:
     from ..adapters import AgentCreationContext
@@ -144,6 +148,7 @@ async def build_notebook_spec(
             ),
         ],
         workflow=[
+            delegated_specialist_line(),
             "Prefer updating an existing `notebook_id` over creating duplicates.",
             "Use `add_data_table` so the notebook stores a `data_ref` instead of copied SQL rows.",
             "Use `get_notebook_outline` to see a notebook's blocks cheaply, then `get_block`/`get_blocks` for only the blocks you need; avoid repeated `list_blocks` calls, which return full block payloads.",

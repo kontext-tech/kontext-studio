@@ -26,6 +26,7 @@ from .instructions import (
     catalog_discovery_line,
     catalog_reliability_line,
     clarify_after_discovery_line,
+    delegated_specialist_line,
     discovery_first_workflow_line,
     managed_python_environment_line,
     reusable_handoff_line,
@@ -77,6 +78,7 @@ async def build_python_spec(
     allowed_libraries = ", ".join(sorted(whitelisted_modules()))
     default_sample_limit = config.default_sample_limit
     workflow = [
+        delegated_specialist_line(),
         discovery_line,
         "Use the simplest discovery or inspection tool that answers the current question.",
         "Prefer catalog tools over ad-hoc SQL metadata queries when discovering tables or columns.",
@@ -107,12 +109,18 @@ async def build_python_spec(
                 "notebook blocks. Use session-scoped execution for standalone or exploratory analysis."
             ),
             "Use session-scoped Python execution to explore and iterate; notebook-bound analysis belongs to Notebook Agent.",
-            "Code you draft for a notebook must run end-to-end from a fresh kernel: include its own imports and load its own inputs. Exploratory scripts may build on earlier session state.",
+            (
+                "Code you draft for a notebook must run end-to-end from a fresh kernel and must stay portable: "
+                'include its own imports, load inputs with `await kontext.load_data("<data_id_or_block_alias>")`, '
+                "and avoid session-only helpers such as `execute_sql`; every referenced table must exist as a "
+                'SQL/data table block first — prefer the block alias SQL blocks show (e.g. "df_1", '
+                '"sales_summary"), with `data_id` also accepted. Exploratory session scripts may build on '
+                "earlier session state."
+            ),
             "Session-scoped execution can use any current `DataTable` artifact already linked to the active chat session.",
             '`kontext` helpers are injected in the execution sandbox — call `kontext.list_data_sources()` (returns `{"aliases": [...], "data_ids": [...]}`) to see loadable names before guessing, and `await kontext.load_data("<name>")` to load; no import is needed, though `import kontext` also works.',
             'Session-scoped scripts may use `await kontext.execute_sql("SELECT ...")` for transient read-only SQL within the active chat query context.',
             'Persist a deliverable DataFrame with `saved = kontext.save_table(df, "name")`; `saved["dataTableId"]` is a durable, session-linked data table. Works in session scripts and notebook blocks (stamped as `agent_python` vs `notebook_run`). Do not save intermediate scratch frames.',
-            'Code you draft for a notebook must stay portable: load inputs with `await kontext.load_data("<data_id_or_block_alias>")` and avoid session-only helpers such as `execute_sql`; every referenced table must exist as a SQL/data table block first — prefer the block alias SQL blocks show (e.g. "df_1", "sales_summary"), with `data_id` also accepted.',
             "Fix validation or execution errors and rerun until the code succeeds.",
             reliability_line,
         ]

@@ -83,11 +83,10 @@ def test_skips_trailing_runs_without_provider_usage() -> None:
     )
 
 
-def test_uses_root_run_when_team_member_runs_are_present() -> None:
+def test_uses_root_run_when_delegated_member_runs_are_present() -> None:
     blob = _blob(
         [
             {
-                "team_id": "team-1",
                 "created_at": 100,
                 "metrics": {"input_tokens": 14372, "output_tokens": 1999},
                 "messages": [

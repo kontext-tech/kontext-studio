@@ -130,14 +130,17 @@ async def test_coordinator_spec_composes_specialists_by_members(
         in instructions
     )
     assert (
-        "Route notebook creation, notebook updates, Python block execution, embedded charts, and artifact imports"
+        "Delegate notebook creation, notebook updates, Python block execution, embedded charts, and artifact imports"
         in instructions
     )
     assert (
-        "Notebook Agent executes its own Python blocks via `execute_python_code(notebook_id, block_id)`"
+        "Notebook Agent executes and verifies its own Python blocks; require executed block state"
         in instructions
     )
-    assert "`inspect_notebook_python_state(notebook_id)`" in instructions
+    assert (
+        "write each task self-contained with the goal, constraints, relevant IDs or columns"
+        in instructions
+    )
     assert "Reserve Python for analysis that SQL cannot express" in instructions
     assert "For grouped or aggregated chart requests" in instructions
     assert (
@@ -313,9 +316,11 @@ async def test_python_spec_can_disable_sql_tools(
     assert (
         'Prefer `search_catalog(query="...")` first for table and column discovery' in instructions
     )
-    assert "Code you draft for a notebook must run end-to-end from a fresh kernel" in instructions
+    assert (
+        "Code you draft for a notebook must run end-to-end from a fresh kernel and must stay portable"
+        in instructions
+    )
     assert "Session-scoped scripts may use `await kontext.execute_sql(" in instructions
-    assert "Code you draft for a notebook must stay portable" in instructions
     assert "every referenced table must exist as a SQL/data table block first" in instructions
     assert "do not ask it to create a block for you to execute" in instructions
     assert "Python execution is serialized per session" in instructions

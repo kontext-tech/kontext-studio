@@ -18,6 +18,7 @@ from ..utils.project_helpers import generate_project_summary
 from .instructions import (
     build_role_instructions,
     clarify_after_discovery_line,
+    delegated_specialist_line,
     no_manual_workaround_line,
     verify_claims_line,
 )
@@ -56,6 +57,7 @@ async def build_chart_spec(context: AgentCreationContext) -> AgentSpec:
             "Validate requested chart fields against the resolved data-table schema before charting.",
         ],
         workflow=[
+            delegated_specialist_line(),
             "Accept either a durable `data_table_id` or a session-resolvable data handle from the coordinator.",
             "Use `create_*_chart` for new charts and `update_chart` for existing charts; prefer update for small changes because delete-and-recreate changes the `chart_id` and breaks references.",
             "If the request depends on SQL results but no usable data handle was provided, ask the coordinator for an executed reusable result from SQL Agent instead of asking the user for schema details first.",

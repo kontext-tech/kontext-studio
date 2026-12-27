@@ -16,13 +16,16 @@ A coordinating spec materializes as a normal Agno ``Agent`` whose tools include
   blob sidecar, keyed by delegation order, for the wire snapshot to embed.
 
 Agno has no in-process "agent as tool" primitive (``Agent.as_tool()`` is an
-AgentOS/MCP publication marker rejected in ``Agent(tools=[...])``), and its
-``Team`` delegation machinery carries semantics Kontext does not use. This
-module is the adapter-owned equivalent for the one flow the product needs.
+AgentOS/MCP publication marker rejected in ``Agent(tools=[...])``), so the
+delegation tool is adapter code. The pause bridge relies on
+``ToolInputRequired`` / ``ToolResume``: it is async-only (the adapter never
+uses the sync Agno path), is not yet a documented public API, and is the same
+mechanism Agno's own MCP tools use for mid-call pauses.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from collections.abc import Callable
@@ -82,6 +85,7 @@ class DelegationRuntime:
     member_history: Literal["none", "session"] = "none"
     _emit: Callable[[Any], None] | None = field(default=None, init=False, repr=False)
     _by_id: dict[str, DelegationMember] = field(init=False, default_factory=dict, repr=False)
+    _lock: asyncio.Lock = field(init=False, default_factory=asyncio.Lock, repr=False)
 
     def __post_init__(self) -> None:
         self._by_id = {member.member_id: member for member in self.members}
@@ -94,12 +98,21 @@ class DelegationRuntime:
     # ------------------------------------------------------------------
 
     async def delegate(self, *, member_id: str, task: str, run_context: RunContext) -> str:
+        # Serialized: a model may emit several delegation calls in one turn,
+        # and member events/traces/shared state assume one active member.
+        async with self._lock:
+            return await self._delegate_locked(
+                member_id=member_id, task=task, run_context=run_context
+            )
+
+    async def _delegate_locked(self, *, member_id: str, task: str, run_context: RunContext) -> str:
         member = self._by_id.get(member_id)
         if member is None:
             self._record_missing_trace(
                 parent_session_id=run_context.session_id,
                 agent_name=None,
                 member_session_id=None,
+                delegation_id=None,
             )
             available = ", ".join(self._by_id)
             return f"Member with ID {member_id!r} was not found. Available member IDs: {available}"
@@ -116,6 +129,7 @@ class DelegationRuntime:
         task: str,
         run_context: RunContext,
     ) -> str:
+        delegation_id = uuid4().hex
         member_session_id = self._new_member_session_id(run_context.session_id, member)
         session_state = self._member_session_state(run_context)
         final: RunOutput | None = None
@@ -138,6 +152,7 @@ class DelegationRuntime:
             final,
             run_context=run_context,
             member_session_id=member_session_id,
+            delegation_id=delegation_id,
         )
 
     async def _continue_member(
@@ -150,6 +165,7 @@ class DelegationRuntime:
         answers: dict[str, Any] = dict(resume.answers or {})
         member_session_id = str(state.get("member_session_id") or "")
         member_run_id = str(state.get("member_run_id") or "")
+        delegation_id = str(state.get("delegation_id") or member_session_id)
         if not member_session_id or not member_run_id:
             return "Delegated member run could not be resumed: missing checkpoint."
         if resume.declined:
@@ -197,6 +213,7 @@ class DelegationRuntime:
             final,
             run_context=run_context,
             member_session_id=member_session_id,
+            delegation_id=delegation_id,
         )
 
     # ------------------------------------------------------------------
@@ -210,12 +227,14 @@ class DelegationRuntime:
         *,
         run_context: RunContext,
         member_session_id: str,
+        delegation_id: str,
     ) -> str:
         if final is None:
             self._record_missing_trace(
                 parent_session_id=run_context.session_id,
                 agent_name=member.name,
                 member_session_id=member_session_id,
+                delegation_id=delegation_id,
             )
             self._drop_member_session(member_session_id)
             return "Member finished without a response."
@@ -224,6 +243,7 @@ class DelegationRuntime:
             parent_session_id=run_context.session_id,
             member_run=final,
             member_session_id=member_session_id,
+            delegation_id=delegation_id,
         )
 
         pending = _pending_external_requirements(final)
@@ -232,6 +252,7 @@ class DelegationRuntime:
                 member=member,
                 member_run=final,
                 member_session_id=member_session_id,
+                delegation_id=delegation_id,
                 run_context=run_context,
                 pending=pending,
             )
@@ -249,6 +270,7 @@ class DelegationRuntime:
         parent_session_id: str,
         agent_name: str | None,
         member_session_id: str | None,
+        delegation_id: str | None,
     ) -> None:
         """Keep trace records aligned with delegation calls when a run produced none."""
         if self.db is None or not self.persist_traces:
@@ -256,12 +278,13 @@ class DelegationRuntime:
         self.db.append_delegation_trace(
             parent_session_id,
             {
+                "delegation_id": delegation_id,
                 "member_session_id": member_session_id,
                 "agent_name": agent_name,
                 "usage": None,
                 "segments": [],
             },
-            replace_key=member_session_id,
+            replace_key=delegation_id,
         )
 
     def _record_trace(
@@ -270,6 +293,7 @@ class DelegationRuntime:
         parent_session_id: str,
         member_run: RunOutput,
         member_session_id: str,
+        delegation_id: str,
     ) -> None:
         if self.db is None or not self.persist_traces:
             return
@@ -278,10 +302,12 @@ class DelegationRuntime:
             registry=self.tool_registry,
             session_id=member_session_id,
         )
+        record = serialize_sub_agent_trace(trace, member_session_id=member_session_id)
+        record["delegation_id"] = delegation_id
         self.db.append_delegation_trace(
             parent_session_id,
-            serialize_sub_agent_trace(trace, member_session_id=member_session_id),
-            replace_key=member_session_id,
+            record,
+            replace_key=delegation_id,
         )
 
     # ------------------------------------------------------------------
@@ -344,6 +370,7 @@ def _delegation_pause(
     member: DelegationMember,
     member_run: RunOutput,
     member_session_id: str,
+    delegation_id: str,
     run_context: RunContext,
     pending: list[Any],
 ) -> ToolInputRequired:
@@ -368,6 +395,7 @@ def _delegation_pause(
         )
     resume_state = {
         "kind": DELEGATION_PAUSE_STATE_KIND,
+        "delegation_id": delegation_id,
         "member_id": member.member_id,
         "member_name": member.name,
         "member_session_id": member_session_id,

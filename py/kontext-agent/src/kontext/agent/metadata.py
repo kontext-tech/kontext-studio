@@ -11,11 +11,8 @@ class AgentKind(StrEnum):
     CHART = "chart"
     NOTEBOOK = "notebook"
     PYTHON = "python"
-    # A coordinating agent that delegates to member agents. The persisted string
-    # value stays "team" for compatibility with existing agent-type data;
-    # `TEAM` is kept as an alias so old call sites keep resolving.
-    COORDINATOR = "team"
-    TEAM = "team"
+    # A coordinating agent that delegates to member agents.
+    COORDINATOR = "coordinator"
 
 
 @dataclass(frozen=True)

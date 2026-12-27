@@ -11176,6 +11176,7 @@
      "RunContent",
      "RunIntermediateContent",
      "RunCompleted",
+     "RunUsage",
      "RunError",
      "RunCancelled",
      "RunPaused",
@@ -11212,6 +11213,12 @@
       "pythonName": "RUNCOMPLETED",
       "value": 3,
       "wireValue": "RunCompleted"
+     },
+     {
+      "name": "RunUsage",
+      "pythonName": "RUNUSAGE",
+      "value": 4,
+      "wireValue": "RunUsage"
      },
      {
       "name": "RunError",
@@ -11285,6 +11292,7 @@
      "RUNCONTENT",
      "RUNINTERMEDIATECONTENT",
      "RUNCOMPLETED",
+     "RUNUSAGE",
      "RUNERROR",
      "RUNCANCELLED",
      "RUNPAUSED",
@@ -11405,6 +11413,36 @@
      },
      "agentName": {
       "description": "Sub-agent display name when a delegated member run completed",
+      "nullable": true,
+      "type": "string"
+     },
+     "parentRunId": {
+      "description": "Coordinator run that spawned this delegated member run",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "RunUsageEventData": {
+    "type": "object",
+    "properties": {
+     "usage": {
+      "description": "Token usage for one completed model call",
+      "nullable": true,
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/RunTokenUsage"
+       }
+      ]
+     },
+     "agentId": {
+      "description": "Sub-agent identifier when the model call belongs to a delegated member",
+      "nullable": true,
+      "type": "string"
+     },
+     "agentName": {
+      "description": "Sub-agent display name when the model call belongs to a delegated member",
       "nullable": true,
       "type": "string"
      },
@@ -11581,6 +11619,9 @@
      },
      {
       "$ref": "#/components/schemas/RunCompletedEventData"
+     },
+     {
+      "$ref": "#/components/schemas/RunUsageEventData"
      },
      {
       "$ref": "#/components/schemas/RunPausedEventData"
