@@ -1,8 +1,8 @@
 """Agno framework harness registration.
 
-The Agno harness materializes a neutral :class:`AgentSpec` into an Agno
-``Agent``/``Team``. Modules in this package are the only runtime modules
-permitted to import Agno.
+The Agno harness materializes a neutral :class:`AgentSpec` into Agno ``Agent``s
+(a coordinator plus delegated member Agents). Modules in this package are the
+only runtime modules permitted to import Agno.
 """
 
 from __future__ import annotations

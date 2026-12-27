@@ -124,7 +124,7 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
    const lastIn = chatSession?.lastTurnTokensInbound ?? null;
    const lastOut = chatSession?.lastTurnTokensOutbound ?? null;
    const hasLastTurn = lastIn != null || lastOut != null;
-   // A turn can make several model calls (team delegation, tool loops); the
+   // A turn can make several model calls (sub-agent delegation, tool loops); the
    // context meter only tracks the final call, so say so when they differ.
    const lastTurnSpansCalls =
       contextUsed != null &&

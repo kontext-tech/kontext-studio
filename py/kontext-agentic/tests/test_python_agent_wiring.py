@@ -7,10 +7,10 @@ import pytest
 from kontext.agent import AgentKind, FrameworkToolkit, InMemorySessionPersistence
 from kontext.agentic.adapters import AgentCreationContext
 from kontext.agentic.blueprints.chart_agent import build_chart_spec
+from kontext.agentic.blueprints.coordinator import build_coordinator_spec
 from kontext.agentic.blueprints.notebook_agent import build_notebook_spec
 from kontext.agentic.blueprints.python_agent import build_python_spec
 from kontext.agentic.blueprints.sql_agent import build_sql_spec
-from kontext.agentic.blueprints.team import build_coordinator_spec
 from kontext.agentic.tools.notebook_tool import NotebookTools
 from kontext.agentic.tools.python_tool import NotebookPythonTools
 from kontext.agentic.utils import AgentConfigBuilder
@@ -117,10 +117,10 @@ async def test_coordinator_spec_composes_specialists_by_members(
         AgentKind.NOTEBOOK,
         AgentKind.PYTHON,
     ]
-    assert spec.stream_member_events is True
-    assert spec.share_member_context is False
-    assert spec.add_member_history is False
-    assert spec.persist_member_responses is True
+    assert spec.delegation.stream_member_events is True
+    assert spec.delegation.member_history == "none"
+    assert spec.delegation.persist_traces is True
+    assert spec.delegation.share_session_state is True
 
     instructions = _instructions(spec)
     assert "Notebook Agent owns notebook mutation, notebook Python execution" in instructions

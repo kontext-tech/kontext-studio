@@ -2,10 +2,9 @@
 Coordinator agent blueprint for Kontext Agentic.
 
 Builds a harness-neutral :class:`AgentSpec` whose ``members`` are the specialist
-agent specs (SQL, Chart, Notebook, Python). "Team" is a harness detail: Agno
-materializes this spec as a ``Team``, while a hierarchical harness (e.g. Google
-ADK) materializes it as an agent with sub-agents. No framework-specific code
-lives here.
+agent specs (SQL, Chart, Notebook, Python). How the coordinator delegates is a
+harness detail: each adapter materializes the same delegation policy with its
+own sub-agent mechanism. No framework-specific code lives here.
 """
 
 from __future__ import annotations
@@ -13,7 +12,13 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from kontext.agent import AgentDescriptor, AgentKind, AgentSpec, create_kontext_session_state
+from kontext.agent import (
+    AgentDescriptor,
+    AgentKind,
+    AgentSpec,
+    DelegationPolicy,
+    create_kontext_session_state,
+)
 
 from ..tools.kontext_toolkit import ToolkitScope
 from ..tools.project_tool import ProjectTools
@@ -43,10 +48,10 @@ logger = logging.getLogger(__name__)
 
 COORDINATOR_AGENT_DESCRIPTOR = AgentDescriptor(
     id=AgentKind.COORDINATOR,
-    name="Data Team",
+    name="Data Coordinator",
     icon="SparklesOutlined",
     description=(
-        "A collaborative team of specialist agents (SQL, Chart, Notebook, Python) led by a coordinator "
+        "A coordinating agent that delegates to specialist agents (SQL, Chart, Notebook, Python) "
         "to solve complex multi-step data problems."
     ),
 )
@@ -56,7 +61,7 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
     """Build the neutral coordinator spec with specialist member specs."""
     project = context.project
     project_id = project.id
-    logger.info(f"Initializing specialist agent specs for team in project {project_id}")
+    logger.info(f"Initializing specialist agent specs for coordinator in project {project_id}")
 
     # Member roles are owned by each blueprint's default.
     sql_spec = await build_sql_spec(context)
@@ -138,21 +143,23 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
         ],
     )
 
-    team_session_state = create_kontext_session_state(context.attached_data_sources)
+    coordinator_session_state = create_kontext_session_state(context.attached_data_sources)
     tools = (project_tool,)
 
     logger.info(f"Coordinator agent spec built successfully for project {project_id}")
     return AgentSpec(
         descriptor=COORDINATOR_AGENT_DESCRIPTOR,
         instructions=instructions,
-        role="Team leader: decide deliverable, delegate to specialists (SQL/Chart/Notebook/Python).",
+        role="Coordinator: decide the deliverable and delegate to specialists (SQL/Chart/Notebook/Python).",
         tools=tools,
         members=(sql_spec, chart_spec, notebook_spec, python_spec),
-        stream_member_events=True,
-        share_member_context=False,
-        add_member_history=False,
-        persist_member_responses=True,
-        session_state=team_session_state,
+        delegation=DelegationPolicy(
+            stream_member_events=True,
+            member_history="none",
+            persist_traces=True,
+            share_session_state=True,
+        ),
+        session_state=coordinator_session_state,
         add_session_state_to_context=True,
         config=context.config,
     )

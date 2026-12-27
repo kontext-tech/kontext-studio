@@ -298,8 +298,8 @@ async def test_execute_python_script_registers_saved_tables_in_shared_state(
     """``kontext.save_table`` outputs flow to shared session state via the toolkit link.
 
     The execution bridge persists the durable table and links the chat session
-    record; the tool layer then registers the descriptor so other team members
-    can resolve the saved table by id.
+    record; the tool layer then registers the descriptor so other specialist
+    agents can resolve the saved table by id.
     """
     provider = MagicMock()
     provider.get_file_service.return_value = None

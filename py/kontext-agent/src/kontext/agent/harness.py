@@ -104,9 +104,9 @@ class SessionHistoryEnricher(Protocol):
     """Optional adapter capability: add harness-only detail to history snapshots.
 
     Platform message snapshots are wire-shaped; some harness mechanics (e.g.
-    team member runs) carry detail that only the harness can interpret from
-    its opaque state blob. This lets a harness enrich a snapshot on reload
-    without the platform parsing the blob itself.
+    delegated member runs in historical sessions) carry detail that only the
+    harness can interpret from its opaque state blob. This lets a harness
+    enrich a snapshot on reload without the platform parsing the blob itself.
     """
 
     def enrich_session_messages(

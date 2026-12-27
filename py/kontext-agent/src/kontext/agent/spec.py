@@ -5,18 +5,18 @@ it is (descriptor + instructions), what it can do (tools), and how it composes
 (``members``). It carries no harness objects.
 
 The key modelling decision is that *composition is a field, not a type*. A
-coordinator/team is simply an ``AgentSpec`` whose ``members`` is non-empty:
+coordinator is simply an ``AgentSpec`` whose ``members`` is non-empty:
 
-- ``members == ()``  -> a leaf agent (Agno ``Agent``, ADK ``LlmAgent``)
-- ``members != ()``  -> a coordinating agent (Agno ``Team``,
-  ADK ``LlmAgent(sub_agents=...)``)
+- ``members == ()``  -> a leaf agent
+- ``members != ()``  -> a coordinating agent that delegates to its members
+  according to its :class:`DelegationPolicy`
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Literal
 
 from .metadata import AgentDescriptor, AgentKind
 from .toolkits import FrameworkToolkit
@@ -29,6 +29,22 @@ AgentTool = FrameworkToolkit | Callable[..., Any]
 
 
 @dataclass(frozen=True)
+class DelegationPolicy:
+    """How a coordinating spec delegates work to its members."""
+
+    # Member tool calls and text reach the client stream inline.
+    stream_member_events: bool = True
+    # "none": every delegation starts from the task plus shared session state.
+    # "session": a member receives its own prior messages for the session.
+    member_history: Literal["none", "session"] = "none"
+    # Delegated-run traces (nested calls, usage, attribution) are recorded in
+    # the persisted conversation snapshot.
+    persist_traces: bool = True
+    # Members observe the coordinator's mutable shared session state.
+    share_session_state: bool = True
+
+
+@dataclass(frozen=True)
 class AgentSpec:
     """Declarative, harness-neutral description of an agentic system."""
 
@@ -37,15 +53,7 @@ class AgentSpec:
     role: str | None = None
     tools: tuple[AgentTool, ...] = ()
     members: tuple[AgentSpec, ...] = ()
-    # Neutral intent flags. Each harness realizes these its own way:
-    # Agno maps them to Team kwargs; ADK maps them to sub-agent configuration.
-    # Streaming activity is separate from sharing member context: the former is
-    # a UI concern, the latter forwards prior member interactions into later
-    # delegated tasks and costs tokens.
-    stream_member_events: bool = False
-    share_member_context: bool = False
-    add_member_history: bool = False
-    persist_member_responses: bool = False
+    delegation: DelegationPolicy = field(default_factory=DelegationPolicy)
     session_state: dict[str, Any] | None = None
     add_session_state_to_context: bool = False
     # Per-spec runtime-config override (e.g. a member built with a different
@@ -61,18 +69,13 @@ def normalize_agent_kind(agent_type: AgentKind | str | None) -> AgentKind:
     is the default chat entrypoint.
     """
     if isinstance(agent_type, AgentKind):
-        normalized = agent_type
-    elif isinstance(agent_type, str) and agent_type:
+        return agent_type
+    if isinstance(agent_type, str) and agent_type:
         try:
-            normalized = AgentKind(agent_type)
+            return AgentKind(agent_type)
         except ValueError:
-            normalized = AgentKind.COORDINATOR
-    else:
-        normalized = AgentKind.COORDINATOR
-
-    if normalized is AgentKind.TEAM:
-        return AgentKind.COORDINATOR
-    return normalized
+            return AgentKind.COORDINATOR
+    return AgentKind.COORDINATOR
 
 
 def collect_tools(specs: Sequence[AgentSpec]) -> list[AgentTool]:

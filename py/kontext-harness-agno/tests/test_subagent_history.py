@@ -1,4 +1,4 @@
-"""Persisted team-member traces in neutral chat-message history."""
+"""Persisted delegated-member traces in neutral chat-message history."""
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ from kontext.harness.agno.history import (
     SubAgentTrace,
     agno_messages_to_chat_messages,
     apply_sub_agent_traces,
+    legacy_team_member_traces_from_session,
     sub_agent_traces_from_harness_state,
-    team_member_traces_from_session,
 )
 from kontext.schema import (
     ChatMessage,
@@ -107,7 +107,7 @@ def _root(segment: ChatMessageSegment) -> Any:
 
 
 def test_team_member_traces_map_delegation_calls_to_member_runs() -> None:
-    traces = team_member_traces_from_session(_team_session(), session_id="session-1")
+    traces = legacy_team_member_traces_from_session(_team_session(), session_id="session-1")
 
     assert set(traces) == {"tc-1"}
     trace = traces["tc-1"]
@@ -132,7 +132,7 @@ def test_team_member_traces_map_delegation_calls_to_member_runs() -> None:
 
 def test_history_application_embeds_member_trace_under_delegation_call() -> None:
     session = _team_session()
-    traces = team_member_traces_from_session(session, session_id="session-1")
+    traces = legacy_team_member_traces_from_session(session, session_id="session-1")
     team_run = session.runs[1]
 
     messages = agno_messages_to_chat_messages(

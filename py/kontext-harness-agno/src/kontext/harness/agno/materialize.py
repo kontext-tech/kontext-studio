@@ -1,8 +1,8 @@
-"""Agno materialization: neutral `AgentSpec` -> Agno `Agent`/`Team`.
+"""Agno materialization: neutral `AgentSpec` -> Agno `Agent`.
 
-Modules in this package are the only runtime modules allowed to import Agno;
-composition is a field, not a type: a spec with members becomes a `Team`, a
-leaf spec becomes an `Agent`.
+Modules in this package are the only runtime modules allowed to import Agno.
+A leaf spec becomes one Agent; a coordinating spec becomes an Agent whose tools
+include an explicit delegation tool that runs each member Agent.
 """
 
 from __future__ import annotations
@@ -13,14 +13,12 @@ from typing import Any
 from agno.agent import Agent
 from agno.db.base import BaseDb
 from agno.session import SessionSummaryManager
-from agno.team import Team
 from agno.tools import Toolkit
 from kontext.agent import (
     AgentSpec,
     BaseAgenticSystem,
     FrameworkToolkit,
     collect_tools,
-    create_kontext_session_state,
 )
 from kontext.agent.harness import AgentCreationContext
 from kontext.agent.tools import (
@@ -30,7 +28,7 @@ from kontext.agent.tools import (
 )
 from kontext.common.contracts import AgentConfig, ModelRuntime
 
-from .agent_types import AgnoAgentOrTeam
+from .delegation import DelegationMember, DelegationRuntime, build_delegation_tool
 from .models import create_model, resolve_context_window
 from .storage import NeutralBackedDb
 from .system import AgnoAgenticSystem
@@ -160,72 +158,6 @@ def create_agno_agent(
     )
 
 
-def create_agno_team(
-    team_id: str,
-    name: str,
-    members: list[AgnoAgentOrTeam],
-    instructions: str,
-    config: AgentConfig,
-    db: BaseDb,
-    *,
-    model: ModelRuntime,
-    session_id: str | None = None,
-    user_id: str | None = None,
-    description: str | None = None,
-    stream_member_events: bool = True,
-    share_member_context: bool = False,
-    add_team_history_to_members: bool = False,
-    persist_member_responses: bool = True,
-    add_session_state_to_context: bool = True,
-    tools: list[Any] | None = None,
-    role: str | None = None,
-    session_state: dict[str, Any] | None = None,
-) -> Team:
-    """Create a configured Agno Team instance."""
-    agno_model = _build_agno_model(config, model=model)
-    compaction, use_summaries = _context_management(config, model=model)
-
-    return Team(
-        id=team_id,
-        name=name,
-        members=members,
-        model=agno_model,
-        instructions=instructions,
-        description=description,
-        session_id=session_id,
-        user_id=user_id,
-        db=db,
-        tools=adapt_tools_for_agno(tools) if tools else None,
-        # Session state configuration
-        session_state=(
-            session_state if session_state is not None else create_kontext_session_state()
-        ),
-        add_session_state_to_context=add_session_state_to_context,
-        # Team specific configs
-        add_history_to_context=config.add_history_to_context,
-        add_team_history_to_members=add_team_history_to_members,
-        num_history_runs=config.num_history_runs,
-        max_tool_calls_from_history=config.max_tool_calls_from_history,
-        enable_session_summaries=use_summaries,
-        session_summary_manager=_session_summary_manager(config) if use_summaries else None,
-        add_session_summary_to_context=use_summaries,
-        compaction=compaction,
-        compress_tool_results=True,
-        # Member context sharing is opt-in: forwarding prior member
-        # interactions into later delegated tasks duplicates context across
-        # every delegation. Live member streaming is tracked separately.
-        share_member_interactions=share_member_context,
-        # Persisted member responses keep member HITL resumes working after
-        # API round-trips: Agno otherwise falls back to member_run_id lookups,
-        # which are brittle when the paused event surfaced a member run.
-        store_member_responses=persist_member_responses,
-        stream_member_events=stream_member_events,
-        debug_mode=config.debug_mode,
-        telemetry=config.telemetry,
-        role=role,
-    )
-
-
 def build_agno_tool_registry(spec: AgentSpec) -> ToolRegistry:
     """Build a deterministic Agno tool registry from a spec and its members."""
     registry = create_tool_registry(namespace="agno")
@@ -240,53 +172,19 @@ def build_agno_tool_registry(spec: AgentSpec) -> ToolRegistry:
     return register_tools_from_callables(callables, registry=registry)
 
 
-def _materialize_spec(
+def _materialize_leaf_agent(
     spec: AgentSpec,
     *,
     context: AgentCreationContext,
     project_id: str,
     db: BaseDb,
-    allow_member_history: bool = True,
-) -> AgnoAgentOrTeam:
-    """Materialize a neutral spec (and any members) into Agno Agent/Team objects."""
+    session_id: str | None,
+    allow_history: bool = True,
+) -> Agent:
+    """Materialize one leaf spec as a configured Agno Agent."""
     effective_config = spec.config or context.config
-    if spec.members:
-        members = [
-            _materialize_spec(
-                member,
-                context=context,
-                project_id=project_id,
-                db=db,
-                allow_member_history=spec.add_member_history,
-            )
-            for member in spec.members
-        ]
-        return create_agno_team(
-            team_id=f"{project_id}-{spec.descriptor.id}",
-            name=spec.descriptor.name,
-            members=members,
-            instructions=spec.instructions,
-            config=effective_config,
-            db=db,
-            model=context.model,
-            session_id=context.session_id,
-            user_id=context.user_id,
-            description=spec.descriptor.description,
-            stream_member_events=spec.stream_member_events,
-            share_member_context=spec.share_member_context,
-            # Team history is never copied into member tasks; the coordinator
-            # carries only what it puts in the delegation task.
-            add_team_history_to_members=False,
-            persist_member_responses=spec.persist_member_responses,
-            add_session_state_to_context=spec.add_session_state_to_context,
-            tools=list(spec.tools) or None,
-            role=spec.role,
-            session_state=spec.session_state,
-        )
-
-    if not allow_member_history and effective_config.add_history_to_context:
+    if not allow_history and effective_config.add_history_to_context:
         effective_config = effective_config.model_copy(update={"add_history_to_context": False})
-
     return create_agno_agent(
         agent_id=f"{project_id}-{spec.descriptor.id}",
         name=spec.descriptor.name,
@@ -296,12 +194,71 @@ def _materialize_spec(
         config=effective_config,
         db=db,
         model=context.model,
-        session_id=context.session_id,
+        session_id=session_id,
         user_id=context.user_id,
         role=spec.role,
         session_state=spec.session_state,
         add_session_state_to_context=spec.add_session_state_to_context,
     )
+
+
+def _materialize_explicit_coordinator(
+    spec: AgentSpec,
+    *,
+    context: AgentCreationContext,
+    project_id: str,
+    db: BaseDb,
+    tool_registry: ToolRegistry,
+) -> tuple[Agent, DelegationRuntime]:
+    """Materialize a coordinating spec as an Agent with explicit delegation tools."""
+    delegation = spec.delegation
+    allow_member_history = delegation.member_history == "session"
+    members = [
+        DelegationMember(
+            member_id=f"{project_id}-{member_spec.descriptor.id}",
+            name=member_spec.descriptor.name,
+            description=member_spec.descriptor.description,
+            agent=_materialize_leaf_agent(
+                member_spec,
+                context=context,
+                project_id=project_id,
+                db=db,
+                session_id=None,
+                allow_history=allow_member_history,
+            ),
+        )
+        for member_spec in spec.members
+    ]
+    runtime = DelegationRuntime(
+        members=members,
+        db=db if isinstance(db, NeutralBackedDb) else None,
+        tool_registry=tool_registry,
+        stream_member_events=delegation.stream_member_events,
+        share_session_state=delegation.share_session_state,
+        persist_traces=delegation.persist_traces,
+        member_history=delegation.member_history,
+    )
+    delegation_tool = build_delegation_tool(runtime)
+    effective_config = spec.config or context.config
+    session_state = spec.session_state
+    if session_state is None and delegation.share_session_state:
+        session_state = {}
+    coordinator = create_agno_agent(
+        agent_id=f"{project_id}-{spec.descriptor.id}",
+        name=spec.descriptor.name,
+        description=spec.descriptor.description,
+        tools=[*spec.tools, delegation_tool],
+        instructions=spec.instructions,
+        config=effective_config,
+        db=db,
+        model=context.model,
+        session_id=context.session_id,
+        user_id=context.user_id,
+        role=spec.role,
+        session_state=session_state,
+        add_session_state_to_context=spec.add_session_state_to_context,
+    )
+    return coordinator, runtime
 
 
 def materialize_agno_system(
@@ -317,13 +274,31 @@ def materialize_agno_system(
     project_id = context.project.id
     persistence = context.session_persistence
     db = NeutralBackedDb(persistence, label=f"{project_id}-agno")
-    agno_agent = _materialize_spec(spec, context=context, project_id=project_id, db=db)
+    tool_registry = build_agno_tool_registry(spec)
+    delegation: DelegationRuntime | None = None
+    if spec.members:
+        agno_agent, delegation = _materialize_explicit_coordinator(
+            spec,
+            context=context,
+            project_id=project_id,
+            db=db,
+            tool_registry=tool_registry,
+        )
+    else:
+        agno_agent = _materialize_leaf_agent(
+            spec,
+            context=context,
+            project_id=project_id,
+            db=db,
+            session_id=context.session_id,
+        )
     return AgnoAgenticSystem(
         agno_agent,
         runtime_provider=runtime_provider,
         project_id=project_id,
-        tool_registry=build_agno_tool_registry(spec),
+        tool_registry=tool_registry,
         descriptor=spec.descriptor,
         persistence=persistence,
         session_db=db,
+        delegation=delegation,
     )

@@ -15,7 +15,7 @@ from .shared_artifact_descriptor import SharedArtifactDescriptor
 
 class AgentSessionState(SchemaModel):
     """
-    Session state structure for Agno team agents
+    Session state structure shared across coordinator and member agents
     """
 
     model_config = ConfigDict(

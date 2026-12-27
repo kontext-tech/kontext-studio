@@ -23,7 +23,7 @@ KONTEXT_SESSION_CURRENT_EXECUTION_RUN_ID_KEY = "current_execution_run_id"
 
 
 class SharedArtifactDescriptor(BaseModel):
-    """Lightweight persisted artifact metadata shared across team members."""
+    """Lightweight persisted artifact metadata shared across specialist agents."""
 
     artifact_id: str
     artifact_type: ArtifactType

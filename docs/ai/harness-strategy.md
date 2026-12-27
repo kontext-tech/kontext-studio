@@ -12,11 +12,14 @@ tests. Agno provides four things the product consumes:
 
 - the agent loop and tool calling (all tools are first-party `KontextToolkit`s;
   no Agno built-in toolkits are used);
-- `Team` orchestration: a coordinator, specialist members, shared session
-  state, and member event streaming;
 - provider client classes (construction only; provider policy lives in
   `kontext-llm`);
 - the pause/resume requirement model behind human-in-the-loop tool execution.
+
+Coordinator delegation is adapter-owned: the coordinator is a plain Agno
+`Agent` with explicit delegation tools that run member `Agent`s (see
+[Harness abstraction](harness-abstraction.md)). Agno's `Team` orchestration is
+not used.
 
 The integration is deep on three seams only:
 
@@ -24,8 +27,8 @@ The integration is deep on three seams only:
    requirement state is persisted so recovery survives process restarts.
 2. **Streaming event translation.** Agno's event types are mapped onto the
    neutral `SimpleRunEvent`, including member activity.
-3. **Shared mutable team state.** `SharedSessionStore` lets specialists exchange
-   artifact and table handles.
+3. **Shared mutable session state.** `SharedSessionStore` lets specialists
+   exchange artifact and table handles.
 
 Known frictions are adapter-owned and tolerable: Agno's async surface still runs
 sync internals, so the adapter bridges a thread pool into the event loop, and a

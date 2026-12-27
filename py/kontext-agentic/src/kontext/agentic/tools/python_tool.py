@@ -247,7 +247,7 @@ class PythonExecutionMixin(KontextToolkit):
         python_result: PythonExecutionResult,
         run_context: RuntimeToolContext | None,
     ) -> None:
-        """Share ``kontext.save_table`` outputs with the rest of the team.
+        """Share ``kontext.save_table`` outputs with the other specialist agents.
 
         Durable ids already resolve on their own; the descriptor adds the
         title/row count so other agents can see what the table is. The HITL

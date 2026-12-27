@@ -17,12 +17,12 @@ from kontext.agent import AgentKind
 from kontext.agentic.adapters import register_agent_blueprint
 
 from .chart_agent import build_chart_spec
+from .coordinator import build_coordinator_spec
 from .notebook_agent import build_notebook_spec
 from .python_agent import build_python_spec
 from .sql_agent import build_sql_spec
-from .team import build_coordinator_spec
 
-# The root chat agent: COORDINATOR ("team") composes the specialist blueprints.
+# The root chat agent: COORDINATOR composes the specialist blueprints.
 register_agent_blueprint(AgentKind.COORDINATOR, build_coordinator_spec)
 # Registered for future per-kind selection; nothing resolves them today.
 register_agent_blueprint(AgentKind.SQL, build_sql_spec)

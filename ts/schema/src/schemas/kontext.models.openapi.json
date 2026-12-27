@@ -6068,7 +6068,7 @@
      "attachedDataSources"
     ],
     "additionalProperties": false,
-    "description": "Session state structure for Agno team agents"
+    "description": "Session state structure shared across coordinator and member agents"
    },
    "ChatAttachmentContextFile": {
     "type": "object",

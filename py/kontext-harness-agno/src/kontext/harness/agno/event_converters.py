@@ -50,6 +50,7 @@ from .event_adapter import (
     TOOL_CALL_STARTED_EVENTS,
     AgnoEvent,
 )
+from .pauses import delegation_pause_pending
 from .usage import run_token_usage_from_metrics
 
 __all__ = ["EventConverter", "to_simple_event"]
@@ -210,6 +211,19 @@ class EventConverter:
                                 tool_call_id=getattr(tool_exec, "tool_call_id", None),
                                 tool_name=getattr(tool_exec, "tool_name", None),
                                 tool_args=getattr(tool_exec, "tool_args", None),
+                            )
+                        )
+                        continue
+                    # A delegation pause surfaces the member's pending external
+                    # tool calls, so the client executes the member tool as it
+                    # does on the flat path.
+                    pending = delegation_pause_pending(req)
+                    for entry in pending or []:
+                        tool_calls.append(
+                            ToolCall(
+                                tool_call_id=entry.get("tool_call_id"),
+                                tool_name=entry.get("tool_name"),
+                                tool_args=entry.get("tool_args"),
                             )
                         )
 

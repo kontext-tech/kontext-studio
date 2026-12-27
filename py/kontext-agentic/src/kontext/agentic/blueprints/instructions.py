@@ -84,7 +84,7 @@ def verify_claims_line(*, subject: str = "platform limitations") -> str:
 
     Members sometimes generalize their own toolset bounds ("persistence is not
     available to me") into platform-wide claims; a relayed claim that no tool
-    contradicted once wrong costs the whole team its deliverable.
+    contradicted once wrong costs the session its deliverable.
     """
     return (
         f"Do not claim {subject} unless a tool in this run returned that error; "

@@ -167,13 +167,14 @@ def test_member_run_completion_carries_agent_attribution_and_is_not_root() -> No
     assert _is_sub_agent_completion(events[0]) is True
 
 
-def test_team_run_completion_has_no_member_attribution() -> None:
-    from agno.run.team import RunCompletedEvent as TeamRunCompletedEvent
+def test_root_run_completion_has_no_member_attribution() -> None:
+    from agno.run.agent import RunCompletedEvent
 
     events = EventConverter().to_simple_event(
-        TeamRunCompletedEvent(
-            team_id="team-1",
-            run_id="team-run-1",
+        RunCompletedEvent(
+            agent_id="agent-1",
+            agent_name="Coordinator",
+            run_id="coordinator-run-1",
             metrics=RunMetrics(input_tokens=1200, output_tokens=80, total_tokens=1280),
         )
     )
