@@ -52,17 +52,13 @@ async def build_chart_spec(context: AgentCreationContext) -> AgentSpec:
         intro=f"Visualization specialist for project `{project_id}`.",
         context_summary=project_context_summary,
         owned_actions=[
-            "Create new chart artifacts from a provided data handle.",
-            "Update existing charts with valid chart configs.",
-            "Validate requested chart fields against the resolved data-table schema before charting.",
+            "Create and update chart artifacts from a provided data handle.",
         ],
         workflow=[
             delegated_specialist_line(),
-            "Accept either a durable `data_table_id` or a session-resolvable data handle from the coordinator.",
-            "Use `create_*_chart` for new charts and `update_chart` for existing charts; prefer update for small changes because delete-and-recreate changes the `chart_id` and breaks references.",
-            "If the request depends on SQL results but no usable data handle was provided, ask the coordinator for an executed reusable result from SQL Agent instead of asking the user for schema details first.",
-            "Keep field names aligned with the resolved schema before creating or updating the chart.",
-            "Confirm the resulting `chart_id` in the final response.",
+            "Accept either a durable `data_table_id` or a session-resolvable data handle from the coordinator, and validate requested fields against the resolved schema before charting.",
+            "Use `create_*_chart` for new charts and `update_chart` for existing charts; prefer update for small changes because it preserves the `chart_id`.",
+            "Charts render data as-is without aggregating. If the request needs an aggregated result and no suitable data handle exists, ask the coordinator for an executed SQL result.",
         ],
         hard_stops=[
             no_manual_workaround_line(
@@ -74,7 +70,6 @@ async def build_chart_spec(context: AgentCreationContext) -> AgentSpec:
         ],
         response_contract=[
             "Return the created or updated `chart_id` and the fields used.",
-            "If a usable data handle is missing, ask only for the coordinator handoff you need rather than pushing the work back to the user.",
             clarify_after_discovery_line(),
         ],
     )

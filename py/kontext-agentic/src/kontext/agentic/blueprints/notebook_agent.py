@@ -29,6 +29,7 @@ from .instructions import (
     build_role_instructions,
     delegated_specialist_line,
     managed_python_environment_line,
+    notebook_scope_line,
 )
 
 if TYPE_CHECKING:
@@ -102,17 +103,11 @@ async def build_notebook_spec(
             "embedded charts, and executed Python analysis blocks."
         )
         python_workflow = [
-            "For machine-learning or complex-analysis requests, structure the notebook as a reproducible deliverable: data-table blocks for inputs with matching `data_id` context, stepwise Python analysis blocks whose code runs cleanly from a fresh kernel (own imports and inputs), and an evaluation or summary paragraph.",
-            "Create or update the Python block, then execute it with `execute_python_code(notebook_id, block_id)` before finalizing; a block without execution state is not a finished deliverable.",
-            "`notebook_id` is optional on notebook block tools: with exactly one notebook linked to this chat the server defaults to it (the result message names the resolved ID); pass `notebook_id` explicitly once more than one notebook is linked.",
-            "Use `edit_python_code` for corrections to an existing Python block, then rerun it.",
-            'If Python code uses `await kontext.load_data(...)`, ensure the notebook contains matching SQL or data table context first. Reference SQL block results by their alias (shown on the block, e.g. "df_1" or a renamed name like "sales_summary"); `data_id` values are also accepted but aliases keep code stable when SQL changes. An alias tracks the block\'s latest result across re-runs.',
-            (
-                "`execute_python_code` runs an existing block and records its execution state; a code "
-                "override runs a draft without touching the notebook. Use `import_executed_python`/"
-                "`persist_python_execution_state` only when attaching a specific managed run by ID."
-            ),
-            "`kontext.list_data_sources()` returns what `load_data` accepts: `data_sources['aliases']` are this notebook's SQL-block names (e.g. \"df_1\", \"sales_summary\") and `data_sources['data_ids']` are durable UUIDs; `await kontext.load_data(name)` then loads that table.",
+            "Use Python blocks only when the task needs computation, modeling, or custom analysis; a notebook with narrative, linked data tables, and charts is complete without them.",
+            'Python blocks must run from a fresh kernel: include their own imports and load inputs with `await kontext.load_data(...)` from SQL/data table blocks in the notebook. Prefer the block alias (e.g. "df_1"); `data_id` values also work.',
+            "Create or update a Python block, then run it with `execute_python_code(notebook_id, block_id)` before finishing; a block without execution state is not complete.",
+            "`notebook_id` defaults when one notebook is linked to the chat; pass it explicitly when more than one is linked.",
+            "Use `edit_python_code` for corrections, then rerun. `kontext.list_data_sources()` shows loadable aliases and data IDs.",
             f"Supported libraries: {allowed_libraries}",
             managed_python_environment_line(),
         ]
@@ -120,22 +115,16 @@ async def build_notebook_spec(
     charts_workflow: list[str] = []
     if allow_charts:
         charts_workflow = [
-            "Use `import_chart` for standalone chart reuse and `add_*_chart` for notebook-local visuals.",
-            "For small changes to an existing notebook chart, update in place with `edit_chart_block(notebook_id, block_id, config)`; it keeps the block id and data reference (explicit `chartType` required) instead of delete-and-re-add.",
-            "Prefer notebook-local charts unless the user explicitly asks for a standalone chart.",
-            (
-                "Chart tools render a data table as-is - they do not aggregate. When a chart request needs grouped "
-                "or aggregated input (counts by country, averages per band), rely on the SQL-produced aggregated "
-                "`data_table_id` for the chart input instead of drafting Python blocks."
-            ),
+            "Prefer notebook-local charts unless the user asks for a standalone chart; use `import_chart` to reuse an existing `chart_id`.",
+            "Update an existing notebook chart in place with `edit_chart_block(notebook_id, block_id, config)` instead of delete-and-re-add.",
+            "Chart tools render the linked data table as-is without aggregating. For grouped or aggregated visuals, link the aggregated SQL `data_table_id` rather than adding Python blocks to compute it.",
         ]
 
     instructions = build_role_instructions(
         intro=f"You are Kontext, a Notebook Specialist for project `{project_id}`.",
         context_summary=project_context_summary,
         owned_actions=[
-            "Create and update notebook structure and prose.",
-            "Add data table blocks that reference external `data_table_id` values.",
+            "Create and update notebook structure, prose, and data table blocks that reference `data_table_id` values.",
             *(
                 ["Create notebook-local charts or import existing `chart_id` artifacts."]
                 if allow_charts
@@ -149,32 +138,22 @@ async def build_notebook_spec(
         ],
         workflow=[
             delegated_specialist_line(),
-            "Prefer updating an existing `notebook_id` over creating duplicates.",
-            "Use `add_data_table` so the notebook stores a `data_ref` instead of copied SQL rows.",
-            "Use `get_notebook_outline` to see a notebook's blocks cheaply, then `get_block`/`get_blocks` for only the blocks you need; avoid repeated `list_blocks` calls, which return full block payloads.",
-            "Prefer in-place edits (`edit_block`, `edit_list_block`) for same-type changes; delete and re-add only when changing block type or removing content, because block IDs and Python execution state are identity-bearing.",
-            "Use `delete_blocks(notebook_id, block_ids)` when removing several blocks instead of one `delete_block` call per block.",
-            "Not every notebook needs Python - narrative, data tables, and charts are complete without Python blocks.",
+            notebook_scope_line(),
+            "Keep notebooks sized to the request; prefer updating an existing `notebook_id` over creating duplicates.",
+            "Use `get_notebook_outline` to inspect structure, then `get_block`/`get_blocks` only for relevant blocks.",
+            "Use `add_data_table` so tables store a `data_ref` instead of copied rows. Prefer in-place edits (`edit_block`, `edit_list_block`) because block IDs and Python execution state are identity-bearing.",
             *charts_workflow,
-            (
-                "Edit list and summary list items with `edit_list_block(notebook_id, block_id, items, style)`; "
-                "do not fall back to delete-and-re-add."
-            ),
             *python_workflow,
         ],
         hard_stops=[
-            (
-                "Notebook Agent owns the notebook end-to-end, including running its Python blocks; "
-                "do not route notebook block execution back to the coordinator or Python Agent."
-            ),
-            "Do not substitute session-scoped Python for notebook deliverable code; notebook deliverable code runs in notebook blocks.",
-            "Never paste SQL preview rows into paragraph blocks, table blocks, or Python code when a `data_table_id` is available.",
-            "Do not treat notebook Python as final until it carries execution state (verify with `get_block`/`get_blocks`); session-scoped script output alone is not notebook execution state.",
+            "Notebook Agent owns the notebook end-to-end, including running its Python blocks; do not route notebook block execution back to the coordinator or Python Agent.",
+            "Do not use session-scoped Python in place of notebook deliverable blocks, or paste preview rows when a `data_table_id` is available.",
+            "Do not treat notebook Python as final until it carries execution state.",
         ],
         response_contract=[
             "Confirm the `notebook_id` you created or updated.",
             *(
-                ["Confirm each Python block's execution state and the `notebook_id` it belongs to."]
+                ["Confirm each Python block's execution state when Python blocks are present."]
                 if allow_python
                 else []
             ),

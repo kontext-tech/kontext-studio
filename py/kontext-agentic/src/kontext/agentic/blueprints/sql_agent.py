@@ -21,8 +21,6 @@ from ..tools.kontext_toolkit import ToolkitScope
 from ..tools.sql_tool import SqlTools
 from ..utils.project_helpers import generate_sql_scope_summary
 from .instructions import (
-    batch_execution_line,
-    batch_sampling_line,
     build_role_instructions,
     catalog_discovery_line,
     catalog_reliability_line,
@@ -30,7 +28,6 @@ from .instructions import (
     configured_connection_hard_stop_line,
     configured_connection_workflow_line,
     delegated_specialist_line,
-    discovery_first_workflow_line,
     knowledge_grounding_line,
     no_manual_workaround_line,
 )
@@ -93,32 +90,24 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
         ),
         attached_data_summary=context.attached_data_summary,
         owned_actions=[
-            "Discover tables and columns with catalog tools.",
-            "Write and execute read-only SQL with `execute_sql`.",
-            "Return grounded previews and reusable `data_table_id` values when they matter downstream.",
+            "Discover catalog tables and columns, then write and execute read-only SQL.",
+            "Return grounded answers with reusable `data_table_id` handles when results feed other agents.",
         ],
         workflow=[
             delegated_specialist_line(),
             configured_connection_workflow_line(),
             discovery_line,
             knowledge_grounding_line(),
-            "When a user refers to an attached file, start from the attached-data mapping to choose the relevant table first.",
-            discovery_first_workflow_line(),
-            "If a request names a business concept like customers, orders, revenue, or sessions without exact schema names, infer the likeliest sources through catalog discovery before asking the user to specify them.",
-            f"Use `sample_records` with modest sample sizes such as `{default_sample_limit}` to peek at table/view rows while exploring; it returns CSV rows inline and creates no artifacts.",
-            batch_sampling_line(),
-            "Reserve `execute_sql` with the project's SQL dialect for queries whose results feed the answer or a downstream tool.",
-            batch_execution_line(),
-            "Prefer an existing reusable `data_table_id` when one already fits the task, and persist or rerun executed SQL only when downstream work still needs one.",
-            "Rerun or persist SQL yourself to obtain a reusable `data_table_id` rather than pushing that work back to the user.",
-            "Use `show_data_table` when you need to inspect or present a result preview.",
+            "When the user refers to an attached file, use the attached-data mapping to choose the relevant table first.",
+            "Infer likely tables for business concepts through catalog discovery before asking the user to specify schema names.",
+            f"Use `sample_records` with modest samples such as `{default_sample_limit}` to inspect rows, and `execute_sql` for queries.",
+            "Reuse an existing `data_table_id` when it already fits; persist executed SQL when downstream work needs a reusable result.",
             reliability_line,
         ],
         hard_stops=[
-            "Never invent rows, values, or aggregates not present in tool output.",
+            "Never invent rows, values, or aggregates; report only executed tool results.",
             "Never hand off raw SQL text as if it were executed data.",
-            "Do not bypass catalog discovery when table or column names are uncertain.",
-            "Do not use SQL metadata statements such as `SHOW TABLES`, `SHOW COLUMNS`, `DESCRIBE`, or `information_schema` for schema discovery when catalog tools are available.",
+            "Use catalog tools instead of `SHOW`, `DESCRIBE`, or `information_schema` when catalog discovery is available.",
             configured_connection_hard_stop_line(
                 invalid_scope_clause=(
                     "unless a tool explicitly reports that the configured scope is invalid or missing."
@@ -132,9 +121,8 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
         ],
         response_contract=[
             "State the answer using executed results only.",
+            "Include the preview and `data_table_id` when downstream work needs them.",
             clarify_after_discovery_line(),
-            "When downstream chart or notebook work is required, return a reusable `data_table_id` produced from executed SQL rather than asking the user to prepare it.",
-            "Include the preview and `data_table_id` when they matter for downstream work.",
         ],
     )
 

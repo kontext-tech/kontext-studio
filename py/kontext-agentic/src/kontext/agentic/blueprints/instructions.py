@@ -29,9 +29,8 @@ def dedupe_lines(*groups: list[str]) -> list[str]:
 def configured_connection_workflow_line(*, audience: str = "this chat") -> str:
     """Shared guidance for chat-scoped default SQL connection handling."""
     return (
-        "If `defaultCatalogConnectionId` appears in context, treat that connection "
-        f"as already configured for {audience} and use it without asking the user "
-        "for connection details first."
+        "If `defaultCatalogConnectionId` appears in context, that connection is already "
+        f"configured for {audience}; use it without asking for connection details first."
     )
 
 
@@ -43,32 +42,20 @@ def configured_connection_hard_stop_line(
 ) -> str:
     """Shared hard stop for redundant connection questions."""
     return (
-        "Do not ask the user for a connection ID, database name, or engine when "
-        "the chat context already provides `defaultCatalogConnectionId` "
-        f"{invalid_scope_clause}"
-    )
-
-
-def discovery_first_workflow_line(*, artifact: str = "analysis") -> str:
-    """Shared guidance to prefer tool-driven discovery over premature questions."""
-    return (
-        f"For underspecified {artifact} requests, try catalog discovery and a first "
-        "grounded SQL result before asking the user for table or column names."
+        "Do not ask for a connection ID, database name, or engine when the chat context "
+        f"already provides `defaultCatalogConnectionId` {invalid_scope_clause}"
     )
 
 
 def clarify_after_discovery_line() -> str:
     """Shared guidance for when clarification is actually warranted."""
-    return (
-        "Ask a clarifying question only after discovery leaves multiple plausible "
-        "sources or the required fields still cannot be resolved."
-    )
+    return "Ask a clarifying question only after discovery leaves genuine ambiguity."
 
 
 def no_manual_workaround_line(
     *,
     task: str = "run SQL, export CSV, or stage intermediate files",
-    capability: str = "our in-session tools can produce the needed result",
+    capability: str = "the available tools can produce the needed result",
 ) -> str:
     """Shared guidance to avoid pushing tool-available work back to the user."""
     return f"Do not ask the user to manually {task} when {capability}."
@@ -76,7 +63,7 @@ def no_manual_workaround_line(
 
 def reusable_handoff_line() -> str:
     """Shared guidance for cross-agent handoff quality."""
-    return "Prefer reusable IDs and data references over pasted previews for handoff."
+    return "Pass reusable IDs and handles forward rather than pasting previews."
 
 
 def delegated_specialist_line() -> str:
@@ -84,22 +71,15 @@ def delegated_specialist_line() -> str:
     return (
         "You receive a self-contained task from the coordinator and see only that task "
         "plus shared session state; return the result, artifact IDs, or the exact missing "
-        "input in your final response so the coordinator can relay it to the user."
+        "input in your final response."
     )
 
 
 def verify_claims_line(*, subject: str = "platform limitations") -> str:
-    """Shared guidance so reported limitations get verified before being used.
-
-    Members sometimes generalize their own toolset bounds ("persistence is not
-    available to me") into platform-wide claims; a relayed claim that no tool
-    contradicted once wrong costs the session its deliverable.
-    """
+    """Shared guidance so reported limitations get verified before being used."""
     return (
         f"Do not claim {subject} unless a tool in this run returned that error; "
-        "when a member reports a limitation, verify it with the relevant "
-        "inspect or validation tool before treating it as a constraint or "
-        "relaying it onward."
+        "verify a reported limitation before relying on it."
     )
 
 
@@ -107,34 +87,26 @@ def catalog_discovery_line(*, has_catalog_search: bool) -> str:
     """Tool-driven schema discovery guidance based on available catalog capabilities."""
     if has_catalog_search:
         return (
-            'Prefer `search_catalog(query="...")` first for table and column discovery, '
-            "then use `inspect_entity_columns` or listing tools to confirm the exact schema you need. "
-            "Use `inspect_entities_columns(entities=[...])` to confirm several tables in one call, "
-            'and `discover(query="...")` to search tables, curated knowledge, and documents together.'
+            "Use `search_catalog` and `discover` to find tables and curated knowledge, "
+            "and `inspect_entities_columns` to confirm schemas in one call."
         )
     return (
-        "Use `list_namespaces`, `list_entities`, and `inspect_entity_columns` for table and column discovery. "
-        "Use `inspect_entities_columns(entities=[...])` to inspect several tables in one call."
+        "Use `list_namespaces`, `list_entities`, and `inspect_entity_columns` for table "
+        "and column discovery."
     )
 
 
 def knowledge_grounding_line() -> str:
     """Guidance on curated knowledge vs catalog schema, and its trust signals."""
     return (
-        "Use catalog tools for schema facts (tables, columns, types). Use curated knowledge "
-        "(`search_knowledge`, `get_knowledge_concept`) for business definitions, join rules, "
-        "metrics, and trust tiers: prefer human-reviewed concepts, cite the concept id, and "
-        "save new definitions as drafts with `save_knowledge_concept` for a person to review."
+        "Use catalog tools for schema facts and curated knowledge for business definitions, "
+        "metrics, join rules, and trust: prefer reviewed concepts, cite concept ids, and save "
+        "new definitions as drafts."
     )
 
 
 def managed_python_environment_line() -> str:
-    """State the pinned managed Python environment so agents report versions directly.
-
-    The packages mirror ``MANAGED_VENV_PACKAGES`` (test-pinned against the
-    managed venv), so this doubles as the sanctioned answer to version
-    questions that ``sys``/``importlib`` cannot satisfy in-cell.
-    """
+    """State the pinned managed Python environment so agents report versions directly."""
     import_name_version = ", ".join(
         f"{DISTRIBUTION_TO_IMPORT_NAME.get(spec.split('==', 1)[0], spec.split('==', 1)[0])}"
         f" {spec.split('==', 1)[1]}"
@@ -147,70 +119,42 @@ def managed_python_environment_line() -> str:
     python_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     return (
         f"Managed Python environment: CPython {python_version} with {import_name_version}. "
-        f"Statistical packages ({optional_names}) are opt-in and not installed by default; "
-        "if such an import raises ModuleNotFoundError, ask the user to install it from "
-        "Python Environment → Managed Packages. "
-        "Report versions from this line, or capture them in-cell with `platform.python_version()` "
-        "and package dunder reads (e.g. `pandas.__version__`); `sys` and `importlib` imports "
-        "stay sandbox-blocked, so never spend rounds trying them."
+        f"Optional packages ({optional_names}) are not installed by default; if one is "
+        "missing, ask the user to install it from Python Environment → Managed Packages. "
+        "Report versions from this line or package dunder reads (e.g. `pandas.__version__`); "
+        "`sys` and `importlib` are sandbox-blocked."
     )
 
 
 def catalog_reliability_line(*, has_catalog_search: bool) -> str:
     """Recovery guidance after failed discovery or SQL execution."""
     if has_catalog_search:
-        return (
-            "If a query fails, use `search_catalog` or `inspect_entity_columns` "
-            "to find the correct naming or column details."
-        )
-    return "If a query fails, use `list_entities` or `inspect_entity_columns` to find the correct naming or column details."
-
-
-def batch_execution_line() -> str:
-    """Shared guidance to prefer one batch tool call over repeated single calls."""
-    return (
-        "When you already know several statements or IDs to process, prefer the batch "
-        "tool (`execute_sql_batch`, `validate_sql_batch`, `inspect_entities_columns`, "
-        "`get_charts`, `get_notebooks`, `get_blocks`, `discover`) over repeating the "
-        "single-item tool once per item."
-    )
-
-
-def batch_sampling_line() -> str:
-    """Shared guidance to sample several candidate tables in one call."""
-    return (
-        "When profiling several candidate tables or views, sample them with one "
-        "`sample_records_batch` call instead of running `sample_records` per table."
-    )
+        return "If a query fails, re-check names and columns with `search_catalog` or `inspect_entity_columns`."
+    return "If a query fails, re-check names and columns with `list_entities` or `inspect_entity_columns`."
 
 
 def complex_analysis_routing_line() -> str:
     """Shared guidance for notebook-first routing of ML and complex analysis."""
     return (
-        "Route these requests to Notebook Agent as the deliverable: machine learning "
-        "(training, evaluation, prediction, feature engineering), statistical analysis "
-        "beyond a single aggregate (hypothesis tests, distributions, correlation or "
-        "cohort studies), and multi-step dependent analysis (clean-and-transform chains, "
-        "iterative modeling). Reproducibility requests ('report', 'model', or 'rerun for "
-        "me') always qualify."
+        "Route machine learning, statistical modeling, and multi-step dependent analysis "
+        "to Notebook Agent as the deliverable; simple lookups stay with SQL Agent."
     )
 
 
 def inline_fast_path_line() -> str:
     """Shared guidance to keep simple requests on the fast inline path."""
     return (
-        "Keep the fast path fast: single lookups stay with SQL Agent, and a single "
-        "aggregated visual stays SQL + Chart through a reusable `data_table_id`; "
-        "neither becomes a notebook."
+        "Keep simple requests fast: a single lookup stays with SQL Agent, and a single "
+        "aggregated visual is SQL + Chart (or a notebook chart when the user wants a notebook)."
     )
 
 
-def ambiguous_routing_line() -> str:
-    """Shared tiebreaker when work could be one query or a notebook workflow."""
+def notebook_scope_line() -> str:
+    """Keep notebook deliverables sized to the request rather than over-built."""
     return (
-        "If a request could be one query or multi-step analysis, prefer Notebook Agent: "
-        "assembling scattered one-shot executions into a report afterwards is not "
-        "possible, while trimming an over-scoped notebook is easy."
+        "Use Notebook Agent when the user asks for a notebook or report, or the work is "
+        "genuinely multi-step. A notebook showing data and a chart needs no Python blocks; "
+        "ask Notebook Agent for Python only when the analysis requires it."
     )
 
 
@@ -240,7 +184,7 @@ def build_role_instructions(
     sections.extend(
         [
             _format_section("Owned Actions", dedupe_lines(owned_actions)),
-            _format_section("Required Workflow", dedupe_lines(workflow)),
+            _format_section("Workflow", dedupe_lines(workflow)),
             _format_section("Hard Stops", dedupe_lines(hard_stops)),
         ]
     )
