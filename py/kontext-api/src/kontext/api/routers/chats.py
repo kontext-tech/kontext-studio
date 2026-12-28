@@ -21,7 +21,7 @@ from fastapi import (
 from fastapi.responses import StreamingResponse
 
 from kontext.agentic.chat_handler import (
-    DEFAULT_CHAT_AGENT_WORKFLOW,
+    load_session_messages,
 )
 from kontext.auth import (
     AuthenticationError,
@@ -348,9 +348,9 @@ async def get_chat_session_messages(
             access_context=build_query_access_context(auth_context),
         )
 
-        # Read persisted harness-session messages without materializing a
+        # Read persisted runtime-session messages without materializing a
         # runnable agent (no model client, tool bindings, or credentials).
-        messages = await DEFAULT_CHAT_AGENT_WORKFLOW.load_session_messages(
+        messages = await load_session_messages(
             ChatRequest(project_id=str(project_id), session_id=str(chat_session_id), message=""),
             runtime_provider,
             auth_context.project,

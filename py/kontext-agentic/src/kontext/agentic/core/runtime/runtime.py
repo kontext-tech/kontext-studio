@@ -1,4 +1,4 @@
-"""In-repo agent runtime implementing ``BaseAgenticSystem``.
+"""In-repo agent runtime: the model loop, tools, delegation and persistence.
 
 One async-native loop owns model calls, tool execution, delegation, compaction,
 and the neutral run-event stream. State persists through the platform
@@ -17,17 +17,17 @@ from kontext.agentic.core.shared_session_store import (
     SharedSessionStore,
     create_kontext_session_state,
 )
-from kontext.agentic.core.spec import collect_tools
-from kontext.agentic.core.system import BaseAgenticSystem, StreamOptions
-from kontext.agentic.core.tools import (
-    ToolRegistry,
-    ToolResultParser,
-    create_tool_registry,
-    register_tools_from_callables,
-)
 from kontext.common.protocols import MessageRecord, ModelClient
 from kontext.schema import RunEvent, SimpleRunEvent
 
+from ..context import AgentContext, ToolExecutionContext, agent_context_scope
+from ..spec import AgentSpec
+from ..system import StreamOptions
+from ..tool_results import InMemoryToolResultSidecar
+from ..tools import (
+    ToolResultParser,
+    create_tool_registry_from_callables,
+)
 from . import events
 from .context import AgentCreationContext
 from .conversation import Conversation
@@ -40,6 +40,19 @@ logger = logging.getLogger(__name__)
 __all__ = ["AgentRuntime"]
 
 _UNSET = object()
+
+
+def _collect_spec_tools(spec: AgentSpec) -> list[Any]:
+    """Flatten tools across a spec and its members (breadth-first)."""
+    tools: list[Any] = []
+    queue: list[AgentSpec] = [spec]
+    while queue:
+        current = queue.pop(0)
+        tools.extend(current.tools)
+        queue.extend(current.members)
+    return tools
+
+
 _STALE_PAUSE_MESSAGE = (
     "Received tool outputs but no paused run state was found for this session. "
     "The run may have already completed, or it predates the runtime upgrade; "
@@ -47,7 +60,7 @@ _STALE_PAUSE_MESSAGE = (
 )
 
 
-class AgentRuntime(BaseAgenticSystem):
+class AgentRuntime:
     """In-repo runtime materialized from an ``AgentSpec``."""
 
     def __init__(
@@ -55,25 +68,19 @@ class AgentRuntime(BaseAgenticSystem):
         spec: Any,
         context: AgentCreationContext,
         model_client: ModelClient,
-        *,
-        tool_registry: ToolRegistry | None = None,
     ) -> None:
         definition = spec.descriptor
-        super().__init__(
-            name=definition.name,
-            description=definition.description,
-            icon=definition.icon,
-        )
         self.spec = spec
         self.context = context
         self.model_client = model_client
         self.agent_definition = definition
+        self.name = definition.name
+        self.description = definition.description
+        self.icon = definition.icon
 
-        callables = collect_tool_callables(collect_tools([spec]))
-        registry = tool_registry or create_tool_registry(namespace="runtime")
-        if callables:
-            register_tools_from_callables(callables, registry=registry)
-        self.tool_registry = registry
+        callables = collect_tool_callables(_collect_spec_tools(spec))
+        self.tool_registry = create_tool_registry_from_callables(callables, namespace="runtime")
+        registry = self.tool_registry
         # Live wire events resolve display names / policy through the global
         # registry (same as the previous event converter); snapshots and
         # delegation traces use the per-system registry built from the spec.
@@ -144,18 +151,28 @@ class AgentRuntime(BaseAgenticSystem):
             ),
         )
 
+        action_ctx = AgentContext(
+            project_id=str(self.context.project.id),
+            session_id=effective_session,
+        )
+        tool_ctx = ToolExecutionContext(
+            project_id=action_ctx.project_id,
+            session_id=action_ctx.session_id,
+            tool_results=InMemoryToolResultSidecar(),
+        )
         try:
-            async for event in events.buffer_events(
-                conversation.run(
-                    message=None if resume_outputs is not None else message,
-                    resume_outputs=resume_outputs,
-                    resume_pause=resume_pause,
-                )
-            ):
-                if event.event_type == RunEvent.RUNPAUSED:
-                    await self._persist_state(effective_session, store, state)
-                    await self._persist_snapshot(effective_session, store, state, conversation)
-                yield event
+            with agent_context_scope(action_ctx, tool_ctx):
+                async for event in events.buffer_events(
+                    conversation.run(
+                        message=None if resume_outputs is not None else message,
+                        resume_outputs=resume_outputs,
+                        resume_pause=resume_pause,
+                    )
+                ):
+                    if event.event_type == RunEvent.RUNPAUSED:
+                        await self._persist_state(effective_session, store, state)
+                        await self._persist_snapshot(effective_session, store, state, conversation)
+                    yield event
         except Exception as exc:
             logger.exception("Agent runtime stream failed")
             failure = events.run_error_event(str(exc) or type(exc).__name__)

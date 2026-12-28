@@ -1,8 +1,8 @@
 """Neutral streaming bridge primitives.
 
 Ordering, buffering, and backpressure policy for run-event streaming, owned by
-the neutral contract layer so every harness adapter implements the same
-observable stream semantics (see docs/ai/harness-abstraction.md):
+the runtime core so every producer implements the same observable stream
+semantics (see docs/ai/harness-abstraction.md):
 
 - `EventBuffer` merges small content chunks before they reach the client
   (markdown-table-safe flush boundaries).
@@ -12,7 +12,7 @@ observable stream semantics (see docs/ai/harness-abstraction.md):
 
 Adapters may plug their own producer threading into `BoundedEventQueue.offer`
 (`call_soon_threadsafe` offloads, direct async producers, ...); the consumer
-side policy is identical for every harness.
+side policy is identical for every run.
 """
 
 from __future__ import annotations

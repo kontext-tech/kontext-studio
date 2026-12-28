@@ -1,7 +1,7 @@
 """
 Python Agent blueprint for Kontext Agentic.
 
-Builds a harness-neutral :class:`AgentSpec` for Python code generation,
+Builds a :class:`AgentSpec` for Python code generation,
 validation, and managed execution. No framework-specific code lives here.
 """
 

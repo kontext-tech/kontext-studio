@@ -2,13 +2,13 @@
 
 Tools frequently produce payloads that flow between calls of the same run —
 an inline SQL result promoted to a durable data table, a chart consuming the
-data table it references, a notebook materializing the same data. The harness
+data table it references, a notebook materializing the same data. The runtime
 coerces tool outputs to strings, so the typed payload needs a side channel
 keyed by *explicit identity* (the transient/durable identifier a tool minted
 for the result), never by content hash or free-form string keys.
 
-The sidecar is a port so each harness adapter can provide its own store
-semantics; :class:`InMemoryToolResultSidecar` is the default implementation,
+The sidecar is a port so the runtime can provide its own store semantics;
+:class:`InMemoryToolResultSidecar` is the default implementation,
 scoped to a session's :class:`ToolExecutionContext` and dropped when the
 session context is unregistered.
 """

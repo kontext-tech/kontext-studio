@@ -118,10 +118,6 @@ async def test_coordinator_spec_composes_specialists_by_members(
         AgentKind.NOTEBOOK,
         AgentKind.PYTHON,
     ]
-    assert spec.delegation.stream_member_events is True
-    assert spec.delegation.member_history == "none"
-    assert spec.delegation.persist_traces is True
-    assert spec.delegation.share_session_state is True
 
     instructions = _instructions(spec)
     assert "notebooks and their Python blocks to Notebook Agent" in instructions

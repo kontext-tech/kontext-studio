@@ -2,8 +2,8 @@
 
 Composition owns this step: it turns a persisted chat-session selection into a
 secret-free binding, falls back to the application default when the session has
-no selection, and resolves the credentials for the current run. The harness
-adapter receives the :class:`ModelRuntime` and never touches the global store.
+no selection, and resolves the credentials for the current run. The agent
+runtime receives the :class:`ModelRuntime` and never touches the global store.
 """
 
 from __future__ import annotations

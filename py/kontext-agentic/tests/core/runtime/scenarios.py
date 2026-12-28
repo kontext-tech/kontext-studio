@@ -14,8 +14,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from kontext.agentic.core.context import get_session_state
+from kontext.agentic.core.runtime import AgentRuntime
 from kontext.agentic.core.shared_session_store import SharedSessionStore
-from kontext.agentic.core.system import BaseAgenticSystem, StreamOptions
+from kontext.agentic.core.system import StreamOptions
 from kontext.agentic.core.toolkits import ToolCallable
 from kontext.agentic.core.tools import get_tool_meta, tool_meta
 from kontext.common.constants.tool_names import (
@@ -155,7 +156,7 @@ class RunTrace:
             yield from phase
 
 
-ConformanceBuilder = Callable[[Scenario], BaseAgenticSystem]
+ConformanceBuilder = Callable[[Scenario], AgentRuntime]
 
 MakeScenarioTool = Callable[[str], ScenarioTool]
 
@@ -278,7 +279,7 @@ def make_session_state_read_tool(
 
 
 async def collect_events(
-    system: BaseAgenticSystem,
+    system: AgentRuntime,
     scenario: Scenario,
     *,
     tool_outputs: Sequence[ToolCall] | None = None,
@@ -510,7 +511,7 @@ async def assert_hitl_pause_and_resume_contract(builder: ConformanceBuilder) -> 
 
 
 async def assert_persistence_reflection_contract(
-    build_with_store: Callable[[Scenario], tuple[BaseAgenticSystem, SessionPersistence]],
+    build_with_store: Callable[[Scenario], tuple[AgentRuntime, SessionPersistence]],
 ) -> None:
     """The neutral store must reflect the run (persist-before-surface).
 
@@ -584,7 +585,7 @@ def _delegation_wire_names() -> set[str]:
 
 
 async def assert_coordinator_delegation_contract(
-    build_with_store: Callable[[Scenario], tuple[BaseAgenticSystem, SessionPersistence]],
+    build_with_store: Callable[[Scenario], tuple[AgentRuntime, SessionPersistence]],
 ) -> None:
     """A coordinator composition must honor the delegation contract.
 
@@ -659,7 +660,7 @@ async def assert_coordinator_delegation_contract(
 
 
 async def assert_coordinator_delegation_hitl_contract(
-    build_with_store: Callable[[Scenario], tuple[BaseAgenticSystem, SessionPersistence]],
+    build_with_store: Callable[[Scenario], tuple[AgentRuntime, SessionPersistence]],
 ) -> None:
     """A member's external-execution pause must propagate through delegation.
 
@@ -724,7 +725,7 @@ async def assert_coordinator_delegation_hitl_contract(
     assert "resumed-result" in flattened, "member must receive the client's tool result"
 
 
-async def assert_restart_recovery_contract(build: Callable[[], BaseAgenticSystem]) -> None:
+async def assert_restart_recovery_contract(build: Callable[[], AgentRuntime]) -> None:
     """A paused run must be resumable by a fresh system over the same store.
 
     The builder must return a *new* system (fresh harness-internal state) on

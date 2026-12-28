@@ -15,24 +15,23 @@ from kontext.schema import ModelReasoningEffort
 
 
 class CompactionSettings(BaseModel):
-    """Harness-neutral conversation compaction policy.
+    """Runtime conversation compaction policy.
 
-    When a conversation approaches the model's context window, harnesses that
-    support compaction replace older turns in the replayed context with a
-    generated summary (the stored conversation is left untouched). Harnesses
-    without compaction support ignore these knobs.
+    When a conversation approaches the model's context window, the runtime
+    replaces older turns in the replayed context with a generated summary (the
+    stored conversation is left untouched).
 
     - ``trigger_ratio`` is the fraction of the model's context window at which
       compaction should kick in proactively.
     - ``retain_turns`` is the number of recent turns kept verbatim in front of
       the fold.
-    - ``recover_on_overflow`` lets the harness fold and retry when the provider
+    - ``recover_on_overflow`` lets the runtime fold and retry when the provider
       rejects an oversized request, which also covers models whose context
       window is unknown.
 
-    When compaction is enabled, harnesses should prefer it over rolling session
-    summaries (``AgentConfig.summary``) so the context carries only one summary
-    of past turns.
+    When compaction is enabled it supersedes rolling summaries
+    (``AgentConfig.summary``) so the context carries only one summary of past
+    turns.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -44,7 +43,7 @@ class CompactionSettings(BaseModel):
 
 
 class AgentConfig(BaseModel):
-    """Harness-neutral behaviour knobs for an agent run."""
+    """Behaviour knobs for an agent run."""
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True, validate_assignment=True)
 

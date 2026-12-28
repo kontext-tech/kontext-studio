@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from pydantic import BaseModel
 
@@ -11,12 +13,15 @@ from kontext.agentic.core.tools import (
     deletes_artifact,
     get_tool_meta,
     reads_artifact,
-    register_tool,
     reset_default_tool_registry_for_tests,
     tool_meta,
     updates_artifact,
 )
 from kontext.schema import ArtifactType, NotebookBlockResult, NotebookMutationResult
+
+
+def _register_default_tool(*args: Any, **kwargs: Any) -> None:
+    tool_meta(*args, **kwargs)(lambda: None)
 
 
 @pytest.fixture(autouse=True)
@@ -28,7 +33,7 @@ def clear_tool_registry():
 
 
 def test_register_tool_and_get_meta():
-    register_tool(
+    _register_default_tool(
         name="unit_test_tool",
         result_class=NotebookMutationResult,
         action=ToolAction.CREATE,
@@ -138,9 +143,19 @@ def test_reads_artifact_allows_missing_artifact_type():
 
 
 def test_register_tool_overwrites_existing():
-    register_tool("dup", NotebookMutationResult, ToolAction.CREATE, ArtifactType.NOTEBOOK)
+    _register_default_tool(
+        name="dup",
+        result_class=NotebookMutationResult,
+        action=ToolAction.CREATE,
+        artifact_type=ArtifactType.NOTEBOOK,
+    )
     # Overwrite with a different action/result
-    register_tool("dup", NotebookMutationResult, ToolAction.UPDATE, ArtifactType.NOTEBOOK)
+    _register_default_tool(
+        name="dup",
+        result_class=NotebookMutationResult,
+        action=ToolAction.UPDATE,
+        artifact_type=ArtifactType.NOTEBOOK,
+    )
 
     meta = get_tool_meta("dup")
     assert meta is not None
@@ -174,7 +189,7 @@ def test_convert_method_name_to_display_name():
 
 def test_tool_meta_get_display_name_with_custom_name():
     """Test ToolMeta.get_display_name() returns custom display name when provided."""
-    register_tool(
+    _register_default_tool(
         name="test_function",
         display_name="Custom Tool Name",
         result_class=NotebookMutationResult,
@@ -190,7 +205,7 @@ def test_tool_meta_get_display_name_with_custom_name():
 
 def test_tool_meta_get_display_name_fallback_to_conversion():
     """Test ToolMeta.get_display_name() falls back to method name conversion when no custom name."""
-    register_tool(
+    _register_default_tool(
         name="add_data_table_block",
         result_class=NotebookMutationResult,
         action=ToolAction.CREATE,
@@ -282,7 +297,7 @@ def test_convenience_decorators_without_display_names_use_fallback():
 
 def test_register_tool_with_display_name():
     """Test register_tool function accepts display_name parameter."""
-    register_tool(
+    _register_default_tool(
         name="complex_function_name",
         display_name="User Friendly Name",
         result_class=NotebookBlockResult,
@@ -353,7 +368,7 @@ class _CustomToolResult(BaseModel):
 
 
 def test_tool_result_parser_uses_custom_registry_for_display_name() -> None:
-    register_tool(
+    _register_default_tool(
         name="shared_tool",
         display_name="Default Display",
         result_class=NotebookMutationResult,

@@ -22,7 +22,6 @@ from .context import (
     get_session_state,
     get_tool_context,
     get_tool_sidecar,
-    unregister_session_context,
 )
 from .metadata import AgentDescriptor, AgentKind
 from .shared_session_store import (
@@ -38,11 +37,9 @@ from .shared_session_store import (
 )
 from .spec import (
     AgentSpec,
-    DelegationPolicy,
-    collect_tools,
     normalize_agent_kind,
 )
-from .system import BaseAgenticSystem, StreamOptions
+from .system import StreamOptions
 from .tool_results import (
     InMemoryToolResultSidecar,
     ToolResultEntry,
@@ -67,8 +64,6 @@ __all__ = [
     "AgentDescriptor",
     "AgentKind",
     "AgentSpec",
-    "BaseAgenticSystem",
-    "DelegationPolicy",
     "FrameworkToolkit",
     "InMemoryToolResultSidecar",
     "RuntimeToolContext",
@@ -84,7 +79,6 @@ __all__ = [
     "add_artifact_to_state",
     "agent_context_scope",
     "build_data_identity_key",
-    "collect_tools",
     "create_kontext_session_state",
     "get_session_state",
     "get_tool_call_client_policy",
@@ -98,5 +92,4 @@ __all__ = [
     "should_emit_reasoning_to_client",
     "should_emit_tool_call_to_client",
     "should_include_tool_call_details_for_client",
-    "unregister_session_context",
 ]

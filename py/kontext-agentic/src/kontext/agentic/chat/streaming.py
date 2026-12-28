@@ -114,7 +114,7 @@ async def stream_chat_session(
             )
 
     async def _persist_event_line(event_json: str) -> str:
-        """Persist one harness event through the tracker (or pass it raw).
+        """Persist one run event through the tracker (or pass it raw).
 
         Event delivery must survive execution-tracking failures: an exception
         raised here would truncate the chunked HTTP response (the browser

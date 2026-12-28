@@ -1,18 +1,23 @@
-"""Application composition: agent blueprints + runtime creation.
+"""Application composition: static agent blueprints + runtime creation.
 
-Blueprints map an :class:`~kontext.agentic.core.AgentKind` to a declarative
-:class:`~kontext.agentic.core.AgentSpec` (instructions and tools). This module
-resolves the blueprint for the requested kind, builds the spec, and constructs
-the in-repo :class:`~kontext.agentic.core.runtime.AgentRuntime` with the provider
+Blueprints map an :class:`AgentKind` to a declarative :class:`AgentSpec`
+(instructions and tools). This module resolves the blueprint for the requested
+kind, builds the spec, and constructs the in-repo
+:class:`~kontext.agentic.core.runtime.AgentRuntime` with the provider
 ``ModelClient`` resolved from the run's model binding.
 """
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Awaitable, Callable
-from importlib import import_module
 
+from kontext.agentic.blueprints import (
+    build_chart_spec,
+    build_coordinator_spec,
+    build_notebook_spec,
+    build_python_spec,
+    build_sql_spec,
+)
 from kontext.agentic.core import AgentKind, AgentSpec, normalize_agent_kind
 from kontext.agentic.core.runtime import AgentCreationContext, AgentRuntime
 from kontext.llm import create_model_client
@@ -22,41 +27,26 @@ __all__ = [
     "AgentCreationContext",
     "create_agentic_system",
     "get_agent_blueprint",
-    "register_agent_blueprint",
 ]
-
-logger = logging.getLogger(__name__)
 
 AgentBlueprint = Callable[[AgentCreationContext], Awaitable[AgentSpec]]
 
-_BLUEPRINTS: dict[AgentKind, AgentBlueprint] = {}
-
-
-def register_agent_blueprint(kind: AgentKind | str, blueprint: AgentBlueprint) -> None:
-    """Register a blueprint that builds an :class:`AgentSpec` for a kind."""
-
-    _BLUEPRINTS[normalize_agent_kind(kind)] = blueprint
-
-
-_BLUEPRINTS_LOADED = False
-
-
-def _ensure_blueprints_loaded() -> None:
-    global _BLUEPRINTS_LOADED
-    if not _BLUEPRINTS_LOADED:
-        _BLUEPRINTS_LOADED = True
-        import_module("kontext.agentic.blueprints")
+_BLUEPRINTS: dict[AgentKind, AgentBlueprint] = {
+    AgentKind.COORDINATOR: build_coordinator_spec,
+    AgentKind.SQL: build_sql_spec,
+    AgentKind.CHART: build_chart_spec,
+    AgentKind.NOTEBOOK: build_notebook_spec,
+    AgentKind.PYTHON: build_python_spec,
+}
 
 
 def get_agent_blueprint(kind: AgentKind | str | None) -> AgentBlueprint:
-    """Return the registered blueprint for an agent kind."""
-
-    _ensure_blueprints_loaded()
+    """Return the blueprint builder for an agent kind."""
     normalized = normalize_agent_kind(kind)
-    try:
-        return _BLUEPRINTS[normalized]
-    except KeyError as exc:
-        raise LookupError(f"No agent blueprint registered for kind: {normalized!r}") from exc
+    blueprint = _BLUEPRINTS.get(normalized)
+    if blueprint is None:
+        raise LookupError(f"No agent blueprint registered for kind: {normalized!r}")
+    return blueprint
 
 
 async def create_agentic_system(

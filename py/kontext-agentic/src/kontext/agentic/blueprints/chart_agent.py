@@ -1,7 +1,7 @@
 """
 Chart Agent blueprint for Kontext Agentic.
 
-Builds a harness-neutral :class:`AgentSpec` for data visualization. No
+Builds a :class:`AgentSpec` for data visualization. No
 framework-specific code lives here.
 """
 

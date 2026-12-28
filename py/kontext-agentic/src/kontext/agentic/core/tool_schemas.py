@@ -1,20 +1,17 @@
-"""Framework-neutral tool JSON-schema rendering.
+"""Model-facing tool JSON-schema rendering.
 
 `render_tool_schema` defines Kontext's model-facing tool surface as a pure
 function of a tool callable: name, description, and a JSON-schema ``parameters``
-object derived from type hints and the callable's docstring. This is the
-reference any harness adapter must reproduce, so budget tests, conformance
-scenarios, and schema-size reasoning never need a harness SDK.
+object derived from type hints and the callable's docstring.
 
-Derivation contract (mirrors the reference harness, byte-for-byte on current
-tools):
+Derivation contract:
 
-- Container params (``self``), the return annotation, and ``RuntimeToolContext``
+- Container params (``self`` / the return annotation) and ``RuntimeToolContext``
   injections are excluded from the schema; the runtime injects them.
 - Parameter descriptions come from the docstring (``:param x:`` sections). A
   docstring with a type name is rendered as ``(type) description``.
 - ``Optional[T]`` unwraps to ``T``; PEP 604 unions (``T | None``) are rendered
-  as ``anyOf`` (the reference harness does not unwrap modern union syntax).
+  as ``anyOf``.
 - ``required`` lists parameters without defaults, in signature order, filtered
   to properties that could be serialized.
 - ``strict=True`` forbids additional properties and marks every property
@@ -44,11 +41,8 @@ from .toolkits import ToolCallable, ToolRuntimeSpec
 
 type ToolSchemaDocument = dict[str, Any]
 
-# Agno injects these parameter names (agent/team/run_context) plus media into
-# tool callables; they stay out of the model-facing tool schema.
-_CONTAINER_PARAMS = frozenset(
-    {"self", "return", "agent", "team", "run_context", "images", "videos", "audios", "files"}
-)
+# Container params and injected runtime contexts stay out of the tool schema.
+_CONTAINER_PARAMS = frozenset({"self", "return"})
 
 _UNION_ORIGINS: tuple[Any, ...] = (Union, types.UnionType)
 
@@ -264,7 +258,7 @@ def render_tool_schema(
     Accepts a `ToolRuntimeSpec` (its callable and name are used; metadata is
     honored only through the `strict`/`description` arguments) or a plain
     callable. Passing `description` replaces the docstring-derived description
-    entirely, mirroring how a harness advertises a declared description.
+    entirely, mirroring how a declared description replaces the docstring one.
     """
     tool_callable: ToolCallable = tool.callable if isinstance(tool, ToolRuntimeSpec) else tool
     tool_name: str = getattr(tool_callable, "__name__", "tool")

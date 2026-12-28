@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class AgentToolNames:
-    """Canonical tool names crossing the harness boundary."""
+    """Canonical tool names shared across the runtime boundary."""
 
     # Agno-style member delegation (coordinator -> specialist)
     DELEGATE_TASK_TO_MEMBER: str = "delegate_task_to_member"

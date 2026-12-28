@@ -1,10 +1,12 @@
+from typing import Any
+
 import pytest
 
 from kontext.agentic.core.client_policy import sanitize_chat_messages_for_client
 from kontext.agentic.core.tools import (
     ToolAction,
-    register_tool,
     reset_default_tool_registry_for_tests,
+    tool_meta,
 )
 from kontext.schema import (
     ArtifactType,
@@ -26,6 +28,10 @@ def clear_tool_registry():
     reset_default_tool_registry_for_tests()
 
 
+def _register_default_tool(*args: Any, **kwargs: Any) -> None:
+    tool_meta(*args, **kwargs)(lambda: None)
+
+
 def _make_tool_segment(tool_name: str, *, include_details: bool = True) -> ChatMessageSegment:
     seg = ChatToolCallSegment(
         segment_type="tool_call",
@@ -41,14 +47,14 @@ def _make_tool_segment(tool_name: str, *, include_details: bool = True) -> ChatM
 
 
 def test_non_local_drops_non_visible_tool_calls_and_strips_details_for_visible():
-    register_tool(
+    _register_default_tool(
         name="visible_tool",
         result_class=NotebookMutationResult,
         action=ToolAction.CREATE,
         artifact_type=ArtifactType.NOTEBOOK,
         emit_tool_call=True,
     )
-    register_tool(
+    _register_default_tool(
         name="hidden_tool",
         result_class=NotebookMutationResult,
         action=ToolAction.CREATE,
@@ -79,7 +85,7 @@ def test_non_local_drops_non_visible_tool_calls_and_strips_details_for_visible()
 
 
 def test_non_local_matches_tool_meta_by_display_name():
-    register_tool(
+    _register_default_tool(
         name="add_data_table",
         display_name="Create Data Table",
         result_class=NotebookMutationResult,
@@ -106,7 +112,7 @@ def test_non_local_matches_tool_meta_by_display_name():
 
 
 def test_local_dev_keeps_tool_call_details():
-    register_tool(
+    _register_default_tool(
         name="any_tool",
         result_class=NotebookMutationResult,
         action=ToolAction.CREATE,

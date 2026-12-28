@@ -3,7 +3,7 @@
 Split out of the ChatHandler so each concern is independently testable and
 the handler stays a thin orchestration facade:
 
-- `build_agent_creation_context` — assembles the harness-neutral context
+- `build_agent_creation_context` — assembles the neutral creation context
   (model runtime, attached data) used by agent creation.
 - `build_run_state_store` — the one composition-owned run-state store factory,
   used by agent creation and history reads.
@@ -198,7 +198,7 @@ async def record_session_token_usage(
     """Record a turn's neutral event usage onto cumulative session totals.
 
     ``token_delta`` is the sum of ``RunCompleted`` usage reported by the
-    harness during this turn (coordinator and sub-agents). The previous
+    runtime during this turn (coordinator and sub-agents). The previous
     session totals are loaded so the new cumulative values and the time-series
     delta stay consistent. ``last_turn_tokens_*`` and ``context_tokens``
     describe the turn that just finished for session-detail displays and are

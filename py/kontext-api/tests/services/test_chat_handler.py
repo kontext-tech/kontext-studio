@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from kontext.agentic.chat_handler import ChatHandler
+from kontext.agentic import chat_handler as chat_handler_module
 from kontext.common.utils.datetime_utils import utc_now
 from kontext.schema import (
     ArtifactAction,
@@ -43,7 +43,7 @@ class TestStreamAgentResponse:
     @pytest.fixture
     def chat_handler(self):
         """ChatHandler instance for testing."""
-        return ChatHandler()
+        return chat_handler_module
 
     @pytest.fixture
     def mock_agent(self):
@@ -284,7 +284,7 @@ class TestCreateAgent:
     @pytest.fixture
     def chat_handler(self):
         """ChatHandler instance for testing."""
-        return ChatHandler()
+        return chat_handler_module
 
     @pytest.fixture
     def chat_request(self):

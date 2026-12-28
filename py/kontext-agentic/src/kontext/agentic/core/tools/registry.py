@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum, StrEnum
 from typing import Any
@@ -60,7 +61,7 @@ class ToolMeta:
     """Metadata declared on a tool callable.
 
     Covers both the registry side (result parsing, artifact semantics, client
-    visibility) and the harness side (LLM-facing description and strict-schema
+    visibility) and the runtime side (LLM-facing description and strict-schema
     flags), so a tool declares its contract exactly once.
 
     Result contract — receipt plus reference: a tool that produces a durable
@@ -79,7 +80,7 @@ class ToolMeta:
     emit_tool_call: bool = False
     emit_result: bool = False
     external_execution: bool = False
-    # LLM-facing: rendered into the harness's tool schema.
+    # LLM-facing: rendered into the model-facing tool schema.
     description: str | None = None
     strict: bool = False
 
@@ -133,7 +134,6 @@ class ToolRegistry:
                 existing,
                 name,
             )
-
         self._registry[name] = meta
         self._display_name_index[resolved_display_name] = name
 
@@ -157,33 +157,6 @@ _DEFAULT_REGISTRY = ToolRegistry()
 def create_tool_registry(namespace: str = "default") -> ToolRegistry:
     """Create an isolated tool registry namespace."""
     return ToolRegistry(namespace=namespace)
-
-
-def register_tool(
-    name: str,
-    result_class: type[Any] | tuple[type[Any], ...] | None = None,
-    action: ToolAction = ToolAction.NONE,
-    artifact_type: ArtifactType | None = None,
-    display_name: str | None = None,
-    emit_tool_call: bool = False,
-    emit_result: bool = False,
-    external_execution: bool = False,
-    description: str | None = None,
-    strict: bool = False,
-) -> None:
-    """Register or overwrite tool metadata by internal tool name."""
-    _DEFAULT_REGISTRY.register_tool(
-        name=name,
-        result_class=result_class,
-        action=action,
-        artifact_type=artifact_type,
-        display_name=display_name,
-        emit_tool_call=emit_tool_call,
-        emit_result=emit_result,
-        external_execution=external_execution,
-        description=description,
-        strict=strict,
-    )
 
 
 def get_tool_meta(name: str) -> ToolMeta | None:
@@ -215,16 +188,11 @@ def get_declared_tool_meta(tool_callable: Any) -> ToolMeta | None:
     return getattr(metadata_source, _TOOL_META_ATTR, None)
 
 
-def register_tool_callable(
-    tool_callable: Any, registry: ToolRegistry | None = None
-) -> ToolMeta | None:
-    """Register metadata declared on a tool callable into a target registry."""
+def _register_declared_meta(registry: ToolRegistry, tool_callable: Any) -> None:
     meta = get_declared_tool_meta(tool_callable)
     if meta is None:
-        return None
-
-    active_registry = registry or _DEFAULT_REGISTRY
-    active_registry.register_tool(
+        return
+    registry.register_tool(
         name=meta.name,
         result_class=meta.result_class,
         action=meta.action,
@@ -236,18 +204,16 @@ def register_tool_callable(
         description=meta.description,
         strict=meta.strict,
     )
-    return meta
 
 
-def register_tools_from_callables(
-    tool_callables: list[Any] | tuple[Any, ...],
-    registry: ToolRegistry | None = None,
+def create_tool_registry_from_callables(
+    tool_callables: Sequence[Any], namespace: str = "runtime"
 ) -> ToolRegistry:
-    """Build a registry from explicitly provided tool callables."""
-    active_registry = registry or create_tool_registry()
+    """Build an isolated registry from callables that declare ``tool_meta``."""
+    registry = create_tool_registry(namespace=namespace)
     for tool_callable in tool_callables:
-        register_tool_callable(tool_callable, registry=active_registry)
-    return active_registry
+        _register_declared_meta(registry, tool_callable)
+    return registry
 
 
 def tool_meta(
@@ -529,13 +495,15 @@ class ToolResultParser:
         return segments
 
 
-register_tool(
+_DEFAULT_REGISTRY.register_tool(
     DELEGATE_TASK_TO_MEMBER_TOOL_NAME,
     display_name="Run Sub Agent",
     emit_tool_call=True,
     emit_result=True,
 )
-register_tool(
+# Legacy plural name from the retired Team runtime; kept for parsing old chat
+# history (see ts/schema/src/ai/tool-names.ts).
+_DEFAULT_REGISTRY.register_tool(
     DELEGATE_TASK_TO_MEMBERS_TOOL_NAME,
     display_name="Run Sub Agents",
     emit_tool_call=True,

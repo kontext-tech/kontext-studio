@@ -1,7 +1,7 @@
 """
 Notebook Agent blueprint for Kontext Agentic.
 
-Builds a harness-neutral :class:`AgentSpec` for notebook operations. No
+Builds a :class:`AgentSpec` for notebook operations. No
 framework-specific code lives here.
 
 Selective composition is flag-based (`allow_python`, `allow_charts`). Chart

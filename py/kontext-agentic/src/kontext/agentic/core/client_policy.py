@@ -2,7 +2,7 @@
 
 This belongs to the neutral streaming contract, not to any application tool:
 it decides which tool calls, arguments/results, and reasoning reach a client.
-Adapters apply it while converting harness events; application transports apply
+The runtime applies it while emitting run events; application transports apply
 it to history reads.
 """
 

@@ -15,7 +15,6 @@ from kontext.agentic.core import (
     ToolExecutionContext,
     agent_context_scope,
     create_kontext_session_state,
-    unregister_session_context,
 )
 from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.notebook_tool import NotebookTools
@@ -180,52 +179,48 @@ async def test_persist_python_execution_state_updates_code_and_outputs(
         )
     )
 
-    try:
-        with agent_context_scope(
-            AgentContext(project_id=str(sample_project.id), session_id=session_id),
-            tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
-        ):
-            result_json = await tools.persist_python_execution_state(
-                notebook_id=notebook_id,
-                block_id=str(code_block.root.id),
-                execution_run_id=execution_run_id,
-                title="Final code",
-            )
-
-        payload = json.loads(result_json)
-        assert payload["success"] is True
-        assert payload["notebookId"] == notebook_id
-        assert payload["blockId"] == str(code_block.root.id)
-        assert file_service_mock.update_notebook.await_count == 1
-
-        saved_notebook = NotebookDocument.model_validate_json(stored_content["value"])
-        saved_code_block = next(
-            (
-                block.root
-                for block in saved_notebook.blocks
-                if isinstance(block.root, CodeBlock)
-                and str(block.root.id) == str(code_block.root.id)
-            ),
-            None,
+    with agent_context_scope(
+        AgentContext(project_id=str(sample_project.id), session_id=session_id),
+        tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
+    ):
+        result_json = await tools.persist_python_execution_state(
+            notebook_id=notebook_id,
+            block_id=str(code_block.root.id),
+            execution_run_id=execution_run_id,
+            title="Final code",
         )
-        assert saved_code_block is not None
-        assert saved_code_block.data.code == "print('final')"
-        assert saved_code_block.data.title == "Final code"
-        assert saved_code_block.data.is_executing is False
-        assert saved_code_block.data.last_executed is not None
-        assert saved_code_block.data.outputs is not None
 
-        first_output = saved_code_block.data.outputs[0].root
-        assert isinstance(first_output, CodeTextOutput)
-        assert first_output.content == "ok"
-        second_output = saved_code_block.data.outputs[1].root
-        assert isinstance(second_output, CodeImageOutput)
-        assert second_output.content == "ZmFrZS1wbG90"
-        third_output = saved_code_block.data.outputs[2].root
-        assert isinstance(third_output, CodeJsonOutput)
-        assert third_output.content == '{"r2": 0.93}'
-    finally:
-        unregister_session_context(session_id)
+    payload = json.loads(result_json)
+    assert payload["success"] is True
+    assert payload["notebookId"] == notebook_id
+    assert payload["blockId"] == str(code_block.root.id)
+    assert file_service_mock.update_notebook.await_count == 1
+
+    saved_notebook = NotebookDocument.model_validate_json(stored_content["value"])
+    saved_code_block = next(
+        (
+            block.root
+            for block in saved_notebook.blocks
+            if isinstance(block.root, CodeBlock) and str(block.root.id) == str(code_block.root.id)
+        ),
+        None,
+    )
+    assert saved_code_block is not None
+    assert saved_code_block.data.code == "print('final')"
+    assert saved_code_block.data.title == "Final code"
+    assert saved_code_block.data.is_executing is False
+    assert saved_code_block.data.last_executed is not None
+    assert saved_code_block.data.outputs is not None
+
+    first_output = saved_code_block.data.outputs[0].root
+    assert isinstance(first_output, CodeTextOutput)
+    assert first_output.content == "ok"
+    second_output = saved_code_block.data.outputs[1].root
+    assert isinstance(second_output, CodeImageOutput)
+    assert second_output.content == "ZmFrZS1wbG90"
+    third_output = saved_code_block.data.outputs[2].root
+    assert isinstance(third_output, CodeJsonOutput)
+    assert third_output.content == '{"r2": 0.93}'
 
 
 @pytest.mark.asyncio
@@ -300,42 +295,39 @@ async def test_import_executed_python_updates_existing_block_and_materializes_da
         }
     )
 
-    try:
-        with agent_context_scope(
-            AgentContext(project_id=str(sample_project.id), session_id=session_id),
-            tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
-        ):
-            result_json = await tools.import_executed_python(
-                notebook_id=notebook_id,
-                block_id=str(code_block.root.id),
-                title="Final analysis",
-                execution_run_id=execution_run_id,
-                run_context=run_context,
-            )
+    with agent_context_scope(
+        AgentContext(project_id=str(sample_project.id), session_id=session_id),
+        tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
+    ):
+        result_json = await tools.import_executed_python(
+            notebook_id=notebook_id,
+            block_id=str(code_block.root.id),
+            title="Final analysis",
+            execution_run_id=execution_run_id,
+            run_context=run_context,
+        )
 
-        payload = json.loads(result_json)
-        assert payload["success"] is True
-        assert payload["blockId"] == str(code_block.root.id)
+    payload = json.loads(result_json)
+    assert payload["success"] is True
+    assert payload["blockId"] == str(code_block.root.id)
 
-        saved_notebook = NotebookDocument.model_validate_json(stored_content["value"])
-        assert len(saved_notebook.blocks) == 2
+    saved_notebook = NotebookDocument.model_validate_json(stored_content["value"])
+    assert len(saved_notebook.blocks) == 2
 
-        first_block = saved_notebook.blocks[0].root
-        second_block = saved_notebook.blocks[1].root
-        assert isinstance(first_block, SqlBlock)
-        assert isinstance(second_block, CodeBlock)
-        assert str(second_block.id) == str(code_block.root.id)
-        assert first_block.data.data_ref is not None
-        assert first_block.data.data_ref.data_id == data_id
-        assert first_block.data.code == "SELECT amount FROM bronze.transactions"
-        assert second_block.data.code.startswith("df = await kontext.load_data(")
-        assert second_block.data.title == "Final analysis"
-        assert second_block.data.outputs is not None
-        assert isinstance(second_block.data.outputs[0].root, CodeTextOutput)
-        assert second_block.data.outputs[0].root.content == "ok"
-        assert second_block.data.last_executed is not None
-    finally:
-        unregister_session_context(session_id)
+    first_block = saved_notebook.blocks[0].root
+    second_block = saved_notebook.blocks[1].root
+    assert isinstance(first_block, SqlBlock)
+    assert isinstance(second_block, CodeBlock)
+    assert str(second_block.id) == str(code_block.root.id)
+    assert first_block.data.data_ref is not None
+    assert first_block.data.data_ref.data_id == data_id
+    assert first_block.data.code == "SELECT amount FROM bronze.transactions"
+    assert second_block.data.code.startswith("df = await kontext.load_data(")
+    assert second_block.data.title == "Final analysis"
+    assert second_block.data.outputs is not None
+    assert isinstance(second_block.data.outputs[0].root, CodeTextOutput)
+    assert second_block.data.outputs[0].root.content == "ok"
+    assert second_block.data.last_executed is not None
 
 
 @pytest.mark.asyncio
@@ -443,22 +435,19 @@ async def test_add_python_returns_created_block_id(
         allow_python_blocks=True,
     )
 
-    try:
-        with agent_context_scope(
-            AgentContext(project_id=str(sample_project.id), session_id=session_id),
-            tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
-        ):
-            result_json = await tools.add_python(
-                notebook_id=notebook_id,
-                code="print('hello')",
-                title="Analysis block",
-            )
+    with agent_context_scope(
+        AgentContext(project_id=str(sample_project.id), session_id=session_id),
+        tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
+    ):
+        result_json = await tools.add_python(
+            notebook_id=notebook_id,
+            code="print('hello')",
+            title="Analysis block",
+        )
 
-        payload = json.loads(result_json)
-        assert payload["success"] is True
-        assert payload["blockId"]
-    finally:
-        unregister_session_context(session_id)
+    payload = json.loads(result_json)
+    assert payload["success"] is True
+    assert payload["blockId"]
 
 
 @pytest.mark.asyncio
@@ -607,30 +596,25 @@ async def test_notebook_python_execution_attributes_runs_to_notebook_actor(sampl
     )
 
     session_id = "chat-session-id"
-    try:
-        with agent_context_scope(
-            AgentContext(project_id=str(sample_project.id), session_id=session_id),
-            tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
-        ):
-            result_json = await tools.execute_python_code(
-                notebook_id=notebook_id,
-                block_id=str(code_block.root.id),
-                code="print('executed')",
-            )
-        payload = json.loads(result_json)
-        assert payload["success"] is True
-        assert payload["executionMode"] == "draft"
-
-        notebook_exec_await_args = (
-            tools.python_execution_service.execute_notebook_code_async.await_args
+    with agent_context_scope(
+        AgentContext(project_id=str(sample_project.id), session_id=session_id),
+        tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
+    ):
+        result_json = await tools.execute_python_code(
+            notebook_id=notebook_id,
+            block_id=str(code_block.root.id),
+            code="print('executed')",
         )
-        assert notebook_exec_await_args is not None
-        execute_kwargs = notebook_exec_await_args.kwargs
-        assert execute_kwargs["triggered_by"] == agent_actor("notebook_tool")
-        # A code-override draft must not touch the notebook document.
-        file_service_mock.update_notebook.assert_not_awaited()
-    finally:
-        unregister_session_context(session_id)
+    payload = json.loads(result_json)
+    assert payload["success"] is True
+    assert payload["executionMode"] == "draft"
+
+    notebook_exec_await_args = tools.python_execution_service.execute_notebook_code_async.await_args
+    assert notebook_exec_await_args is not None
+    execute_kwargs = notebook_exec_await_args.kwargs
+    assert execute_kwargs["triggered_by"] == agent_actor("notebook_tool")
+    # A code-override draft must not touch the notebook document.
+    file_service_mock.update_notebook.assert_not_awaited()
 
 
 def _session_state_with_notebooks(
