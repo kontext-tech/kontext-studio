@@ -22,22 +22,23 @@ inspect and re-run.
 
 <p align="center"><sub>Ask a question. Keep the proof: the SQL, chart, Python code, or reproducible notebook behind the answer.</sub></p>
 
-## What you get
+## Core features
 
-- **Ask questions, get evidence** — a coordinator routes work to SQL, chart,
-  notebook, and Python steps, and every step stays visible.
-- **Keep the proof** — answers become data tables, charts, and notebooks that
-  mix prose, SQL, Python, and diagrams.
+- **Open source, local-first** — the app, API, job worker, SQL, and Python
+  kernels run on your machine, and workspace data stays in your local workspace.
+- **Local models for private data** — connect Ollama or LM Studio to keep
+  prompts and included data on your machine; data is not sent to a model
+  provider or used for training. Cloud providers are optional and receive the
+  prompt and included data under their terms.
+- **Inspect and re-run** — a coordinator routes work to SQL, chart, notebook,
+  and Python specialists, and every tool call stays visible. Answers keep their
+  SQL, Python, chart configuration, and saved results; re-run saved work locally
+  without new model calls or tokens.
+- **Curated knowledge graph (OKF)** — define metrics, entities, joins, and
+  golden queries as linked concepts in the Open Knowledge Format (OKF), the open
+  specification introduced by Google. Agents use verified, fresh concepts only.
 - **Your sources** — a managed local lakehouse plus DuckDB, SQLite, PostgreSQL,
   and MySQL connections over data you already have.
-- **Your models** — Ollama or LM Studio locally, or cloud providers such as
-  OpenAI, Anthropic, Gemini, and Bedrock.
-- **Grounded context** — curated definitions for metrics, joins, and golden
-  queries you can review before agents use them.
-- **Local workspace, explicit model data sharing** — the app, API, job worker,
-  SQL, and Python kernels run on your machine. Cloud models receive the prompt
-  and included schema, samples, query results, and tool outputs; use Ollama or
-  LM Studio to keep model processing local too.
 
 ## Install
 
@@ -94,6 +95,8 @@ a project, connect data, and start a notebook.
 
 ## Documentation
 
+- [Product overview](https://kontext.tech/) — what Kontext Studio is, what stays
+  local, and how models receive data.
 - [User guide](https://docs.kontext.tech/user-guide/) — install, projects, data
   sources, notebooks, charts, Python, agents, and settings.
 - [Developer guide](https://docs.kontext.tech/develop/) — architecture, package

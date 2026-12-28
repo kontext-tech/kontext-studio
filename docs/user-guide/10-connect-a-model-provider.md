@@ -11,7 +11,8 @@ available to every project you can open.
 ## What a model receives
 
 The workspace, SQL queries, and Python execution stay on your machine. A local
-model also processes prompts locally. A cloud or external endpoint receives the
+model also processes prompts and included data locally, so they are not sent to
+a provider or used for training. A cloud or external endpoint receives the
 prompt and the context needed to answer it, which can include table and column
 names, attachment metadata, code, tool results, and query-result previews with
 data rows. The provider's terms govern how it handles them.

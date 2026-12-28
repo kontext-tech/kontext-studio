@@ -48,7 +48,7 @@ export default defineConfig({
       starlight({
          title: "Kontext Studio Docs",
          description:
-            "Kontext Studio documentation: install the open-source, local-first AI analyst, connect data and AI models, and inspect or re-run SQL, Python, charts, and notebooks.",
+            "Documentation for Kontext Studio, the open-source, local-first AI analyst for sensitive data.",
          logo: {
             light: "./src/assets/logo.svg",
             dark: "./src/assets/logo-dark.svg",

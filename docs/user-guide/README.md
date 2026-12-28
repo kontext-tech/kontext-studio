@@ -5,6 +5,9 @@ Connect your files and databases, bring your own model, and ask questions.
 Every answer includes the SQL, charts, Python code, or notebooks behind it,
 ready to inspect and re-run.
 
+For product features and the local-first design, see the
+[Kontext Studio overview](https://kontext.tech/).
+
 Each page covers one workflow and the screens and controls you need. Start
 with installation if you are new, or jump to the task you need.
 

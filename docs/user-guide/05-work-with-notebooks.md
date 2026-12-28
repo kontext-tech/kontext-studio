@@ -48,6 +48,9 @@ The alias makes the result available to Python blocks without running the query
 again. A **Python** block runs in the project runtime and stores its outputs. A
 **chart** block holds its configuration and the data it visualizes.
 
+Saved results stay in the document. Re-running a SQL, Python, or chart block
+runs on your machine and does not call the model.
+
 <!-- docs:capture 05-work-with-notebooks hash=c3ce347cacb1 -->
 1. A notebook is an ordered list of typed blocks. Text blocks cover headings, paragraphs, lists, and quotes.
    ![A notebook is an ordered list of typed blocks. Text blocks cover headings, paragraphs, lists, and quotes.](assets/05-work-with-notebooks/structure.png)
