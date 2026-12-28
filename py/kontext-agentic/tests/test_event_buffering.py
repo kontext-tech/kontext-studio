@@ -5,12 +5,7 @@ Test script to validate event buffering optimization.
 import asyncio
 
 from kontext.agentic.core.streaming import EventBuffer
-from kontext.schema import (
-    ContentDeltaEventData,
-    EventData,
-    RunEvent,
-    SimpleRunEvent,
-)
+from kontext.schema import RunEvent, SimpleRunEvent
 
 
 async def test_event_buffering():
@@ -104,17 +99,14 @@ async def test_reasoning_buffering():
         SimpleRunEvent(
             event_type=RunEvent.CONTENTDELTA,
             reasoning="Thinking ",
-            event_data=EventData(root=ContentDeltaEventData(content_type="str")),
         ),
         SimpleRunEvent(
             event_type=RunEvent.CONTENTDELTA,
             reasoning="about ",
-            event_data=EventData(root=ContentDeltaEventData(content_type="str")),
         ),
         SimpleRunEvent(
             event_type=RunEvent.CONTENTDELTA,
             reasoning="Life...",
-            event_data=EventData(root=ContentDeltaEventData(content_type="str")),
         ),
     ]
 
@@ -142,13 +134,11 @@ async def test_reasoning_buffering():
             event_type=RunEvent.CONTENTDELTA,
             content="Hello ",
             reasoning="Start ",
-            event_data=EventData(root=ContentDeltaEventData(content_type="str")),
         ),
         SimpleRunEvent(
             event_type=RunEvent.CONTENTDELTA,
             content="World",
             reasoning="End",
-            event_data=EventData(root=ContentDeltaEventData(content_type="str")),
         ),
     ]
 

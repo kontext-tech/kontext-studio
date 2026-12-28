@@ -5793,103 +5793,6 @@
     "additionalProperties": false,
     "description": "Query model"
    },
-   "DataStateType": {
-    "type": "string",
-    "enum": [
-     "persistent",
-     "transient"
-    ],
-    "x-enumValues": [
-     {
-      "name": "Persistent",
-      "pythonName": "PERSISTENT",
-      "value": 0,
-      "wireValue": "persistent"
-     },
-     {
-      "name": "Transient",
-      "pythonName": "TRANSIENT",
-      "value": 1,
-      "wireValue": "transient"
-     }
-    ],
-    "x-enum-varnames": [
-     "PERSISTENT",
-     "TRANSIENT"
-    ],
-    "description": "Type of data entry in session state"
-   },
-   "DataStateEntry": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "description": "Data ID (persistent file ID or transient UUID)"
-     },
-     "type": {
-      "description": "Whether this is a persistent file or transient in-memory data table",
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/DataStateType"
-       }
-      ]
-     },
-     "persistentId": {
-      "description": "Persistent file ID after promotion (if this data table was promoted from transient)",
-      "nullable": true,
-      "type": "string"
-     },
-     "sql": {
-      "description": "SQL query that generated this data table (if applicable)",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "type"
-    ],
-    "additionalProperties": false,
-    "description": "Data-state entry in Agno session state for cross-agent coordination"
-   },
-   "ArtifactStateEntry": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "description": "Artifact ID (file ID)"
-     },
-     "type": {
-      "description": "Type of artifact (Notebook, Chart)",
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/ArtifactType"
-       }
-      ]
-     },
-     "title": {
-      "type": "string",
-      "description": "Display title of the artifact"
-     },
-     "createdAt": {
-      "type": "string",
-      "description": "ISO timestamp of creation"
-     },
-     "modifiedAt": {
-      "description": "ISO timestamp of last modification",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "type",
-     "title",
-     "createdAt"
-    ],
-    "additionalProperties": false,
-    "description": "Artifact entry in Agno session state for cross-agent coordination"
-   },
    "SharedArtifactDescriptor": {
     "type": "object",
     "properties": {
@@ -10675,51 +10578,6 @@
     "additionalProperties": false,
     "description": "Result for unified discovery across tables, curated knowledge, and documents"
    },
-   "ExternalExecutionRequirement": {
-    "type": "object",
-    "properties": {
-     "toolExecution": {
-      "nullable": true,
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/ToolExecution"
-       }
-      ]
-     },
-     "externalExecutionResult": {
-      "nullable": true
-     }
-    },
-    "additionalProperties": false,
-    "description": "Requirement for an external execution result to resume an agent run"
-   },
-   "ToolExecution": {
-    "type": "object",
-    "properties": {
-     "toolName": {
-      "nullable": true,
-      "type": "string"
-     },
-     "toolArgs": {
-      "nullable": true,
-      "type": "object",
-      "additionalProperties": true
-     },
-     "toolCallId": {
-      "nullable": true,
-      "type": "string"
-     },
-     "externalExecutionRequired": {
-      "default": true,
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "externalExecutionRequired"
-    ],
-    "additionalProperties": false,
-    "description": "Execution record for a tool call requiring external processing"
-   },
    "ToolCallResult": {
     "anyOf": [
      {
@@ -11175,7 +11033,6 @@
      "run_started",
      "run_completed",
      "run_error",
-     "run_cancelled",
      "run_paused",
      "content_delta",
      "run_usage",
@@ -11203,45 +11060,39 @@
       "wireValue": "run_error"
      },
      {
-      "name": "RunCancelled",
-      "pythonName": "RUNCANCELLED",
-      "value": 3,
-      "wireValue": "run_cancelled"
-     },
-     {
       "name": "RunPaused",
       "pythonName": "RUNPAUSED",
-      "value": 4,
+      "value": 3,
       "wireValue": "run_paused"
      },
      {
       "name": "ContentDelta",
       "pythonName": "CONTENTDELTA",
-      "value": 5,
+      "value": 4,
       "wireValue": "content_delta"
      },
      {
       "name": "RunUsage",
       "pythonName": "RUNUSAGE",
-      "value": 6,
+      "value": 5,
       "wireValue": "run_usage"
      },
      {
       "name": "ToolCallStarted",
       "pythonName": "TOOLCALLSTARTED",
-      "value": 7,
+      "value": 6,
       "wireValue": "tool_call_started"
      },
      {
       "name": "ToolCallCompleted",
       "pythonName": "TOOLCALLCOMPLETED",
-      "value": 8,
+      "value": 7,
       "wireValue": "tool_call_completed"
      },
      {
       "name": "ArtifactChanged",
       "pythonName": "ARTIFACTCHANGED",
-      "value": 9,
+      "value": 8,
       "wireValue": "artifact_changed"
      }
     ],
@@ -11249,7 +11100,6 @@
      "RUNSTARTED",
      "RUNCOMPLETED",
      "RUNERROR",
-     "RUNCANCELLED",
      "RUNPAUSED",
      "CONTENTDELTA",
      "RUNUSAGE",
@@ -11330,25 +11180,9 @@
     },
     "additionalProperties": false
    },
-   "ContentDeltaEventData": {
-    "type": "object",
-    "properties": {
-     "contentType": {
-      "description": "Type of content",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
    "RunCompletedEventData": {
     "type": "object",
     "properties": {
-     "contentType": {
-      "description": "Type of content",
-      "nullable": true,
-      "type": "string"
-     },
      "usage": {
       "description": "Token usage for the completed run",
       "nullable": true,
@@ -11447,11 +11281,6 @@
    "RunPausedEventData": {
     "type": "object",
     "properties": {
-     "model": {
-      "description": "Model name",
-      "nullable": true,
-      "type": "string"
-     },
      "runId": {
       "description": "Run identifier",
       "nullable": true,
@@ -11463,14 +11292,6 @@
       "type": "string",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "activeRequirements": {
-      "description": "Active requirements for resuming the run",
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/ExternalExecutionRequirement"
-      }
      },
      "toolCalls": {
       "description": "Tool calls that require external execution",
@@ -11554,9 +11375,6 @@
     "anyOf": [
      {
       "$ref": "#/components/schemas/RunStartedEventData"
-     },
-     {
-      "$ref": "#/components/schemas/ContentDeltaEventData"
      },
      {
       "$ref": "#/components/schemas/RunCompletedEventData"

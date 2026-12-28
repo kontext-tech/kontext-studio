@@ -38,9 +38,6 @@ import {
 } from "../src/ai/actions.js";
 import {
    AgentSessionStateSchema,
-   ArtifactStateEntrySchema,
-   DataStateEntrySchema,
-   DataStateTypeSchema,
    SharedArtifactDescriptorSchema
 } from "../src/ai/agent-state.js";
 import {
@@ -83,7 +80,6 @@ import {
    ChatToolCallSegmentSchema,
    EventDataSchema,
    RunCompletedEventDataSchema,
-   ContentDeltaEventDataSchema,
    RunEventSchema,
    RunPausedEventDataSchema,
    RunStartedEventDataSchema,
@@ -106,7 +102,6 @@ import {
    ChartResultSchema,
    DiscoveryResultSchema,
    DocumentSearchItemSchema,
-   ExternalExecutionRequirementSchema,
    KnowledgeSearchResultSchema,
    KnowledgeSaveResultSchema,
    NotebookBatchResultSchema,
@@ -128,8 +123,7 @@ import {
    SqlExecutionResultSchema,
    SqlValidationBatchResultSchema,
    SqlValidationResultSchema,
-   ToolCallResultSchema,
-   ToolExecutionSchema
+   ToolCallResultSchema
 } from "../src/ai/tool-results.js";
 import {
    ArtifactActionTypeSchema,
@@ -386,16 +380,6 @@ function registerDefinitions() {
    });
 
    // Agent session state schemas
-   z.globalRegistry.add(DataStateTypeSchema, {
-      id: "DataStateType"
-   });
-   z.globalRegistry.add(DataStateEntrySchema, {
-      id: "DataStateEntry"
-   });
-
-   z.globalRegistry.add(ArtifactStateEntrySchema, {
-      id: "ArtifactStateEntry"
-   });
    z.globalRegistry.add(SharedArtifactDescriptorSchema, {
       id: "SharedArtifactDescriptor"
    });
@@ -714,12 +698,6 @@ function registerDefinitions() {
    z.globalRegistry.add(DiscoveryResultSchema, {
       id: "DiscoveryResult"
    });
-   z.globalRegistry.add(ExternalExecutionRequirementSchema, {
-      id: "ExternalExecutionRequirement"
-   });
-   z.globalRegistry.add(ToolExecutionSchema, {
-      id: "ToolExecution"
-   });
    z.globalRegistry.add(ToolCallResultSchema, {
       id: "ToolCallResult"
    });
@@ -781,9 +759,6 @@ function registerDefinitions() {
    z.globalRegistry.add(ToolCallSchema, { id: "ToolCall" });
    z.globalRegistry.add(RunStartedEventDataSchema, {
       id: "RunStartedEventData"
-   });
-   z.globalRegistry.add(ContentDeltaEventDataSchema, {
-      id: "ContentDeltaEventData"
    });
    z.globalRegistry.add(RunCompletedEventDataSchema, {
       id: "RunCompletedEventData"

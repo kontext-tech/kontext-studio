@@ -96,10 +96,8 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
          let nextToolOutputs: ToolCall[] | undefined = undefined;
          let nextRunId: string | undefined = undefined;
          let iteration = 0;
-         // Per-model-call usage events stream mid-run; when present they are
-         // counted live and RunCompleted usage reconciles instead of adding again.
-         let rootUsageStreamed = false;
-         let memberUsageStreamed = false;
+         // Per-model-call usage streams live; RunCompleted finalizes context
+         // and aggregates metadata without adding token deltas again.
          let streamedRootInbound = 0;
          let streamedRootOutbound = 0;
 
@@ -162,27 +160,6 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             };
          };
 
-         // Keep the session's displayed totals in step with the backend, which
-         // persists the same per-run deltas when the stream finishes. Member
-         // run completions also count toward the session total, but only the
-         // coordinator's completion defines latest-turn/context usage.
-         const recordRunTokenUsage = (
-            usage: RunTokenUsage | null | undefined,
-            isSubAgent = false
-         ) => {
-            if (!usage) {
-               return;
-            }
-            const currentSession = get().chatSession;
-            if (!currentSession || currentSession.id !== sessionId) {
-               return;
-            }
-            const nextSession = withTokenDelta(currentSession, usage);
-            state.setChatSession(
-               isSubAgent ? nextSession : withRootTurnUsage(nextSession, usage)
-            );
-         };
-
          // Stack of tool call IDs that are currently "open" for delegation
          const delegationStack: string[] = [];
 
@@ -238,12 +215,10 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             }
             const nextSession = withTokenDelta(currentSession, usage);
             if (usageData?.parentRunId) {
-               memberUsageStreamed = true;
                state.setChatSession(nextSession);
                attachSubAgentUsage(usage, usageData.agentName, true);
                return;
             }
-            rootUsageStreamed = true;
             streamedRootInbound += usage.inputTokens ?? 0;
             streamedRootOutbound += usage.outputTokens ?? 0;
             state.setChatSession(
@@ -479,17 +454,12 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                                  completedData.usage,
                                  completedData.agentName
                               );
-                              if (!memberUsageStreamed) {
-                                 recordRunTokenUsage(completedData.usage, true);
-                              }
                               break;
                            }
                            state.updateMessage(aiMessageId, {
                               status: "completed"
                            });
-                           if (!rootUsageStreamed) {
-                              recordRunTokenUsage(completedData?.usage);
-                           } else if (completedData?.usage) {
+                           if (completedData?.usage) {
                               const currentSession = get().chatSession;
                               if (
                                  currentSession &&
@@ -628,11 +598,6 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                         }
                         case RunEvent.run_error:
                            handleRunError(event);
-                           break;
-                        case RunEvent.run_cancelled:
-                           state.updateMessage(aiMessageId, {
-                              status: "completed"
-                           });
                            break;
                         case RunEvent.tool_call_started:
                            handleToolCallStarted(

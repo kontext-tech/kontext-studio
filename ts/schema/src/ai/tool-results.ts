@@ -388,27 +388,6 @@ export const DiscoveryResultSchema = BaseToolResultSchema.extend({
 );
 
 /**
- * HITL / External Execution Models
- */
-export const ToolExecutionSchema = z
-   .object({
-      toolName: z.string().nullish(),
-      toolArgs: z.record(z.string(), z.any()).nullish(),
-      toolCallId: z.string().nullish(),
-      externalExecutionRequired: z.boolean().default(true)
-   })
-   .describe("Execution record for a tool call requiring external processing");
-
-export const ExternalExecutionRequirementSchema = z
-   .object({
-      toolExecution: ToolExecutionSchema.nullish(),
-      externalExecutionResult: z.any().nullish() // Typed more broadly as any for runtime flexibility
-   })
-   .describe(
-      "Requirement for an external execution result to resume an agent run"
-   );
-
-/**
  * Union type for any tool result that can be produced by Kontext Agentic tools.
  *
  * NOTE: keep this a flat `z.union` with the untyped `BaseToolResult` fallback
@@ -498,8 +477,4 @@ export type NotebookMultiBlockResult = z.infer<
    typeof NotebookMultiBlockResultSchema
 >;
 export type NotebookDataResult = z.infer<typeof NotebookDataResultSchema>;
-export type ToolExecution = z.infer<typeof ToolExecutionSchema>;
-export type ExternalExecutionRequirement = z.infer<
-   typeof ExternalExecutionRequirementSchema
->;
 export type ToolCallResult = z.infer<typeof ToolCallResultSchema>;

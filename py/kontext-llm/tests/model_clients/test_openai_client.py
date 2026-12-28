@@ -126,7 +126,7 @@ def test_request_kwargs_native_uses_max_completion_tokens_and_usage_stream() -> 
     assert "max_tokens" not in kwargs
 
 
-def test_request_kwargs_compatible_uses_max_tokens_without_strict_or_stream_options() -> None:
+def test_request_kwargs_compatible_uses_max_tokens_without_strict_but_requests_usage() -> None:
     binding = make_binding(
         connection_kind="deepseek",
         adapter_type="openai_compatible",
@@ -140,7 +140,7 @@ def test_request_kwargs_compatible_uses_max_tokens_without_strict_or_stream_opti
 
     assert kwargs["max_tokens"] == 512
     assert "max_completion_tokens" not in kwargs
-    assert "stream_options" not in kwargs
+    assert kwargs["stream_options"] == {"include_usage": True}
     assert "strict" not in kwargs["tools"][0]["function"]
     assert "reasoning_effort" not in kwargs
 
@@ -298,3 +298,42 @@ async def test_client_maps_provider_exception_to_failed_event(monkeypatch: Any) 
     events = [event async for event in client.stream(request)]
 
     assert events == [ModelFailed(message="bad key", kind="authentication")]
+
+
+async def test_client_falls_back_when_compatible_provider_rejects_stream_options(
+    monkeypatch: Any,
+) -> None:
+    binding = make_binding(
+        connection_kind="ollama",
+        adapter_type="openai_compatible",
+        canonical_model_id="ollama/qwen",
+        provider_model_name="qwen",
+    )
+    client = OpenAIClient(resolve_client_settings(resolved_config=binding))
+    request = ModelRequest(messages=(ModelMessage(role="user", parts=(TextPart(text="hi"),)),))
+    calls: list[dict[str, Any]] = []
+
+    class _Completions:
+        async def create(self, **kwargs: Any) -> Any:
+            calls.append(kwargs)
+            if "stream_options" in kwargs:
+                raise _StatusError("unsupported parameter: stream_options", 400)
+            return _fake_stream([_chunk(content="ok"), _chunk(finish_reason="stop")])
+
+    class _FakeClient:
+        chat = SimpleNamespace(completions=_Completions())
+
+        async def __aenter__(self) -> _FakeClient:
+            return self
+
+        async def __aexit__(self, *args: Any) -> None:
+            return None
+
+    monkeypatch.setattr(client, "_make_client", lambda: _FakeClient())
+
+    events = [event async for event in client.stream(request)]
+
+    assert len(calls) == 2
+    assert calls[0]["stream_options"] == {"include_usage": True}
+    assert "stream_options" not in calls[1]
+    assert events == [TextDelta(text="ok"), ModelCompleted(stop_reason="stop")]

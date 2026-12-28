@@ -317,34 +317,6 @@ class ExecutionLifecycleService:
             )
             return event
 
-        if event.event_type == RunEvent.RUNCANCELLED:
-            payload = {
-                "status": "cancelled",
-                "chatSessionId": str(chat_session_id),
-                "platformRunId": str(platform_run_id),
-            }
-            await run_service.update_status_async(
-                platform_run_id,
-                status="Canceled",
-                error_message=event.error_details or "Run cancelled",
-                result_data=json.dumps(payload),
-            )
-            await context_service.upsert_context_async(
-                run_id=platform_run_id,
-                waiting_for_input=False,
-            )
-            await log_service.add_log_async(
-                job_run_id=platform_run_id,
-                level=LogLevel.WARNING,
-                message="Execution run cancelled",
-                data=json.dumps(payload),
-            )
-            await WorkflowOrchestrationService().handle_run_status_change_async(
-                project_id=project_id,
-                run_id=platform_run_id,
-            )
-            return event
-
         return event
 
     async def validate_run_input_request_async(
@@ -562,32 +534,6 @@ class ExecutionLifecycleService:
                 project_id=project_id,
                 run_id=run_id,
             )
-        elif event.event_type == RunEvent.RUNCANCELLED:
-            payload = {
-                "status": "cancelled",
-                "chatSessionId": str(chat_session_id),
-            }
-            await run_service.update_status_async(
-                run_id,
-                status="Canceled",
-                error_message=event.error_details or "Run cancelled",
-                result_data=json.dumps(payload, default=str),
-            )
-            await context_service.upsert_context_async(
-                run_id=run_id,
-                waiting_for_input=False,
-            )
-            await self._append_run_log(
-                project_id=project_id,
-                run_id=run_id,
-                message="Execution run cancelled after external input",
-                level=LogLevel.WARNING,
-                data=payload,
-            )
-            await WorkflowOrchestrationService().handle_run_status_change_async(
-                project_id=project_id,
-                run_id=run_id,
-            )
 
     async def mark_resume_failed_async(
         self,
@@ -714,10 +660,8 @@ def _with_platform_run_id(event: SimpleRunEvent, platform_run_id: UUID) -> Simpl
         event_id=event.event_id,
         event_data=EventData(
             RunPausedEventData(
-                model=pause_data.model,
                 run_id=pause_data.run_id,
                 platform_run_id=str(platform_run_id),
-                active_requirements=pause_data.active_requirements,
                 tool_calls=pause_data.tool_calls,
             )
         ),

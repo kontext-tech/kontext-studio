@@ -171,9 +171,18 @@ describe("chatSessionStore artifact event flow", () => {
       const chatService: Partial<ChatSessionService> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
+               eventType: "run_usage",
+               eventData: {
+                  usage: {
+                     inputTokens: 250,
+                     outputTokens: 60,
+                     totalTokens: 310
+                  }
+               }
+            });
+            await options.onEvent?.({
                eventType: "run_completed",
                eventData: {
-                  contentType: "str",
                   usage: {
                      inputTokens: 250,
                      outputTokens: 60,
@@ -265,9 +274,21 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
+               eventType: "run_usage",
+               eventData: {
+                  usage: {
+                     inputTokens: 680,
+                     outputTokens: 70,
+                     totalTokens: 750
+                  },
+                  agentId: "member-sql",
+                  agentName: "SQL Agent",
+                  parentRunId: "coordinator-run-1"
+               }
+            });
+            await options.onEvent?.({
                eventType: "run_completed",
                eventData: {
-                  contentType: "str",
                   agentId: "member-sql",
                   agentName: "SQL Agent",
                   parentRunId: "coordinator-run-1",
@@ -289,9 +310,18 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
+               eventType: "run_usage",
+               eventData: {
+                  usage: {
+                     inputTokens: 250,
+                     outputTokens: 60,
+                     totalTokens: 310
+                  }
+               }
+            });
+            await options.onEvent?.({
                eventType: "run_completed",
                eventData: {
-                  contentType: "str",
                   usage: {
                      inputTokens: 250,
                      outputTokens: 60,
@@ -425,7 +455,6 @@ describe("chatSessionStore artifact event flow", () => {
             await options.onEvent?.({
                eventType: "run_completed",
                eventData: {
-                  contentType: "str",
                   agentId: "member-sql",
                   agentName: "SQL Agent",
                   parentRunId: "coordinator-run-1",
@@ -439,7 +468,6 @@ describe("chatSessionStore artifact event flow", () => {
             await options.onEvent?.({
                eventType: "run_completed",
                eventData: {
-                  contentType: "str",
                   usage: {
                      inputTokens: 30,
                      outputTokens: 8,

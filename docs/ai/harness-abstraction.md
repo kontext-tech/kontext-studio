@@ -103,12 +103,12 @@ Run events use lower_snake_case values from the `RunEvent` enum in
 | Event | Payload |
 | --- | --- |
 | `run_started` | `RunStartedEventData` (model metadata) |
-| `content_delta` | `ContentDeltaEventData`; text in `content`, reasoning in `reasoning` |
+| `content_delta` | text in `content`, reasoning in `reasoning` |
 | `tool_call_started` / `tool_call_completed` | `ToolCallStartedEventData` / `ToolCallCompletedEventData` |
 | `run_paused` | `RunPausedEventData` (run id + pending external tool calls) |
 | `run_usage` | `RunUsageEventData` (per model call, with member attribution) |
 | `run_completed` | `RunCompletedEventData` (run usage + context tokens + member attribution) |
-| `run_error` / `run_cancelled` | failure details |
+| `run_error` | failure details |
 | `artifact_changed` | `ArtifactChangedEventData` (derived by `chat_handler` from tool results) |
 
 Reasoning streams on `content_delta.reasoning` (no separate reasoning events).

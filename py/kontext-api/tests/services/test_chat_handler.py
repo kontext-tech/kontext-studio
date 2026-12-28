@@ -218,7 +218,6 @@ class TestStreamAgentResponse:
                 event_type=RunEvent.RUNCOMPLETED,
                 event_data=EventData(
                     root=RunCompletedEventData(
-                        content_type="str",
                         agent_id="sql-agent",
                         agent_name="SQL Agent",
                         parent_run_id="root-run",
@@ -234,7 +233,6 @@ class TestStreamAgentResponse:
                 event_type=RunEvent.RUNCOMPLETED,
                 event_data=EventData(
                     root=RunCompletedEventData(
-                        content_type="str",
                         usage=RunTokenUsage(
                             input_tokens=250,
                             output_tokens=60,

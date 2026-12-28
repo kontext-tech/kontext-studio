@@ -10,7 +10,6 @@ class RunEvent(StrEnum):
     RUNSTARTED = "run_started"
     RUNCOMPLETED = "run_completed"
     RUNERROR = "run_error"
-    RUNCANCELLED = "run_cancelled"
     RUNPAUSED = "run_paused"
     CONTENTDELTA = "content_delta"
     RUNUSAGE = "run_usage"

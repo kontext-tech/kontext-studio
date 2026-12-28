@@ -25,7 +25,6 @@ LEGACY_RUN_EVENT_NAMES: dict[str, str] = {
     "RunUsage": "run_usage",
     "RunCompleted": "run_completed",
     "RunError": "run_error",
-    "RunCancelled": "run_cancelled",
     "ArtifactEvent": "artifact_changed",
 }
 
@@ -33,6 +32,7 @@ _DROPPED_LEGACY_EVENT_NAMES = frozenset(
     {
         "RunIntermediateContent",
         "RunContinued",
+        "RunCancelled",
         "ReasoningStarted",
         "ReasoningStep",
         "ReasoningCompleted",
@@ -48,9 +48,24 @@ def _normalize_payload(data: dict[str, Any]) -> dict[str, Any] | None:
     if event_type in _DROPPED_LEGACY_EVENT_NAMES:
         return None
     mapped = LEGACY_RUN_EVENT_NAMES.get(event_type)
-    if mapped is not None:
-        return {**data, "eventType": mapped}
-    return data
+    normalized = {**data, "eventType": mapped or event_type}
+    if normalized["eventType"] == "content_delta":
+        normalized.pop("eventData", None)
+    elif normalized["eventType"] == "run_completed":
+        event_data = normalized.get("eventData")
+        if isinstance(event_data, dict):
+            cleaned = {k: v for k, v in event_data.items() if k != "contentType"}
+            if cleaned:
+                normalized["eventData"] = cleaned
+            else:
+                normalized.pop("eventData", None)
+    elif normalized["eventType"] == "run_paused":
+        event_data = normalized.get("eventData")
+        if isinstance(event_data, dict):
+            normalized["eventData"] = {
+                k: v for k, v in event_data.items() if k not in ("model", "activeRequirements")
+            }
+    return normalized
 
 
 def parse_run_event_json(payload: str) -> SimpleRunEvent | None:

@@ -27,7 +27,6 @@ from kontext.agentic.core.tools import (
     wrap_tool_result,
 )
 from kontext.schema import (
-    ContentDeltaEventData,
     EventData,
     RunCompletedEventData,
     RunEvent,
@@ -98,18 +97,10 @@ def run_started_event(*, context: AgentCreationContext, session_id: str | None) 
 
 def content_event(*, content: str | None = None, reasoning: str | None = None) -> SimpleRunEvent:
     """Incremental assistant output (text and/or reasoning)."""
-    if reasoning is not None and content is None:
-        return SimpleRunEvent(
-            event_type=RunEvent.CONTENTDELTA,
-            content="",
-            reasoning=reasoning if should_emit_reasoning_to_client() else None,
-            event_data=EventData(root=ContentDeltaEventData(content_type="str")),
-        )
     return SimpleRunEvent(
         event_type=RunEvent.CONTENTDELTA,
         content=content,
         reasoning=reasoning if should_emit_reasoning_to_client() else None,
-        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
 
 
@@ -214,7 +205,6 @@ def run_completed_event(
         done=True,
         event_data=EventData(
             root=RunCompletedEventData(
-                content_type="str",
                 usage=usage,
                 **attribution_fields(attribution),
             )

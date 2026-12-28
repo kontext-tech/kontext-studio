@@ -123,13 +123,12 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
       run_started: 0,
       run_completed: 1,
       run_error: 2,
-      run_cancelled: 3,
-      run_paused: 4,
-      content_delta: 5,
-      run_usage: 6,
-      tool_call_started: 7,
-      tool_call_completed: 8,
-      artifact_changed: 9
+      run_paused: 3,
+      content_delta: 4,
+      run_usage: 5,
+      tool_call_started: 6,
+      tool_call_completed: 7,
+      artifact_changed: 8
    },
 
    ArtifactType: {

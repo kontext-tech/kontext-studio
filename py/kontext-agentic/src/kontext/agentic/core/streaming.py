@@ -21,11 +21,9 @@ import asyncio
 import logging
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from kontext.schema import (
-    ContentDeltaEventData,
-    EventData,
     RunEvent,
     SimpleRunEvent,
 )
@@ -44,7 +42,6 @@ class EventBuffer:
     enabled: bool = True
 
     # Internal state
-    _buffered_events: list[SimpleRunEvent] = field(default_factory=list)
     _buffered_content: str = ""
     _buffered_reasoning: str = ""
     _current_event_type: RunEvent | None = None
@@ -67,7 +64,6 @@ class EventBuffer:
             self._buffered_content += event.content
         if event.reasoning:
             self._buffered_reasoning += event.reasoning
-        self._buffered_events.append(event)
 
         total_buffered = len(self._buffered_content) + len(self._buffered_reasoning)
         if total_buffered >= self.max_buffer_size:
@@ -88,22 +84,11 @@ class EventBuffer:
         if not self._buffered_content and not self._buffered_reasoning:
             return None
 
-        last_event_data = self._buffered_events[-1].event_data if self._buffered_events else None
-        new_event_data = None
-        if last_event_data and isinstance(last_event_data.root, ContentDeltaEventData):
-            root = ContentDeltaEventData(content_type=last_event_data.root.content_type)
-            new_event_data = EventData(root=root)
-        elif self._buffered_reasoning:
-            root = ContentDeltaEventData(content_type="str")
-            new_event_data = EventData(root=root)
-
         consolidated_event = SimpleRunEvent(
             event_type=RunEvent.CONTENTDELTA,
             content=self._buffered_content if self._buffered_content else None,
             reasoning=self._buffered_reasoning if self._buffered_reasoning else None,
-            event_data=new_event_data or last_event_data,
         )
-        self._buffered_events.clear()
         self._buffered_content = ""
         self._buffered_reasoning = ""
         return consolidated_event

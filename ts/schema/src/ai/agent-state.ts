@@ -5,9 +5,8 @@ import { ArtifactTypeSchema } from "./types";
 /**
  * Agent session state schemas for the coordinator/specialist agent context
  *
- * These schemas define the structure of data stored in Agno's RunContext.session_state
- * dictionary, which is shared across the coordinator and its delegating member agents
- * and persisted to the database.
+ * These schemas define the shared session-state structure used by the coordinator
+ * and its delegating member agents and persisted in the runtime state document.
  *
  * Shared session state is durable-only:
  * - transient payloads stay in local run state and are never stored here
@@ -18,87 +17,6 @@ import { ArtifactTypeSchema } from "./types";
  * - *Schema: Zod schema definitions
  * - No *Request/*Response suffixes (these are not API DTOs, but internal state structures)
  */
-
-// ============================================================================
-// Data State Entry
-// ============================================================================
-
-/**
- * Type of data entry stored in session state
- * - "persistent": File-backed data table (.dt file)
- * - "transient": In-memory data table (not yet promoted to file)
- */
-export const DataStateTypeSchema = z
-   .enum(["persistent", "transient"])
-   .describe("Type of data entry in session state");
-
-export const DataStateType = DataStateTypeSchema.enum;
-
-export type DataStateType = z.infer<typeof DataStateTypeSchema>;
-
-/**
- * Data-state entry in Agno session state
- *
- * Tracks data tables created during a coordinator session for cross-agent
- * coordination (e.g., SQL Agent creates data, Chart Agent references it).
- *
- * When a transient data table is promoted to a persistent file:
- * - `id` remains the original transient UUID for backward compatibility
- * - `persistentId` stores the new file ID
- * - `type` changes from "transient" to "persistent"
- * This allows lookups by either the original transient ID or the file ID.
- */
-export const DataStateEntrySchema = z
-   .object({
-      id: z.string().describe("Data ID (persistent file ID or transient UUID)"),
-      type: DataStateTypeSchema.describe(
-         "Whether this is a persistent file or transient in-memory data table"
-      ),
-      persistentId: z
-         .string()
-         .nullable()
-         .optional()
-         .describe(
-            "Persistent file ID after promotion (if this data table was promoted from transient)"
-         ),
-      sql: z
-         .string()
-         .nullable()
-         .optional()
-         .describe("SQL query that generated this data table (if applicable)")
-   })
-   .describe(
-      "Data-state entry in Agno session state for cross-agent coordination"
-   );
-
-export type DataStateEntry = z.infer<typeof DataStateEntrySchema>;
-
-// ============================================================================
-// Artifact State Entry
-// ============================================================================
-
-/**
- * Artifact entry in Agno session state
- *
- * Tracks artifacts (Notebooks, Charts) created or modified during a session.
- */
-export const ArtifactStateEntrySchema = z
-   .object({
-      id: z.string().describe("Artifact ID (file ID)"),
-      type: ArtifactTypeSchema.describe("Type of artifact (Notebook, Chart)"),
-      title: z.string().describe("Display title of the artifact"),
-      createdAt: z.string().describe("ISO timestamp of creation"),
-      modifiedAt: z
-         .string()
-         .nullable()
-         .optional()
-         .describe("ISO timestamp of last modification")
-   })
-   .describe(
-      "Artifact entry in Agno session state for cross-agent coordination"
-   );
-
-export type ArtifactStateEntry = z.infer<typeof ArtifactStateEntrySchema>;
 
 /**
  * Durable artifact descriptor stored in shared session state.
@@ -159,8 +77,8 @@ export type SharedArtifactDescriptor = z.infer<
 /**
  * Complete session state structure for the coordinator and member agents
  *
- * This is the root dictionary stored in RunContext.session_state and
- * persisted to the database across agent interactions.
+ * This is the root dictionary stored in the runtime's shared session state and
+ * persisted across agent interactions.
  */
 export const AgentSessionStateSchema = z
    .object({

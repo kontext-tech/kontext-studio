@@ -16,7 +16,6 @@ from .artifact_event_kind import ArtifactEventKind
 from .artifact_list_response import ArtifactListResponse
 from .artifact_origin import ArtifactOrigin
 from .artifact_provenance import ArtifactProvenance
-from .artifact_state_entry import ArtifactStateEntry
 from .artifact_type import ArtifactType
 from .attached_data_source import AttachedDataSource
 from .attached_data_table import AttachedDataTable
@@ -108,7 +107,6 @@ from .column_stats_model import ColumnStatsModel
 from .connect_nulls import ConnectNulls
 from .connect_nulls_object import ConnectNullsObject
 from .consolidate_schemas_request import ConsolidateSchemasRequest
-from .content_delta_event_data import ContentDeltaEventData
 from .counter_type import CounterType
 from .create_chat_session_request import CreateChatSessionRequest
 from .create_file_request import CreateFileRequest
@@ -121,8 +119,6 @@ from .create_query_session_response import CreateQuerySessionResponse
 from .data_column import DataColumn
 from .data_lake_column import DataLakeColumn
 from .data_ref import DataRef
-from .data_state_entry import DataStateEntry
-from .data_state_type import DataStateType
 from .data_table import DataTable
 from .data_table_open_action import DataTableOpenAction
 from .data_table_open_action_payload import DataTableOpenActionPayload
@@ -144,7 +140,6 @@ from .execution_run_input_request import ExecutionRunInputRequest
 from .execution_run_kind import ExecutionRunKind
 from .execution_run_model import ExecutionRunModel
 from .execution_run_status import ExecutionRunStatus
-from .external_execution_requirement import ExternalExecutionRequirement
 from .file_access_settings import FileAccessSettings
 from .file_created_event_data import FileCreatedEventData
 from .file_deleted_event_data import FileDeletedEventData
@@ -341,7 +336,6 @@ from .tool_call_result_type import ToolCallResultType
 from .tool_call_started_event_data import ToolCallStartedEventData
 from .tool_call_state import ToolCallState
 from .tool_call_status import ToolCallStatus
-from .tool_execution import ToolExecution
 from .trigger_actor_model import TriggerActorModel
 from .trigger_actor_type import TriggerActorType
 from .type_promotion_info_model import TypePromotionInfoModel
@@ -382,7 +376,6 @@ __all__ = [
     "ArtifactListResponse",
     "ArtifactOrigin",
     "ArtifactProvenance",
-    "ArtifactStateEntry",
     "ArtifactType",
     "AttachedDataSource",
     "AttachedDataTable",
@@ -474,7 +467,6 @@ __all__ = [
     "ConnectNulls",
     "ConnectNullsObject",
     "ConsolidateSchemasRequest",
-    "ContentDeltaEventData",
     "CounterType",
     "CreateChatSessionRequest",
     "CreateFileRequest",
@@ -487,8 +479,6 @@ __all__ = [
     "DataColumn",
     "DataLakeColumn",
     "DataRef",
-    "DataStateEntry",
-    "DataStateType",
     "DataTable",
     "DataTableOpenAction",
     "DataTableOpenActionPayload",
@@ -510,7 +500,6 @@ __all__ = [
     "ExecutionRunKind",
     "ExecutionRunModel",
     "ExecutionRunStatus",
-    "ExternalExecutionRequirement",
     "FileAccessSettings",
     "FileCreatedEventData",
     "FileDeletedEventData",
@@ -701,7 +690,6 @@ __all__ = [
     "ToolCallStartedEventData",
     "ToolCallState",
     "ToolCallStatus",
-    "ToolExecution",
     "TriggerActorModel",
     "TriggerActorType",
     "TypePromotionInfoModel",

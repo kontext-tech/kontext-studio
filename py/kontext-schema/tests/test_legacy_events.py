@@ -36,6 +36,7 @@ def test_dropped_legacy_events_return_none() -> None:
     for event_type in (
         "RunIntermediateContent",
         "RunContinued",
+        "RunCancelled",
         "ReasoningStarted",
         "ReasoningStep",
         "ReasoningCompleted",

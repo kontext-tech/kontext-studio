@@ -41,7 +41,7 @@ from .base import (
     new_tool_call_id,
     parse_tool_arguments,
 )
-from .errors import failed_from_exception
+from .errors import extract_error_message, failed_from_exception
 
 if TYPE_CHECKING:
     from openai import AsyncAzureOpenAI, AsyncOpenAI
@@ -57,7 +57,6 @@ __all__ = [
 ]
 
 _STRICT_ADAPTERS = frozenset({"openai_native", "azure_native"})
-_USAGE_STREAM_ADAPTERS = frozenset({"openai_native", "azure_native"})
 
 _STOP_REASONS: dict[str, ModelStopReason] = {
     "stop": "stop",
@@ -171,8 +170,10 @@ def build_openai_request_kwargs(
             kwargs["max_tokens"] = max_tokens
     effort = request.reasoning_effort or settings.reasoning_effort
     kwargs.update(normalize_reasoning_kwargs(settings.provider, effort))
-    if settings.adapter_type in _USAGE_STREAM_ADAPTERS:
-        kwargs["stream_options"] = {"include_usage": True}
+    # Every OpenAI-compatible chat-completions stream supports requesting usage
+    # in the final chunk; the loop needs it for live token totals. The client
+    # falls back without stream_options if a compatible server rejects it.
+    kwargs["stream_options"] = {"include_usage": True}
     return kwargs
 
 
@@ -313,12 +314,33 @@ class OpenAIClient:
         try:
             kwargs = build_openai_request_kwargs(self.settings, request)
             async with self._make_client() as client:
-                stream = await client.chat.completions.create(**kwargs)
+                try:
+                    stream = await client.chat.completions.create(**kwargs)
+                except Exception as exc:
+                    if not _rejects_stream_options(exc, kwargs):
+                        raise
+                    fallback_kwargs = dict(kwargs)
+                    fallback_kwargs.pop("stream_options", None)
+                    stream = await client.chat.completions.create(**fallback_kwargs)
                 async for event in translate_chat_stream(stream):
                     yield event
         except Exception as exc:
             failure: ModelFailed = failed_from_exception(exc)
             yield failure
+
+
+def _rejects_stream_options(exc: Exception, kwargs: dict[str, Any]) -> bool:
+    if "stream_options" not in kwargs:
+        return False
+    message = f"{extract_error_message(exc)} {exc}".lower()
+    if "stream_options" in message or "include_usage" in message:
+        return True
+    body = getattr(exc, "body", None)
+    if isinstance(body, dict):
+        error = body.get("error")
+        if isinstance(error, dict) and error.get("param") == "stream_options":
+            return True
+    return False
 
 
 def create_openai_client(settings: ModelClientSettings) -> OpenAIClient:

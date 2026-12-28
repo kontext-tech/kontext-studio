@@ -1,10 +1,7 @@
 import { z } from "zod";
 import { ArtifactActionSchema } from "./actions";
 import { ChatSessionArtifactModelSchema } from "./chat-session";
-import {
-   ExternalExecutionRequirementSchema,
-   ToolCallResultSchema
-} from "./tool-results";
+import { ToolCallResultSchema } from "./tool-results";
 import { ArtifactEventKindSchema, ArtifactTypeSchema } from "./types";
 
 /**
@@ -16,16 +13,14 @@ import { ArtifactEventKindSchema, ArtifactTypeSchema } from "./types";
 // Contract note: lower_snake_case, behavior-named events emitted by the agent
 // runtime (and replayed from persisted execution-run events): run_started,
 // content_delta (text and/or reasoning), tool_call_started,
-// tool_call_completed, run_paused, run_usage, run_completed, run_error,
-// run_cancelled; artifact_changed carries artifact lifecycle payloads.
-// Reasoning streams on content_delta.reasoning. Consumers must ignore
-// unknown/unhandled values.
+// tool_call_completed, run_paused, run_usage, run_completed, run_error;
+// artifact_changed carries artifact lifecycle payloads. Reasoning streams on
+// content_delta.reasoning. Consumers must ignore unknown/unhandled values.
 export const RunEventSchema = z.enum([
    // Run lifecycle events
    "run_started",
    "run_completed",
    "run_error",
-   "run_cancelled",
    "run_paused",
    // Incremental assistant output: content (text) and/or reasoning.
    "content_delta",
@@ -88,11 +83,6 @@ export const RunStartedEventDataSchema = z.object({
 });
 export type RunStartedEventData = z.infer<typeof RunStartedEventDataSchema>;
 
-export const ContentDeltaEventDataSchema = z.object({
-   contentType: z.string().nullable().optional().describe("Type of content")
-});
-export type ContentDeltaEventData = z.infer<typeof ContentDeltaEventDataSchema>;
-
 export const RunTokenUsageSchema = z.object({
    inputTokens: z
       .number()
@@ -139,7 +129,6 @@ export const RunTokenUsageSchema = z.object({
 export type RunTokenUsage = z.infer<typeof RunTokenUsageSchema>;
 
 export const RunCompletedEventDataSchema = z.object({
-   contentType: z.string().nullable().optional().describe("Type of content"),
    usage: RunTokenUsageSchema.nullable()
       .optional()
       .describe("Token usage for the completed run"),
@@ -188,16 +177,11 @@ export const RunUsageEventDataSchema = z.object({
 export type RunUsageEventData = z.infer<typeof RunUsageEventDataSchema>;
 
 export const RunPausedEventDataSchema = z.object({
-   model: z.string().nullish().describe("Model name"),
    runId: z.string().nullish().describe("Run identifier"),
    platformRunId: z
       .guid()
       .nullish()
       .describe("Platform execution run identifier"),
-   activeRequirements: z
-      .array(ExternalExecutionRequirementSchema)
-      .nullish()
-      .describe("Active requirements for resuming the run"),
    toolCalls: z
       .array(ToolCallSchema)
       .nullish()
@@ -243,7 +227,6 @@ export type ArtifactChangedEventData = z.infer<
 // Union type for all event data
 export const EventDataSchema = z.union([
    RunStartedEventDataSchema,
-   ContentDeltaEventDataSchema,
    RunCompletedEventDataSchema,
    RunUsageEventDataSchema,
    RunPausedEventDataSchema,
@@ -281,11 +264,10 @@ export type SimpleRunEvent = z.infer<typeof SimpleRunEventSchema>;
 // Stream-level validator. Validates the event envelope against
 // SimpleRunEventSchema, then validates/normalizes `eventData` by `eventType`.
 // `eventData` payloads whose event type has no registered data schema pass
-// through untouched, which keeps the stream forward-compatible with adapters
-// and harnesses that attach richer payloads than this contract knows about.
+// through untouched, which keeps the stream forward-compatible with producers
+// that attach richer payloads than this contract knows about.
 const simpleRunEventDataSchemas: Partial<Record<RunEvent, z.ZodType>> = {
    run_started: RunStartedEventDataSchema,
-   content_delta: ContentDeltaEventDataSchema,
    run_completed: RunCompletedEventDataSchema,
    run_usage: RunUsageEventDataSchema,
    run_paused: RunPausedEventDataSchema,
@@ -514,7 +496,6 @@ export const AISchemas: Record<string, z.ZodTypeAny> = {
    RunEventSchema,
    ToolCallSchema,
    RunStartedEventDataSchema,
-   ContentDeltaEventDataSchema,
    RunCompletedEventDataSchema,
    ToolCallStartedEventDataSchema,
    ToolCallCompletedEventDataSchema,

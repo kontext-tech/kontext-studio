@@ -2,7 +2,7 @@
  * Canonical agent tool-name contract shared with the backend
  * (`py/kontext-common/src/kontext/common/constants/tool_names.py` — keep in
  * sync). The frontend matches on these names for delegation nesting and the
- * Python HITL approval flow instead of hardcoding harness-specific strings.
+ * Python HITL approval flow instead of hardcoding runtime-specific strings.
  */
 
 export const AgentToolNames = {
