@@ -24,6 +24,7 @@ from kontext.schema import (
     ChartSpec,
     CodeBlockData,
     DelimiterBlockData,
+    FileModel,
     HeaderBlock,
     HeaderBlockData,
     ImageBlockData,
@@ -130,7 +131,7 @@ class NotebookTools(
             chat_session_id: Optional chat session ID for linking query sessions
             allow_python_blocks: Whether to allow python block mutation tools
             allow_python_execution_persistence: Whether to allow notebook-side persistence of Python execution state
-            allow_charts: Whether to allow chart-creation tools (`import_chart` and the `add_*_chart` tools)
+            allow_charts: Whether to allow chart-creation tools (`add_chart`, `import_chart`, `edit_chart_block`)
             engine_type: Optional default engine type
             editor_lock: Optional lock shared with the notebook Python execution
                 toolkit so block mutation and execution cannot race.
@@ -177,19 +178,7 @@ class NotebookTools(
                 [
                     self.import_chart,
                     self.edit_chart_block,
-                    self.add_line_chart,
-                    self.add_bar_chart,
-                    self.add_pie_chart,
-                    self.add_scatter_chart,
-                    self.add_area_chart,
-                    self.add_column_chart,
-                    self.add_dual_axes_chart,
-                    self.add_funnel_chart,
-                    self.add_heatmap_chart,
-                    self.add_histogram_chart,
-                    self.add_box_chart,
-                    self.add_radar_chart,
-                    self.add_map_chart,
+                    self.add_chart,
                 ]
             )
 
@@ -489,13 +478,18 @@ class NotebookTools(
     ) -> str:
         """List notebooks in project with pagination.
 
+        Returns compact records (id, name, path, timestamps) capped at 20 per
+        page; use ``get_notebook_outline`` or ``get_notebook`` for contents.
+
         :param page_index: Page number (1-indexed).
-        :param page_size: Items per page.
+        :param page_size: Items per page (capped at 20).
         :param filter_string: Optional notebook name filter.
         """
         try:
+            effective_page_size = max(1, min(page_size, 20))
             self.logger.info(
-                f"Listing notebooks for project: {self.project_id} (page {page_index}, size {page_size})"
+                f"Listing notebooks for project: {self.project_id} "
+                f"(page {page_index}, size {effective_page_size})"
             )
 
             if not self.file_service:
@@ -505,21 +499,44 @@ class NotebookTools(
             paginated_result = await self.file_service.get_notebooks(
                 project_id=self.project_id,
                 page_index=page_index,
-                page_size=page_size,
+                page_size=effective_page_size,
                 filter_string=filter_string,
             )
 
-            # Extract items from paginated result
-            notebooks = paginated_result.items
+            # Extract items from paginated result. Only the identity, path and
+            # timestamps are useful to an agent; full FileModel records (uri,
+            # owner, size, schema/stats) made this result >30KB for 50 items.
+            notebooks = [
+                FileModel.model_validate(
+                    {
+                        "id": item.id,
+                        "name": item.name,
+                        "path": item.path,
+                        "projectId": item.project_id,
+                        "fileType": item.file_type,
+                        "dateCreated": item.date_created,
+                        "dateModified": item.date_modified,
+                        "isDeleted": item.is_deleted,
+                    }
+                )
+                for item in paginated_result.items
+            ]
             total_count = paginated_result.total_count
 
             result = NotebookListResult(
                 success=True,
                 notebooks=notebooks,
-                message=f"Successfully retrieved {len(notebooks)} notebooks from {total_count} total",
+                message=(
+                    f"Successfully retrieved {len(notebooks)} notebooks from {total_count} total "
+                    f"(max {effective_page_size} per page)"
+                ),
             )
 
-            pages = (total_count + page_size - 1) // page_size if page_size > 0 else 1
+            pages = (
+                (total_count + effective_page_size - 1) // effective_page_size
+                if effective_page_size > 0
+                else 1
+            )
             self.logger.info(
                 f"Successfully retrieved {len(notebooks)} notebooks (page {page_index} of {pages})"
             )
@@ -706,9 +723,14 @@ class NotebookTools(
     ) -> str:
         """Add paragraph(s) to notebook. Supports Markdown.
 
+        Markdown (headings, lists, quotes) expands into multiple blocks. Omit
+        ``position`` to append in call order; explicit positions refer to the
+        current block list and drift once a paragraph expands. Prefer separate
+        ``add_header`` calls for section headings.
+
         :param notebook_id: Notebook ID.
         :param text: Content (Plain text or Markdown).
-        :param position: Insert position (0-based index).
+        :param position: Insert position (0-based index); omit to append.
         :param run_context: runtime context.
         """
 

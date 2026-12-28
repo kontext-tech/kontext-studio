@@ -371,6 +371,14 @@ export function createPythonHitlResolver(
          return;
       }
 
-      return await Promise.all(pauseData.toolCalls.map(resolvePausedToolCall));
+      // Execute paused calls one at a time in request order. Notebook Python
+      // execution is a load -> execute -> persist cycle on one document;
+      // running paused blocks concurrently overwrites each other's execution
+      // state and outputs.
+      const outputs: ToolCall[] = [];
+      for (const toolCall of pauseData.toolCalls) {
+         outputs.push(await resolvePausedToolCall(toolCall));
+      }
+      return outputs;
    };
 }

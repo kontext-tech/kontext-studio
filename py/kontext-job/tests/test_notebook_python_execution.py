@@ -552,3 +552,75 @@ async def test_execution_binds_missing_alias_server_side() -> None:
         block.root for block in persisted.blocks if isinstance(block.root, SqlBlock)
     )
     assert persisted_sql.data.alias == "df_1"
+
+
+@pytest.mark.asyncio
+async def test_concurrent_notebook_executions_are_serialized_per_notebook() -> None:
+    import asyncio
+
+    notebook_id = "11111111-1111-1111-1111-111111111111"
+    notebook, block_id = _create_notebook()
+    notebook_json = notebook.model_dump_json(by_alias=True, exclude_none=True)
+
+    file_service = MagicMock()
+    file_service.get_file_content = AsyncMock(return_value=notebook_json)
+    file_service.update_notebook = AsyncMock()
+
+    active = 0
+    max_active = 0
+    order: list[tuple[str, str]] = []
+
+    async def run_notebook(**kwargs):
+        nonlocal active, max_active
+        active += 1
+        max_active = max(max_active, active)
+        order.append(("start", kwargs["block_id"]))
+        await asyncio.sleep(0.02)
+        order.append(("end", kwargs["block_id"]))
+        active -= 1
+        return PythonExecutionServiceResult(
+            execution_run=ExecutionRunModel.model_construct(
+                id="run-concurrent",
+                kind=ExecutionRunKind.NOTEBOOK,
+                status=ExecutionRunStatus.SUCCEEDED,
+                created_at=datetime.now(UTC),
+            ),
+            python_result=PythonExecutionResult(
+                success=True,
+                message="Python execution completed successfully.",
+                error=None,
+                execution_run_id="run-concurrent",
+                outputs=[CodeExecutionOutput(CodeTextOutput(mime_type="text/plain", content="ok"))],
+            ),
+        )
+
+    python_execution_service = MagicMock()
+    python_execution_service.execute_notebook_code_async = AsyncMock(side_effect=run_notebook)
+    service = NotebookPythonExecutionService(
+        file_service=file_service,
+        python_execution_service=python_execution_service,
+    )
+
+    results = await asyncio.gather(
+        service.execute_notebook_code_async(
+            project_id="33333333-3333-3333-3333-333333333333",
+            notebook_id=notebook_id,
+            block_id=block_id,
+            persist_notebook_state=False,
+        ),
+        service.execute_notebook_code_async(
+            project_id="33333333-3333-3333-3333-333333333333",
+            notebook_id=notebook_id,
+            block_id=block_id,
+            persist_notebook_state=False,
+        ),
+    )
+
+    assert all(result.success for result in results)
+    assert max_active == 1
+    assert order == [
+        ("start", block_id),
+        ("end", block_id),
+        ("start", block_id),
+        ("end", block_id),
+    ]

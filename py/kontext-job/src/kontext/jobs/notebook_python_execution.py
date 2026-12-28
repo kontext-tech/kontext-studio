@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
+import weakref
 from typing import Any
 from uuid import UUID
 
@@ -32,6 +34,25 @@ from kontext.schema import (
 from .python_execution import PythonExecutionService
 
 logger = logging.getLogger(__name__)
+
+# One lock per (event loop, project, notebook) shared across service instances.
+# Each request builds its own service instance, so an instance-level lock is
+# not enough to serialize the load -> execute -> persist cycle for one
+# notebook; concurrent HITL executions used to overwrite each other's state.
+_NOTEBOOK_EXECUTION_LOCKS: weakref.WeakKeyDictionary[
+    asyncio.AbstractEventLoop, dict[str, asyncio.Lock]
+] = weakref.WeakKeyDictionary()
+
+
+def _notebook_execution_lock(project_id: str, notebook_id: str) -> asyncio.Lock:
+    loop = asyncio.get_running_loop()
+    locks = _NOTEBOOK_EXECUTION_LOCKS.setdefault(loop, {})
+    key = f"{project_id}:{notebook_id}"
+    lock = locks.get(key)
+    if lock is None:
+        lock = asyncio.Lock()
+        locks[key] = lock
+    return lock
 
 
 class NotebookPythonExecutionError(RuntimeError):
@@ -90,6 +111,35 @@ class NotebookPythonExecutionService:
         self._next_sequence = int(time.time() * 1_000_000)
 
     async def execute_notebook_code_async(
+        self,
+        *,
+        project_id: str,
+        notebook_id: str,
+        block_id: str,
+        data_sources: dict[str, str] | None = None,
+        chat_session_id: str | None = None,
+        code_override: str | None = None,
+        persist_notebook_state: bool = True,
+        owner_id: UUID | str | None = None,
+        triggered_by: TriggerActorModel | None = None,
+        run_id: UUID | str | None = None,
+    ) -> PythonExecutionResult:
+        lock = _notebook_execution_lock(str(project_id), notebook_id)
+        async with lock:
+            return await self._execute_notebook_code_serialized(
+                project_id=project_id,
+                notebook_id=notebook_id,
+                block_id=block_id,
+                data_sources=data_sources,
+                chat_session_id=chat_session_id,
+                code_override=code_override,
+                persist_notebook_state=persist_notebook_state,
+                owner_id=owner_id,
+                triggered_by=triggered_by,
+                run_id=run_id,
+            )
+
+    async def _execute_notebook_code_serialized(
         self,
         *,
         project_id: str,

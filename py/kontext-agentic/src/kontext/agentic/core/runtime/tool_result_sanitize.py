@@ -16,7 +16,7 @@ __all__ = ["MAX_MODEL_TOOL_RESULT_CHARS", "sanitize_tool_result_content"]
 
 #: Upper bound on a single tool result sent to the model. Large payloads are
 #: truncated with an explicit marker so the model knows to request detail by ID.
-MAX_MODEL_TOOL_RESULT_CHARS = 24_000
+MAX_MODEL_TOOL_RESULT_CHARS = 12_000
 
 _INLINE_IMAGE_NOTE = (
     "Image output omitted from model context; it is stored as a project artifact "

@@ -149,7 +149,8 @@ def batch_tool_calls_line() -> str:
     return (
         "Batch independent tool calls into the same assistant turn when their arguments do not "
         "depend on each other (for example, add several notebook blocks before executing them); "
-        "each extra round trip re-sends the whole conversation."
+        "each extra round trip re-sends the whole conversation. Never batch external-execution "
+        "tools that persist shared artifact state."
     )
 
 

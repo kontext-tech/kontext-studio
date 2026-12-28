@@ -256,15 +256,19 @@ class LocalChatSessionService(IChatSessionProtocol):
         tokens_inbound: int,
         tokens_outbound: int,
         *,
+        cache_read_tokens: int | None = None,
         context_tokens: int | None = None,
         last_turn_tokens_inbound: int | None = None,
         last_turn_tokens_outbound: int | None = None,
+        last_turn_cache_read_tokens: int | None = None,
     ) -> None:
         await self._service.update_token_usage_async(
             session_id=session_id,
             tokens_inbound=tokens_inbound,
             tokens_outbound=tokens_outbound,
+            cache_read_tokens=cache_read_tokens,
             context_tokens=context_tokens,
             last_turn_tokens_inbound=last_turn_tokens_inbound,
             last_turn_tokens_outbound=last_turn_tokens_outbound,
+            last_turn_cache_read_tokens=last_turn_cache_read_tokens,
         )
