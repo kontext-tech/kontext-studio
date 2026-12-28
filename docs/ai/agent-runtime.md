@@ -68,7 +68,7 @@ agent declaratively and carries its members:
   the runtime's explicit `delegate_task_to_member(member_id, task)` tool
 
 `AgentKind.COORDINATOR` is a blueprint selector only; `AgentRuntime` is the one
-runtime type for leaves and coordinators. `kontext-agentic/adapters.py` maps
+runtime type for leaves and coordinators. `kontext-agentic/composition.py` maps
 each `AgentKind` to a blueprint builder in a static dictionary, and
 `create_agentic_system` resolves blueprint -> `AgentSpec`, builds the provider
 client with `kontext.llm.create_model_client`, and returns an `AgentRuntime`.
@@ -107,7 +107,7 @@ Run events use lower_snake_case values from the `RunEvent` enum in
 | `run_paused` | `RunPausedEventData` (run id + pending external tool calls) |
 | `run_usage` / `run_completed` | shared `RunUsageEventData` (per-call deltas vs run totals + context tokens, with member attribution) |
 | `run_error` | failure details |
-| `artifact_changed` | `ArtifactChangedEventData` (derived by `chat_handler` from tool results) |
+| `artifact_changed` | `ArtifactChangedEventData` (derived by the chat workflow from tool results) |
 
 Reasoning streams on `content_delta.reasoning` (no separate reasoning events).
 
@@ -135,8 +135,8 @@ state document is durable before `run_paused` is yielded, and the snapshot plus
 state document are written after every terminal event (including paused partial
 conversations). History reads use the wire snapshot only.
 
-Old Agno session blobs (`agent_harness_states`) are not migrated; the local
-SQLite migration drops that table and `create_all` creates
+Legacy session-state blobs (the retired `agent_harness_states` table) are not
+migrated; the local SQLite migration drops that table and `create_all` creates
 `agent_runtime_states`. Deleting a chat session cascades both tables in the
 session-delete transaction (`ChatSessionDataService`).
 

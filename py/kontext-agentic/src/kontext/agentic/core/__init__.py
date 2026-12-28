@@ -1,4 +1,4 @@
-"""Framework-agnostic agent core for Kontext."""
+"""Agent runtime core for Kontext."""
 
 from kontext.common.artifacts.provenance import build_data_identity_key
 
@@ -16,7 +16,9 @@ from .client_policy import (
 )
 from .context import (
     AgentContext,
+    AgentCreationContext,
     RuntimeToolContext,
+    StreamOptions,
     ToolExecutionContext,
     agent_context_scope,
     get_session_state,
@@ -39,16 +41,15 @@ from .spec import (
     AgentSpec,
     normalize_agent_kind,
 )
-from .system import StreamOptions
-from .tool_results import (
+from .tool_result_sidecar import (
     InMemoryToolResultSidecar,
     ToolResultEntry,
     ToolResultSidecar,
 )
 from .tool_schemas import render_tool_schema
 from .toolkits import (
-    FrameworkToolkit,
     ToolCallable,
+    Toolkit,
 )
 
 __all__ = [
@@ -59,10 +60,10 @@ __all__ = [
     "KONTEXT_SESSION_DATA_IDENTITY_INDEX_KEY",
     "KONTEXT_SESSION_NAMESPACE",
     "AgentContext",
+    "AgentCreationContext",
     "AgentDescriptor",
     "AgentKind",
     "AgentSpec",
-    "FrameworkToolkit",
     "InMemoryToolResultSidecar",
     "RuntimeToolContext",
     "SharedArtifactDescriptor",
@@ -73,6 +74,7 @@ __all__ = [
     "ToolExecutionContext",
     "ToolResultEntry",
     "ToolResultSidecar",
+    "Toolkit",
     "add_artifact_to_state",
     "agent_context_scope",
     "build_data_identity_key",

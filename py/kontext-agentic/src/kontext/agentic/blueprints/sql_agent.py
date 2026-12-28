@@ -2,8 +2,8 @@
 SQL Agent blueprint for Kontext Agentic.
 
 This module builds a :class:`AgentSpec` for SQL query writing,
-execution, and result analysis. It contains no framework-specific code; the
-agent runtime materializes the spec into the concrete agent.
+execution, and result analysis. The agent runtime materializes the spec into
+the concrete agent.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from .instructions import (
 )
 
 if TYPE_CHECKING:
-    from ..adapters import AgentCreationContext
+    from ..core.context import AgentCreationContext
 
 logger = logging.getLogger(__name__)
 

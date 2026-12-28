@@ -12,7 +12,6 @@ from kontext.common.protocols import IFileServiceProtocol, IQuerySessionServiceP
 from kontext.schema import (
     ArtifactAction,
     BlockData,
-    BoxChartType,
     ChartBlock,
     ChartConfig,
     ChartSpec,
@@ -20,11 +19,9 @@ from kontext.schema import (
     CodeBlockData,
     CodeExecutionOutput,
     DataRef,
-    DualAxesChartType,
     FileModel,
     FileUploadResponse,
     InlineData,
-    MarkTypes,
     NotebookBlock,
     NotebookDocument,
     NotebookDocumentMetadata,
@@ -35,12 +32,9 @@ from kontext.schema import (
     NotebookUpsertBlockAction,
     NotebookUpsertBlockActionPayload,
     QueryResponse,
-    RadarCoordinateType,
     SqlBlock,
     TriggerActorModel,
 )
-
-from ..charts import ChartService
 
 _UNSET = object()
 type ChartFieldValue = str | list[str]
@@ -787,255 +781,6 @@ class NotebookEditor:
         if updated_block is None:
             raise ValueError(f"Failed to update code block {block_id}")
         return updated_block
-
-    # Convenience methods for creating chart configurations
-    @staticmethod
-    def create_line_chart(
-        title: str,
-        x_field: str,
-        y_field: str,
-        height: float = 400.0,
-        color_field: str | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a line chart configuration (delegates to ChartService)."""
-        return ChartService.create_line_chart_config(
-            title=title,
-            x_field=x_field,
-            y_field=y_field,
-            height=height,
-            color_field=color_field,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_bar_chart(
-        title: str,
-        x_field: str,
-        y_field: str,
-        height: float = 400.0,
-        color_field: str | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a bar chart configuration (delegates to ChartService)."""
-        return ChartService.create_bar_chart_config(
-            title=title,
-            x_field=x_field,
-            y_field=y_field,
-            height=height,
-            color_field=color_field,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_pie_chart(
-        title: str, angle_field: str, color_field: str, height: float = 400.0, **kwargs
-    ) -> ChartConfig:
-        """Create a pie chart configuration (delegates to ChartService)."""
-        return ChartService.create_pie_chart_config(
-            title=title,
-            angle_field=angle_field,
-            color_field=color_field,
-            height=height,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_scatter_chart(
-        title: str,
-        x_field: str,
-        y_field: str,
-        height: float = 400.0,
-        color_field: str | None = None,
-        size_field: str | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a scatter chart configuration (delegates to ChartService)."""
-        return ChartService.create_scatter_chart_config(
-            title=title,
-            x_field=x_field,
-            y_field=y_field,
-            height=height,
-            color_field=color_field,
-            size_field=size_field,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_area_chart(
-        title: str,
-        x_field: str,
-        y_field: str,
-        height: float = 400.0,
-        color_field: str | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create an area chart configuration (delegates to ChartService)."""
-        return ChartService.create_area_chart_config(
-            title=title,
-            x_field=x_field,
-            y_field=y_field,
-            height=height,
-            color_field=color_field,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_column_chart(
-        title: str,
-        x_field: str,
-        y_field: str,
-        height: float = 400.0,
-        color_field: str | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a column chart configuration (delegates to ChartService)."""
-        return ChartService.create_column_chart_config(
-            title=title,
-            x_field=x_field,
-            y_field=y_field,
-            height=height,
-            color_field=color_field,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_dual_axes_chart(
-        title: str,
-        x_field: str,
-        left_y_field: str,
-        left_chart_type: DualAxesChartType,
-        right_y_field: str,
-        right_chart_type: DualAxesChartType,
-        height: float = 400.0,
-        left_color_field: str | None = None,
-        right_color_field: str | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a dual axes chart configuration (delegates to ChartService)."""
-        return ChartService.create_dual_axes_chart_config(
-            title=title,
-            x_field=x_field,
-            left_y_field=left_y_field,
-            left_chart_type=left_chart_type,
-            right_y_field=right_y_field,
-            right_chart_type=right_chart_type,
-            height=height,
-            left_color_field=left_color_field,
-            right_color_field=right_color_field,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_funnel_chart(
-        title: str,
-        x_field: str,
-        y_field: str,
-        height: float = 400.0,
-        compare_field: str | None = None,
-        series_field: str | None = None,
-        is_transposed: bool | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a funnel chart configuration (delegates to ChartService)."""
-        return ChartService.create_funnel_chart_config(
-            title=title,
-            x_field=x_field,
-            y_field=y_field,
-            height=height,
-            compare_field=compare_field,
-            series_field=series_field,
-            is_transposed=is_transposed,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_heatmap_chart(
-        title: str,
-        x_field: str,
-        y_field: str,
-        height: float = 400.0,
-        color_field: str | None = None,
-        size_field: str | None = None,
-        shape_field: str | None = None,
-        mark: MarkTypes | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a heatmap chart configuration (delegates to ChartService)."""
-        return ChartService.create_heatmap_chart_config(
-            title=title,
-            x_field=x_field,
-            y_field=y_field,
-            height=height,
-            color_field=color_field,
-            size_field=size_field,
-            shape_field=shape_field,
-            mark=mark,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_histogram_chart(
-        title: str,
-        bin_field: str,
-        height: float = 400.0,
-        color_field: str | None = None,
-        bin_width: float | None = None,
-        bin_number: int | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a histogram chart configuration (delegates to ChartService)."""
-        return ChartService.create_histogram_chart_config(
-            title=title,
-            bin_field=bin_field,
-            height=height,
-            color_field=color_field,
-            bin_width=bin_width,
-            bin_number=bin_number,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_box_chart(
-        title: str,
-        x_field: str,
-        y_field: str,
-        height: float = 400.0,
-        color_field: str | None = None,
-        box_type: BoxChartType | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a box chart configuration (delegates to ChartService)."""
-        return ChartService.create_box_chart_config(
-            title=title,
-            x_field=x_field,
-            y_field=y_field,
-            height=height,
-            color_field=color_field,
-            box_type=box_type,
-            **kwargs,
-        )
-
-    @staticmethod
-    def create_radar_chart(
-        title: str,
-        x_field: str,
-        y_field: str,
-        height: float = 400.0,
-        color_field: str | None = None,
-        coordinate_type: RadarCoordinateType | None = None,
-        **kwargs,
-    ) -> ChartConfig:
-        """Create a radar chart configuration (delegates to ChartService)."""
-        return ChartService.create_radar_chart_config(
-            title=title,
-            x_field=x_field,
-            y_field=y_field,
-            height=height,
-            color_field=color_field,
-            coordinate_type=coordinate_type,
-            **kwargs,
-        )
 
     def _update_modified(self) -> None:
         """Update the modified timestamp."""

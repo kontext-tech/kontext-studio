@@ -20,7 +20,7 @@ from fastapi import (
 )
 from fastapi.responses import StreamingResponse
 
-from kontext.agentic.chat_handler import (
+from kontext.agentic.chat.workflow import (
     load_session_messages,
 )
 from kontext.auth import (

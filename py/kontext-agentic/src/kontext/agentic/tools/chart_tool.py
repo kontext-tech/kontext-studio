@@ -2,7 +2,6 @@
 
 import asyncio
 import os
-from collections.abc import Mapping
 from typing import Any
 
 from kontext.agentic.core import RuntimeToolContext
@@ -21,7 +20,6 @@ from kontext.schema import (
     ChartResult,
     CodeLanguage,
     DataRef,
-    DataTableSummary,
     DualAxesChartType,
     InlineData,
     MarkTypes,
@@ -30,28 +28,12 @@ from kontext.schema import (
 )
 
 from ..utils.guid_validation import validate_guid, validate_guids
-from .kontext_toolkit import KontextToolkit, ToolkitScope
-
-_FLAT_CHART_TYPE_KEYS = (
-    "line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, map"
+from .chart_helpers import (
+    build_chart_data_summary,
+    parse_flat_chart_config,
+    validate_distinct_pie_fields,
 )
-
-
-def parse_flat_chart_config(config: Mapping[str, Any]) -> ChartConfig:
-    """Validate a flat camelCase chart config payload into a ``ChartConfig``.
-
-    Requires an explicit ``chartType``: every ``ChartConfig`` variant declares
-    ``chartType`` with a default, so pydantic resolves the union by trying the
-    variants in order - a payload without an explicit ``chartType`` can
-    silently validate another variant's shape (e.g. a bar payload with only
-    ``xField``/``yField`` validating as a line config).
-    """
-    chart_type = config.get("chartType")
-    if not isinstance(chart_type, str) or not chart_type.strip():
-        raise ValueError(
-            f"config must include an explicit, non-empty 'chartType' ({_FLAT_CHART_TYPE_KEYS})"
-        )
-    return ChartConfig.model_validate(config)
+from .kontext_toolkit import KontextToolkit, ToolkitScope
 
 
 class ChartTools(KontextToolkit):
@@ -172,16 +154,9 @@ class ChartTools(KontextToolkit):
             if source_metadata is not None:
                 identity_key = source_metadata.identity_key
 
-        # Try to fetch SQL for the reference to preserve query lineage
         sql = descriptor.sql if descriptor else None
-        if not sql and self.file_service:
-            try:
-                content = await self.file_service.get_file_content(self.project_id, resolved_id)
-                from kontext.schema import InlineData
-
-                InlineData.model_validate_json(content)  # validate only
-            except Exception as e:
-                self.logger.warning(f"Could not fetch SQL for data table reference: {e}")
+        if not sql and inline_data is not None and inline_data.metadata is not None:
+            sql = inline_data.metadata.sql
 
         return (
             inline_data,
@@ -205,32 +180,12 @@ class ChartTools(KontextToolkit):
             content = await self.file_service.get_file_content(self.project_id, chart_id)
             chart = ChartDocument.model_validate_json(content)
 
-            data_summary = None
-            if chart.inline_data:
-                # Handle nested InlineData structure
-                columns = []
-                row_count = 0
-                if chart.inline_data and chart.inline_data.table:
-                    table = chart.inline_data.table
-                    columns = table.columns or []
-                    # Check row_count first, fallback to len(rows)
-                    if table.row_count is not None:
-                        row_count = table.row_count
-                    elif table.rows:
-                        row_count = len(table.rows)
-
-                data_summary = DataTableSummary(
-                    columns=columns,
-                    row_count=row_count,
-                    data_id=chart.data_ref.data_id if chart.data_ref else None,
-                )
-
             result = ChartResult(
                 success=True,
                 chart_id=chart_id,
                 chart=chart,
                 chart_document_url=await self._get_chart_document_url(chart_id),
-                data_summary=data_summary,
+                data_summary=build_chart_data_summary(chart),
                 message=f"Successfully retrieved chart '{chart.name}'",
             )
 
@@ -458,32 +413,12 @@ class ChartTools(KontextToolkit):
                 run_context=run_context,
             )
 
-            data_summary = None
-            if chart.inline_data:
-                # Handle nested InlineData structure
-                columns = []
-                row_count = 0
-                if chart.inline_data and chart.inline_data.table:
-                    table = chart.inline_data.table
-                    columns = table.columns or []
-                    # Check row_count first, fallback to len(rows)
-                    if table.row_count is not None:
-                        row_count = table.row_count
-                    elif table.rows:
-                        row_count = len(table.rows)
-
-                data_summary = DataTableSummary(
-                    columns=columns,
-                    row_count=row_count,
-                    data_id=chart.data_ref.data_id if chart.data_ref else None,
-                )
-
             result = ChartResult(
                 success=True,
                 chart_id=chart_id,
                 chart=chart,
                 chart_document_url=await self._get_chart_document_url(chart_id),
-                data_summary=data_summary,
+                data_summary=build_chart_data_summary(chart),
                 message=f"Successfully updated chart '{chart.name}'",
                 actions=actions,
             )
@@ -497,6 +432,23 @@ class ChartTools(KontextToolkit):
             return self._wrap_result(
                 ChartResult(success=False, chart_id=chart_id, message=error_msg)
             )
+
+    async def _create_specialized_chart(
+        self,
+        name: str,
+        config: ChartConfig,
+        data_table_id: str,
+        description: str | None,
+        run_context: RuntimeToolContext | None,
+    ) -> str:
+        """Create a chart from a typed config built by a specialized tool."""
+        return await self.create_chart(
+            name=name,
+            config=config,
+            data_table_id=data_table_id,
+            description=description,
+            run_context=run_context,
+        )
 
     # Specialized Chart Tools
     @creates_artifact(
@@ -520,12 +472,8 @@ class ChartTools(KontextToolkit):
         config = ChartService.create_line_chart_config(
             title=title or name, x_field=x_field, y_field=y_field, color_field=color_field
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -569,12 +517,8 @@ class ChartTools(KontextToolkit):
             color_field=color_field,
             stack=stack,
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -594,23 +538,16 @@ class ChartTools(KontextToolkit):
         run_context: RuntimeToolContext | None = None,
     ) -> str:
         """Create a pie chart."""
-        if angle_field == color_field:
-            return self._wrap_result(
-                ChartResult(
-                    success=False,
-                    message="Value field (angle) and Category field (color) must be different",
-                )
-            )
+        try:
+            validate_distinct_pie_fields(angle_field, color_field)
+        except ValueError as exc:
+            return self._wrap_result(ChartResult(success=False, message=str(exc)))
 
         config = ChartService.create_pie_chart_config(
             title=title or name, angle_field=angle_field, color_field=color_field
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -639,12 +576,8 @@ class ChartTools(KontextToolkit):
             color_field=color_field,
             size_field=size_field,
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -688,12 +621,8 @@ class ChartTools(KontextToolkit):
             color_field=color_field,
             stack=stack,
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -737,12 +666,8 @@ class ChartTools(KontextToolkit):
             color_field=color_field,
             stack=stack,
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -777,12 +702,8 @@ class ChartTools(KontextToolkit):
             left_color_field=left_color_field,
             right_color_field=right_color_field,
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -806,12 +727,8 @@ class ChartTools(KontextToolkit):
         config = ChartService.create_funnel_chart_config(
             title=title or name, x_field=x_field, y_field=y_field, compare_field=compare_field
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -839,12 +756,8 @@ class ChartTools(KontextToolkit):
             color_field=color_field,
             mark=MarkTypes.CELL,
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -873,12 +786,8 @@ class ChartTools(KontextToolkit):
             bin_width=bin_width,
             bin_number=bin_number,
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -907,12 +816,8 @@ class ChartTools(KontextToolkit):
             color_field=color_field,
             box_type=box_type,
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -941,12 +846,8 @@ class ChartTools(KontextToolkit):
             color_field=color_field,
             coordinate_type=coordinate_type,
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )
 
     @creates_artifact(
@@ -981,10 +882,6 @@ class ChartTools(KontextToolkit):
             region_id_field=region_id_field,
             value_field=value_field,
         )
-        return await self.create_chart(
-            name=name,
-            config=config,
-            data_table_id=data_table_id,
-            description=description,
-            run_context=run_context,
+        return await self._create_specialized_chart(
+            name, config, data_table_id, description, run_context
         )

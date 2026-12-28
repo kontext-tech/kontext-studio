@@ -18,8 +18,13 @@ from kontext.agentic.blueprints import (
     build_python_spec,
     build_sql_spec,
 )
-from kontext.agentic.core import AgentKind, AgentSpec, normalize_agent_kind
-from kontext.agentic.core.runtime import AgentCreationContext, AgentRuntime
+from kontext.agentic.core import (
+    AgentCreationContext,
+    AgentKind,
+    AgentSpec,
+    normalize_agent_kind,
+)
+from kontext.agentic.core.runtime import AgentRuntime
 from kontext.llm import create_model_client
 
 __all__ = [

@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import HTTPException
 
-from kontext.agentic.chat_handler import (
+from kontext.agentic.chat.workflow import (
     create_agent,
     resolve_emit_tool_call_events,
     stream_agent_response,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from kontext.agentic import model_runtime
+from kontext.agentic.chat import model_runtime
 from kontext.common.contracts import ResolvedModelConfig
 
 

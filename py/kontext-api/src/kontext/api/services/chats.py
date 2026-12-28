@@ -8,7 +8,6 @@ from uuid import UUID
 
 from fastapi import HTTPException, Request
 
-from kontext.agentic import chat_handler as chat_workflow
 from kontext.agentic.chat import (
     ChatRuntimeProviderFactoryProtocol,
     ChatServiceError,
@@ -41,6 +40,7 @@ from kontext.agentic.chat import (
 from kontext.agentic.chat import (
     update_chat_session as update_chat_session_impl,
 )
+from kontext.agentic.chat import workflow as chat_workflow
 from kontext.catalog import CatalogManagementService
 from kontext.common.constants import DataLakeConstants
 from kontext.common.jobs.trigger_actor import chat_session_actor

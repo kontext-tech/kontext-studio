@@ -13,7 +13,7 @@ from kontext.schema import SimpleRunEvent
 
 from .errors import ChatServiceError
 from .models import ChatStreamContext
-from .providers import (
+from .protocols import (
     ChatAgentWorkflowProtocol,
     ChatExecutionTrackerProtocol,
     ChatRuntimeProviderFactoryProtocol,

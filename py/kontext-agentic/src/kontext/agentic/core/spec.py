@@ -19,13 +19,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from .metadata import AgentDescriptor, AgentKind
-from .toolkits import FrameworkToolkit
+from .toolkits import Toolkit
 
 if TYPE_CHECKING:
     from kontext.common.contracts import AgentConfig
 
-# A tool is either a neutral toolkit or a bare callable with runtime metadata.
-AgentTool = FrameworkToolkit | Callable[..., Any]
+# A tool is either a toolkit or a bare callable with runtime metadata.
+AgentTool = Toolkit | Callable[..., Any]
 
 
 @dataclass(frozen=True)

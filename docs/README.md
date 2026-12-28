@@ -23,10 +23,8 @@ Architecture, conventions, and design decisions for contributors.
   processes, layers, data flow, and technology choices.
 - [AI architecture](ai/ai-architecture.md) — agents, tools, and the request
   path.
-- [Agent runtime architecture](ai/harness-abstraction.md) — the in-repo agent
-  framework boundary.
-- [Harness strategy](ai/harness-strategy.md) — the superseded decision record
-  from the Agno-era harness abstraction.
+- [Agent runtime architecture](ai/agent-runtime.md) — the in-repo runtime loop,
+  provider model clients, and run-state persistence.
 - [Model provider configuration](ai/model-provider-configuration.md) — provider
   inputs, catalog defaults, and the neutral model runtime.
 - [Tool result schemas](ai/tool-results-schema.md) — the shared transport schema

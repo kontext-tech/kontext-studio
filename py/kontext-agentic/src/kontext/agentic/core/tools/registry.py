@@ -1,7 +1,7 @@
 """
 Central registry for tool metadata and result parsing.
 
-This module is framework-agnostic and can be reused across agent runtimes.
+This module owns tool metadata, schema rendering, and result parsing.
 """
 
 from __future__ import annotations

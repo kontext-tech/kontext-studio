@@ -4,13 +4,12 @@ import json
 
 import pytest
 
-from kontext.agentic.adapters import AgentCreationContext
 from kontext.agentic.blueprints.chart_agent import build_chart_spec
 from kontext.agentic.blueprints.coordinator import build_coordinator_spec
 from kontext.agentic.blueprints.notebook_agent import build_notebook_spec
 from kontext.agentic.blueprints.python_agent import build_python_spec
 from kontext.agentic.blueprints.sql_agent import build_sql_spec
-from kontext.agentic.core import AgentKind, FrameworkToolkit
+from kontext.agentic.core import AgentCreationContext, AgentKind, Toolkit
 from kontext.agentic.tools.notebook_tool import NotebookTools
 from kontext.agentic.tools.python_tool import NotebookPythonTools
 from kontext.agentic.utils import AgentConfigBuilder
@@ -58,7 +57,7 @@ def _context(sample_project, mock_service_provider, **overrides) -> AgentCreatio
 def _tool_names(spec) -> list[str]:
     names: list[str] = []
     for tool in spec.tools:
-        if isinstance(tool, FrameworkToolkit):
+        if isinstance(tool, Toolkit):
             names.append(type(tool).__name__)
         else:
             names.append(getattr(tool, "__name__", type(tool).__name__))
@@ -394,7 +393,7 @@ async def test_notebook_spec_can_disable_charts(sample_project, mock_service_pro
 def _spec_callable_names(spec) -> list[str]:
     names: list[str] = []
     for tool in spec.tools:
-        if isinstance(tool, FrameworkToolkit):
+        if isinstance(tool, Toolkit):
             names.extend(callable_.__name__ for callable_ in tool.get_tool_callables())
     return names
 
@@ -451,7 +450,7 @@ async def test_agent_tool_schemas_stay_within_budget(
     for name, spec in specs.items():
         total = 0
         for tool in spec.tools:
-            if not isinstance(tool, FrameworkToolkit):
+            if not isinstance(tool, Toolkit):
                 continue
             for callable_ in tool.get_tool_callables():
                 total += len(json.dumps(render_tool_schema(callable_, strict=False), default=str))

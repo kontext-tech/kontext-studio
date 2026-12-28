@@ -2,7 +2,7 @@
 
 The runtime owns this JSON document; ``SessionPersistence`` stores it opaquely
 (`agent_runtime_states`). Payloads that cannot be parsed or carry an older
-schema version are treated as absent state — old Agno blobs are not migrated.
+schema version are treated as absent state; legacy blobs are not migrated.
 """
 
 from __future__ import annotations

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
-from kontext.agentic import adapters
+from kontext.agentic import composition
 from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec
 from kontext.agentic.core.runtime import AgentCreationContext, AgentRuntime
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
@@ -49,18 +49,18 @@ def _build_spec(*, kind: AgentKind = AgentKind.SQL, instructions: str = "do thin
 def test_blueprint_map_resolves_kinds() -> None:
     from kontext.agentic.blueprints import build_coordinator_spec, build_sql_spec
 
-    assert adapters.get_agent_blueprint("sql") is build_sql_spec
-    assert adapters.get_agent_blueprint(AgentKind.COORDINATOR) is build_coordinator_spec
+    assert composition.get_agent_blueprint("sql") is build_sql_spec
+    assert composition.get_agent_blueprint(AgentKind.COORDINATOR) is build_coordinator_spec
     # Unknown agent-type strings normalize onto the coordinator blueprint.
-    assert adapters.get_agent_blueprint("unified") is build_coordinator_spec
-    assert adapters.get_agent_blueprint(None) is build_coordinator_spec
+    assert composition.get_agent_blueprint("unified") is build_coordinator_spec
+    assert composition.get_agent_blueprint(None) is build_coordinator_spec
 
 
 def test_blueprint_lookup_raises_when_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(adapters, "_BLUEPRINTS", {})
+    monkeypatch.setattr(composition, "_BLUEPRINTS", {})
 
     with pytest.raises(LookupError, match="No agent blueprint registered"):
-        adapters.get_agent_blueprint("sql")
+        composition.get_agent_blueprint("sql")
 
 
 async def test_create_agentic_system_builds_runtime_with_resolved_model_client(
@@ -69,7 +69,7 @@ async def test_create_agentic_system_builds_runtime_with_resolved_model_client(
     async def blueprint(_context: AgentCreationContext) -> AgentSpec:
         return _build_spec(kind=AgentKind.COORDINATOR, instructions="coordinator instructions")
 
-    monkeypatch.setattr(adapters, "_BLUEPRINTS", {AgentKind.COORDINATOR: blueprint})
+    monkeypatch.setattr(composition, "_BLUEPRINTS", {AgentKind.COORDINATOR: blueprint})
     sentinel_client = object()
     captured: dict[str, Any] = {}
 
@@ -77,10 +77,10 @@ async def test_create_agentic_system_builds_runtime_with_resolved_model_client(
         captured.update(kwargs)
         return sentinel_client
 
-    monkeypatch.setattr(adapters, "create_model_client", fake_create_model_client)
+    monkeypatch.setattr(composition, "create_model_client", fake_create_model_client)
     context = _build_context()
 
-    result = await adapters.create_agentic_system(context=context, agent_type=None)
+    result = await composition.create_agentic_system(context=context, agent_type=None)
 
     assert isinstance(result, AgentRuntime)
     assert result.spec.instructions == "coordinator instructions"
@@ -98,14 +98,14 @@ async def test_create_agentic_system_forwards_reasoning_effort(
     async def blueprint(_context: AgentCreationContext) -> AgentSpec:
         return _build_spec(kind=AgentKind.SQL)
 
-    monkeypatch.setattr(adapters, "_BLUEPRINTS", {AgentKind.SQL: blueprint})
+    monkeypatch.setattr(composition, "_BLUEPRINTS", {AgentKind.SQL: blueprint})
     captured: list[dict[str, Any]] = []
 
     def fake_create_model_client(**kwargs: Any) -> object:
         captured.append(kwargs)
         return object()
 
-    monkeypatch.setattr(adapters, "create_model_client", fake_create_model_client)
+    monkeypatch.setattr(composition, "create_model_client", fake_create_model_client)
     context = _build_context()
     context = AgentCreationContext(
         **{
@@ -114,6 +114,6 @@ async def test_create_agentic_system_forwards_reasoning_effort(
         }
     )
 
-    await adapters.create_agentic_system(context=context, agent_type="sql")
+    await composition.create_agentic_system(context=context, agent_type="sql")
 
     assert captured[0]["reasoning_effort"] is ModelReasoningEffort.HIGH

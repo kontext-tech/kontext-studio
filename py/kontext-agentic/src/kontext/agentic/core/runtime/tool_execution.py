@@ -17,7 +17,7 @@ from kontext.agentic.core.context import RuntimeToolContext
 from kontext.agentic.core.shared_session_store import SharedSessionStore
 from kontext.agentic.core.spec import AgentTool
 from kontext.agentic.core.tool_schemas import render_tool_schema
-from kontext.agentic.core.toolkits import FrameworkToolkit, ToolCallable
+from kontext.agentic.core.toolkits import ToolCallable, Toolkit
 from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.common.contracts import ModelToolSchema, ToolResultPart
 from kontext.common.protocols import AgentRuntimeProviderProtocol
@@ -73,7 +73,7 @@ class ToolExecutionRecord:
 def collect_tool_callables(tools: Sequence[AgentTool]) -> list[ToolCallable]:
     callables: list[ToolCallable] = []
     for tool in tools:
-        if isinstance(tool, FrameworkToolkit):
+        if isinstance(tool, Toolkit):
             callables.extend(tool.get_tool_callables())
         elif callable(tool):
             callables.append(tool)

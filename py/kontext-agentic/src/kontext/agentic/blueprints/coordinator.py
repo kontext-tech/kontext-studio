@@ -3,7 +3,7 @@ Coordinator agent blueprint for Kontext Agentic.
 
 Builds an :class:`AgentSpec` whose ``members`` are the specialist agent specs
 (SQL, Chart, Notebook, Python). The runtime delegates to them through its
-explicit delegation tool; no framework-specific code lives here.
+explicit delegation tool.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ from .python_agent import build_python_spec
 from .sql_agent import build_sql_spec
 
 if TYPE_CHECKING:
-    from ..adapters import AgentCreationContext
+    from ..core.context import AgentCreationContext
 
 logger = logging.getLogger(__name__)
 

@@ -18,8 +18,6 @@ from kontext.schema import (
 
 from ._core import NotebookCoreMixin
 
-"""Python-block tools (draft blocks, executed-state import/persistence)."""
-
 
 class NotebookPythonBlocksMixin(NotebookCoreMixin):
     def _load_python_code_block(self, block_id: str) -> CodeBlock:

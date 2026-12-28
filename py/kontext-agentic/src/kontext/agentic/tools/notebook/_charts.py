@@ -32,11 +32,14 @@ from kontext.schema import (
     SqlBlockData,
 )
 
-from ..chart_tool import parse_flat_chart_config
+from ..chart_helpers import (
+    FLAT_CHART_TYPE_KEYS,
+    parse_flat_chart_config,
+    validate_distinct_pie_fields,
+)
 from ._core import (
     ChartFieldInputs,
     NotebookCoreMixin,
-    _validate_distinct_pie_fields,
 )
 
 
@@ -164,8 +167,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
         chart_type = str(config_with_title.get("chartType") or "").strip().lower()
         if not chart_type:
             raise ValueError(
-                "config must include an explicit 'chartType' (line, bar, column, area, pie, "
-                "scatter, dualAxes, funnel, heatmap, histogram, box, radar, map)"
+                f"config must include an explicit 'chartType' ({FLAT_CHART_TYPE_KEYS})"
             )
         try:
             parsed_config = parse_flat_chart_config(config_with_title)
@@ -261,7 +263,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
             title=title,
             position=position,
             run_context=run_context,
-            build_config=lambda: self.editor.create_bar_chart(
+            build_config=lambda: ChartService.create_bar_chart_config(
                 # Default to stacked bars only when a series field is present.
                 title=title,
                 x_field=x_field,
@@ -295,7 +297,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
             title=title,
             position=position,
             run_context=run_context,
-            precheck=lambda: _validate_distinct_pie_fields(angle_field, color_field),
+            precheck=lambda: validate_distinct_pie_fields(angle_field, color_field),
             build_config=lambda: ChartService.create_pie_chart_config(
                 title=title,
                 angle_field=angle_field,
@@ -378,7 +380,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
             title=title,
             position=position,
             run_context=run_context,
-            build_config=lambda: self.editor.create_area_chart(
+            build_config=lambda: ChartService.create_area_chart_config(
                 # Default to stacked areas only when a series field is present.
                 title=title,
                 x_field=x_field,
@@ -426,7 +428,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
             title=title,
             position=position,
             run_context=run_context,
-            build_config=lambda: self.editor.create_column_chart(
+            build_config=lambda: ChartService.create_column_chart_config(
                 # Default to stacked columns only when a series field is present.
                 title=title,
                 x_field=x_field,

@@ -2,7 +2,7 @@
 Python Agent blueprint for Kontext Agentic.
 
 Builds a :class:`AgentSpec` for Python code generation,
-validation, and managed execution. No framework-specific code lives here.
+validation, and managed execution.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from .instructions import (
 )
 
 if TYPE_CHECKING:
-    from ..adapters import AgentCreationContext
+    from ..core.context import AgentCreationContext
 
 logger = logging.getLogger(__name__)
 

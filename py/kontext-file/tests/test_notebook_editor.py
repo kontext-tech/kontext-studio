@@ -9,6 +9,7 @@ from uuid import uuid4
 import pytest
 
 from kontext.common.protocols import IFileServiceProtocol
+from kontext.file.charts import ChartService
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.schema import (
     BarChartConfig,
@@ -225,12 +226,12 @@ class TestBlockManagement:
         assert blocks[1].root == block2
 
 
-class TestConvenienceMethods:
-    """Test convenience methods for creating chart configurations."""
+class TestChartConfigBuilders:
+    """Test canonical chart configuration builders."""
 
-    def test_create_line_chart(self, data_ref):
+    def test_create_line_chart(self):
         """Test creating a line chart configuration."""
-        config = NotebookEditor.create_line_chart("Line Chart", "date", "value")
+        config = ChartService.create_line_chart_config("Line Chart", "date", "value")
 
         assert isinstance(config, ChartConfig)
         assert isinstance(config.root, LineChartConfig)
@@ -238,17 +239,17 @@ class TestConvenienceMethods:
         assert config.root.x_field == "date"
         assert config.root.y_field == "value"
 
-    def test_create_bar_chart(self, data_ref):
+    def test_create_bar_chart(self):
         """Test creating a bar chart configuration."""
-        config = NotebookEditor.create_bar_chart("Bar Chart", "category", "count")
+        config = ChartService.create_bar_chart_config("Bar Chart", "category", "count")
 
         assert isinstance(config, ChartConfig)
         assert isinstance(config.root, BarChartConfig)
         assert config.root.title == "Bar Chart"
 
-    def test_create_pie_chart(self, data_ref):
+    def test_create_pie_chart(self):
         """Test creating a pie chart configuration."""
-        config = NotebookEditor.create_pie_chart("Pie Chart", "category", "status")
+        config = ChartService.create_pie_chart_config("Pie Chart", "category", "status")
 
         assert isinstance(config, ChartConfig)
         assert isinstance(config.root, PieChartConfig)

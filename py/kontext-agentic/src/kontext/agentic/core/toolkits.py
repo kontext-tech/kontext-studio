@@ -1,4 +1,4 @@
-"""Framework-neutral toolkit primitives and tool metadata."""
+"""Toolkit container primitive."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from collections.abc import Callable, Sequence
 ToolCallable = Callable[..., object]
 
 
-class FrameworkToolkit:
+class Toolkit:
     """Toolkit container exposing canonical tool callables."""
 
     def __init__(
