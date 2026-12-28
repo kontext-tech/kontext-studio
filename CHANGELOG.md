@@ -1,3 +1,22 @@
+## ts-packages-v0.269.3 (2026-12-28)
+
+### Feat
+
+- **chat**: generate chat session titles from the first reply (#143)
+- **settings**: add default code execution mode (#138)
+
+### Fix
+
+- **chat**: correct context usage breakdown and member compaction (#142)
+- **agent**: surface stacked chart default to chart agent (#141)
+- **agent**: persist generated images and bound tool results (#135)
+
+### Refactor
+
+- **agent**: simplify agentic modules and chart tools (#140)
+- **ui**: simplify copy, remove dead UI, fix setup panel (#139)
+- **chat**: remove starter prompts from new chat page (#137)
+
 ## ts-packages-v0.269.2 (2026-12-28)
 
 ### Refactor
