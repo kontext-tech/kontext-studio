@@ -1,9 +1,11 @@
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
 import type {
+   CodeExecutionSettings,
    FileAccessSettings,
    InstallPythonPackagesRequest,
    PythonEnvironmentInfo,
+   UpdateCodeExecutionSettingsRequest,
    UpdateFileAccessSettingsRequest
 } from "@kontext-tech/schema";
 
@@ -50,6 +52,29 @@ export class AccountService extends HttpApiService {
             }
          );
          return response;
+      });
+   }
+
+   async getCodeExecutionSettings(): Promise<ApiResult<CodeExecutionSettings>> {
+      return this.wrapInline(async () => {
+         return await this.requestJson<CodeExecutionSettings>(
+            "/host/settings/code-execution"
+         );
+      });
+   }
+
+   async updateCodeExecutionSettings(
+      request: UpdateCodeExecutionSettingsRequest
+   ): Promise<ApiResult<CodeExecutionSettings>> {
+      return this.wrapInline(async () => {
+         return await this.requestJson<CodeExecutionSettings>(
+            "/host/settings/code-execution",
+            {
+               method: "PUT",
+               headers: { "Content-Type": "application/json" },
+               body: JSON.stringify(request)
+            }
+         );
       });
    }
 

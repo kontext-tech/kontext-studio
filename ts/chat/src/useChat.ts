@@ -25,10 +25,7 @@ import {
    useChatSessionStoreApi
 } from "./stores/chatSessionStore";
 import type { ChatMessage } from "./types/chat";
-import {
-   persistRememberedPythonApprovalMode,
-   type PythonExecutionApprovalDecision
-} from "./hooks/usePythonExecutionApprovalModal";
+import { type PythonExecutionApprovalDecision } from "./hooks/usePythonExecutionApprovalModal";
 
 function isChatAvailable(project: ProjectModel): boolean {
    const featureEnabled =
@@ -189,7 +186,6 @@ export function useChat(
                storeApi.getState().chatSession?.pythonExecutionApprovalMode,
             requestApproval: requestPythonExecutionApproval,
             onAutoApproveFutureRuns: (mode) => {
-               persistRememberedPythonApprovalMode(mode);
                void setPythonExecutionApprovalModeMethod(mode);
             },
             executeSessionPython: (code) => {

@@ -281,4 +281,64 @@ describe("ChatInputArea", () => {
          );
       });
    });
+
+   it("starts new chats with the installation default approval mode", async () => {
+      render(
+         <ChatInputArea
+            project={project}
+            foundationModels={foundationModels}
+            defaultPythonExecutionApprovalMode="auto_approve"
+            sessionSettingsAccessory={({
+               pythonExecutionApprovalMode,
+               onPythonExecutionApprovalModeChange
+            }) => (
+               <button
+                  type="button"
+                  data-testid="session-settings"
+                  onClick={() =>
+                     void onPythonExecutionApprovalModeChange("always_ask")
+                  }
+               >
+                  {pythonExecutionApprovalMode}
+               </button>
+            )}
+            onSubmitMessage={jest.fn(async () => undefined)}
+         />
+      );
+
+      expect(screen.getByTestId("session-settings")).toHaveTextContent(
+         "auto_approve"
+      );
+
+      fireEvent.click(screen.getByTestId("session-settings"));
+
+      await waitFor(() => {
+         expect(screen.getByTestId("session-settings")).toHaveTextContent(
+            "always_ask"
+         );
+      });
+   });
+
+   it("submits the effective approval mode for a new chat message", async () => {
+      const onSubmitMessage = jest.fn(async () => undefined);
+      render(
+         <ChatInputArea
+            project={project}
+            foundationModels={foundationModels}
+            defaultPythonExecutionApprovalMode="auto_approve"
+            onSubmitMessage={onSubmitMessage}
+         />
+      );
+
+      fireEvent.change(screen.getByTestId("sender-input"), {
+         target: { value: "hello" }
+      });
+      fireEvent.click(screen.getByTestId("sender-submit"));
+
+      await waitFor(() => {
+         expect(onSubmitMessage).toHaveBeenCalledWith("hello", {
+            pythonExecutionApprovalMode: "auto_approve"
+         });
+      });
+   });
 });

@@ -1,4 +1,5 @@
 import { usePythonEnvironment } from "@/hooks/usePythonEnvironment";
+import CodeExecutionSettingsCard from "@/features/account/components/settings/CodeExecutionSettingsCard";
 import {
    CodeOutlined,
    ImportOutlined,
@@ -102,16 +103,22 @@ const PythonEnvironmentSection = () => {
                   Python Environment
                </Typography.Title>
                <Typography.Text type="secondary">
-                  Inspect and prepare the Python runtime used for notebook and
-                  chat Python. Preparing the runtime is an explicit action.
-                  Extra packages are installed into the managed environment and
-                  removed by re-preparing.
+                  Inspect and prepare the Python runtime for notebooks and chat,
+                  and set the default code execution mode for new chats.
                </Typography.Text>
             </Flex>
             {actions}
          </Flex>
 
-         <div style={{ maxWidth: 760 }}>
+         <div
+            style={{
+               maxWidth: 760,
+               display: "flex",
+               flexDirection: "column",
+               gap: 16
+            }}
+         >
+            <CodeExecutionSettingsCard />
             {isLoading ? (
                <Flex justify="center" style={{ padding: "80px 0" }}>
                   <Spin size="large" />

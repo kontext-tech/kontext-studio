@@ -19,8 +19,11 @@ from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
 
+from kontext.schema import PythonExecutionApprovalMode
+
 _SECTION = "kontext"
 _ALLOWED_PATHS_KEY = "allowed_paths"
+_DEFAULT_PYTHON_APPROVAL_MODE_KEY = "default_python_execution_approval_mode"
 
 
 def get_user_config_path() -> Path:
@@ -112,14 +115,7 @@ def load_allowed_paths() -> list[Path]:
     return paths
 
 
-def save_allowed_paths(paths: Iterable[str | os.PathLike[str]]) -> list[Path]:
-    """Persist *paths* as the user-managed allowed paths and return them."""
-    normalized: list[Path] = []
-    for entry in paths:
-        candidate = _normalize_entry(entry)
-        if candidate not in normalized:
-            normalized.append(candidate)
-
+def _write_section_value(key: str, value: Any) -> None:
     target = get_user_config_path()
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     document = _read_document()
@@ -127,7 +123,7 @@ def save_allowed_paths(paths: Iterable[str | os.PathLike[str]]) -> list[Path]:
     if not isinstance(section, dict):
         section = {}
         document[_SECTION] = section
-    section[_ALLOWED_PATHS_KEY] = [str(path) for path in normalized]
+    section[key] = value
 
     payload = _dump_document(document)
     fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=".config-", suffix=".tmp")
@@ -139,4 +135,40 @@ def save_allowed_paths(paths: Iterable[str | os.PathLike[str]]) -> list[Path]:
         with contextlib.suppress(OSError):
             os.unlink(tmp_name)
         raise
+
+
+def save_allowed_paths(paths: Iterable[str | os.PathLike[str]]) -> list[Path]:
+    """Persist *paths* as the user-managed allowed paths and return them."""
+    normalized: list[Path] = []
+    for entry in paths:
+        candidate = _normalize_entry(entry)
+        if candidate not in normalized:
+            normalized.append(candidate)
+
+    _write_section_value(_ALLOWED_PATHS_KEY, [str(path) for path in normalized])
     return normalized
+
+
+def load_default_python_execution_approval_mode() -> PythonExecutionApprovalMode:
+    """Return the default approval mode for new chats.
+
+    Unknown or missing values fall back to ``always_ask`` so a hand-edited or
+    outdated settings file can never silently enable auto execution.
+    """
+    section = _read_document().get(_SECTION)
+    if not isinstance(section, dict):
+        return PythonExecutionApprovalMode.ALWAYSASK
+    raw = section.get(_DEFAULT_PYTHON_APPROVAL_MODE_KEY)
+    try:
+        return PythonExecutionApprovalMode(raw)
+    except ValueError:
+        return PythonExecutionApprovalMode.ALWAYSASK
+
+
+def save_default_python_execution_approval_mode(
+    mode: PythonExecutionApprovalMode | str,
+) -> PythonExecutionApprovalMode:
+    """Persist the default approval mode for new chats and return it."""
+    value = PythonExecutionApprovalMode(mode)
+    _write_section_value(_DEFAULT_PYTHON_APPROVAL_MODE_KEY, value.value)
+    return value

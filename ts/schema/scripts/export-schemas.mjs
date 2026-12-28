@@ -64,7 +64,11 @@ import {
    ChatUploadPreparationStepSchema,
    StartChatUploadPreparationResponseSchema
 } from "../src/ai/chat-upload-preparations.js";
-import { ExecutePythonScriptRequestSchema } from "../src/ai/python.js";
+import {
+   CodeExecutionSettingsSchema,
+   ExecutePythonScriptRequestSchema,
+   UpdateCodeExecutionSettingsRequestSchema
+} from "../src/ai/python.js";
 import {
    ArtifactChangedEventDataSchema,
    ChatErrorSegmentSchema,
@@ -544,6 +548,12 @@ function registerDefinitions() {
    });
    z.globalRegistry.add(ExecutePythonScriptRequestSchema, {
       id: "ExecutePythonScriptRequest"
+   });
+   z.globalRegistry.add(CodeExecutionSettingsSchema, {
+      id: "CodeExecutionSettings"
+   });
+   z.globalRegistry.add(UpdateCodeExecutionSettingsRequestSchema, {
+      id: "UpdateCodeExecutionSettingsRequest"
    });
 
    z.globalRegistry.add(SimpleFileEventDataSchema, {

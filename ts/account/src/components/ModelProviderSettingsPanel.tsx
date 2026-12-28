@@ -119,9 +119,6 @@ export const ModelProviderSettingsPanel = forwardRef<
    const [testingConnectionId, setTestingConnectionId] = useState<
       string | null
    >(null);
-   const [validationMessages, setValidationMessages] = useState<
-      Record<string, string>
-   >({});
    const [activeConnectionKind, setActiveConnectionKind] = useState<string>("");
    const { token } = theme.useToken();
    const [foundationModels, setFoundationModels] = useState<FoundationModel[]>(
@@ -425,11 +422,21 @@ export const ModelProviderSettingsPanel = forwardRef<
                      : item
                )
             );
-            if (message) {
-               setValidationMessages((messages) => ({
-                  ...messages,
-                  [connection.id as string]: message
-               }));
+            const feedback =
+               message ??
+               (status === "valid"
+                  ? "Connection verified"
+                  : status === "pending"
+                    ? "Connection check is pending"
+                    : status === "invalid"
+                      ? "Connection check failed"
+                      : "Connection check could not be completed");
+            if (status === "valid") {
+               ui?.success(feedback);
+            } else if (status === "invalid") {
+               ui?.error(feedback);
+            } else {
+               ui?.warning(feedback);
             }
             return;
          }
@@ -940,16 +947,6 @@ export const ModelProviderSettingsPanel = forwardRef<
                                  {connection.providerConfig.endpointBaseUrl}
                               </Text>
                            )}
-
-                           {connection.id &&
-                              validationMessages[connection.id] && (
-                                 <Text
-                                    type="secondary"
-                                    style={{ fontSize: 12 }}
-                                 >
-                                    {validationMessages[connection.id]}
-                                 </Text>
-                              )}
                         </Space>
 
                         <Space size={token.sizeXXS}>

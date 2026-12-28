@@ -1,4 +1,29 @@
 import { z } from "zod";
+import { PythonExecutionApprovalModeSchema } from "./chat-session";
+
+export const CodeExecutionSettingsSchema = z
+   .object({
+      defaultPythonExecutionApprovalMode:
+         PythonExecutionApprovalModeSchema.default("always_ask").describe(
+            "Python approval mode applied to new chat sessions"
+         )
+   })
+   .describe("Default code execution policy for new chats");
+
+export type CodeExecutionSettings = z.infer<typeof CodeExecutionSettingsSchema>;
+
+export const UpdateCodeExecutionSettingsRequestSchema = z
+   .object({
+      defaultPythonExecutionApprovalMode:
+         PythonExecutionApprovalModeSchema.describe(
+            "Python approval mode applied to new chat sessions"
+         )
+   })
+   .describe("Request to update the default code execution policy");
+
+export type UpdateCodeExecutionSettingsRequest = z.infer<
+   typeof UpdateCodeExecutionSettingsRequestSchema
+>;
 
 export const ExecutePythonScriptRequestSchema = z
    .object({

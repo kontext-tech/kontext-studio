@@ -11,6 +11,16 @@ describes the runtime that executes Python blocks in a single **Runtime
 Details** card: runtime identity, status, backend, Python version, profile,
 package source, and package count.
 
+## Default code execution
+
+**Code execution** sets the default for new chats:
+
+- **Ask first** asks before running Python.
+- **Auto execution** runs Python without asking.
+
+Each chat can change this in the composer. Existing chats keep their own mode.
+The default is **Ask first**.
+
 The local runtime ships with a configured profile but is not prepared until you
 ask: **Prepare Environment** bootstraps the managed runtime, and **Refresh**
 re-reads its state. Prepare once after installation. You can also install extra

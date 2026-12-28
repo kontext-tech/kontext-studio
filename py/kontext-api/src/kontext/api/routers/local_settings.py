@@ -18,9 +18,19 @@ from fastapi import APIRouter, Depends
 from kontext.account import UserProfile
 from kontext.common.constants.env_vars import StorageEnvVars
 from kontext.common.exceptions import BadRequestError
-from kontext.common.user_settings import load_allowed_paths, save_allowed_paths
+from kontext.common.user_settings import (
+    load_allowed_paths,
+    load_default_python_execution_approval_mode,
+    save_allowed_paths,
+    save_default_python_execution_approval_mode,
+)
 from kontext.common.utils.file_storage import get_file_storage_path
-from kontext.schema import FileAccessSettings, UpdateFileAccessSettingsRequest
+from kontext.schema import (
+    CodeExecutionSettings,
+    FileAccessSettings,
+    UpdateCodeExecutionSettingsRequest,
+    UpdateFileAccessSettingsRequest,
+)
 
 from ..dependencies.local_auth import get_current_user
 
@@ -91,3 +101,30 @@ async def update_file_access_settings(
 
     await asyncio.to_thread(save_allowed_paths, validated)
     return _current_file_access_settings()
+
+
+def _current_code_execution_settings() -> CodeExecutionSettings:
+    return CodeExecutionSettings(
+        default_python_execution_approval_mode=load_default_python_execution_approval_mode(),
+    )
+
+
+@router.get("/code-execution", response_model=CodeExecutionSettings)
+async def get_code_execution_settings(
+    current_user: UserProfile = _CURRENT_USER_DEP,
+) -> CodeExecutionSettings:
+    del current_user
+    return _current_code_execution_settings()
+
+
+@router.put("/code-execution", response_model=CodeExecutionSettings)
+async def update_code_execution_settings(
+    payload: UpdateCodeExecutionSettingsRequest,
+    current_user: UserProfile = _CURRENT_USER_DEP,
+) -> CodeExecutionSettings:
+    del current_user
+    await asyncio.to_thread(
+        save_default_python_execution_approval_mode,
+        payload.default_python_execution_approval_mode,
+    )
+    return _current_code_execution_settings()
