@@ -1,5 +1,6 @@
 // Vendored from kontext-viz packages/kontext-map/src/components/Legend.tsx @ 8604fd5,
 // then adapted in kontext-studio: discrete pills became a continuous gradient bar.
+import { useTranslation } from "@kontext-tech/i18n";
 import type { ContinuousLegend } from "./scales";
 
 interface LegendProps {
@@ -7,16 +8,14 @@ interface LegendProps {
 }
 
 export function Legend({ legend }: LegendProps) {
+   const { t } = useTranslation("chart");
+
    if (!legend) {
-      return (
-         <p className="kontext-map-note">
-            No joined metric values are available for the current view.
-         </p>
-      );
+      return <p className="kontext-map-note">{t("map.legendEmpty")}</p>;
    }
 
    return (
-      <div className="kontext-map-legend" aria-label="Metric legend">
+      <div className="kontext-map-legend" aria-label={t("map.legendAria")}>
          <span className="kontext-map-legend__label">{legend.minLabel}</span>
          <span
             aria-hidden="true"

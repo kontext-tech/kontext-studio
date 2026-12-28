@@ -1,6 +1,7 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
 import { KnowledgeService, type OkfImportResult } from "@kontext-tech/project";
+import { translate } from "@kontext-tech/i18n";
 import type { OkfConcept, OkfConceptView } from "@kontext-tech/schema";
 import {
    useMutation,
@@ -40,7 +41,7 @@ export const useKnowledgeConcepts = (projectId?: string | null) => {
       enabled: Boolean(projectId),
       queryFn: async () => {
          const result = await service.listConcepts(projectId as string);
-         return unwrap(result, "Failed to load knowledge concepts");
+         return unwrap(result, translate("knowledge", "errors.loadConcepts"));
       }
    });
 };
@@ -60,7 +61,8 @@ export const useKnowledgeConcept = (
          );
          if (!result.succeed) {
             throw new Error(
-               result.error?.title || "Failed to load knowledge concept"
+               result.error?.title ||
+                  translate("knowledge", "errors.loadConcept")
             );
          }
          return result.data ?? null;
@@ -93,7 +95,7 @@ export const useUpsertConcept = (
             conceptId,
             concept
          );
-         return unwrap(result, "Failed to save knowledge concept");
+         return unwrap(result, translate("knowledge", "errors.saveConcept"));
       },
       onSuccess: invalidate
    });
@@ -112,7 +114,8 @@ export const useDeleteConcept = (
          );
          if (!result.succeed) {
             throw new Error(
-               result.error?.title || "Failed to delete knowledge concept"
+               result.error?.title ||
+                  translate("knowledge", "errors.deleteConcept")
             );
          }
       },
@@ -136,7 +139,7 @@ export const useVerifyConcept = (
             conceptId,
             staleAfter
          );
-         return unwrap(result, "Failed to verify knowledge concept");
+         return unwrap(result, translate("knowledge", "errors.verifyConcept"));
       },
       onSuccess: invalidate
    });
@@ -148,7 +151,10 @@ export const useExportBundle = (projectId?: string | null) => {
       mutationFn: async () => {
          const result = await service.exportBundle(projectId as string);
          if (!result.succeed) {
-            throw new Error(result.error?.title || "Failed to export bundle");
+            throw new Error(
+               result.error?.title ||
+                  translate("knowledge", "errors.exportBundle")
+            );
          }
       }
    });
@@ -168,7 +174,7 @@ export const useImportBundle = (
          const result = await service.importBundle(projectId as string, file, {
             dryRun
          });
-         return unwrap(result, "Failed to import bundle");
+         return unwrap(result, translate("knowledge", "errors.importBundle"));
       },
       onSuccess: (_result, variables) => {
          if (!variables.dryRun) {

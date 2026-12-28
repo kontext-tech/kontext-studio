@@ -1,5 +1,6 @@
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, DataApiBaseService } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import {
    SimpleRunEventStreamSchema,
    type Artifact,
@@ -242,7 +243,7 @@ export class ChatService
          );
 
          if (!stream) {
-            throw new Error("Response body is null");
+            throw new Error(translate("chat", "errors.emptyResponseBody"));
          }
 
          await consumeNdjsonStream({
@@ -260,7 +261,9 @@ export class ChatService
          const errorToReport =
             (apiError.error as Error) ||
             new Error(
-               apiError.messages[0] || apiError.title || "An error occurred"
+               apiError.messages[0] ||
+                  apiError.title ||
+                  translate("chat", "errors.anErrorOccurred")
             );
          onError?.(errorToReport);
          return ApiResult.failure(apiError);

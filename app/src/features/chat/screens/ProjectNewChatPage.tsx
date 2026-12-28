@@ -21,6 +21,7 @@ import {
    usePythonExecutionApprovalModal
 } from "@kontext-tech/chat";
 import { DatabaseOutlined, PlusOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { useProject } from "@kontext-tech/project";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
@@ -37,6 +38,7 @@ interface ProjectNewChatContentProps {
 
 const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
    const { token } = useToken();
+   const { t } = useTranslation("chat");
    const { getRoutePath, getProjectCatalogsPath } = useRoute();
    const navigate = useNavigate();
    const apiErrorHandler = useApiErrorHandler();
@@ -204,13 +206,13 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
    const scopeSummary = scopeSummaryParts.join(" / ");
    const attachmentButtonLabel =
       stagedAttachmentCardItems.length > 0
-         ? "Attach more files"
-         : "Attach files";
+         ? t("newChat.attachMoreFiles")
+         : t("newChat.attachFiles");
    const preparationBanner = isPreparingAttachments ? (
       <Flex align="center" gap={8} style={{ minHeight: 24 }}>
          <LoadingSpinner size="small" />
          <Typography.Text type="secondary">
-            Preparing your files...
+            {t("newChat.preparingFiles")}
          </Typography.Text>
       </Flex>
    ) : preparationNotice ? (
@@ -229,14 +231,14 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
             type="info"
             showIcon
             style={{ maxWidth: 720, margin: "20px auto 0" }}
-            message="This project has no data yet"
-            description="Add a file or connect a database, then ask your first question."
+            message={t("newChat.noDataTitle")}
+            description={t("newChat.noDataDescription")}
             action={
                <Button
                   size="small"
                   onClick={() => navigate(getProjectCatalogsPath(project))}
                >
-                  Add data
+                  {t("newChat.addData")}
                </Button>
             }
          />
@@ -269,7 +271,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                   >
                      <LoadingSpinner />
                      <Typography.Text type="secondary">
-                        Loading data sources...
+                        {t("newChat.loadingDataSources")}
                      </Typography.Text>
                   </Flex>
                ) : (
@@ -306,13 +308,14 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                               }}
                            >
                               <Typography.Title level={2}>
-                                 Ask{" "}
+                                 {t("newChat.headingLead")}
                                  <span
                                     className="gradient-text"
                                     style={gradientStyle}
                                  >
-                                    your data
+                                    {t("newChat.headingEmphasis")}
                                  </span>
+                                 {t("newChat.headingTrail")}
                               </Typography.Title>
                               <Typography.Paragraph
                                  type="secondary"
@@ -321,8 +324,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                     fontSize: 15
                                  }}
                               >
-                                 Every answer keeps its SQL, Python, chart, or
-                                 notebook — inspect or re-run it.
+                                 {t("newChat.subtitle")}
                               </Typography.Paragraph>
                            </div>
 
@@ -330,7 +332,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
 
                            {catalogError && (
                               <Alert
-                                 title="Data source sync issue"
+                                 title={t("newChat.dataSourceSyncIssue")}
                                  description={catalogError}
                                  type="warning"
                                  showIcon
@@ -343,7 +345,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
 
                            {error && (
                               <Alert
-                                 title="Unable to start chat"
+                                 title={t("newChat.unableToStart")}
                                  description={error}
                                  type="error"
                                  showIcon
@@ -379,7 +381,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                           size="small"
                                           type="text"
                                           title={attachmentButtonLabel}
-                                          aria-label="Attach files"
+                                          aria-label={t("newChat.attachFiles")}
                                           icon={<PlusOutlined />}
                                           onClick={openAttachmentPicker}
                                           disabled={isPreparingAttachments}
@@ -389,8 +391,10 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                           size="small"
                                           type="text"
                                           disabled
-                                          title="File attachments aren't available for this project"
-                                          aria-label="Attach files"
+                                          title={t(
+                                             "newChat.attachmentsUnavailable"
+                                          )}
+                                          aria-label={t("newChat.attachFiles")}
                                           icon={<PlusOutlined />}
                                        />
                                     )
@@ -436,7 +440,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                                    }
                                                    style={{ paddingInline: 0 }}
                                                 >
-                                                   Clear all
+                                                   {t("actions.clearAll")}
                                                 </Button>
                                              </Flex>
                                           ) : null}
@@ -445,8 +449,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                                 type="secondary"
                                                 style={{ fontSize: 12 }}
                                              >
-                                                Add a question to send these
-                                                files.
+                                                {t("newChat.addQuestionToSend")}
                                              </Typography.Text>
                                           ) : null}
                                        </Flex>
@@ -501,7 +504,9 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                           >
                                              {scopeSummary ||
                                                 selectedConnection?.displayName ||
-                                                "Connected source"}
+                                                t(
+                                                   "newChat.connectedSourceFallback"
+                                                )}
                                           </span>
                                        </Button>
                                     )
@@ -527,6 +532,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
 
 const ProjectNewChatPage = () => {
    const { currentProject } = useProject();
+   const { t } = useTranslation("chat");
 
    if (!currentProject) {
       return null;
@@ -535,7 +541,7 @@ const ProjectNewChatPage = () => {
    return (
       <PageContainer
          key={`project-new-chat-${currentProject.id}`}
-         title="New Chat"
+         title={t("newChat.title")}
          routeName={RouteNames.PROJECT}
          project={currentProject}
          showBreadcrumb={false}

@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { AccountService } from "@kontext-tech/account";
 import { useService } from "@kontext-tech/app-runtime/hooks";
@@ -25,7 +26,7 @@ export function usePythonEnvironment(options?: { enabled?: boolean }) {
          if (!response.succeed || !response.data) {
             throw new Error(
                response.error?.messages?.[0] ??
-                  "Failed to load Python environment details."
+                  translate("settings", "python.loadFailed")
             );
          }
 
@@ -41,7 +42,7 @@ export function usePythonEnvironment(options?: { enabled?: boolean }) {
          if (!response.succeed || !response.data) {
             throw new Error(
                response.error?.messages?.[0] ??
-                  "Failed to prepare Python environment."
+                  translate("settings", "python.prepareError")
             );
          }
 
@@ -59,7 +60,7 @@ export function usePythonEnvironment(options?: { enabled?: boolean }) {
          if (!response.succeed || !response.data) {
             throw new Error(
                response.error?.messages?.[0] ??
-                  "Failed to install Python packages."
+                  translate("settings", "python.installError")
             );
          }
 

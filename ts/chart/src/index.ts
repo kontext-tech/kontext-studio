@@ -24,7 +24,11 @@ export type { Chart } from "@ant-design/plots";
 export * from "./constants";
 
 // Export chart type constants
-export { CHART_TYPE_ICONS, CHART_TYPE_NAMES } from "./types/chart";
+export {
+   CHART_TYPE_ICONS,
+   CHART_TYPE_NAMES,
+   getChartTypeName
+} from "./types/chart";
 
 // Export chart schemas and validation from centralized @kontext-tech/schema
 export {

@@ -9,6 +9,7 @@ import {
    useInlineDataFile
 } from "@kontext-tech/file";
 import { PageHeaderBase } from "@kontext-tech/layout";
+import { useTranslation } from "@kontext-tech/i18n";
 import { DataTablePreview } from "@kontext-tech/query";
 import type { FileModel, ProjectModel } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
@@ -38,6 +39,7 @@ const DataTableFilePanel = ({
    artifactTitle,
    onTitleChange
 }: DataTableFilePanelProps) => {
+   const { t } = useTranslation("files");
    const apiErrorHandler = useApiErrorHandler();
    const navigate = useNavigate();
    const { getFilesOverviewPath } = useRoute();
@@ -109,7 +111,7 @@ const DataTableFilePanel = ({
          return (
             <div style={{ padding: "12px" }}>
                <Alert
-                  title="Error"
+                  title={t("dataTableFilePanel.error")}
                   description={error.message || String(error)}
                   type="error"
                   showIcon
@@ -120,7 +122,7 @@ const DataTableFilePanel = ({
       if (!inlineData || !inlineData.table) {
          return (
             <div style={{ padding: "12px" }}>
-               <Empty description="No table data available" />
+               <Empty description={t("dataTableFilePanel.noTableData")} />
             </div>
          );
       }
@@ -135,12 +137,13 @@ const DataTableFilePanel = ({
       );
    }
 
-   const title = nameOverride ?? file?.name ?? "Data Table Details";
+   const title =
+      nameOverride ?? file?.name ?? t("dataTableFilePanel.dataTableDetails");
 
    if (error) {
       return (
          <PageContainer
-            title="Data Table"
+            title={t("dataTableFilePanel.dataTable")}
             project={project}
             routeName={RouteNames.PROJECT_FILE_DETAIL}
             fluid
@@ -148,8 +151,10 @@ const DataTableFilePanel = ({
          >
             <div style={{ padding: "24px" }}>
                <Alert
-                  title="Error"
-                  description={error.message || "Failed to load data table"}
+                  title={t("dataTableFilePanel.error")}
+                  description={
+                     error.message || t("dataTableFilePanel.failedLoad")
+                  }
                   type="error"
                   showIcon
                />
@@ -164,8 +169,8 @@ const DataTableFilePanel = ({
 
    return (
       <PageContainer
-         title="Data Table"
-         description="Read-only preview of this data table."
+         title={t("dataTableFilePanel.dataTable")}
+         description={t("dataTableFilePanel.readOnlyDescription")}
          project={project}
          routeName={RouteNames.PROJECT_FILE_DETAIL}
          fluid
@@ -216,7 +221,9 @@ const DataTableFilePanel = ({
                         onRefreshed={handleRefreshed}
                      />
                   ) : (
-                     <Empty description="No compatible data found in this file." />
+                     <Empty
+                        description={t("dataTableFilePanel.noCompatibleData")}
+                     />
                   )}
                </div>
             </div>

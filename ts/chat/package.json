@@ -24,6 +24,7 @@
       "@kontext-tech/account": "workspace:*",
       "@kontext-tech/common": "workspace:*",
       "@kontext-tech/file": "workspace:*",
+      "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/identity": "workspace:*",
       "@kontext-tech/notebook": "workspace:*",

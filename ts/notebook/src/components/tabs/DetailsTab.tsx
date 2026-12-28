@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { Form, Input } from "antd";
 import React from "react";
 
@@ -10,20 +11,21 @@ const DetailsTab: React.FC<DetailsTabProps> = ({
    readonly = false,
    showArticleFields = false
 }) => {
+   const { t } = useTranslation("notebook");
    return (
       <>
          <Form.Item
-            label="Description"
+            label={t("sidebar.description")}
             name="description"
             rules={[
                {
                   max: 1000,
-                  message: "Description must not exceed 1000 characters"
+                  message: t("sidebar.descriptionMax")
                }
             ]}
          >
             <Input.TextArea
-               placeholder="Brief description of the notebook"
+               placeholder={t("sidebar.descriptionPlaceholder")}
                autoSize={{ minRows: 3, maxRows: 6 }}
                showCount
                maxLength={1000}
@@ -33,17 +35,17 @@ const DetailsTab: React.FC<DetailsTabProps> = ({
 
          {showArticleFields && (
             <Form.Item
-               label="Keywords"
+               label={t("sidebar.keywords")}
                name="keyWords"
                rules={[
                   {
                      max: 128,
-                     message: "Keywords must not exceed 128 characters"
+                     message: t("sidebar.keywordsMax")
                   }
                ]}
             >
                <Input
-                  placeholder="keyword1, keyword2, keyword3"
+                  placeholder={t("sidebar.keywordsPlaceholder")}
                   disabled={readonly}
                />
             </Form.Item>

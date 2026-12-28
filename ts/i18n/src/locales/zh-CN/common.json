@@ -1,0 +1,137 @@
+{
+   "actions": {
+      "save": "保存",
+      "cancel": "取消",
+      "close": "关闭",
+      "delete": "删除",
+      "edit": "编辑",
+      "create": "创建",
+      "confirm": "确认",
+      "retry": "重试",
+      "reload": "重新加载",
+      "goBack": "返回",
+      "copy": "复制",
+      "download": "下载",
+      "upload": "上传",
+      "refresh": "刷新",
+      "search": "搜索",
+      "loading": "加载中…",
+      "back": "返回",
+      "next": "下一步",
+      "previous": "上一步",
+      "submit": "提交",
+      "apply": "应用",
+      "reset": "重置",
+      "remove": "移除",
+      "add": "添加",
+      "view": "查看",
+      "open": "打开",
+      "learnMore": "了解更多"
+   },
+   "search": {
+      "placeholder": "搜索…"
+   },
+   "errors": {
+      "error": "错误",
+      "operationFailed": "操作失败，请重试。",
+      "validationError": "验证错误",
+      "anErrorOccurred": "发生错误",
+      "httpError": "HTTP 错误 {{status}}",
+      "requestFailed": "请求失败，HTTP 状态码 {{status}}",
+      "unexpectedError": "发生意外错误。",
+      "reauthRequired": "需要重新验证",
+      "reauthMessage": "您的会话已失效，请重新登录。",
+      "notAuthenticated": "未通过身份验证",
+      "hostAuthMissing": "主机未返回已通过身份验证的用户。"
+   },
+   "theme": {
+      "changeTheme": "更改主题",
+      "syncWithSystem": "跟随系统",
+      "light": "浅色",
+      "dark": "深色",
+      "system": "跟随系统",
+      "label": "主题：{{mode}}"
+   },
+   "language": {
+      "changeLanguage": "更改语言",
+      "label": "语言",
+      "current": "语言：{{language}}"
+   },
+   "help": {
+      "title": "帮助",
+      "docs": "文档",
+      "docsDescription": "阅读文档和使用指南",
+      "about": "关于",
+      "aboutDescription": "进一步了解 Kontext",
+      "contact": "联系我们",
+      "contactDescription": "联系 Kontext 团队",
+      "license": "许可证",
+      "licenseDescription": "Kontext Studio 基于 MIT 许可证发布",
+      "notices": "第三方声明",
+      "noticesDescription": "Kontext Studio 所用开源软件包的许可证"
+   },
+   "layout": {
+      "license": "许可证",
+      "thirdPartyNotices": "第三方声明",
+      "poweredBy": "由 Kontext 提供支持 - {{version}}"
+   },
+   "errorBoundary": {
+      "title": "出错了",
+      "subtitle": "发生意外错误，请尝试重新加载页面。",
+      "reload": "重新加载页面",
+      "goBack": "返回",
+      "technicalDetails": "技术详情：",
+      "unknownError": "未知错误",
+      "contactSupport": "如果问题仍然存在，请携带上述详情联系支持团队。"
+   },
+   "generatedBy": {
+      "uploaded": "已上传",
+      "fromSql": "来自 SQL",
+      "agentCode": "智能体代码",
+      "notebookRun": "笔记本运行",
+      "composedChart": "组合图表",
+      "tooltip": {
+         "sqlQuery": "由{{actor}}通过 SQL 生成",
+         "agentPython": "由{{actor}}通过代码生成",
+         "notebookRun": "由{{actor}}运行笔记本生成",
+         "chartCompose": "由{{actor}}组合图表生成"
+      },
+      "actor": {
+         "aiAgent": "AI 智能体",
+         "notebook": "笔记本",
+         "chatSession": "对话会话",
+         "schedule": "定时任务",
+         "you": "您"
+      }
+   },
+   "provenance": {
+      "title": "生成来源",
+      "empty": "此产物没有来源记录",
+      "notebook": "笔记本",
+      "querySession": "查询会话",
+      "aiSession": "AI 会话",
+      "rows": "行数",
+      "generated": "生成时间",
+      "id": "ID",
+      "sql": "SQL"
+   },
+   "modelProcessing": {
+      "local": "本地",
+      "localDescription": "此模型端点位于本机。提示词和包含的数据都会保留在本机。",
+      "external": "外部",
+      "externalDescription": "提示词、架构、样本、查询结果和工具输出会发送到外部端点，并受其提供商或运营方的政策约束。"
+   },
+   "dataTable": {
+      "noColumns": "数据表没有列",
+      "noRows": "数据表没有行",
+      "requiredColumnMissing": "未找到必需的列“{{column}}”。可用列：{{available}}",
+      "conversionFailed": "数据表转换失败：{{error}}"
+   },
+   "user": {
+      "default": "用户",
+      "avatarAlt": "{{name}} 的头像"
+   },
+   "unsavedChanges": {
+      "confirm": "您有未保存的更改。确定要离开吗？"
+   }
+}

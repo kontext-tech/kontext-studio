@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { Col, Form, Input, InputNumber, Row } from "antd";
 
 import type { ConfigFieldDefinition } from "./formConfig";
@@ -11,6 +12,8 @@ const ConnectionSettingsFields = ({
    fields,
    disabled
 }: ConnectionSettingsFieldsProps) => {
+   const { t } = useTranslation("projects");
+
    if (fields.length === 0) {
       return null;
    }
@@ -28,7 +31,9 @@ const ConnectionSettingsFields = ({
                         ? [
                              {
                                 required: true,
-                                message: `${field.label} is required`
+                                message: t("dataSources.fieldRequired", {
+                                   field: field.label
+                                })
                              }
                           ]
                         : undefined

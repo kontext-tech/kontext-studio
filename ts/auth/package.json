@@ -20,6 +20,7 @@
    },
    "dependencies": {
       "@kontext-tech/common": "workspace:*",
+      "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
       "antd": "^6.7.4",

@@ -1,5 +1,6 @@
 import { Think } from "@ant-design/x";
 import { LoadingOutlined, SparklesOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { Alert, Flex, theme } from "antd";
 import React, { useEffect, useRef } from "react";
 import { useChatSessionStore } from "../stores/chatSessionStore";
@@ -39,6 +40,7 @@ const MessageSegmentsDisplay: React.FC<MessageSegmentsDisplayProps> = ({
    resolveImageBlob
 }) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("chat");
    const thinkingScrollRef = useRef<HTMLDivElement>(null);
    const isLoading = useChatSessionStore((state) => state.isLoading);
 
@@ -66,7 +68,11 @@ const MessageSegmentsDisplay: React.FC<MessageSegmentsDisplayProps> = ({
          key="reasoning-group"
          style={{ marginBottom: nested ? 8 : 16 }}
          icon={<SparklesOutlined />}
-         title={status === "completed" ? "Reasoning" : "Thinking..."}
+         title={
+            status === "completed"
+               ? t("messageSegments.reasoning")
+               : t("messageSegments.thinking")
+         }
          loading={status !== "completed"}
       >
          <div
@@ -172,7 +178,7 @@ const MessageSegmentsDisplay: React.FC<MessageSegmentsDisplayProps> = ({
          {shouldShowWorking && (
             <Flex justify="start" style={{ marginTop: 8 }} gap="small">
                <LoadingOutlined spin style={{ color: token.colorPrimary }} />
-               <span>Working...</span>
+               <span>{t("messageSegments.working")}</span>
             </Flex>
          )}
       </>

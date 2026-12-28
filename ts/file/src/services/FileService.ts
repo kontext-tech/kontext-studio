@@ -6,6 +6,7 @@ import {
    parseApiErrorPayload
 } from "@kontext-tech/common";
 import { getDataApiUrl } from "@kontext-tech/common/utils";
+import { translate } from "@kontext-tech/i18n";
 import type {
    CreateMultipleFilesResponse,
    FileFormatType,
@@ -197,9 +198,11 @@ export class FileService
 
          if (!result.succeed || !result.data?.file?.id) {
             return ApiResult.failure({
-               title: "Image Upload Failed",
+               title: translate("files", "service.imageUploadFailedTitle"),
                status: 400,
-               messages: ["Failed to upload image"],
+               messages: [
+                  translate("files", "service.imageUploadFailedMessage")
+               ],
                error: result.error
             });
          }
@@ -295,7 +298,7 @@ export class FileService
             });
             return ApiResult.failure({
                ...errorResult,
-               title: "Download Failed"
+               title: translate("files", "service.downloadFailedTitle")
             });
          }
 
@@ -400,9 +403,11 @@ export class FileService
             );
             return ApiResult.failure(
                downloadResult.error ?? {
-                  title: "Failed to load file content",
+                  title: translate("files", "service.loadContentFailedTitle"),
                   status: 400,
-                  messages: ["Could not retrieve file content"]
+                  messages: [
+                     translate("files", "service.loadContentFailedMessage")
+                  ]
                }
             );
          }
@@ -420,10 +425,10 @@ export class FileService
          } catch (e) {
             logger.error("[FileService] Parse error:", e);
             return ApiResult.failure({
-               title: "Invalid Data Table",
+               title: translate("files", "service.invalidDataTableTitle"),
                status: 422,
                messages: [
-                  "File content is not valid InlineData JSON",
+                  translate("files", "service.invalidDataTableMessage"),
                   e instanceof Error ? e.message : String(e)
                ]
             });

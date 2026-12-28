@@ -6,6 +6,7 @@ import {
    PlayCircleOutlined,
    UpOutlined
 } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import QueryResultsView from "@kontext-tech/query/query-results";
 import type { SqlBlockData } from "@kontext-tech/schema";
 import { CopyOutlined } from "@kontext-tech/icons";
@@ -100,6 +101,7 @@ const SqlAliasTag = ({
    readonly: boolean;
    onCommit: (alias: string | undefined) => void;
 }) => {
+   const { t } = useTranslation("notebook");
    const { token } = theme.useToken();
    const [open, setOpen] = React.useState(false);
    const [draft, setDraft] = React.useState(alias ?? "");
@@ -150,7 +152,7 @@ const SqlAliasTag = ({
                   setError(null);
                }
             }}
-            title="Block alias"
+            title={t("sqlBlock.alias.popoverTitle")}
             content={
                <div
                   style={{
@@ -165,7 +167,7 @@ const SqlAliasTag = ({
                      value={draft}
                      onChange={(event) => setDraft(event.target.value)}
                      onPressEnter={commit}
-                     placeholder="df_1"
+                     placeholder={t("sqlBlock.alias.placeholder")}
                      data-testid="sql-alias-input"
                   />
                   {error && (
@@ -179,7 +181,7 @@ const SqlAliasTag = ({
                      onClick={commit}
                      data-testid="sql-alias-save"
                   >
-                     Save alias
+                     {t("sqlBlock.alias.save")}
                   </Button>
                </div>
             }
@@ -196,14 +198,18 @@ const SqlAliasTag = ({
                {alias}
             </Tag>
          </Popover>
-         <Tooltip title={`Copy ${sqlLoadDataSnippet(alias)}`}>
+         <Tooltip
+            title={t("sqlBlock.alias.copyTooltip", {
+               snippet: sqlLoadDataSnippet(alias)
+            })}
+         >
             <Button
                type="text"
                size="small"
                icon={<CopyOutlined />}
                onClick={copySnippet}
                style={{ minWidth: 0 }}
-               aria-label="Copy load_data snippet"
+               aria-label={t("sqlBlock.alias.copyAria")}
             />
          </Tooltip>
       </Space.Compact>
@@ -214,6 +220,7 @@ export const SqlBlockComponent = React.forwardRef<
    SqlBlockComponentRef,
    SqlBlockComponentProps
 >(({ data, config, onChange, readonly = false, id }, ref) => {
+   const { t } = useTranslation("notebook");
    const instanceId = config.instanceId;
    const { token } = theme.useToken();
    const { isDarkMode } = useTheme(instanceId);
@@ -237,7 +244,7 @@ export const SqlBlockComponent = React.forwardRef<
    // Local state - only sync when needed
    const [localCode, setLocalCode] = React.useState(data.code || "");
    const [localTitle, setLocalTitle] = React.useState(
-      data.title || "SQL Query"
+      data.title || t("sqlBlock.defaultTitle")
    );
    const [showResults, setShowResults] = React.useState(
       data.showResults ?? true
@@ -275,11 +282,11 @@ export const SqlBlockComponent = React.forwardRef<
    React.useEffect(() => {
       const timeoutId = window.setTimeout(() => {
          setLocalCode(data.code || "");
-         setLocalTitle(data.title || "SQL Query");
+         setLocalTitle(data.title || t("sqlBlock.defaultTitle"));
       }, 0);
 
       return () => window.clearTimeout(timeoutId);
-   }, [data.code, data.title]);
+   }, [data.code, data.title, t]);
 
    // Resource ID for query results (always stored as resource now)
    const dataId = sqlBlock?.data?.dataRef?.dataId || data.dataRef?.dataId;
@@ -394,7 +401,9 @@ export const SqlBlockComponent = React.forwardRef<
          });
 
          if (result.status === "error") {
-            throw new Error(result.error || "Unknown SQL execution error");
+            throw new Error(
+               result.error || t("sqlBlock.unknownExecutionError")
+            );
          }
 
          // Run id of the job run backing this execution; persisted with the
@@ -436,7 +445,7 @@ export const SqlBlockComponent = React.forwardRef<
             const inlineUpdates: Partial<SqlBlockData> = {
                dataRef: undefined,
                inlineData: {
-                  title: localTitle || "SQL Result",
+                  title: localTitle || t("sqlBlock.resultTitle"),
                   table: payload.inlineData
                },
                lastExecuted: Date.now(),
@@ -463,8 +472,12 @@ export const SqlBlockComponent = React.forwardRef<
             .getState()
             .clearSqlResult(id, instanceId || "default");
          const errorMessage =
-            error instanceof Error ? error.message : "Unknown error occurred";
-         config.message?.error(`SQL execution failed: ${errorMessage}`);
+            error instanceof Error
+               ? error.message
+               : t("sqlBlock.unknownErrorOccurred");
+         config.message?.error(
+            t("sqlBlock.executionFailed", { error: errorMessage })
+         );
       } finally {
          useNotebookStore
             .getState()
@@ -529,7 +542,7 @@ export const SqlBlockComponent = React.forwardRef<
             </span>
             <Input
                variant="borderless"
-               placeholder="SQL Query Title"
+               placeholder={t("sqlBlock.titlePlaceholder")}
                value={localTitle}
                onChange={(e) => {
                   const val = e.target.value;
@@ -555,23 +568,31 @@ export const SqlBlockComponent = React.forwardRef<
             {dataId ? (
                isLoadingResults ? (
                   <Tag icon={<LoadingOutlined />} color="processing">
-                     loading...
+                     {t("sqlBlock.loadingResults")}
                   </Tag>
                ) : loadError ? (
-                  <Tag color="warning">error loading</Tag>
+                  <Tag color="warning">{t("sqlBlock.errorLoading")}</Tag>
                ) : (
-                  <Tag color="default">{rowCount} rows</Tag>
+                  <Tag color="default">
+                     {t("sqlBlock.rowsCount", { rowCount })}
+                  </Tag>
                )
             ) : table ? (
-               <Tag color="default">{rowCount} rows</Tag>
+               <Tag color="default">
+                  {t("sqlBlock.rowsCount", { rowCount })}
+               </Tag>
             ) : (
-               <Tag>no result</Tag>
+               <Tag>{t("sqlBlock.noResult")}</Tag>
             )}
-            {isExecuting && <Tag color="orange">running…</Tag>}
+            {isExecuting && <Tag color="orange">{t("sqlBlock.running")}</Tag>}
          </div>
          {!readonly && (
             <Space>
-               <Tooltip title={isExecuting ? "Executing..." : "Run"}>
+               <Tooltip
+                  title={
+                     isExecuting ? t("sqlBlock.executing") : t("sqlBlock.run")
+                  }
+               >
                   <Button
                      type="text"
                      size="small"
@@ -588,17 +609,23 @@ export const SqlBlockComponent = React.forwardRef<
                      style={{ minWidth: 0 }}
                   />
                </Tooltip>
-               <Tooltip title="Open in full editor">
+               <Tooltip title={t("sqlBlock.openInFullEditor")}>
                   <Button
                      type="text"
                      size="small"
                      icon={<CodeOutlined />}
-                     aria-label="Open in full editor"
+                     aria-label={t("sqlBlock.openInFullEditor")}
                      onClick={handleOpenEditor}
                      style={{ minWidth: 0 }}
                   />
                </Tooltip>
-               <Tooltip title={showResults ? "Hide results" : "Show results"}>
+               <Tooltip
+                  title={
+                     showResults
+                        ? t("sqlBlock.hideResults")
+                        : t("sqlBlock.showResults")
+                  }
+               >
                   <Button
                      type="text"
                      size="small"
@@ -696,7 +723,7 @@ export const SqlBlockComponent = React.forwardRef<
                      loading={isExecuting}
                      icon={<PlayCircleOutlined />}
                   >
-                     Execute
+                     {t("sqlBlock.execute")}
                   </Button>
                   {/* Reachable while authoring; the block card header stays
                      free of it. */}
@@ -733,7 +760,7 @@ export const SqlBlockComponent = React.forwardRef<
                                        height: "200px"
                                     }}
                                  >
-                                    <Text>Loading SQL Editor...</Text>
+                                    <Text>{t("sqlBlock.loadingEditor")}</Text>
                                  </div>
                               }
                            >
@@ -749,8 +776,8 @@ export const SqlBlockComponent = React.forwardRef<
                                     onChange={handleCodeChange}
                                     placeholder={
                                        readonly
-                                          ? "No SQL query provided"
-                                          : "Enter your SQL query here..."
+                                          ? t("sqlBlock.noQuery")
+                                          : t("sqlBlock.placeholder")
                                     }
                                     readOnly={readonly}
                                     isDarkMode={isDarkMode}
@@ -772,7 +799,7 @@ export const SqlBlockComponent = React.forwardRef<
                            items={[
                               {
                                  key: "output",
-                                 label: "Output",
+                                 label: t("sqlBlock.output"),
                                  children:
                                     !dataId && !table ? (
                                        <Text
@@ -780,8 +807,8 @@ export const SqlBlockComponent = React.forwardRef<
                                           style={{ padding: token.paddingMD }}
                                        >
                                           {isExecuting
-                                             ? "Executing query..."
-                                             : "No output. Run a query to see results here."}
+                                             ? t("sqlBlock.executingQuery")
+                                             : t("sqlBlock.noOutput")}
                                        </Text>
                                     ) : isLoadingResults ? (
                                        <LoadingSpinner
@@ -796,10 +823,12 @@ export const SqlBlockComponent = React.forwardRef<
                                           type="error"
                                           showIcon
                                           banner
-                                          title="Failed to Load Output"
+                                          title={t("sqlBlock.loadOutputFailed")}
                                           description={
                                              loadError.message ||
-                                             "An error occurred while loading the query results"
+                                             t(
+                                                "sqlBlock.loadOutputFailedDescription"
+                                             )
                                           }
                                           style={{ margin: token.paddingMD }}
                                        />
@@ -817,8 +846,8 @@ export const SqlBlockComponent = React.forwardRef<
                                           type="info"
                                           showIcon
                                           banner
-                                          title="No Data Available"
-                                          description="The query returned no rows."
+                                          title={t("sqlBlock.noDataAvailable")}
+                                          description={t("sqlBlock.noRows")}
                                           style={{ margin: token.paddingMD }}
                                        />
                                     )
@@ -852,6 +881,7 @@ export const SqlBlockPreview: React.FC<{
    data: SqlBlockData;
    instanceId?: string;
 }> = ({ data, instanceId: _instanceId }) => {
+   const { t } = useTranslation("notebook");
    const { token } = theme.useToken();
    const dataId = data.dataRef?.dataId;
    const inlineTable = data.inlineData?.table;
@@ -885,7 +915,7 @@ export const SqlBlockPreview: React.FC<{
             </span>
             <span style={{ color: token.colorTextQuaternary }}>/</span>
             <span style={{ fontWeight: 600 }}>
-               {data.title || "Untitled Query"}
+               {data.title || t("sqlBlock.untitledQuery")}
             </span>
             {data.executionRunId && (
                <span
@@ -923,7 +953,7 @@ export const SqlBlockPreview: React.FC<{
             <Alert
                type="error"
                showIcon
-               title="Failed to load SQL results"
+               title={t("sqlBlock.loadResultsFailed")}
                description={error.message}
             />
          ) : (
@@ -935,7 +965,7 @@ export const SqlBlockPreview: React.FC<{
                   background: token.colorFillAlter
                }}
             >
-               <Text type="secondary">No results available in preview.</Text>
+               <Text type="secondary">{t("sqlBlock.noResultsInPreview")}</Text>
             </div>
          )}
       </div>

@@ -20,6 +20,7 @@
       "rootDir": "./src",
       "sourceMap": true,
       "paths": {
+         "@kontext-tech/i18n": ["../i18n/src/index.ts"],
          "@notebook/*": ["./src/*"],
          "@kontext-tech/query": ["../query/src/index.ts"],
          "@kontext-tech/query/*": ["../query/src/*"]
@@ -28,6 +29,9 @@
       "types": ["node"]
    },
    "references": [
+      {
+         "path": "../i18n"
+      },
       {
          "path": "../chart"
       },

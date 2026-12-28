@@ -1,0 +1,195 @@
+{
+   "concept": {
+      "untitled": "未命名概念"
+   },
+   "conceptTypes": {
+      "metric": "指标",
+      "entity": "实体",
+      "join": "关联",
+      "goldenQuery": "标准查询",
+      "table": "表",
+      "reference": "参考"
+   },
+   "status": {
+      "stable": "稳定",
+      "draft": "草稿",
+      "deprecated": "已弃用"
+   },
+   "trust": {
+      "humanReviewed": "已人工审核",
+      "unverified": "未验证",
+      "stale": "已过期",
+      "tooltip": "基于当前验证事件",
+      "staleTooltip": "审核日期已过。在再次验证之前，智能体会跳过此概念。"
+   },
+   "actor": {
+      "user": "用户",
+      "team": "团队",
+      "process": "流程"
+   },
+   "templates": {
+      "metric": {
+         "label": "指标",
+         "description": "业务指标的含义及其使用方式。",
+         "body": "# 定义\n描述此指标衡量的内容以及为何重要。\n\n# 业务规则\n筛选条件、排除项（例如测试账户）、粒度以及常见陷阱。\n\n# 备注\n注意事项以及该定义的批准人。请将可执行 SQL 放在标准查询概念中，以保持定义易于阅读。\n\n# 相关\n使用 Markdown 链接关联相关概念，例如 [发票](/entities/invoices.md)。\n"
+      },
+      "entity": {
+         "label": "实体",
+         "description": "数据目录表或数据集的业务含义和粒度。",
+         "body": "# 粒度\n一行代表什么（例如排除取消项后的一条发票明细）。\n\n# 业务含义\n业务如何称呼此数据集，以及它可以回答哪些问题。\n\n# 业务规则\n数据目录架构无法表达的排除项、键定义和语义。\n列由数据目录管理，因此不要在此复制列清单。请在“更多选项”中将资源 URL 设置为\nkontext://catalog/<connection>/<namespace>/<table>，以便智能体将此说明与实时架构结合使用。\n\n# 相关\n使用 Markdown 链接关联相关概念，例如 [收入](/metrics/revenue.md)。\n"
+      },
+      "join": {
+         "label": "关联",
+         "description": "数据集之间经过批准的关系及其安全原因。",
+         "body": "# 关系\n描述哪些数据集通过哪些键进行关联；使用 Markdown 链接关联两个概念。\n\n# 基数和注意事项\n此关联为何安全（一对多、去重、筛选、排除），以及何时不应使用它。\n\n# 验证\n已检查的内容以及对照的来源。\n"
+      },
+      "query": {
+         "label": "标准查询",
+         "description": "经过审核、可供智能体复用而无需猜测的查询。",
+         "body": "# 问题\n此查询回答的业务问题。\n\n# 计算\n```sql\n-- 已审核、可运行的 SQL。\nSELECT ...\n```\n\n# 备注\n参数以及何时使用此查询。\n"
+      }
+   },
+   "errors": {
+      "loadConcepts": "加载知识概念失败",
+      "loadConcept": "加载知识概念失败",
+      "saveConcept": "保存知识概念失败",
+      "deleteConcept": "删除知识概念失败",
+      "verifyConcept": "验证知识概念失败",
+      "exportBundle": "导出知识包失败",
+      "importBundle": "导入知识包失败"
+   },
+   "actions": {
+      "verify": "验证",
+      "view": "查看",
+      "edit": "编辑",
+      "delete": "删除"
+   },
+   "editor": {
+      "statusOptions": {
+         "stable": "稳定 — 可供智能体使用",
+         "draft": "草稿 — 等待审核",
+         "deprecated": "已弃用 — 已停用"
+      },
+      "updated": "概念已更新",
+      "created": "概念已创建",
+      "saveFailed": "保存概念失败",
+      "editTitle": "编辑概念",
+      "newTitle": "新建概念",
+      "saveChanges": "保存更改",
+      "createConcept": "创建概念",
+      "titleLabel": "标题",
+      "titleRequired": "请输入标题",
+      "titlePlaceholder": "例如：净收入（财年）",
+      "typeLabel": "类型",
+      "typeTooltip": "必填。选择常用类型或输入自定义类型。",
+      "typeRequired": "请输入类型",
+      "typePlaceholder": "指标、实体、关联、标准查询…",
+      "statusLabel": "状态",
+      "statusTooltip": "稳定概念会提供给智能体。草稿会留在这里等待审核；已弃用的概念仅用于保留历史记录。",
+      "bodyLabel": "正文",
+      "write": "编辑",
+      "preview": "预览",
+      "bodyTooltip": "Markdown。常用标题：# 定义、# 结构、# 示例、# 计算。",
+      "bodyPlaceholder": "编写定义、公式或规则。使用 [标题](/metrics/other.md) 关联相关概念。",
+      "nothingToPreview": "暂无可预览内容。",
+      "moreOptions": "更多选项（ID、描述、标签、审核日期、来源、资源 URL）",
+      "conceptIdLabel": "概念 ID",
+      "conceptIdTooltip": "稳定的 ID 和文件路径，例如 metrics/total-revenue。智能体和链接会使用它。",
+      "conceptIdRequired": "请输入概念 ID",
+      "conceptIdPattern": "使用小写路径段，例如 metrics/total-revenue（字母、数字、'.'、'_'、'-'）",
+      "conceptIdPlaceholder": "metrics/total-revenue",
+      "descriptionLabel": "描述",
+      "descriptionPlaceholder": "用于列表和搜索的单行摘要。",
+      "tagsLabel": "标签",
+      "tagsPlaceholder": "添加标签",
+      "reviewByLabel": "审核截止（过期时间）",
+      "reviewByTooltip": "超过此日期后，概念会被标记为已过期，智能体会停止使用它，直到再次验证。没有截止日期请留空。",
+      "resourceUrlLabel": "资源 URL",
+      "resourceUrlTooltip": "此概念描述的对象。对于数据目录中的表，请使用 kontext://catalog/<connection>/<namespace>/<table> 将此说明与实时架构结合使用。外部资料请使用 URL。抽象概念请留空。",
+      "resourceUrlPlaceholder": "kontext://catalog/<connection>/<namespace>/<table>",
+      "sourcesNotePrefix": "来源——内容的出处。可在脚注中引用，例如",
+      "sourcesNoteCode": "[^handbook]",
+      "sourcesNoteSuffix": "。",
+      "sourceIdPlaceholder": "ID（可选）",
+      "sourceUrlRequired": "来源 URL 或路径",
+      "sourceTitlePlaceholder": "标题（可选）",
+      "remove": "移除",
+      "addSource": "添加来源",
+      "typeSummary": "类型：{{type}}。",
+      "verificationNoteBefore": "验证会单独记录：保存概念后，在其页面上使用",
+      "verificationNoteStrong": "验证",
+      "verificationNoteAfter": "将其标记为已人工审核。"
+   },
+   "import": {
+      "title": "导入 OKF 知识包？",
+      "importAndReplace": "导入并替换",
+      "importOk": "导入",
+      "summary_one": "将导入 {{count}} 个概念：新增 {{newCount}} 个，替换 {{replacedCount}} 个。",
+      "summary_other": "将导入 {{count}} 个概念：新增 {{newCount}} 个，替换 {{replacedCount}} 个。",
+      "existingOverwritten": "将被覆盖的现有概念",
+      "notesFromBundle": "知识包中的备注",
+      "moreWarnings": "…以及另外 {{count}} 条",
+      "importedSuccess_one": "已导入 {{count}} 个概念",
+      "importedSuccess_other": "已导入 {{count}} 个概念"
+   },
+   "list": {
+      "title": "知识",
+      "description": "为 {{project}} 精心整理的业务上下文。",
+      "thisProject": "此项目",
+      "refresh": "刷新",
+      "import": "导入",
+      "export": "导出",
+      "newConcept": "新建概念",
+      "subContent": "智能体会引用的精编定义、关联和标准查询。智能体保存的概念会以草稿形式送达，供您审核和验证。",
+      "searchPlaceholder": "搜索概念（标题、ID、标签、正文）",
+      "filters": {
+         "all": "全部（{{count}}）",
+         "review": "需要审核（{{count}}）",
+         "agent": "智能体可见（{{count}}）"
+      },
+      "verifiedToast": "已验证“{{title}}”",
+      "verifyFailed": "验证概念失败",
+      "exportSuccess": "OKF 知识包已导出",
+      "exportFailed": "导出知识包失败",
+      "importFailed": "导入知识包失败",
+      "verifiedAt": "已验证于 {{date}}",
+      "emptyTitle": "还没有精编知识",
+      "emptyDescription": "从模板开始，或导入 OKF 知识包。智能体会引用已保存的概念，而不是猜测。",
+      "needsReview": "需要审核",
+      "reviewHint": "草稿和已过期的概念在验证之前不会提供给智能体。",
+      "noReviewMatches": "没有与搜索匹配的待审核概念。",
+      "nothingNeedsReview": "没有需要审核的概念。",
+      "noMatches": "没有与当前搜索或筛选匹配的概念。"
+   },
+   "detail": {
+      "titleFallback": "知识概念",
+      "description": "精编业务概念。",
+      "verifiedSuccess": "已验证 — 现已人工审核",
+      "verifyFailed": "验证概念失败",
+      "deleteTitle": "删除“{{title}}”？",
+      "deleteContent": "这将永久删除该概念，并将其从智能体搜索中移除。",
+      "deletedSuccess": "概念已删除",
+      "deleteFailed": "删除概念失败",
+      "loadFailed": "加载概念失败",
+      "notFound": "找不到此概念。",
+      "staleTitle": "此概念已过期",
+      "staleDescription": "其审核日期为 {{date}}。在您再次验证之前，智能体会停止使用它。请对照来源进行检查，然后选择“验证”。",
+      "staleUnknownDate": "无法读取其审核日期。请验证以刷新审核日期。",
+      "deprecatedReplacedBy": "已弃用 — 已被以下概念替代",
+      "deprecatedRetired": "已弃用 — 已停用，不再被智能体使用。",
+      "body": "正文",
+      "noBody": "没有正文内容。",
+      "sources": "来源",
+      "byAuthor": "由 {{author}}",
+      "provenanceTitle": "来源与信任",
+      "trustTier": "信任级别",
+      "generatedBy": "生成者",
+      "lastContentChange": "最近内容变更",
+      "verifiedLabel": "验证记录",
+      "noDate": "无日期",
+      "beforeLastChange": "最近变更之前",
+      "reviewBy": "审核截止",
+      "resource": "资源",
+      "conceptId": "概念 ID："
+   }
+}

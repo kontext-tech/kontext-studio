@@ -4,10 +4,12 @@ import {
    DRAFT_STATUS,
    STABLE_STATUS,
    COMMON_CONCEPT_TYPES,
+   getConceptTypeLabel,
    type ConceptTemplate,
    suggestConceptId
 } from "@/features/knowledge/utils/conceptPresentation";
 import { MarkdownRenderer } from "@kontext-tech/chat";
+import { useTranslation } from "@kontext-tech/i18n";
 import type {
    OkfConcept,
    OkfConceptView,
@@ -54,13 +56,6 @@ interface ConceptEditorModalProps {
    onClose: () => void;
    onSaved?: (concept: OkfConceptView) => void;
 }
-
-// OKF v0.3 lifecycle vocabulary (open vocabulary; these are the recommended ones).
-const STATUS_OPTIONS = [
-   { label: "Stable — ready for agents", value: STABLE_STATUS },
-   { label: "Draft — awaiting review", value: DRAFT_STATUS },
-   { label: "Deprecated — retired", value: DEPRECATED_STATUS }
-];
 
 const toIsoString = (value?: Dayjs): string | undefined =>
    value ? value.toISOString() : undefined;
@@ -147,7 +142,13 @@ const ConceptEditorModal = ({
    onClose,
    onSaved
 }: ConceptEditorModalProps) => {
+   const { t } = useTranslation("knowledge");
    const { message } = useUiApp();
+   const statusOptions = [
+      { label: t("editor.statusOptions.stable"), value: STABLE_STATUS },
+      { label: t("editor.statusOptions.draft"), value: DRAFT_STATUS },
+      { label: t("editor.statusOptions.deprecated"), value: DEPRECATED_STATUS }
+   ];
    const [form] = Form.useForm<ConceptFormValues>();
    const upsertConcept = useUpsertConcept(projectId);
    const isEditing = Boolean(concept?.id);
@@ -179,26 +180,28 @@ const ConceptEditorModal = ({
             conceptId: values.id,
             concept: toConcept(values, concept)
          });
-         message.success(isEditing ? "Concept updated" : "Concept created");
+         message.success(isEditing ? t("editor.updated") : t("editor.created"));
          onSaved?.(saved);
          onClose();
       } catch (error) {
          message.error(
-            error instanceof Error ? error.message : "Failed to save concept"
+            error instanceof Error ? error.message : t("editor.saveFailed")
          );
       }
    };
 
    return (
       <Modal
-         title={isEditing ? "Edit Concept" : "New Concept"}
+         title={isEditing ? t("editor.editTitle") : t("editor.newTitle")}
          open={open}
          onCancel={onClose}
          onOk={() => {
             void handleSubmit();
          }}
          confirmLoading={upsertConcept.isPending}
-         okText={isEditing ? "Save Changes" : "Create Concept"}
+         okText={
+            isEditing ? t("editor.saveChanges") : t("editor.createConcept")
+         }
          width={760}
          destroyOnHidden
       >
@@ -208,45 +211,48 @@ const ConceptEditorModal = ({
             initialValues={toFormValues(concept, template)}
          >
             <Form.Item
-               label="Title"
+               label={t("editor.titleLabel")}
                name="title"
-               rules={[{ required: true, message: "Enter a title" }]}
+               rules={[{ required: true, message: t("editor.titleRequired") }]}
             >
                <Input
-                  placeholder="e.g. Net Revenue (fiscal year)"
+                  placeholder={t("editor.titlePlaceholder")}
                   onChange={(event) => handleTitleChange(event.target.value)}
                />
             </Form.Item>
 
             <Space size="middle" style={{ display: "flex" }} align="start">
                <Form.Item
-                  label="Type"
+                  label={t("editor.typeLabel")}
                   name="type"
-                  tooltip="Required. Pick a common type or enter your own."
+                  tooltip={t("editor.typeTooltip")}
                   style={{ width: 260 }}
-                  rules={[{ required: true, message: "Enter a type" }]}
+                  rules={[
+                     { required: true, message: t("editor.typeRequired") }
+                  ]}
                >
                   <AutoComplete
                      options={COMMON_CONCEPT_TYPES.map((type) => ({
-                        value: type
+                        value: type,
+                        label: getConceptTypeLabel(type)
                      }))}
-                     placeholder="Metric, Entity, Join, Golden Query, ..."
+                     placeholder={t("editor.typePlaceholder")}
                   />
                </Form.Item>
                <Form.Item
-                  label="Status"
+                  label={t("editor.statusLabel")}
                   name="status"
-                  tooltip="Stable concepts are served to agents. Drafts wait here for review; deprecated ones stay for history."
+                  tooltip={t("editor.statusTooltip")}
                   style={{ flex: 1, minWidth: 260 }}
                >
-                  <Select options={STATUS_OPTIONS} />
+                  <Select options={statusOptions} />
                </Form.Item>
             </Space>
 
             <Form.Item
                label={
                   <Flex justify="space-between" align="center" gap="small">
-                     <span>Body</span>
+                     <span>{t("editor.bodyLabel")}</span>
                      <Radio.Group
                         size="small"
                         value={mode}
@@ -262,8 +268,8 @@ const ConceptEditorModal = ({
                            setMode(nextMode);
                         }}
                         options={[
-                           { label: "Write", value: "write" },
-                           { label: "Preview", value: "preview" }
+                           { label: t("editor.write"), value: "write" },
+                           { label: t("editor.preview"), value: "preview" }
                         ]}
                         optionType="button"
                      />
@@ -275,11 +281,11 @@ const ConceptEditorModal = ({
                   <Form.Item
                      name="body"
                      noStyle
-                     tooltip="Markdown. Common headings: # Definition, # Schema, # Examples, # Computation."
+                     tooltip={t("editor.bodyTooltip")}
                   >
                      <Input.TextArea
                         rows={10}
-                        placeholder="Write the definition, formula, or rule. Use [Title](/metrics/other.md) to link related concepts."
+                        placeholder={t("editor.bodyPlaceholder")}
                      />
                   </Form.Item>
                ) : (
@@ -295,7 +301,7 @@ const ConceptEditorModal = ({
                         <MarkdownRenderer content={previewBody} />
                      ) : (
                         <Typography.Text type="secondary">
-                           Nothing to preview yet.
+                           {t("editor.nothingToPreview")}
                         </Typography.Text>
                      )}
                   </div>
@@ -312,70 +318,79 @@ const ConceptEditorModal = ({
                   {
                      key: "details",
                      forceRender: true,
-                     label: "More options (id, description, tags, review date, sources, resource URL)",
+                     label: t("editor.moreOptions"),
                      children: (
                         <>
                            <Form.Item
-                              label="Concept ID"
+                              label={t("editor.conceptIdLabel")}
                               name="id"
-                              tooltip="Stable ID and file path, e.g. metrics/total-revenue. Agents and links use it."
+                              tooltip={t("editor.conceptIdTooltip")}
                               rules={[
                                  {
                                     required: true,
-                                    message: "Enter a concept id"
+                                    message: t("editor.conceptIdRequired")
                                  },
                                  {
                                     pattern:
                                        /^[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/,
-                                    message:
-                                       "Use lowercase path segments like metrics/total-revenue (letters, digits, '.', '_', '-')"
+                                    message: t("editor.conceptIdPattern")
                                  }
                               ]}
                            >
                               <Input
-                                 placeholder="metrics/total-revenue"
+                                 placeholder={t("editor.conceptIdPlaceholder")}
                                  disabled={isEditing}
                                  onChange={() => setIdTouched(true)}
                               />
                            </Form.Item>
 
-                           <Form.Item label="Description" name="description">
+                           <Form.Item
+                              label={t("editor.descriptionLabel")}
+                              name="description"
+                           >
                               <Input.TextArea
                                  rows={2}
-                                 placeholder="One-line summary for lists and search."
+                                 placeholder={t(
+                                    "editor.descriptionPlaceholder"
+                                 )}
                               />
                            </Form.Item>
 
-                           <Form.Item label="Tags" name="tags">
+                           <Form.Item label={t("editor.tagsLabel")} name="tags">
                               <Select
                                  mode="tags"
                                  tokenSeparators={[","]}
-                                 placeholder="Add tags"
+                                 placeholder={t("editor.tagsPlaceholder")}
                                  open={false}
                                  suffixIcon={null}
                               />
                            </Form.Item>
 
                            <Form.Item
-                              label="Review by (stale after)"
+                              label={t("editor.reviewByLabel")}
                               name="staleAfter"
-                              tooltip="After this date the concept is marked stale and agents stop using it until it is verified again. Leave empty if none."
+                              tooltip={t("editor.reviewByTooltip")}
                            >
                               <DatePicker showTime style={{ width: "100%" }} />
                            </Form.Item>
 
                            <Form.Item
-                              label="Resource URL"
+                              label={t("editor.resourceUrlLabel")}
                               name="resource"
-                              tooltip="What this concept describes. For a catalog table, use kontext://catalog/<connection>/<namespace>/<table> to combine your note with live schema. Use a URL for external material. Leave empty for abstract concepts."
+                              tooltip={t("editor.resourceUrlTooltip")}
                            >
-                              <Input placeholder="kontext://catalog/<connection>/<namespace>/<table>" />
+                              <Input
+                                 placeholder={t(
+                                    "editor.resourceUrlPlaceholder"
+                                 )}
+                              />
                            </Form.Item>
 
                            <Divider style={{ margin: "8px 0" }} />
                            <Typography.Text type="secondary">
-                              Sources — where the content comes from. Cite one
-                              in a footnote like <code>[^handbook]</code>.
+                              {t("editor.sourcesNotePrefix")}{" "}
+                              <code>{t("editor.sourcesNoteCode")}</code>
+                              {t("editor.sourcesNoteSuffix")}
                            </Typography.Text>
                            <Form.List name="sources">
                               {(fields, { add, remove }) => (
@@ -396,7 +411,11 @@ const ConceptEditorModal = ({
                                                 marginBottom: 0
                                              }}
                                           >
-                                             <Input placeholder="id (optional)" />
+                                             <Input
+                                                placeholder={t(
+                                                   "editor.sourceIdPlaceholder"
+                                                )}
+                                             />
                                           </Form.Item>
                                           <Form.Item
                                              name={[field.name, "resource"]}
@@ -407,7 +426,9 @@ const ConceptEditorModal = ({
                                              rules={[
                                                 {
                                                    required: true,
-                                                   message: "Source URL or path"
+                                                   message: t(
+                                                      "editor.sourceUrlRequired"
+                                                   )
                                                 }
                                              ]}
                                           >
@@ -420,12 +441,16 @@ const ConceptEditorModal = ({
                                                 marginBottom: 0
                                              }}
                                           >
-                                             <Input placeholder="Title (optional)" />
+                                             <Input
+                                                placeholder={t(
+                                                   "editor.sourceTitlePlaceholder"
+                                                )}
+                                             />
                                           </Form.Item>
                                           <Button
                                              onClick={() => remove(field.name)}
                                           >
-                                             Remove
+                                             {t("editor.remove")}
                                           </Button>
                                        </Flex>
                                     ))}
@@ -434,7 +459,7 @@ const ConceptEditorModal = ({
                                        onClick={() => add({ resource: "" })}
                                        block
                                     >
-                                       Add source
+                                       {t("editor.addSource")}
                                     </Button>
                                  </Space>
                               )}
@@ -449,9 +474,10 @@ const ConceptEditorModal = ({
                type="secondary"
                style={{ marginTop: 12, marginBottom: 0 }}
             >
-               {typeValue ? `Type: ${typeValue}. ` : ""}
-               Verification is recorded separately: save the concept, then use{" "}
-               <strong>Verify</strong> on its page to mark it human-reviewed.
+               {typeValue ? t("editor.typeSummary", { type: typeValue }) : ""}
+               {t("editor.verificationNoteBefore")}{" "}
+               <strong>{t("editor.verificationNoteStrong")}</strong>{" "}
+               {t("editor.verificationNoteAfter")}
             </Typography.Paragraph>
          </Form>
       </Modal>

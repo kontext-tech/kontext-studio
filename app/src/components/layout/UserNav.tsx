@@ -5,6 +5,7 @@ import { UserAvatar, useUser } from "@kontext-tech/identity";
 import { RouteNames } from "@/types";
 import { getUserMenuItems } from "@/utils/menuUtils";
 import { useSiteConfigStore } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import { HomeOutlined, LogoutOutlined } from "@kontext-tech/icons";
 import { Button, Dropdown, Space } from "antd";
 import { useNavigate } from "react-router-dom";
@@ -14,6 +15,7 @@ interface UserNavProps {
 }
 
 const UserNav = ({ includeNavigationItems = true }: UserNavProps) => {
+   const { t } = useTranslation("shell");
    const { user, isAuthenticated, clearStore } = useUser();
    const navigate = useNavigate();
    const { getRoutePath } = useRoute();
@@ -42,7 +44,7 @@ const UserNav = ({ includeNavigationItems = true }: UserNavProps) => {
          userMenuItems.push({
             key: "user-console",
             icon: <HomeOutlined />,
-            label: "Home",
+            label: t("sidebar.home"),
             onClick: () => navigate(getRoutePath(RouteNames.HOME))
          });
       }
@@ -55,7 +57,7 @@ const UserNav = ({ includeNavigationItems = true }: UserNavProps) => {
                type="link"
                onClick={handleLogoff}
             >
-               Logout
+               {t("sidebar.logout")}
             </Button>
          )
       });

@@ -4,19 +4,15 @@ import {
    type ModelProviderSettingsPanelHandle
 } from "@kontext-tech/account";
 import { PlusOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { ProjectService } from "@kontext-tech/project";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import { useUiFeedback } from "@kontext-tech/ui";
 import { Button, Flex, Typography } from "antd";
 import { useCallback, useRef } from "react";
 
-const getFoundationModelLoadError = (error?: {
-   title?: string;
-   messages?: string[];
-}) =>
-   error?.messages?.[0] || error?.title || "Failed to load the model catalog.";
-
 const ModelProvidersSection = () => {
+   const { t } = useTranslation("settings");
    const apiErrorHandler = useApiErrorHandler();
    const ui = useUiFeedback();
    const projectService = useService(ProjectService, apiErrorHandler);
@@ -24,21 +20,26 @@ const ModelProvidersSection = () => {
    const loadFoundationModels = useCallback(async () => {
       const response = await projectService.getFoundationModels();
       if (!response.succeed || !response.data) {
-         throw new Error(getFoundationModelLoadError(response.error));
+         const error = response.error;
+         const message =
+            error?.messages?.[0] ||
+            error?.title ||
+            t("models.catalogLoadFailed");
+         throw new Error(message);
       }
 
       return response.data;
-   }, [projectService]);
+   }, [projectService, t]);
 
    return (
       <Flex vertical gap="middle">
          <Flex justify="space-between" align="flex-start" gap="middle" wrap>
             <Flex vertical gap={4} style={{ maxWidth: 680 }}>
                <Typography.Title level={4} style={{ margin: 0 }}>
-                  AI Models
+                  {t("models.title")}
                </Typography.Title>
                <Typography.Text type="secondary">
-                  Model connections used for chat and AI features.
+                  {t("models.description")}
                </Typography.Text>
             </Flex>
             <Button
@@ -46,7 +47,7 @@ const ModelProvidersSection = () => {
                icon={<PlusOutlined />}
                onClick={() => panelRef.current?.openAddConnection()}
             >
-               Add Provider
+               {t("models.addProvider")}
             </Button>
          </Flex>
 

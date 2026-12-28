@@ -9,7 +9,7 @@ import {
    useVerifyConcept
 } from "@/features/knowledge/hooks/useKnowledge";
 import {
-   CONCEPT_TEMPLATES,
+   getConceptTemplates,
    type ConceptTemplate,
    formatConceptDate,
    getConceptFolder,
@@ -21,6 +21,7 @@ import {
 } from "@/features/knowledge/utils/conceptPresentation";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    CheckOutlined,
    DownloadOutlined,
@@ -64,12 +65,14 @@ const conceptMatchesSearch = (
       .some((value) => String(value).toLowerCase().includes(needle));
 
 const KnowledgeListPage = () => {
+   const { t } = useTranslation("knowledge");
    const { currentProject } = useProject();
    const projectId = currentProject?.id;
    const navigate = useNavigate();
    const { message, modal } = useUiApp();
    const { getKnowledgeDetailPath } = useRoute();
    const fileInputRef = useRef<HTMLInputElement>(null);
+   const conceptTemplates = getConceptTemplates();
 
    const [searchText, setSearchText] = useState("");
    const [filter, setFilter] = useState<KnowledgeFilter>("all");
@@ -111,10 +114,12 @@ const KnowledgeListPage = () => {
       }
       try {
          await verifyConcept.mutateAsync({ conceptId: concept.id });
-         message.success(`Verified "${getConceptTitle(concept)}"`);
+         message.success(
+            t("list.verifiedToast", { title: getConceptTitle(concept) })
+         );
       } catch (error) {
          message.error(
-            error instanceof Error ? error.message : "Failed to verify concept"
+            error instanceof Error ? error.message : t("list.verifyFailed")
          );
       }
    };
@@ -122,10 +127,10 @@ const KnowledgeListPage = () => {
    const handleExport = async () => {
       try {
          await exportBundle.mutateAsync();
-         message.success("OKF bundle exported");
+         message.success(t("list.exportSuccess"));
       } catch (error) {
          message.error(
-            error instanceof Error ? error.message : "Failed to export bundle"
+            error instanceof Error ? error.message : t("list.exportFailed")
          );
       }
    };
@@ -143,7 +148,7 @@ const KnowledgeListPage = () => {
          preview = await importBundle.mutateAsync({ file, dryRun: true });
       } catch (error) {
          message.error(
-            error instanceof Error ? error.message : "Failed to import bundle"
+            error instanceof Error ? error.message : t("list.importFailed")
          );
          return;
       }
@@ -153,21 +158,26 @@ const KnowledgeListPage = () => {
       const replacedIds = preview.replacedConceptIds ?? [];
 
       modal.confirm({
-         title: "Import OKF bundle?",
+         title: t("import.title"),
          width: 560,
-         okText: replacedIds.length > 0 ? "Import and replace" : "Import",
+         okText:
+            replacedIds.length > 0
+               ? t("import.importAndReplace")
+               : t("import.importOk"),
          content: (
             <Flex vertical gap="small">
                <Typography.Text>
-                  {preview.importedConceptCount} concept
-                  {preview.importedConceptCount === 1 ? "" : "s"} to import:{" "}
-                  {newIds.length} new, {replacedIds.length} replaced.
+                  {t("import.summary", {
+                     count: preview.importedConceptCount,
+                     newCount: newIds.length,
+                     replacedCount: replacedIds.length
+                  })}
                </Typography.Text>
                {replacedIds.length > 0 && (
                   <Alert
                      type="warning"
                      showIcon
-                     message="Existing concepts that will be overwritten"
+                     message={t("import.existingOverwritten")}
                      description={
                         <Typography.Text>
                            {replacedIds.join(", ")}
@@ -179,14 +189,18 @@ const KnowledgeListPage = () => {
                   <Alert
                      type="info"
                      showIcon
-                     message="Notes from the bundle"
+                     message={t("import.notesFromBundle")}
                      description={
                         <ul style={{ paddingLeft: 18, margin: 0 }}>
                            {warnings.slice(0, 8).map((warning) => (
                               <li key={warning}>{warning}</li>
                            ))}
                            {warnings.length > 8 && (
-                              <li>…and {warnings.length - 8} more</li>
+                              <li>
+                                 {t("import.moreWarnings", {
+                                    count: warnings.length - 8
+                                 })}
+                              </li>
                            )}
                         </ul>
                      }
@@ -201,14 +215,12 @@ const KnowledgeListPage = () => {
                   dryRun: false
                });
                const count = result.importedConceptCount;
-               message.success(
-                  `Imported ${count} concept${count === 1 ? "" : "s"}`
-               );
+               message.success(t("import.importedSuccess", { count }));
             } catch (error) {
                message.error(
                   error instanceof Error
                      ? error.message
-                     : "Failed to import bundle"
+                     : t("list.importFailed")
                );
             }
          }
@@ -319,7 +331,9 @@ const KnowledgeListPage = () => {
                   ))}
                   {latest?.at && (
                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                        Verified {formatConceptDate(latest.at)}
+                        {t("list.verifiedAt", {
+                           date: formatConceptDate(latest.at)
+                        })}
                      </Typography.Text>
                   )}
                </Flex>
@@ -335,17 +349,17 @@ const KnowledgeListPage = () => {
                         void handleVerify(concept);
                      }}
                   >
-                     Verify
+                     {t("actions.verify")}
                   </Button>
                )}
                <Button
                   size="small"
                   onClick={() => openConcept(concept.id || "")}
                >
-                  View
+                  {t("actions.view")}
                </Button>
                <Button size="small" onClick={() => openEdit(concept)}>
-                  Edit
+                  {t("actions.edit")}
                </Button>
             </Space>
          </Flex>
@@ -360,7 +374,7 @@ const KnowledgeListPage = () => {
       <Alert
          type="error"
          showIcon
-         title="Failed to load knowledge concepts"
+         title={t("errors.loadConcepts")}
          description={
             conceptsQuery.error instanceof Error
                ? conceptsQuery.error.message
@@ -374,17 +388,16 @@ const KnowledgeListPage = () => {
             description={
                <Flex vertical gap={4}>
                   <Typography.Text strong>
-                     No curated knowledge yet
+                     {t("list.emptyTitle")}
                   </Typography.Text>
                   <Typography.Text type="secondary">
-                     Start from a template, or import an OKF bundle. Agents cite
-                     saved concepts instead of guessing.
+                     {t("list.emptyDescription")}
                   </Typography.Text>
                </Flex>
             }
          >
             <Space wrap>
-               {CONCEPT_TEMPLATES.map((template) => (
+               {conceptTemplates.map((template) => (
                   <Button
                      key={template.key}
                      onClick={() => openCreate(template)}
@@ -397,7 +410,7 @@ const KnowledgeListPage = () => {
                   icon={<PlusOutlined />}
                   onClick={() => openCreate(null)}
                >
-                  New Concept
+                  {t("list.newConcept")}
                </Button>
             </Space>
          </Empty>
@@ -410,14 +423,15 @@ const KnowledgeListPage = () => {
                styles={{ header: { background: "rgba(250, 173, 20, 0.12)" } }}
                title={
                   <Space>
-                     <Typography.Text strong>Needs review</Typography.Text>
+                     <Typography.Text strong>
+                        {t("list.needsReview")}
+                     </Typography.Text>
                      <Tag color="gold">{reviewMatches.length}</Tag>
                      <Typography.Text
                         type="secondary"
                         style={{ fontWeight: 400 }}
                      >
-                        Drafts and stale concepts are hidden from agents until
-                        verified.
+                        {t("list.reviewHint")}
                      </Typography.Text>
                   </Space>
                }
@@ -432,8 +446,8 @@ const KnowledgeListPage = () => {
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
                   description={
                      searchNeedle
-                        ? "No concepts needing review match the search."
-                        : "Nothing needs review."
+                        ? t("list.noReviewMatches")
+                        : t("list.nothingNeedsReview")
                   }
                />
             </Card>
@@ -467,7 +481,7 @@ const KnowledgeListPage = () => {
                <Card>
                   <Empty
                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                     description="No concepts match the current search or filter."
+                     description={t("list.noMatches")}
                   />
                </Card>
             )}
@@ -477,10 +491,10 @@ const KnowledgeListPage = () => {
    return (
       <PageContainer
          key={`project-knowledge-${currentProject.id}`}
-         title="Knowledge"
-         description={`Curated business context for ${
-            currentProject.projectName || "this project"
-         }.`}
+         title={t("list.title")}
+         description={t("list.description", {
+            project: currentProject.projectName || t("list.thisProject")
+         })}
          routeName={RouteNames.PROJECT_KNOWLEDGE}
          project={currentProject}
          actions={
@@ -492,14 +506,14 @@ const KnowledgeListPage = () => {
                      void conceptsQuery.refetch();
                   }}
                >
-                  Refresh
+                  {t("list.refresh")}
                </Button>
                <Button
                   icon={<UploadOutlined />}
                   loading={importBundle.isPending}
                   onClick={() => fileInputRef.current?.click()}
                >
-                  Import
+                  {t("list.import")}
                </Button>
                <Button
                   icon={<DownloadOutlined />}
@@ -508,14 +522,14 @@ const KnowledgeListPage = () => {
                      void handleExport();
                   }}
                >
-                  Export
+                  {t("list.export")}
                </Button>
                <Button
                   type="primary"
                   icon={<PlusOutlined />}
                   onClick={() => openCreate(null)}
                >
-                  New Concept
+                  {t("list.newConcept")}
                </Button>
                <input
                   ref={fileInputRef}
@@ -533,16 +547,14 @@ const KnowledgeListPage = () => {
                type="secondary"
                style={{ marginBottom: 0, maxWidth: 760 }}
             >
-               Curated definitions, joins, and golden queries agents cite.
-               Agent-saved concepts arrive as drafts for you to review and
-               verify.
+               {t("list.subContent")}
             </Typography.Paragraph>
          }
       >
          <Flex vertical gap="middle">
             <Flex wrap gap="middle" align="center" justify="space-between">
                <DebouncedSearch
-                  placeholder="Search concepts (title, id, tags, body)"
+                  placeholder={t("list.searchPlaceholder")}
                   allowClear
                   onSearch={setSearchText}
                   style={{ maxWidth: 360 }}
@@ -553,15 +565,21 @@ const KnowledgeListPage = () => {
                      onChange={setFilter}
                      options={[
                         {
-                           label: `All (${concepts.length})`,
+                           label: t("list.filters.all", {
+                              count: concepts.length
+                           }),
                            value: "all"
                         },
                         {
-                           label: `Needs review (${reviewConcepts.length})`,
+                           label: t("list.filters.review", {
+                              count: reviewConcepts.length
+                           }),
                            value: "review"
                         },
                         {
-                           label: `Agent-visible (${agentVisibleCount})`,
+                           label: t("list.filters.agent", {
+                              count: agentVisibleCount
+                           }),
                            value: "agent"
                         }
                      ]}

@@ -117,6 +117,7 @@ version_files = [
     "ts/chat/package.json:version",
     "ts/common/package.json:version",
     "ts/file/package.json:version",
+    "ts/i18n/package.json:version",
     "ts/icons/package.json:version",
     "ts/identity/package.json:version",
     "ts/job/package.json:version",

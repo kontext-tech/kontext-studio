@@ -1,6 +1,7 @@
 import type { BlockAPI } from "@editorjs/editorjs";
 import { DEFAULT_COLOR_PALETTE } from "@kontext-tech/chart";
 import { BlockIcons, logger } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { ChartBlockData, NotebookDocument } from "@kontext-tech/schema";
 import { ChartBlockComponent } from "@notebook/components/chart/ChartBlockComponent";
 import { useNotebookStore } from "@notebook/stores/notebookStore";
@@ -37,7 +38,7 @@ export class ChartBlock extends BaseReactBlock {
 
    static get toolbox() {
       return {
-         title: "Chart",
+         title: translate("notebook", "toolbox.chart"),
          icon: BlockIcons.chart
       };
    }
@@ -182,7 +183,7 @@ export class ChartBlock extends BaseReactBlock {
             "div",
             { style: { padding: 16 } },
             React.createElement(Alert, {
-               message: "Document context required to configure charts",
+               message: translate("notebook", "chartBlock.contextRequired"),
                type: "warning",
                showIcon: true
             })

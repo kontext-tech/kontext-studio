@@ -11,6 +11,7 @@ import {
    MermaidBlock,
    SqlBlock
 } from "@notebook/blocks";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { NotebookBlock, NotebookDocument } from "@notebook/types/notebook";
 import { Typography } from "antd";
 import React from "react";
@@ -39,6 +40,7 @@ const BlockRenderer: React.FC<BlockRendererProps> = ({
    index,
    instanceId
 }) => {
+   const { t } = useTranslation("notebook");
    const renderBlock = () => {
       const className = "";
 
@@ -101,7 +103,9 @@ const BlockRenderer: React.FC<BlockRendererProps> = ({
             return (
                <div className="notebook-preview__unknown-block">
                   <Text type="secondary">
-                     Unknown block type: {(block as { type: string }).type}
+                     {t("preview.unknownBlockType", {
+                        type: (block as { type: string }).type
+                     })}
                   </Text>
                </div>
             );
@@ -127,6 +131,8 @@ const NotebookPreview: React.FC<NotebookPreviewProps> = ({
    style,
    instanceId
 }) => {
+   const { t } = useTranslation("notebook");
+
    if (!document?.blocks || document.blocks.length === 0) {
       return (
          <div
@@ -134,7 +140,7 @@ const NotebookPreview: React.FC<NotebookPreviewProps> = ({
             style={style}
          >
             <div className="notebook-preview__empty-state">
-               <Text type="secondary">This notebook is empty</Text>
+               <Text type="secondary">{t("preview.empty")}</Text>
             </div>
          </div>
       );

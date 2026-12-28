@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { Flex, Result } from "antd";
 import React from "react";
 import SignInButton from "./SignInButton";
@@ -13,13 +14,17 @@ export interface AccessDeniedAlertProps {
 }
 
 const AccessDeniedAlert: React.FC<AccessDeniedAlertProps> = ({
-   title = "Access Denied",
-   description = "You do not have permission to access this resource.",
+   title,
+   description,
    status = "403",
    minHeight,
    loginHref,
    signInAction
 }) => {
+   const { t } = useTranslation("auth");
+   const resolvedTitle = title ?? t("accessDenied.title");
+   const resolvedDescription = description ?? t("accessDenied.description");
+
    return (
       <Flex
          vertical
@@ -29,11 +34,15 @@ const AccessDeniedAlert: React.FC<AccessDeniedAlertProps> = ({
       >
          <Result
             status={status === "401" ? "warning" : status}
-            title={status === "401" ? "Sign In Required" : title}
+            title={
+               status === "401"
+                  ? t("accessDenied.signInRequired")
+                  : resolvedTitle
+            }
             subTitle={
                status === "401"
-                  ? "Please sign in to access this resource."
-                  : description
+                  ? t("accessDenied.signInDescription")
+                  : resolvedDescription
             }
             extra={
                status === "401"

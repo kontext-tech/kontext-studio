@@ -1,4 +1,5 @@
 import { formatNumberWithCommas } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { ChatMessage } from "@kontext-tech/schema";
 import { isDelegationTool } from "./toolNameUtils";
 
@@ -14,13 +15,19 @@ export const formatExactTokenCount = (count: number): string =>
    formatNumberWithCommas(count);
 
 export const formatTokenPair = (inbound: number, outbound: number): string =>
-   `${formatTokenCount(inbound)} in · ${formatTokenCount(outbound)} out`;
+   translate("chat", "tokenUsage.pair", {
+      inbound: formatTokenCount(inbound),
+      outbound: formatTokenCount(outbound)
+   });
 
 export const formatExactTokenPair = (
    inbound: number,
    outbound: number
 ): string =>
-   `${formatExactTokenCount(inbound)} in · ${formatExactTokenCount(outbound)} out`;
+   translate("chat", "tokenUsage.pair", {
+      inbound: formatExactTokenCount(inbound),
+      outbound: formatExactTokenCount(outbound)
+   });
 
 export const formatCacheHit = (
    cacheReadTokens: number,
@@ -92,7 +99,9 @@ export const summarizeSubAgentUsage = (
          ) {
             continue;
          }
-         const agentName = segment.agentName?.trim() || "Sub-agent";
+         const agentName =
+            segment.agentName?.trim() ||
+            translate("chat", "tokenUsage.subAgentFallback");
          const entry = byAgent.get(agentName) ?? {
             agentName,
             inputTokens: 0,

@@ -16,6 +16,7 @@ import { UserAvatarById } from "@kontext-tech/identity";
 import { FolderOutlined } from "@ant-design/icons";
 import { PAGE_SIZE_OPTIONS, SEARCH_QUERY_PARAM } from "@kontext-tech/common";
 import { formatFileSize, formatTimeAgo } from "@kontext-tech/common";
+import { formatDateTime, useTranslation } from "@kontext-tech/i18n";
 import {
    DownOutlined,
    NotebookOutlined,
@@ -62,6 +63,7 @@ const FileListPageContent = ({
 }: {
    currentProject: FileListPageProject;
 }) => {
+   const { t } = useTranslation("files");
    const navigate = useNavigate();
    const [searchParams, setSearchParams] = useSearchParams();
    const { getFileDetailPath, getNotebookDetailPath } = useRoute();
@@ -306,7 +308,7 @@ const FileListPageContent = ({
                onClick={() => handleOpenFolder("")}
             >
                <FolderOutlined style={BREADCRUMB_ICON_STYLE} />
-               Root
+               {t("fileList.root")}
             </span>
          )
       },
@@ -347,7 +349,7 @@ const FileListPageContent = ({
             )
       },
       {
-         title: "Name",
+         title: t("fileList.columns.name"),
          dataIndex: "name",
          key: "name",
          render: (name: string, record: FileModel) => {
@@ -370,7 +372,7 @@ const FileListPageContent = ({
          }
       },
       {
-         title: "Owner",
+         title: t("fileList.columns.owner"),
          dataIndex: "ownerId",
          key: "ownerId",
          width: 100,
@@ -379,22 +381,22 @@ const FileListPageContent = ({
                <UserAvatarById
                   userId={ownerId}
                   showTooltip
-                  tooltipText="Owner"
+                  tooltipText={t("fileList.columns.owner")}
                />
             ) : (
                "-"
             )
       },
       {
-         title: "Type",
+         title: t("fileList.columns.type"),
          dataIndex: "fileType",
          key: "fileType",
          width: 120,
          render: (fileType: FileFormatType, record: FileModel) =>
-            isFolderEntry(record) ? "Folder" : fileType
+            isFolderEntry(record) ? t("fileList.folder") : fileType
       },
       {
-         title: "Size",
+         title: t("fileList.columns.size"),
          dataIndex: "size",
          key: "size",
          width: 100,
@@ -402,24 +404,24 @@ const FileListPageContent = ({
             isFolderEntry(record) ? "-" : formatFileSize(size)
       },
       {
-         title: "Created",
+         title: t("fileList.columns.created"),
          dataIndex: "dateCreated",
          key: "dateCreated",
          width: 120,
          render: (text: string) => (
-            <Tooltip title={new Date(text).toLocaleString()}>
+            <Tooltip title={formatDateTime(text)}>
                {formatTimeAgo(text)}
             </Tooltip>
          )
       },
       {
-         title: "Modified",
+         title: t("fileList.columns.modified"),
          dataIndex: "dateModified",
          key: "dateModified",
          width: 120,
          render: (text: string | null) =>
             text ? (
-               <Tooltip title={new Date(text).toLocaleString()}>
+               <Tooltip title={formatDateTime(text)}>
                   {formatTimeAgo(text)}
                </Tooltip>
             ) : (
@@ -427,7 +429,7 @@ const FileListPageContent = ({
             )
       },
       {
-         title: "Actions",
+         title: t("fileList.columns.actions"),
          key: "actions",
          width: 120,
          render: (_: unknown, record: FileModel) =>
@@ -449,13 +451,13 @@ const FileListPageContent = ({
    const menuItems: MenuProps["items"] = [
       {
          key: "upload",
-         label: "Upload Files",
+         label: t("fileList.uploadFiles"),
          icon: <UploadOutlined />,
          onClick: () => setIsModalVisible(true)
       },
       {
          key: "notebook",
-         label: "Create Notebook",
+         label: t("fileList.createNotebook"),
          icon: <NotebookOutlined />,
          onClick: () => setIsNotebookModalVisible(true)
       }
@@ -464,10 +466,10 @@ const FileListPageContent = ({
    return (
       <PageContainer
          key={`files-${currentProject.id}`}
-         title="Files"
-         description={`Browse and manage files for ${
-            currentProject.projectName || "this project"
-         }.`}
+         title={t("fileList.title")}
+         description={t("fileList.description", {
+            project: currentProject.projectName || t("fileList.thisProject")
+         })}
          routeName={RouteNames.PROJECT_FILES}
          project={currentProject}
          actions={
@@ -478,12 +480,12 @@ const FileListPageContent = ({
                   disabled={selectedRowKeys.length === 0 || isBulkDeleting}
                   loading={isBulkDeleting}
                >
-                  Delete Selected
+                  {t("fileList.deleteSelected")}
                </Button>
                <Dropdown menu={{ items: menuItems }} trigger={["click"]}>
                   <Button type="primary">
                      <PlusOutlined />
-                     Add <DownOutlined />
+                     {t("fileList.add")} <DownOutlined />
                   </Button>
                </Dropdown>
             </Space>
@@ -496,7 +498,7 @@ const FileListPageContent = ({
          <Flex wrap="wrap" gap="small" style={{ marginBottom: 16 }}>
             <DebouncedSearch
                key={`search-${getSearchFromUrl()}`}
-               placeholder="Search files"
+               placeholder={t("fileList.searchPlaceholder")}
                allowClear
                defaultValue={getSearchFromUrl()}
                onSearch={handleSearch}
@@ -506,7 +508,7 @@ const FileListPageContent = ({
                mode="multiple"
                allowClear
                style={{ width: 300 }}
-               placeholder="Filter by file type"
+               placeholder={t("fileList.filterPlaceholder")}
                onChange={handleFileFormatTypeChange}
                value={listState.selectedFileTypes}
                options={fileTypeOptions}

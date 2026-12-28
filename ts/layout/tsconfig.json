@@ -25,12 +25,16 @@
       "declarationMap": true,
       "sourceMap": true,
       "paths": {
+         "@kontext-tech/i18n": ["../i18n/src/index.ts"],
          "@kontext-tech/common": ["../common/src/index.ts"],
          "@kontext-tech/icons": ["../icons/src/index.ts"],
          "@kontext-tech/theme": ["../theme/src/index.ts"]
       }
    },
    "references": [
+      {
+         "path": "../i18n"
+      },
       {
          "path": "../common"
       },

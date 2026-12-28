@@ -1,0 +1,62 @@
+{
+   "header": {
+      "toggleNavigationMenu": "Toggle navigation menu",
+      "openNavigationDrawer": "Open navigation drawer",
+      "openHelpMenu": "Open help menu",
+      "logoAlt": "Kontext"
+   },
+   "sidebar": {
+      "expandSidebar": "Expand sidebar",
+      "collapseSidebar": "Collapse sidebar",
+      "openAccountMenu": "Open account menu",
+      "help": "Help",
+      "signOut": "Sign Out",
+      "home": "Home",
+      "logout": "Logout",
+      "language": "Language: {{language}}"
+   },
+   "routes": {
+      "login": "Sign In",
+      "localSetup": "Local Setup",
+      "home": "Home",
+      "settings": "Settings",
+      "aiModels": "AI Models",
+      "pythonEnvironment": "Python Environment",
+      "fileAccess": "File Access",
+      "newChat": "New Chat",
+      "dataSources": "Data Sources",
+      "chats": "Chats",
+      "chatSession": "Chat Session",
+      "files": "Files",
+      "knowledge": "Knowledge",
+      "concept": "Concept",
+      "fileDetails": "File Details",
+      "notebookDetails": "Notebook Details",
+      "notFound": "Page Not Found"
+   },
+   "menu": {
+      "recentChats": "Recent Chats",
+      "all": "All...",
+      "untitledChat": "Untitled Chat",
+      "workspace": "Workspace"
+   },
+   "notFound": {
+      "title": "Page Not Found",
+      "subtitle": "The page you requested does not exist or has moved.",
+      "backHome": "Back to Home"
+   },
+   "projectRoute": {
+      "projectNotFound": {
+         "title": "Project Not Found",
+         "description": "This project could not be found."
+      },
+      "featureNotEnabled": {
+         "title": "Feature Not Enabled",
+         "description": "This page requires the following features to be enabled for this project: {{features}}."
+      },
+      "accessDenied": {
+         "title": "Access Denied",
+         "description": "You don't have permission to access this page or the feature is not available."
+      }
+   }
+}

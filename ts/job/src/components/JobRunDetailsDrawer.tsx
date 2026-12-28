@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import type { UiFeedback } from "@kontext-tech/ui";
 import {
@@ -91,6 +92,7 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
    onJobRunReset,
    renderTriggerActor
 }) => {
+   const { t } = useTranslation("job");
    const [jobRun, setJobRun] = useState<JobRunModel | null>(null);
    const [logs, setLogs] = useState<JobRunLogModel[]>([]);
    const [loading, setLoading] = useState(false);
@@ -115,14 +117,14 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
          if (result) {
             setJobRun(result);
          } else {
-            setError("Failed to fetch job run details");
+            setError(t("drawer.fetchDetailsError"));
          }
       } catch {
-         setError("An unexpected error occurred");
+         setError(t("drawer.unexpectedError"));
       } finally {
          setLoading(false);
       }
-   }, [selectedRunId, getJobRun]);
+   }, [selectedRunId, getJobRun, t]);
 
    const fetchLogs = useCallback(async () => {
       if (!selectedRunId) return;
@@ -297,18 +299,22 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
 
          if (result) {
             ui.success(
-               `Job run has been reset successfully${result.message ? `: ${result.message}` : ""}`
+               result.message
+                  ? t("drawer.resetSuccessWithMessage", {
+                       message: result.message
+                    })
+                  : t("drawer.resetSuccess")
             );
             setResetModalVisible(false);
             setResetReason("");
             fetchJobRunData();
             onJobRunReset();
          } else {
-            ui.error("Failed to reset job run");
+            ui.error(t("drawer.resetFailed"));
          }
       } catch (resetError) {
          console.error("Error resetting job run:", resetError);
-         ui.error("An unexpected error occurred while resetting the job run");
+         ui.error(t("drawer.resetUnexpectedError"));
       } finally {
          setIsResetting(false);
       }
@@ -318,7 +324,8 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
       resetJobRuns,
       fetchJobRunData,
       onJobRunReset,
-      ui
+      ui,
+      t
    ]);
 
    const canCancelJobRun =
@@ -334,46 +341,46 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
       try {
          const success = await cancelJobRun(selectedRunId);
          if (success) {
-            ui.success("Run cancelled");
+            ui.success(t("drawer.runCancelled"));
             // cancelJobRun already refreshes the run list, so only the drawer's
             // own detail needs a refresh here.
             fetchJobRunData();
          } else {
-            ui.error("Failed to cancel run");
+            ui.error(t("drawer.cancelFailed"));
          }
       } catch (cancelError) {
          console.error("Error cancelling job run:", cancelError);
-         ui.error("An unexpected error occurred while cancelling the run");
+         ui.error(t("drawer.cancelUnexpectedError"));
       } finally {
          setIsCancelling(false);
       }
-   }, [selectedRunId, cancelJobRun, fetchJobRunData, ui]);
+   }, [selectedRunId, cancelJobRun, fetchJobRunData, ui, t]);
 
    const renderDetailsTab = () => (
       <>
          <Descriptions
-            title="Timing"
+            title={t("drawer.timing")}
             bordered
             column={1}
             size="small"
             style={{ marginBottom: 24, marginTop: 16 }}
          >
-            <Descriptions.Item label="Created At">
+            <Descriptions.Item label={t("drawer.createdAt")}>
                {jobRun?.createdAt
                   ? dayjs(jobRun.createdAt).format("YYYY-MM-DD HH:mm:ss")
                   : "-"}
             </Descriptions.Item>
-            <Descriptions.Item label="Started At">
+            <Descriptions.Item label={t("drawer.startedAt")}>
                {jobRun?.startedAt
                   ? dayjs(jobRun.startedAt).format("YYYY-MM-DD HH:mm:ss")
                   : "-"}
             </Descriptions.Item>
-            <Descriptions.Item label="Completed At">
+            <Descriptions.Item label={t("drawer.completedAt")}>
                {jobRun?.completedAt
                   ? dayjs(jobRun.completedAt).format("YYYY-MM-DD HH:mm:ss")
                   : "-"}
             </Descriptions.Item>
-            <Descriptions.Item label="Duration">
+            <Descriptions.Item label={t("drawer.duration")}>
                {getJobRunDuration(
                   jobRun?.startedAt ? new Date(jobRun.startedAt) : null,
                   jobRun?.completedAt ? new Date(jobRun.completedAt) : null
@@ -382,29 +389,29 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
          </Descriptions>
 
          <Descriptions
-            title="Execution Details"
+            title={t("drawer.executionDetails")}
             bordered
             column={1}
             size="small"
             style={{ marginBottom: 24 }}
          >
-            <Descriptions.Item label="Triggered By">
+            <Descriptions.Item label={t("drawer.triggeredBy")}>
                {jobRun?.jobTrigger?.triggeredBy
                   ? (renderTriggerActor?.(jobRun.jobTrigger.triggeredBy) ??
                     getTriggerActorLabel(jobRun.jobTrigger.triggeredBy))
                   : "-"}
             </Descriptions.Item>
-            <Descriptions.Item label="Trigger Type">
+            <Descriptions.Item label={t("drawer.triggerType")}>
                <Tag>
                   {getJobTriggerTypeName(
                      jobRun?.jobTrigger?.triggerType as JobTriggerType
                   )}
                </Tag>
             </Descriptions.Item>
-            <Descriptions.Item label="Attempt Count">
+            <Descriptions.Item label={t("drawer.attemptCount")}>
                {jobRun?.attemptCount || 1}
             </Descriptions.Item>
-            <Descriptions.Item label="Execution ID">
+            <Descriptions.Item label={t("drawer.executionId")}>
                {jobRun?.executionId ? (
                   <Text code copyable={{ text: jobRun.executionId }}>
                      {jobRun.executionId}
@@ -413,7 +420,7 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
                   "-"
                )}
             </Descriptions.Item>
-            <Descriptions.Item label="Worker">
+            <Descriptions.Item label={t("drawer.worker")}>
                {jobRun?.worker ? (
                   <Text code copyable={{ text: jobRun.worker }}>
                      {jobRun.worker}
@@ -426,17 +433,17 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
 
          {(jobRun?.resultType || jobRun?.resultData) && (
             <Descriptions
-               title="Result"
+               title={t("drawer.result")}
                bordered
                column={1}
                size="small"
                style={{ marginBottom: 24 }}
             >
-               <Descriptions.Item label="Result Type">
+               <Descriptions.Item label={t("drawer.resultType")}>
                   {jobRun.resultType || "-"}
                </Descriptions.Item>
                {jobRun.resultData && (
-                  <Descriptions.Item label="Result Data">
+                  <Descriptions.Item label={t("drawer.resultData")}>
                      <Paragraph
                         code
                         copyable
@@ -463,9 +470,7 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
          />
       ) : (
          <div style={{ textAlign: "center", padding: "50px 0" }}>
-            <Text type="secondary">
-               No parameters provided or defined for this job run.
-            </Text>
+            <Text type="secondary">{t("drawer.noParameters")}</Text>
          </div>
       );
    };
@@ -476,7 +481,7 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
          label: (
             <Space size="small">
                <ProfileOutlined />
-               Details
+               {t("drawer.detailsTab")}
             </Space>
          ),
          children: (
@@ -488,7 +493,7 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
          label: (
             <Space size="small">
                <SettingOutlined />
-               Parameters
+               {t("drawer.parametersTab")}
             </Space>
          ),
          children: (
@@ -500,7 +505,7 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
          label: (
             <Space size="small">
                <OrderedListOutlined />
-               Logs
+               {t("drawer.logsTab")}
             </Space>
          ),
          children: (
@@ -519,14 +524,14 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
       <Drawer
          title={
             <Space>
-               Job Run Details
+               {t("drawer.title")}
                <Button
                   icon={<ReloadOutlined />}
                   size="small"
                   onClick={handleRefresh}
                   loading={loading || logsLoading}
                >
-                  Refresh
+                  {t("drawer.refresh")}
                </Button>
             </Space>
          }
@@ -547,17 +552,17 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
          {loading && !jobRun ? (
             <div style={{ textAlign: "center", padding: "50px 0" }}>
                <LoadingSpinner />
-               <div style={{ marginTop: 16 }}>Loading job run details...</div>
+               <div style={{ marginTop: 16 }}>{t("drawer.loading")}</div>
             </div>
          ) : error ? (
             <Alert
-               title="Error"
+               title={t("drawer.errorTitle")}
                description={error}
                type="error"
                showIcon
                action={
                   <Button size="small" danger onClick={handleRefresh}>
-                     Retry Load
+                     {t("drawer.retryLoad")}
                   </Button>
                }
             />
@@ -578,7 +583,7 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
                         }}
                      >
                         <Typography.Title level={4} style={{ margin: 0 }}>
-                           {jobRun.job?.name || "Unknown Job"}
+                           {jobRun.job?.name || t("drawer.unknownJob")}
                         </Typography.Title>
                         <Tag color={statusInfo.color}>{statusInfo.name}</Tag>
                      </Space>
@@ -631,7 +636,7 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
                            loading={isCancelling}
                            onClick={() => void handleCancelJobRun()}
                         >
-                           Cancel Run
+                           {t("drawer.cancelRun")}
                         </Button>
                      )}
                      {canResetJobRun && (
@@ -640,12 +645,14 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
                            danger
                            onClick={() => {
                               setResetReason(
-                                 `Reset of failed job run ${selectedRunId}`
+                                 t("drawer.resetReasonDefault", {
+                                    runId: selectedRunId
+                                 })
                               );
                               setResetModalVisible(true);
                            }}
                         >
-                           Reset Job Run
+                           {t("drawer.resetJobRun")}
                         </Button>
                      )}
                   </div>
@@ -657,39 +664,39 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
                         <ExclamationCircleOutlined
                            style={{ color: "orange" }}
                         />
-                        Confirm Reset Job Run
+                        {t("drawer.confirmResetTitle")}
                      </Space>
                   }
                   open={resetModalVisible}
                   onOk={handleResetJob}
                   onCancel={() => setResetModalVisible(false)}
                   confirmLoading={isResetting}
-                  okText="Reset"
-                  cancelText="Cancel"
+                  okText={t("drawer.reset")}
+                  cancelText={t("drawer.cancel")}
                >
                   <Paragraph>
-                     Reset job run{" "}
+                     {t("drawer.resetConfirmPrefix")}{" "}
                      <Text strong code>
                         {selectedRunId}
                      </Text>
-                     ?
+                     {t("drawer.resetConfirmSuffix")}
                   </Paragraph>
-                  <Paragraph>Reason for reset:</Paragraph>
+                  <Paragraph>{t("drawer.resetReasonLabel")}</Paragraph>
                   <Input.TextArea
                      rows={3}
                      value={resetReason}
                      style={{ borderRadius: 8 }}
                      onChange={(event) => setResetReason(event.target.value)}
-                     placeholder="e.g. underlying data fixed"
+                     placeholder={t("drawer.resetReasonPlaceholder")}
                   />
                </Modal>
             </Flex>
          ) : selectedRunId ? (
             <div style={{ textAlign: "center", padding: "50px 0" }}>
-               <Text type="secondary">No data found for this job run.</Text>
+               <Text type="secondary">{t("drawer.emptyRun")}</Text>
             </div>
          ) : (
-            <Text type="secondary">Select a job run to view details.</Text>
+            <Text type="secondary">{t("drawer.selectRun")}</Text>
          )}
       </Drawer>
    );

@@ -1,3 +1,4 @@
+import { i18n, translate } from "@kontext-tech/i18n";
 import type {
    FoundationModel,
    ModelConnection,
@@ -25,142 +26,53 @@ type ProviderFormCopy = {
    endpointPlaceholder?: string;
 };
 
-const VALIDATION_STATE_META: Record<
+const VALIDATION_STATE_COLORS: Record<
    string,
-   { color: "default" | "error" | "processing" | "success"; label: string }
+   "default" | "error" | "processing" | "success"
 > = {
-   valid: { color: "success", label: "Ready" },
-   pending: { color: "processing", label: "Pending" },
-   invalid: { color: "error", label: "Needs attention" },
-   unknown: { color: "default", label: "Unknown" }
+   valid: "success",
+   pending: "processing",
+   invalid: "error",
+   unknown: "default"
 };
 
-const CREDENTIAL_FIELD_META: Record<CredentialFieldName, CredentialFieldMeta> =
-   {
-      apiKeyRef: {
-         label: "API Key",
-         placeholder: "sk-...",
-         createHelp:
-            "Leave blank if this provider does not require an API key.",
-         editHelp: "Leave blank to keep the existing API key."
-      },
-      accessKeyIdRef: {
-         label: "AWS Access Key ID",
-         placeholder: "AKIA...",
-         createHelp: "Enter the AWS access key ID for this Bedrock connection.",
-         editHelp: "Leave blank to keep the existing access key ID."
-      },
-      secretAccessKeyRef: {
-         label: "AWS Secret Access Key",
-         placeholder: "AWS secret access key",
-         createHelp:
-            "Enter the AWS secret access key for this Bedrock connection.",
-         editHelp: "Leave blank to keep the existing secret access key."
-      },
-      sessionTokenRef: {
-         label: "AWS Session Token",
-         placeholder: "Optional session token",
-         createHelp:
-            "Optional. Add this if your AWS credentials use a session token.",
-         editHelp: "Leave blank to keep the existing session token."
-      }
-   };
-
-const PROVIDER_FORM_COPY: Record<string, ProviderFormCopy> = {
-   lm_studio: {
-      basicsDescription:
-         "Connect to an LM Studio server and pick the model to use in chats and tools.",
-      authDescription:
-         "LM Studio usually needs no API key. Add one only if your server requires it.",
-      displayNamePlaceholder: "My LM Studio Gemma 4",
-      endpointPlaceholder: "http://localhost:1234/v1"
-   },
-   ollama: {
-      basicsDescription:
-         "Connect to Ollama through its OpenAI-compatible endpoint and pick the model for this connection.",
-      authDescription:
-         "Ollama usually needs no credentials. Add an API key only if an authenticated gateway sits in front of it.",
-      displayNamePlaceholder: "My Ollama Gemma 4",
-      endpointPlaceholder: "http://localhost:11434/v1"
-   },
-   openai: {
-      basicsDescription:
-         "Choose an OpenAI model and name the connection. Override the endpoint only if you need a custom one.",
-      authDescription: "An API key is required.",
-      displayNamePlaceholder: "OpenAI GPT-5.4 Mini",
-      endpointPlaceholder: "https://api.openai.com/v1"
-   },
-   anthropic: {
-      basicsDescription: "Choose a Claude model and name the connection.",
-      authDescription: "An API key is required.",
-      displayNamePlaceholder: "Anthropic Claude Sonnet 4.6"
-   },
-   gemini: {
-      basicsDescription: "Choose a Gemini model and name the connection.",
-      authDescription: "An API key is required.",
-      displayNamePlaceholder: "Google Gemini 2.5 Flash"
-   },
-   bedrock: {
-      basicsDescription:
-         "Choose a Bedrock model and set the AWS region for this connection.",
-      authDescription:
-         "Uses AWS credentials for this connection. A session token is optional.",
-      displayNamePlaceholder: "AWS Bedrock Nova 2 Lite"
-   },
-   openrouter: {
-      basicsDescription: "Choose a model and connect it through OpenRouter.",
-      authDescription: "An API key is required.",
-      displayNamePlaceholder: "OpenRouter GPT-4o Mini",
-      endpointPlaceholder: "https://openrouter.ai/api/v1"
-   },
-   deepseek: {
-      basicsDescription: "Choose a DeepSeek model and name the connection.",
-      authDescription: "An API key is required.",
-      displayNamePlaceholder: "DeepSeek Chat",
-      endpointPlaceholder: "https://api.deepseek.com/v1"
-   },
-   ollama_cloud: {
-      basicsDescription:
-         "Choose a model hosted on ollama.com and name the connection.",
-      authDescription: "An API key is required.",
-      displayNamePlaceholder: "Ollama Cloud GPT OSS 120B",
-      endpointPlaceholder: "https://ollama.com"
-   },
-   google_vertex: {
-      basicsDescription:
-         "Choose a Vertex AI Gemini model and enter the Google Cloud project it runs in.",
-      authDescription:
-         "Uses Application Default Credentials (gcloud auth application-default login) or a Google Cloud API key, plus a project and location.",
-      displayNamePlaceholder: "Vertex AI Gemini 2.5 Flash",
-      endpointPlaceholder: "https://us-central1-aiplatform.googleapis.com"
-   },
-   azure_openai: {
-      basicsDescription:
-         "Point this connection at an Azure OpenAI deployment and use the deployment name as the model.",
-      authDescription:
-         "An API key is required, plus the endpoint and an optional API version.",
-      displayNamePlaceholder: "Azure OpenAI GPT-4o Mini",
-      endpointPlaceholder: "https://my-resource.openai.azure.com"
-   },
-   mistral: {
-      basicsDescription: "Choose a Mistral model and name the connection.",
-      authDescription: "An API key is required.",
-      displayNamePlaceholder: "Mistral Small",
-      endpointPlaceholder: "https://api.mistral.ai/v1"
-   },
-   openai_compatible: {
-      basicsDescription:
-         "Point this connection at any endpoint that implements the OpenAI API.",
-      authDescription: "Add an API key if the endpoint requires one.",
-      displayNamePlaceholder: "My OpenAI-compatible endpoint"
-   }
+const VALIDATION_STATE_LABEL_KEYS: Record<string, string> = {
+   valid: "validation.ready",
+   pending: "validation.pendingState",
+   invalid: "validation.invalidState",
+   unknown: "validation.unknownState"
 };
+
+const PROVIDER_COPY_KINDS = new Set([
+   "lm_studio",
+   "ollama",
+   "openai",
+   "anthropic",
+   "gemini",
+   "bedrock",
+   "openrouter",
+   "deepseek",
+   "ollama_cloud",
+   "google_vertex",
+   "azure_openai",
+   "mistral",
+   "openai_compatible"
+]);
 
 export function getValidationMeta(validationState?: string | null) {
-   return (
-      VALIDATION_STATE_META[validationState ?? "unknown"] ||
-      VALIDATION_STATE_META.unknown
-   );
+   const state =
+      validationState && validationState in VALIDATION_STATE_COLORS
+         ? validationState
+         : "unknown";
+
+   return {
+      color: VALIDATION_STATE_COLORS[state],
+      label: translate(
+         "account",
+         VALIDATION_STATE_LABEL_KEYS[state] ??
+            VALIDATION_STATE_LABEL_KEYS.unknown
+      )
+   };
 }
 
 export function getProviderDefinition(
@@ -226,14 +138,43 @@ export function getDefaultEndpointBaseUrl(
 export function getProviderFormCopy(
    connectionKind?: string | null
 ): ProviderFormCopy {
-   return (
-      PROVIDER_FORM_COPY[connectionKind ?? ""] ||
-      PROVIDER_FORM_COPY.openai_compatible
-   );
+   const kind =
+      connectionKind && PROVIDER_COPY_KINDS.has(connectionKind)
+         ? connectionKind
+         : "openai_compatible";
+   const base = `providerCopy.${kind}`;
+   const endpointPlaceholderKey = `${base}.endpointPlaceholder`;
+
+   return {
+      basicsDescription: translate("account", `${base}.basicsDescription`),
+      authDescription: translate("account", `${base}.authDescription`),
+      displayNamePlaceholder: translate(
+         "account",
+         `${base}.displayNamePlaceholder`
+      ),
+      endpointPlaceholder: i18n.exists(endpointPlaceholderKey, {
+         ns: "account"
+      })
+         ? translate("account", endpointPlaceholderKey)
+         : undefined
+   };
 }
 
-export function getCredentialFieldMeta(fieldName: CredentialFieldName) {
-   return CREDENTIAL_FIELD_META[fieldName];
+export function getCredentialFieldMeta(
+   fieldName: CredentialFieldName
+): CredentialFieldMeta {
+   const base = `credentials.${fieldName}`;
+
+   return {
+      label: translate("account", `${base}.label`),
+      placeholder: translate("account", `${base}.placeholder`),
+      createHelp: translate("account", `${base}.createHelp`),
+      editHelp: translate("account", `${base}.editHelp`)
+   };
+}
+
+function getCredentialLabel(fieldName: CredentialFieldName): string {
+   return translate("account", `credentials.${fieldName}.label`);
 }
 
 export function getConfiguredCredentialLabels(
@@ -242,16 +183,16 @@ export function getConfiguredCredentialLabels(
    const labels: string[] = [];
    const credentialRefs = connection?.credentialRefs;
    if (credentialRefs?.apiKeyRef || connection?.secretRef) {
-      labels.push(CREDENTIAL_FIELD_META.apiKeyRef.label);
+      labels.push(getCredentialLabel("apiKeyRef"));
    }
    if (credentialRefs?.accessKeyIdRef) {
-      labels.push(CREDENTIAL_FIELD_META.accessKeyIdRef.label);
+      labels.push(getCredentialLabel("accessKeyIdRef"));
    }
    if (credentialRefs?.secretAccessKeyRef) {
-      labels.push(CREDENTIAL_FIELD_META.secretAccessKeyRef.label);
+      labels.push(getCredentialLabel("secretAccessKeyRef"));
    }
    if (credentialRefs?.sessionTokenRef) {
-      labels.push(CREDENTIAL_FIELD_META.sessionTokenRef.label);
+      labels.push(getCredentialLabel("sessionTokenRef"));
    }
    return labels;
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type { ChatMessage, ChatSessionModel } from "@kontext-tech/schema";
 import { Popover, Progress, Typography, theme } from "antd";
 import React, { useMemo } from "react";
@@ -100,6 +101,7 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
    messages
 }) => {
    const { token } = useToken();
+   const { t } = useTranslation("chat");
    const subAgentUsage = useMemo(
       () => summarizeSubAgentUsage(messages ?? []),
       [messages]
@@ -142,7 +144,7 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
 
    const details = (
       <div style={{ minWidth: 240 }} data-testid="chat-context-details">
-         <Text strong>Context</Text>
+         <Text strong>{t("context.title")}</Text>
          {percent != null && contextUsed != null && windowTokens != null && (
             <>
                <div
@@ -153,10 +155,13 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                      marginTop: 8
                   }}
                >
-                  <Text>{percentLabel} used</Text>
+                  <Text>{t("context.used", { percent: percentLabel })}</Text>
                   <Text
                      type="secondary"
-                     title={`${formatExactTokenCount(contextUsed)} / ${formatExactTokenCount(windowTokens)} tokens`}
+                     title={t("context.tokensTitle", {
+                        used: formatExactTokenCount(contextUsed),
+                        total: formatExactTokenCount(windowTokens)
+                     })}
                   >
                      {formatTokenCount(contextUsed)} /{" "}
                      {formatTokenCount(windowTokens)}
@@ -173,80 +178,106 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                   <Text
                      type="secondary"
                      style={{ fontSize: token.fontSizeSM }}
-                     title="Includes the system prompt, tools, and conversation history"
+                     title={t("context.includesTitle")}
                   >
-                     Latest call (prompt + reply)
+                     {t("context.latestCall")}
                   </Text>
                </div>
             </>
          )}
          {hasLastTurn && (
             <DetailRow
-               label="Last turn"
+               label={t("context.lastTurn")}
                testId="context-last-turn"
                value={formatTokenPair(lastIn ?? 0, lastOut ?? 0)}
-               title={`${formatExactTokenPair(lastIn ?? 0, lastOut ?? 0)} across coordinator model calls in the latest turn`}
+               title={t("context.lastTurnTitle", {
+                  usage: formatExactTokenPair(lastIn ?? 0, lastOut ?? 0)
+               })}
             />
          )}
          {lastTurnCacheRead > 0 && (
             <DetailRow
-               label="Last turn cache"
+               label={t("context.lastTurnCache")}
                testId="context-last-turn-cache"
                value={formatCacheHit(lastTurnCacheRead, lastIn ?? 0)}
-               title={`${formatExactTokenCount(lastTurnCacheRead)} cached input tokens in the latest turn`}
+               title={t("context.lastTurnCacheTitle", {
+                  tokens: formatExactTokenCount(lastTurnCacheRead)
+               })}
             />
          )}
          {subAgentUsage.length > 0 && (
             <div style={{ marginTop: 10 }} data-testid="context-sub-agents">
                <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                  Sub-agents (session)
+                  {t("context.subAgents")}
                </Text>
-               {subAgentUsage.map((summary) => (
-                  <DetailRow
-                     key={summary.agentName}
-                     label={
-                        summary.delegations > 1
-                           ? `${summary.agentName} ×${summary.delegations}`
-                           : summary.agentName
-                     }
-                     testId="context-sub-agent-usage"
-                     value={`${formatTokenPair(
-                        summary.inputTokens,
-                        summary.outputTokens
-                     )}${
-                        summary.cacheReadTokens > 0
-                           ? ` · ${formatCacheHit(
+               {subAgentUsage.map((summary) => {
+                  const cachedValue =
+                     summary.cacheReadTokens > 0
+                        ? t("context.cached", {
+                             value: formatCacheHit(
                                 summary.cacheReadTokens,
                                 summary.inputTokens
-                             )} cached`
-                           : ""
-                     }`}
-                     title={`${formatExactTokenPair(
-                        summary.inputTokens,
-                        summary.outputTokens
-                     )}${
-                        summary.cacheReadTokens > 0
-                           ? ` · ${formatExactTokenCount(summary.cacheReadTokens)} cached`
-                           : ""
-                     } · ${summary.delegations} delegation${
-                        summary.delegations === 1 ? "" : "s"
-                     }, separate context per sub-agent`}
-                  />
-               ))}
+                             )
+                          })
+                        : null;
+                  const exactUsage = formatExactTokenPair(
+                     summary.inputTokens,
+                     summary.outputTokens
+                  );
+                  const exactCachedValue =
+                     summary.cacheReadTokens > 0
+                        ? t("context.cached", {
+                             value: formatExactTokenCount(
+                                summary.cacheReadTokens
+                             )
+                          })
+                        : null;
+                  const usageTitle = [exactUsage, exactCachedValue]
+                     .filter(Boolean)
+                     .join(" · ");
+                  return (
+                     <DetailRow
+                        key={summary.agentName}
+                        label={
+                           summary.delegations > 1
+                              ? `${summary.agentName} ×${summary.delegations}`
+                              : summary.agentName
+                        }
+                        testId="context-sub-agent-usage"
+                        value={[
+                           formatTokenPair(
+                              summary.inputTokens,
+                              summary.outputTokens
+                           ),
+                           cachedValue
+                        ]
+                           .filter(Boolean)
+                           .join(" · ")}
+                        title={t("context.subAgentUsageTitle", {
+                           usage: usageTitle,
+                           count: summary.delegations
+                        })}
+                     />
+                  );
+               })}
             </div>
          )}
          <DetailRow
-            label="Session total"
+            label={t("context.sessionTotal")}
             testId="context-session-total"
             value={formatTokenPair(sessionIn, sessionOut)}
-            title={`${formatExactTokenPair(sessionIn, sessionOut)} across all agents and model calls`}
+            title={t("context.sessionTotalTitle", {
+               usage: formatExactTokenPair(sessionIn, sessionOut)
+            })}
          />
          {sessionCacheRead > 0 && (
             <DetailRow
-               label="Cache hit"
+               label={t("context.cacheHit")}
                testId="context-cache-hit"
                value={formatCacheHit(sessionCacheRead, sessionIn)}
-               title={`${formatExactTokenCount(sessionCacheRead)} cached input tokens across the session`}
+               title={t("context.cacheHitTitle", {
+                  tokens: formatExactTokenCount(sessionCacheRead)
+               })}
             />
          )}
       </div>
@@ -264,8 +295,8 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
             data-testid="chat-context-usage"
             aria-label={
                percentLabel != null
-                  ? `Context usage ${percentLabel}`
-                  : "Token usage"
+                  ? t("context.usageAria", { percent: percentLabel })
+                  : t("context.tokenUsageAria")
             }
             style={{
                display: "inline-flex",

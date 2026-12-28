@@ -1,4 +1,5 @@
 import { extractChartDataRows } from "@kontext-tech/common";
+import { formatDateTime, useTranslation } from "@kontext-tech/i18n";
 import { SaveOutlined } from "@kontext-tech/icons";
 import { QueryRerunButton } from "@kontext-tech/query";
 import QueryResultsView from "@kontext-tech/query/query-results";
@@ -44,6 +45,7 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
    onDataRefreshed
 }) => {
    const { isDarkMode } = useTheme();
+   const { t } = useTranslation("chart");
    const [isEditing, setIsEditing] = useState(false);
    const [tempConfig, setTempConfig] = useState<ChartConfig | null>(null);
 
@@ -83,9 +85,9 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
    };
 
    const refreshDisabledReason = isEmbedded
-      ? "Charts with embedded data can't be refreshed in place."
+      ? t("document.refreshDisabledEmbedded")
       : !dataId
-        ? "This chart isn't backed by a saved data table, so it can't be refreshed in place."
+        ? t("document.refreshDisabledNoData")
         : undefined;
 
    const queryResponse = useMemo<QueryResponse | null>(() => {
@@ -125,7 +127,7 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
    if (error) {
       return (
          <Alert
-            title="Error Loading Chart Data"
+            title={t("document.errorLoadingData")}
             description={error.message}
             type="error"
             showIcon
@@ -181,7 +183,7 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
                items={[
                   {
                      key: "chart",
-                     label: <span>Chart</span>,
+                     label: <span>{t("document.chartTab")}</span>,
                      children: (
                         <div
                            style={{
@@ -206,7 +208,7 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
                                        onClick={handleEdit}
                                        size="small"
                                     >
-                                       Edit
+                                       {t("document.edit")}
                                     </Button>
                                  )
                               }
@@ -216,7 +218,7 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
                   },
                   {
                      key: "data",
-                     label: <span>Data</span>,
+                     label: <span>{t("document.dataTab")}</span>,
                      children: (
                         <div
                            style={{
@@ -228,14 +230,16 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
                            {queryResponse ? (
                               <QueryResultsView response={queryResponse} />
                            ) : (
-                              <Empty description="No underlying data available in this artifact" />
+                              <Empty
+                                 description={t("document.noUnderlyingData")}
+                              />
                            )}
                         </div>
                      )
                   },
                   {
                      key: "metadata",
-                     label: <span>Metadata</span>,
+                     label: <span>{t("document.metadataTab")}</span>,
                      children: (
                         <div
                            style={{
@@ -255,7 +259,7 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
                                     ? [
                                          {
                                             key: "author",
-                                            label: "Author",
+                                            label: t("document.author"),
                                             children: chart.metadata.author
                                          }
                                       ]
@@ -264,10 +268,10 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
                                     ? [
                                          {
                                             key: "modifiedAt",
-                                            label: "Modified",
-                                            children: new Date(
+                                            label: t("document.modified"),
+                                            children: formatDateTime(
                                                chart.metadata.modifiedAt
-                                            ).toLocaleString()
+                                            )
                                          }
                                       ]
                                     : []),
@@ -275,7 +279,7 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
                                     ? [
                                          {
                                             key: "version",
-                                            label: "Version",
+                                            label: t("document.version"),
                                             children: chart.metadata.version
                                          }
                                       ]
@@ -302,14 +306,14 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
          </div>
 
          <Modal
-            title="Edit Chart Configuration"
+            title={t("document.editConfigTitle")}
             open={isEditing}
             onCancel={() => !isSaving && setIsEditing(false)}
             onOk={handleSave}
             confirmLoading={isSaving}
             width={1000}
             destroyOnHidden
-            okText="Save to File"
+            okText={t("document.saveToFile")}
             okButtonProps={{ icon: <SaveOutlined /> }}
          >
             <div style={{ minHeight: 400, paddingTop: 16 }}>

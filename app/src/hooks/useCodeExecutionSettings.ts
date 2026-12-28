@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { AccountService } from "@kontext-tech/account";
 import { useService } from "@kontext-tech/app-runtime/hooks";
@@ -31,7 +32,7 @@ export function useCodeExecutionSettings(options?: { enabled?: boolean }) {
          if (!response.succeed || !response.data) {
             throw new Error(
                response.error?.messages?.[0] ??
-                  "Failed to load code execution settings."
+                  translate("settings", "codeExecution.loadFailed")
             );
          }
 
@@ -51,7 +52,7 @@ export function useCodeExecutionSettings(options?: { enabled?: boolean }) {
          if (!response.succeed || !response.data) {
             throw new Error(
                response.error?.messages?.[0] ??
-                  "Failed to update code execution settings."
+                  translate("settings", "codeExecution.saveFailed")
             );
          }
 

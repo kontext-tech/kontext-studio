@@ -1,0 +1,16 @@
+{
+   "extends": "../build-config/tsconfig/library-package.json",
+   "compilerOptions": {
+      "outDir": "./dist",
+      "rootDir": "./src",
+      "types": ["node"]
+   },
+   "include": ["src", "src/**/*.json"],
+   "exclude": [
+      "node_modules",
+      "dist",
+      "src/**/__tests__/*",
+      "src/**/*.test.ts",
+      "src/**/*.test.tsx"
+   ]
+}

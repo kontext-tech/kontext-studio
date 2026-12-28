@@ -1,4 +1,5 @@
 import { navigateToUrl } from "@kontext-tech/common/utils";
+import { useTranslation } from "@kontext-tech/i18n";
 import { createUrlWithReturnParam } from "../utils/navigationUtils";
 import { Button } from "antd";
 import type { ButtonProps } from "antd/es/button";
@@ -15,7 +16,7 @@ export interface SignInButtonProps extends Omit<ButtonProps, "onClick"> {
 }
 
 const SignInButton: React.FC<SignInButtonProps> = ({
-   children = "Sign In",
+   children,
    loginHref,
    loginPath,
    includeReturnUrl = false,
@@ -25,6 +26,7 @@ const SignInButton: React.FC<SignInButtonProps> = ({
    type = "primary",
    ...buttonProps
 }) => {
+   const { t } = useTranslation("auth");
    const resolvedReturnUrl =
       returnUrl ?? `${window.location.pathname}${window.location.search}`;
    const resolvedLoginHref =
@@ -54,7 +56,7 @@ const SignInButton: React.FC<SignInButtonProps> = ({
 
    return (
       <Button type={type} onClick={handleSignIn} {...buttonProps}>
-         {children}
+         {children ?? t("signIn")}
       </Button>
    );
 };

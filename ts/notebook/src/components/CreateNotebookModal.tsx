@@ -1,13 +1,10 @@
 import { useFileWorkflow } from "@kontext-tech/file";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { FileModel } from "@kontext-tech/schema";
 import { useUiApp } from "@kontext-tech/ui";
 import { Form, Input, Modal } from "antd";
 import { useEffect, useState } from "react";
-import {
-   DEFAULT_NOTEBOOK_NAME_PREFIX,
-   NOTEBOOK_FILE_EXTENSION,
-   NOTEBOOK_MIME_TYPE
-} from "../constants";
+import { NOTEBOOK_FILE_EXTENSION, NOTEBOOK_MIME_TYPE } from "../constants";
 
 export interface CreateNotebookModalProps {
    open: boolean;
@@ -24,6 +21,7 @@ export const CreateNotebookModal = ({
    onCancel,
    onCreated
 }: CreateNotebookModalProps) => {
+   const { t } = useTranslation("notebook");
    const [form] = Form.useForm<{ name: string }>();
    const [loading, setLoading] = useState(false);
    const { message } = useUiApp();
@@ -37,9 +35,9 @@ export const CreateNotebookModal = ({
       form.setFieldsValue({
          name:
             defaultName ??
-            `${DEFAULT_NOTEBOOK_NAME_PREFIX} ${new Date().getTime()}`
+            t("createModal.defaultName", { timestamp: new Date().getTime() })
       });
-   }, [defaultName, form, open]);
+   }, [defaultName, form, open, t]);
 
    const handleOk = async () => {
       try {
@@ -70,13 +68,13 @@ export const CreateNotebookModal = ({
          });
 
          if (createResult.success && createResult.file) {
-            message.success("Notebook created successfully!");
+            message.success(t("createModal.success"));
             onCreated(createResult.file);
             form.resetFields();
          } else {
             message.error(
                createResult.error?.messages?.join(" ") ||
-                  "Failed to create notebook."
+                  t("createModal.failed")
             );
          }
       } catch (error) {
@@ -88,23 +86,26 @@ export const CreateNotebookModal = ({
 
    return (
       <Modal
-         title="Create New Notebook"
+         title={t("createModal.title")}
          open={open}
          onOk={handleOk}
          onCancel={onCancel}
          confirmLoading={loading}
          destroyOnHidden
-         okText="Create"
+         okText={t("createModal.okText")}
       >
          <Form form={form} layout="vertical" preserve={false}>
             <Form.Item
                name="name"
-               label="Notebook Name"
+               label={t("createModal.nameLabel")}
                rules={[
-                  { required: true, message: "Please input notebook name!" }
+                  { required: true, message: t("createModal.nameRequired") }
                ]}
             >
-               <Input placeholder="Enter notebook name" autoFocus />
+               <Input
+                  placeholder={t("createModal.namePlaceholder")}
+                  autoFocus
+               />
             </Form.Item>
          </Form>
       </Modal>

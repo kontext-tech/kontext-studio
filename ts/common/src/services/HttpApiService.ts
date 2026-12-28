@@ -1,3 +1,4 @@
+import { getLocale } from "@kontext-tech/i18n";
 import { ApiRequestError, parseResponseToApiError } from "../utils/apiError";
 import { ApiBaseService } from "./ApiBaseService";
 
@@ -13,10 +14,14 @@ export abstract class HttpApiService extends ApiBaseService {
    ): Promise<T> {
       const config = this.getApiClientConfiguration();
       const headers = new Headers(init.headers);
+      const hasExplicitAcceptLanguage = headers.has("Accept-Language");
       const configHeaders = (config.headers ?? {}) as Record<string, string>;
 
       for (const [key, value] of Object.entries(configHeaders)) {
          headers.set(key, value);
+      }
+      if (!hasExplicitAcceptLanguage) {
+         headers.set("Accept-Language", getLocale());
       }
 
       const response = await fetch(`${config.baseUrl || ""}${path}`, {

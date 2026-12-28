@@ -1,12 +1,14 @@
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { createApiErrorHandler } from "@kontext-tech/auth";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { useUserStore } from "@kontext-tech/identity";
 import { useUiApp } from "@kontext-tech/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export const useApiErrorHandler = () => {
+   const { t } = useTranslation("auth");
    const { modal, message } = useUiApp();
    const { getGeneralRoutePath } = useRoute();
    const [sessionModalShown, setSessionModalShown] = useState(false);
@@ -61,12 +63,11 @@ export const useApiErrorHandler = () => {
             }
 
             modal.confirm({
-               title: "Session Expired",
-               content:
-                  "Your session has expired. Would you like to refresh your session?",
+               title: t("session.expiredTitle"),
+               content: t("session.expiredContent"),
                maskClosable: false,
                closable: false,
-               okText: "Refresh Session",
+               okText: t("session.refreshSession"),
                cancelButtonProps: { style: { display: "none" } },
                onOk: async () => {
                   try {
@@ -76,17 +77,16 @@ export const useApiErrorHandler = () => {
                         throw new Error("Refresh failed");
                      }
 
-                     message.success("Session refreshed successfully");
+                     message.success(t("session.refreshSuccess"));
                      markResolved();
                   } catch (error) {
                      console.error("Error during token refresh:", error);
                      modal.error({
-                        title: "Session Refresh Failed",
-                        content:
-                           "An error occurred while refreshing your session or it expired completely.",
+                        title: t("session.refreshFailedTitle"),
+                        content: t("session.refreshFailedContent"),
                         maskClosable: false,
                         closable: false,
-                        okText: "Sign In",
+                        okText: t("session.signIn"),
                         onOk: () => {
                            clearStore();
                            markResolved();
@@ -106,7 +106,7 @@ export const useApiErrorHandler = () => {
             });
          }
       });
-   }, [getGeneralRoutePath, message, modal, sessionModalShown]);
+   }, [getGeneralRoutePath, message, modal, sessionModalShown, t]);
 
    return useCallback(
       (errorResult: ApiErrorResult) => handlerRef.current(errorResult),

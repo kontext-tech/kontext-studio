@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type { HistogramChartConfig as HistogramChartConfigType } from "@kontext-tech/schema";
 import { Col, InputNumber, Row, Select, Space, Typography } from "antd";
 import React from "react";
@@ -10,16 +11,16 @@ const { Option } = Select;
 export const HistogramChartConfig: React.FC<
    BaseChartConfigProps<HistogramChartConfigType>
 > = ({ config, availableColumns, onChange, readonly = false }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
-         <Text type="secondary">
-            Histograms group a numeric field into bins to show its distribution.
-         </Text>
+         <Text type="secondary">{t("descriptions.histogram")}</Text>
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Bin Field <Text type="danger">*</Text>
+                  {t("config.binField")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -28,7 +29,7 @@ export const HistogramChartConfig: React.FC<
                   onChange={(value: string) => onChange({ binField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select numeric field"
+                  placeholder={t("config.selectNumericField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -41,7 +42,7 @@ export const HistogramChartConfig: React.FC<
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Series</Text>
+               <Text strong>{t("config.series")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -51,10 +52,10 @@ export const HistogramChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select grouping field"
+                  placeholder={t("config.selectGroupingField")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
                         {col.name} ({col.type})
@@ -66,7 +67,7 @@ export const HistogramChartConfig: React.FC<
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Bin Width</Text>
+               <Text strong>{t("config.binWidth")}</Text>
             </Col>
             <Col span={16}>
                <InputNumber
@@ -80,14 +81,14 @@ export const HistogramChartConfig: React.FC<
                   min={0}
                   step={1}
                   disabled={readonly}
-                  placeholder="Optional bin width"
+                  placeholder={t("config.optionalBinWidth")}
                />
             </Col>
          </Row>
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Bin Count</Text>
+               <Text strong>{t("config.binCount")}</Text>
             </Col>
             <Col span={16}>
                <InputNumber
@@ -104,7 +105,7 @@ export const HistogramChartConfig: React.FC<
                   min={1}
                   step={1}
                   disabled={readonly}
-                  placeholder="Optional bin count"
+                  placeholder={t("config.optionalBinCount")}
                />
             </Col>
          </Row>

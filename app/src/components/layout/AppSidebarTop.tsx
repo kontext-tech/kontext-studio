@@ -1,5 +1,6 @@
 import ProjectSelectorLazy from "@/shell/project/ProjectSelectorLazy";
 import { getAppUrl } from "@kontext-tech/common/utils";
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    PanelLeftCloseOutlined,
    PanelLeftOpenOutlined
@@ -24,6 +25,7 @@ const AppSidebarTop = ({
    smallLogo,
    showProjectSelector = false
 }: AppSidebarTopProps) => {
+   const { t } = useTranslation("shell");
    const { token } = theme.useToken();
    const logoSrc = collapsed && smallLogo ? smallLogo : siteLogo;
    const showInlineToggle = !isSmallScreen && !collapsed;
@@ -31,7 +33,11 @@ const AppSidebarTop = ({
    const toggleButton = !isSmallScreen ? (
       <Tooltip
          placement="bottom"
-         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+         title={
+            collapsed
+               ? t("sidebar.expandSidebar")
+               : t("sidebar.collapseSidebar")
+         }
       >
          <Button
             type="text"
@@ -43,7 +49,11 @@ const AppSidebarTop = ({
                   <PanelLeftCloseOutlined />
                )
             }
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={
+               collapsed
+                  ? t("sidebar.expandSidebar")
+                  : t("sidebar.collapseSidebar")
+            }
             onClick={onToggleCollapsed}
             style={{
                width: 28,

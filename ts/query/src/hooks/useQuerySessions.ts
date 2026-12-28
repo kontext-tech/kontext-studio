@@ -1,5 +1,6 @@
 import { useUserStore } from "@kontext-tech/identity";
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
+import { formatDateTime, translate } from "@kontext-tech/i18n";
 import type {
    CreateQuerySessionRequest,
    QueryExecRequest,
@@ -194,7 +195,10 @@ export const useProjectQuerySessions = (
          const request: CreateQuerySessionRequest = {
             projectId,
             sessionName:
-               params?.sessionName || `Session ${new Date().toLocaleString()}`
+               params?.sessionName ||
+               translate("query", "sessions.defaultName", {
+                  date: formatDateTime(new Date())
+               })
          };
 
          return storeCreateSession(request, authContext, errorHandler);
@@ -326,7 +330,11 @@ export const useProjectQuerySessions = (
          if (!projectId || !sessionId) {
             return {
                succeed: false,
-               error: { messages: ["Project ID and Session ID are required"] }
+               error: {
+                  messages: [
+                     translate("query", "errors.projectAndSessionRequired")
+                  ]
+               }
             };
          }
          return storeCloseSession(

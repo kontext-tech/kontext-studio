@@ -1,4 +1,5 @@
 import { isDelegationTool } from "../utils/toolNameUtils";
+import { translate } from "@kontext-tech/i18n";
 import { RunEvent } from "@kontext-tech/schema";
 import type {
    ArtifactChangedEventData,
@@ -80,18 +81,16 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
          const { chatService, projectId, chatSession } = get();
          if (!chatService) {
             throw new Error(
-               "Chat service not initialized.  Call initializeChatService first."
+               translate("chat", "errors.serviceNotInitializedSend")
             );
          }
          if (!projectId) {
-            throw new Error("Project not initialized");
+            throw new Error(translate("chat", "errors.projectNotInitialized"));
          }
 
          const sessionId = chatSession?.id;
          if (!sessionId) {
-            throw new Error(
-               "Chat session is required to send messages. Please create a session first."
-            );
+            throw new Error(translate("chat", "errors.sessionRequiredToSend"));
          }
 
          let nextToolOutputs: ToolCall[] | undefined = undefined;
@@ -306,7 +305,9 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
          const handleRunError = (event: SimpleRunEvent) => {
             const errorDetails = event.errorDetails;
             const errorMessage =
-               errorDetails || event.content || "An error occurred";
+               errorDetails ||
+               event.content ||
+               translate("chat", "errors.anErrorOccurred");
             console.error("AI streaming error:", errorMessage);
 
             const currentMessage = getAiMessage();
@@ -441,7 +442,7 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
 
             if (!chatService.chatStream) {
                throw new Error(
-                  "Chat streaming is not supported by this service"
+                  translate("chat", "errors.streamingNotSupported")
                );
             }
 
@@ -717,7 +718,7 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
          const errMsg =
             error instanceof Error
                ? error.message
-               : "An unexpected error occurred";
+               : translate("chat", "errors.unexpectedError");
          if (currentMessage) {
             state.updateMessage(aiMessageId, {
                segments: [

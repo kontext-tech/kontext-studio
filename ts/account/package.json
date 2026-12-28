@@ -22,6 +22,7 @@
    "dependencies": {
       "@kontext-tech/app-runtime": "workspace:*",
       "@kontext-tech/common": "workspace:*",
+      "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/identity": "workspace:*",
       "@kontext-tech/schema": "workspace:*",

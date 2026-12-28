@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import { useCallback } from "react";
 import { useBeforeUnload, useBlocker, useNavigate } from "react-router-dom";
 
@@ -10,7 +11,7 @@ import { useBeforeUnload, useBlocker, useNavigate } from "react-router-dom";
  */
 export const useNavigationBlock = (
    shouldBlock: boolean,
-   message: string = "You have unsaved changes. Are you sure you want to leave?"
+   message: string = translate("common", "unsavedChanges.confirm")
 ) => {
    const navigate = useNavigate();
 

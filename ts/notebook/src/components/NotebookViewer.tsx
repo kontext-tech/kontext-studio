@@ -1,4 +1,5 @@
 import { useFileOperations } from "@kontext-tech/file";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { Artifact, ArtifactAction, FileModel } from "@kontext-tech/schema";
 import { LoadingSpinner, useUiApp } from "@kontext-tech/ui";
 import { Alert } from "antd";
@@ -91,6 +92,7 @@ const NotebookViewerContent = ({
    streamingActions = [],
    refreshToken
 }: NotebookViewerProps) => {
+   const { t } = useTranslation("notebook");
    const { message } = useUiApp();
    const { fetchFile, getFileBlob, updateFile } = useFileOperations({
       projectId
@@ -125,7 +127,7 @@ const NotebookViewerContent = ({
       const doLoad = async () => {
          if (!artifact.artifactId) {
             if (!mounted) return;
-            setError("Missing artifact or project information");
+            setError(t("viewer.missingInfo"));
             setIsLoading(false);
             return;
          }
@@ -168,7 +170,7 @@ const NotebookViewerContent = ({
          } catch (parseError) {
             console.error("Error loading notebook:", parseError);
             if (mounted) {
-               setError("Failed to load notebook content");
+               setError(t("viewer.loadContentFailed"));
             }
          } finally {
             if (mounted) {
@@ -182,7 +184,7 @@ const NotebookViewerContent = ({
       return () => {
          mounted = false;
       };
-   }, [artifact.artifactId, loadNotebook, notebook]);
+   }, [artifact.artifactId, loadNotebook, notebook, t]);
 
    const onTitleChangeRef = useRef<typeof onTitleChange>(onTitleChange);
 
@@ -379,7 +381,7 @@ const NotebookViewerContent = ({
    const handleSave = useCallback(
       async (updatedDocument: NotebookDocument) => {
          if (readonly || !resourceId) {
-            throw new Error("Notebook save is not available");
+            throw new Error(t("viewer.saveUnavailable"));
          }
 
          try {
@@ -397,11 +399,11 @@ const NotebookViewerContent = ({
             if (result.success && result.file) {
                setResource(result.file);
                setNotebook(updated);
-               message.success("Notebook saved successfully.");
+               message.success(t("viewer.saveSuccess"));
                return;
             }
 
-            throw new Error("Failed to save notebook");
+            throw new Error(t("viewer.saveFailed"));
          } catch (saveError) {
             console.error(
                "Error saving notebook in artifact viewer:",
@@ -410,12 +412,12 @@ const NotebookViewerContent = ({
             const error =
                saveError instanceof Error
                   ? saveError
-                  : new Error("Failed to save notebook");
+                  : new Error(t("viewer.saveFailed"));
             message.error(error.message);
             throw error;
          }
       },
-      [readonly, resourceId, saveNotebook, message]
+      [readonly, resourceId, saveNotebook, message, t]
    );
 
    if (isLoading) {
@@ -427,7 +429,7 @@ const NotebookViewerContent = ({
          <Alert
             type="error"
             showIcon
-            message="Failed to load notebook"
+            message={t("viewer.loadFailed")}
             description={error || undefined}
          />
       );

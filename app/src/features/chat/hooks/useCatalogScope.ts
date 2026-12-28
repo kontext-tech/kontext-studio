@@ -1,4 +1,5 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import { useUserStore } from "@kontext-tech/identity";
 import { CatalogService } from "@kontext-tech/project";
 import { useCatalogProviders } from "@/features/projects/hooks/useCatalogProviders";
@@ -144,7 +145,7 @@ export function useCatalogScope(
             setSelectedEntityId(undefined);
             setHasLoadedEntities(false);
             setCatalogError(
-               "Select a ready data source before loading tables."
+               translate("chat", "catalogScope.selectReadyBeforeLoad")
             );
             return;
          }
@@ -174,7 +175,7 @@ export function useCatalogScope(
                entitiesResult.succeed
                   ? null
                   : entitiesResult.error?.title ||
-                       "Failed to load data source tables."
+                       translate("chat", "catalogScope.loadTablesFailed")
             );
 
             const preferredEntityId = selectedEntityRef.current;
@@ -221,7 +222,7 @@ export function useCatalogScope(
                setHasLoadedEntities(false);
                setCatalogError(
                   connectionsResult.error?.title ||
-                     "Failed to load project data sources."
+                     translate("chat", "catalogScope.loadSourcesFailed")
                );
                return;
             }
@@ -247,7 +248,7 @@ export function useCatalogScope(
                setHasLoadedEntities(false);
                if (nextConnections.length > 0) {
                   setCatalogError(
-                     "No ready data sources are available for chat yet."
+                     translate("chat", "catalogScope.noReadySources")
                   );
                }
                return;
@@ -260,7 +261,7 @@ export function useCatalogScope(
                setSelectedEntityId(undefined);
                setHasLoadedEntities(false);
                setCatalogError(
-                  "Select a ready data source before choosing scope."
+                  translate("chat", "catalogScope.selectReadyBeforeScope")
                );
                return;
             }
@@ -353,7 +354,7 @@ export function useCatalogScope(
             (item) => item.id === connectionId
          );
          if (!connection?.isQueryReady) {
-            setCatalogError("This data source is not ready for chat yet.");
+            setCatalogError(translate("chat", "catalogScope.sourceNotReady"));
             return;
          }
          setSelectedConnectionId(connectionId);

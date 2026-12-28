@@ -5,6 +5,7 @@ import { ChatSessionList, useChatSessionStore } from "@kontext-tech/chat";
 import { PAGE_SIZE_OPTIONS } from "@kontext-tech/common";
 import { PlusOutlined } from "@kontext-tech/icons";
 import { useUserStore } from "@kontext-tech/identity";
+import { useTranslation } from "@kontext-tech/i18n";
 import { useProject } from "@kontext-tech/project";
 import { useIsLocalMode } from "@kontext-tech/common";
 import { type ChatSessionModel, type ProjectModel } from "@kontext-tech/schema";
@@ -25,6 +26,7 @@ const ChatSessionListPageInternal = ({
    const { getProjectChatSessionDetailPath, getRoutePath } = useRoute();
    const navigate = useNavigate();
    const { message, modal } = useUiApp();
+   const { t } = useTranslation("chat");
    const isLocalMode = useIsLocalMode();
    const [sessions, setSessions] = useState<ChatSessionModel[]>([]);
    const [isLoading, setIsLoading] = useState(true);
@@ -89,18 +91,20 @@ const ChatSessionListPageInternal = ({
 
    const handleDelete = (session: ChatSessionModel) => {
       modal.confirm({
-         title: "Delete Chat",
-         content: `Are you sure you want to delete "${session.sessionName || "Untitled Chat"}"?`,
-         okText: "Delete",
+         title: t("sessionList.deleteChat"),
+         content: t("sessionList.deleteConfirm", {
+            name: session.sessionName || t("sessionList.untitled")
+         }),
+         okText: t("actions.delete"),
          okType: "danger",
-         cancelText: "Cancel",
+         cancelText: t("actions.cancel"),
          onOk: async () => {
             const success = await deleteChatSession(session.id);
             if (success) {
-               message.success("Chat deleted");
+               message.success(t("sessionList.chatDeleted"));
                fetchSessions();
             } else {
-               message.error("Failed to delete chat");
+               message.error(t("errors.failedDeleteChat"));
             }
          }
       });
@@ -117,14 +121,14 @@ const ChatSessionListPageInternal = ({
 
    return (
       <PageContainer
-         title="Chats"
+         title={t("sessionList.title")}
          routeName={RouteNames.PROJECT_CHAT_SESSIONS}
          project={project}
          showBreadcrumb={false}
          actions={
             <Space>
                <DebouncedSearch
-                  placeholder="Search chats..."
+                  placeholder={t("sessionList.searchPlaceholder")}
                   onSearch={(value) => {
                      setFilter(value);
                      setPageIndex(1);
@@ -138,7 +142,7 @@ const ChatSessionListPageInternal = ({
                      navigate(getRoutePath(RouteNames.PROJECT, project))
                   }
                >
-                  New Chat
+                  {t("actions.newChat")}
                </Button>
             </Space>
          }
@@ -176,7 +180,7 @@ const ChatSessionListPageInternal = ({
                   </Flex>
                </>
             ) : (
-               <Empty description="No chats found" />
+               <Empty description={t("sessionList.noChats")} />
             )}
          </Flex>
       </PageContainer>
@@ -185,11 +189,12 @@ const ChatSessionListPageInternal = ({
 
 const ChatSessionListPage = () => {
    const { currentProject, isProjectLoading } = useProject();
+   const { t } = useTranslation("chat");
 
    if (isProjectLoading) {
       return (
          <PageContainer
-            title="Loading..."
+            title={t("sessionList.loading")}
             routeName={RouteNames.PROJECT_CHAT_SESSIONS}
          >
             <LoadingSpinner style={{ minHeight: 200 }} />

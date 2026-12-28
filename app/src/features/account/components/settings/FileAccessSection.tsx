@@ -1,5 +1,6 @@
 import { useFileAccessSettings } from "@/hooks/useFileAccessSettings";
 import { folderContainsManagedStorage } from "@/utils/fileAccess";
+import { Trans, useTranslation } from "@kontext-tech/i18n";
 import {
    DeleteOutlined,
    PlusOutlined,
@@ -21,6 +22,7 @@ import {
 import { useState } from "react";
 
 const FileAccessSection = () => {
+   const { t } = useTranslation("settings");
    const ui = useUiApp();
    const {
       settings,
@@ -44,7 +46,7 @@ const FileAccessSection = () => {
          ui.message.error(
             error instanceof Error
                ? error.message
-               : "Failed to update file access settings."
+               : t("fileAccess.updateFailed")
          );
          return false;
       }
@@ -56,7 +58,7 @@ const FileAccessSection = () => {
          return;
       }
       if (settings.allowedPaths.includes(grantedPath)) {
-         ui.message.info("That path is already allowed.");
+         ui.message.info(t("fileAccess.alreadyAllowed"));
          return;
       }
 
@@ -65,25 +67,25 @@ const FileAccessSection = () => {
             await commitAllowedPaths([...settings.allowedPaths, grantedPath])
          ) {
             setPathInput("");
-            ui.message.success("Access granted.");
+            ui.message.success(t("fileAccess.granted"));
          }
       };
 
       if (containsKontextData(grantedPath)) {
          ui.modal.confirm({
-            title: "Allow access to Kontext's own data folder?",
+            title: t("fileAccess.ownDataWarningTitle"),
             icon: <WarningOutlined />,
             content: (
                <Typography.Paragraph style={{ marginBottom: 0 }}>
-                  <Typography.Text code>{grantedPath}</Typography.Text> contains
-                  Kontext&apos;s managed storage (
-                  <Typography.Text code>{storageRoot}</Typography.Text>) and its
-                  configuration, database, and credentials. Kontext will be able
-                  to read and write everything in this folder. Grant a more
-                  specific subfolder when possible.
+                  <Trans
+                     ns="settings"
+                     i18nKey="fileAccess.ownDataWarning"
+                     values={{ path: grantedPath, storage: storageRoot }}
+                     components={{ code: <Typography.Text code /> }}
+                  />
                </Typography.Paragraph>
             ),
-            okText: "Allow Anyway",
+            okText: t("fileAccess.allowAnyway"),
             okButtonProps: { danger: true },
             onOk: grant
          });
@@ -102,7 +104,7 @@ const FileAccessSection = () => {
             settings.allowedPaths.filter((entry) => entry !== path)
          )
       ) {
-         ui.message.success("Access removed.");
+         ui.message.success(t("fileAccess.removed"));
       }
    };
 
@@ -111,12 +113,10 @@ const FileAccessSection = () => {
          <Flex justify="space-between" align="flex-start" gap="middle" wrap>
             <Flex vertical gap={4}>
                <Typography.Title level={4} style={{ margin: 0 }}>
-                  File Access
+                  {t("fileAccess.title")}
                </Typography.Title>
                <Typography.Text type="secondary">
-                  Kontext can read and write files only inside its managed
-                  storage and the files and folders you allow here. Grants apply
-                  immediately and are saved for future launches.
+                  {t("fileAccess.description")}
                </Typography.Text>
             </Flex>
             <Button
@@ -124,7 +124,7 @@ const FileAccessSection = () => {
                loading={isLoading}
                disabled={isSaving}
             >
-               Refresh
+               {t("fileAccess.refresh")}
             </Button>
          </Flex>
 
@@ -132,7 +132,7 @@ const FileAccessSection = () => {
             <Alert
                type="error"
                showIcon
-               message="Could not load file access settings"
+               message={t("fileAccess.loadFailedTitle")}
                description={errorMessage}
             />
          )}
@@ -142,25 +142,24 @@ const FileAccessSection = () => {
                <Spin size="large" />
             </Flex>
          ) : !settings ? (
-            <Empty description="File access settings are unavailable." />
+            <Empty description={t("fileAccess.unavailable")} />
          ) : (
             <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-               <Card size="small" title="Managed storage">
+               <Card size="small" title={t("fileAccess.managedStorage")}>
                   <Flex vertical gap={4}>
                      <Typography.Text code>
                         {settings.storageRoot}
                      </Typography.Text>
                      <Typography.Text type="secondary">
-                        Always accessible. Use this folder for data Kontext
-                        manages directly.
+                        {t("fileAccess.managedStorageDescription")}
                      </Typography.Text>
                   </Flex>
                </Card>
 
-               <Card size="small" title="Allowed files and folders">
+               <Card size="small" title={t("fileAccess.allowedPaths")}>
                   {settings.allowedPaths.length === 0 ? (
                      <Typography.Text type="secondary">
-                        No extra files or folders are allowed yet.
+                        {t("fileAccess.noAllowedPaths")}
                      </Typography.Text>
                   ) : (
                      <Flex vertical gap="small">
@@ -179,7 +178,7 @@ const FileAccessSection = () => {
                                        icon={<WarningOutlined />}
                                        color="warning"
                                     >
-                                       Contains Kontext data
+                                       {t("fileAccess.containsKontextData")}
                                     </Tag>
                                  )}
                               </Flex>
@@ -190,7 +189,7 @@ const FileAccessSection = () => {
                                  disabled={isSaving}
                                  onClick={() => void handleRemove(path)}
                               >
-                                 Remove
+                                 {t("fileAccess.remove")}
                               </Button>
                            </Flex>
                         ))}
@@ -213,26 +212,24 @@ const FileAccessSection = () => {
                         disabled={!pathInput.trim()}
                         onClick={() => void handleAdd()}
                      >
-                        Add Path
+                        {t("fileAccess.addPath")}
                      </Button>
                   </Flex>
                   <Typography.Text
                      type="secondary"
                      style={{ display: "block", marginTop: 8 }}
                   >
-                     Enter a file to allow only that file, or a folder to allow
-                     everything inside it. Databases like SQLite can create
-                     sibling files, so they may need a folder grant.
+                     {t("fileAccess.inputHelp")}
                   </Typography.Text>
                </Card>
 
                {settings.environmentPaths.length > 0 && (
-                  <Card size="small" title="From KONTEXT_ALLOWED_PATHS">
+                  <Card size="small" title={t("fileAccess.envPathsTitle")}>
                      <Flex vertical gap="small">
                         {settings.environmentPaths.map((path) => (
                            <Flex key={path} align="center" gap="small" wrap>
                               <Typography.Text code>{path}</Typography.Text>
-                              <Tag>Environment</Tag>
+                              <Tag>{t("fileAccess.environmentTag")}</Tag>
                            </Flex>
                         ))}
                      </Flex>
@@ -240,8 +237,7 @@ const FileAccessSection = () => {
                         type="secondary"
                         style={{ display: "block", marginTop: 8 }}
                      >
-                        Read-only here. Change the environment variable to
-                        update them.
+                        {t("fileAccess.envPathsHelp")}
                      </Typography.Text>
                   </Card>
                )}

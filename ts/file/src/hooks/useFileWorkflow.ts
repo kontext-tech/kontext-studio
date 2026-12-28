@@ -1,4 +1,5 @@
 import { useUiApp } from "@kontext-tech/ui";
+import { translate } from "@kontext-tech/i18n";
 import type { ApiErrorResult } from "@kontext-tech/common/types";
 import type { DownloadProgressCallback, ResourceData } from "../types";
 import { downloadBlob } from "../utils/fileUtils";
@@ -150,7 +151,9 @@ export const useFileWorkflow = (
 
          setIsDownloading(true);
          setDownloadProgress(0);
-         setDownloadModalText(`Downloading "${file.name}"...`);
+         setDownloadModalText(
+            translate("files", "workflow.downloading", { name: file.name })
+         );
          setDownloadModalVisible(true);
 
          try {
@@ -159,7 +162,7 @@ export const useFileWorkflow = (
             );
 
             if (!result) {
-               message.error("Failed to download file");
+               message.error(translate("files", "workflow.downloadFailed"));
                return;
             }
 
@@ -167,10 +170,10 @@ export const useFileWorkflow = (
             // `getFileData` also creates an object URL for preview use; revoke
             // it here because this path only needs the blob.
             window.URL.revokeObjectURL(result.url);
-            message.success("Download completed");
+            message.success(translate("files", "workflow.downloadCompleted"));
          } catch (error) {
             console.error("Download failed:", error);
-            message.error("Failed to download file");
+            message.error(translate("files", "workflow.downloadFailed"));
          } finally {
             setIsDownloading(false);
             setDownloadProgress(null);
@@ -184,11 +187,13 @@ export const useFileWorkflow = (
       async (file: FileModel): Promise<boolean> => {
          return new Promise((resolve) => {
             modal.confirm({
-               title: "Delete File",
-               content: `Are you sure you want to delete "${file.name}"? This action cannot be undone.`,
-               okText: "Delete",
+               title: translate("files", "workflow.deleteTitle"),
+               content: translate("files", "workflow.deleteContent", {
+                  name: file.name
+               }),
+               okText: translate("files", "workflow.deleteConfirm"),
                okType: "danger",
-               cancelText: "Cancel",
+               cancelText: translate("files", "workflow.cancel"),
                onOk: async () => {
                   if (!file.id) {
                      resolve(false);
@@ -197,10 +202,12 @@ export const useFileWorkflow = (
 
                   const success = await deleteFileById(file.id);
                   if (success) {
-                     message.success("File deleted successfully");
+                     message.success(
+                        translate("files", "workflow.deletedSuccess")
+                     );
                      resolve(true);
                   } else {
-                     message.error("Failed to delete file");
+                     message.error(translate("files", "workflow.deleteFailed"));
                      resolve(false);
                   }
                },
@@ -225,11 +232,13 @@ export const useFileWorkflow = (
 
          return new Promise((resolve) => {
             modal.confirm({
-               title: "Delete Files",
-               content: `Are you sure you want to delete ${validFiles.length} selected file(s)? This action cannot be undone.`,
-               okText: "Delete",
+               title: translate("files", "workflow.deleteFilesTitle"),
+               content: translate("files", "workflow.deleteFilesContent", {
+                  count: validFiles.length
+               }),
+               okText: translate("files", "workflow.deleteConfirm"),
                okType: "danger",
-               cancelText: "Cancel",
+               cancelText: translate("files", "workflow.cancel"),
                onOk: async () => {
                   const { successCount, failureCount } =
                      await deleteMultipleFilesById(
@@ -238,14 +247,21 @@ export const useFileWorkflow = (
 
                   if (successCount > 0 && failureCount === 0) {
                      message.success(
-                        `${successCount} file${successCount === 1 ? "" : "s"} deleted successfully`
+                        translate("files", "workflow.deletedCount", {
+                           count: successCount
+                        })
                      );
                   } else if (successCount > 0 && failureCount > 0) {
                      message.warning(
-                        `${successCount} deleted, ${failureCount} failed`
+                        translate("files", "workflow.deletedMixed", {
+                           successCount,
+                           failureCount
+                        })
                      );
                   } else {
-                     message.error("Failed to delete selected files");
+                     message.error(
+                        translate("files", "workflow.deleteSelectedFailed")
+                     );
                   }
 
                   resolve({ successCount, failureCount });

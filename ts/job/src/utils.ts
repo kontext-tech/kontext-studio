@@ -1,42 +1,44 @@
+import { translate } from "@kontext-tech/i18n";
 import { JobRunStatus, JobTriggerType } from "@kontext-tech/schema";
 import type { TriggerActorModel } from "@kontext-tech/schema";
 import dayjs from "dayjs";
 
-const JOB_RUN_STATUS_MAP: Record<
+const JOB_RUN_STATUS_KEYS: Record<
    JobRunStatus,
-   { name: string; color: string }
+   { key: string; color: string }
 > = {
-   [JobRunStatus.Queued]: { name: "Queued", color: "blue" },
-   [JobRunStatus.Dispatched]: { name: "Dispatched", color: "geekblue" },
-   [JobRunStatus.Running]: { name: "Running", color: "processing" },
-   [JobRunStatus.Succeeded]: { name: "Succeeded", color: "success" },
-   [JobRunStatus.Failed]: { name: "Failed", color: "error" },
-   [JobRunStatus.Canceled]: { name: "Canceled", color: "warning" },
-   [JobRunStatus.TimedOut]: { name: "Timed Out", color: "error" },
-   [JobRunStatus.DeadLettered]: { name: "Dead Lettered", color: "error" }
+   [JobRunStatus.Queued]: { key: "status.queued", color: "blue" },
+   [JobRunStatus.Dispatched]: { key: "status.dispatched", color: "geekblue" },
+   [JobRunStatus.Running]: { key: "status.running", color: "processing" },
+   [JobRunStatus.Succeeded]: { key: "status.succeeded", color: "success" },
+   [JobRunStatus.Failed]: { key: "status.failed", color: "error" },
+   [JobRunStatus.Canceled]: { key: "status.canceled", color: "warning" },
+   [JobRunStatus.TimedOut]: { key: "status.timedOut", color: "error" },
+   [JobRunStatus.DeadLettered]: { key: "status.deadLettered", color: "error" }
 };
 
 export const getJobRunStatusInfo = (status?: JobRunStatus) => {
-   if (status === undefined || !JOB_RUN_STATUS_MAP[status]) {
-      return { name: "Unknown", color: "default" };
+   if (status === undefined || !JOB_RUN_STATUS_KEYS[status]) {
+      return { name: translate("job", "status.unknown"), color: "default" };
    }
-   return JOB_RUN_STATUS_MAP[status];
+   const info = JOB_RUN_STATUS_KEYS[status];
+   return { name: translate("job", info.key), color: info.color };
 };
 
-const JOB_TRIGGER_TYPE_MAP: Record<JobTriggerType, string> = {
-   [JobTriggerType.Manual]: "Manual",
-   [JobTriggerType.Scheduled]: "Scheduled",
-   [JobTriggerType.Event]: "Event",
-   [JobTriggerType.Retry]: "Retry",
-   [JobTriggerType.Dependency]: "Dependency",
-   [JobTriggerType.Interactive]: "Interactive"
+const JOB_TRIGGER_TYPE_KEYS: Record<JobTriggerType, string> = {
+   [JobTriggerType.Manual]: "triggerTypes.manual",
+   [JobTriggerType.Scheduled]: "triggerTypes.scheduled",
+   [JobTriggerType.Event]: "triggerTypes.event",
+   [JobTriggerType.Retry]: "triggerTypes.retry",
+   [JobTriggerType.Dependency]: "triggerTypes.dependency",
+   [JobTriggerType.Interactive]: "triggerTypes.interactive"
 };
 
 export const getJobTriggerTypeName = (triggerType?: JobTriggerType) => {
-   if (triggerType === undefined || !JOB_TRIGGER_TYPE_MAP[triggerType]) {
-      return "Unknown";
+   if (triggerType === undefined || !JOB_TRIGGER_TYPE_KEYS[triggerType]) {
+      return translate("job", "triggerTypes.unknown");
    }
-   return JOB_TRIGGER_TYPE_MAP[triggerType];
+   return translate("job", JOB_TRIGGER_TYPE_KEYS[triggerType]);
 };
 
 export const getJobRunDuration = (
@@ -78,21 +80,27 @@ export const getTriggerActorLabel = (
 
    switch (actor.type) {
       case "User":
-         return shortId ? `User ${shortId}` : "User";
+         return shortId
+            ? translate("job", "actors.userWithId", { id: shortId })
+            : translate("job", "actors.user");
       case "Notebook":
-         return "Notebook";
+         return translate("job", "actors.notebook");
       case "ChatSession":
-         return "Chat session";
+         return translate("job", "actors.chatSession");
       case "File":
-         return "File";
+         return translate("job", "actors.file");
       case "Agent":
-         return actor.id ?? "Agent";
+         return actor.id ?? translate("job", "actors.agent");
       case "Scheduler":
-         return shortId ? `Scheduler ${shortId}` : "Scheduler";
+         return shortId
+            ? translate("job", "actors.schedulerWithId", { id: shortId })
+            : translate("job", "actors.scheduler");
       case "Event":
-         return shortId ? `Event ${shortId}` : "Event";
+         return shortId
+            ? translate("job", "actors.eventWithId", { id: shortId })
+            : translate("job", "actors.event");
       case "System":
-         return actor.id ?? "System";
+         return actor.id ?? translate("job", "actors.system");
       default:
          return actor.type;
    }

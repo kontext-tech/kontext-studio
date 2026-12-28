@@ -35,6 +35,13 @@ fi
 # Build shared packages in dependency order
 echo "🔄 Building shared packages..."
 
+# Build i18n before common: the shared API clients in common read the active
+# locale to send Accept-Language, so common depends on @kontext-tech/i18n.
+echo "🔄 Building i18n..."
+if [ -d "ts/i18n" ]; then
+    pnpm --filter @kontext-tech/i18n build
+fi
+
 # Build common shared foundations
 echo "🔄 Building common..."
 if [ -d "ts/common" ]; then

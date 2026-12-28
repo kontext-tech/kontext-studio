@@ -3,6 +3,7 @@ import {
    LAUNCH_TOKEN_HEADER,
    getLaunchToken
 } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type {
    AccessTokenResponse,
    SetupRequest,
@@ -40,7 +41,7 @@ export class LocalSetupService {
       });
 
       if (!response.ok) {
-         let message = "Request failed.";
+         let message = translate("auth", "localSetup.requestFailed");
          try {
             const errorPayload = (await response.json()) as {
                detail?: string;

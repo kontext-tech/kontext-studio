@@ -1,0 +1,202 @@
+{
+   "validation": {
+      "ready": "就绪",
+      "pendingState": "待处理",
+      "invalidState": "需要处理",
+      "unknownState": "未知",
+      "verified": "连接已验证",
+      "checkPending": "连接检查待处理",
+      "checkFailed": "连接检查失败",
+      "checkUnknown": "无法完成连接检查"
+   },
+   "credentials": {
+      "apiKeyRef": {
+         "label": "API 密钥",
+         "placeholder": "sk-...",
+         "createHelp": "如果此提供商不需要 API 密钥，请留空。",
+         "editHelp": "留空以保留现有的 API 密钥。"
+      },
+      "accessKeyIdRef": {
+         "label": "AWS 访问密钥 ID",
+         "placeholder": "AKIA...",
+         "createHelp": "输入此 Bedrock 连接的 AWS 访问密钥 ID。",
+         "editHelp": "留空以保留现有的访问密钥 ID。"
+      },
+      "secretAccessKeyRef": {
+         "label": "AWS 私有访问密钥",
+         "placeholder": "AWS 私有访问密钥",
+         "createHelp": "输入此 Bedrock 连接的 AWS 私有访问密钥。",
+         "editHelp": "留空以保留现有的私有访问密钥。"
+      },
+      "sessionTokenRef": {
+         "label": "AWS 会话令牌",
+         "placeholder": "可选的会话令牌",
+         "createHelp": "可选。如果您的 AWS 凭据使用会话令牌，请填写此项。",
+         "editHelp": "留空以保留现有的会话令牌。"
+      }
+   },
+   "providerCopy": {
+      "lm_studio": {
+         "basicsDescription": "连接到 LM Studio 服务器，并选择要在对话和工具中使用的模型。",
+         "authDescription": "LM Studio 通常不需要 API 密钥。仅当您的服务器要求时才添加。",
+         "displayNamePlaceholder": "我的 LM Studio Gemma 4",
+         "endpointPlaceholder": "http://localhost:1234/v1"
+      },
+      "ollama": {
+         "basicsDescription": "通过 Ollama 的 OpenAI 兼容端点连接，并为该连接选择模型。",
+         "authDescription": "Ollama 通常不需要凭据。仅当它前面有需要身份验证的网关时才添加 API 密钥。",
+         "displayNamePlaceholder": "我的 Ollama Gemma 4",
+         "endpointPlaceholder": "http://localhost:11434/v1"
+      },
+      "openai": {
+         "basicsDescription": "选择一个 OpenAI 模型并为连接命名。仅在需要自定义端点时覆盖端点。",
+         "authDescription": "需要 API 密钥。",
+         "displayNamePlaceholder": "OpenAI GPT-5.4 Mini",
+         "endpointPlaceholder": "https://api.openai.com/v1"
+      },
+      "anthropic": {
+         "basicsDescription": "选择一个 Claude 模型并为连接命名。",
+         "authDescription": "需要 API 密钥。",
+         "displayNamePlaceholder": "Anthropic Claude Sonnet 4.6"
+      },
+      "gemini": {
+         "basicsDescription": "选择一个 Gemini 模型并为连接命名。",
+         "authDescription": "需要 API 密钥。",
+         "displayNamePlaceholder": "Google Gemini 2.5 Flash"
+      },
+      "bedrock": {
+         "basicsDescription": "选择一个 Bedrock 模型，并为该连接设置 AWS 区域。",
+         "authDescription": "此连接使用 AWS 凭据。会话令牌为可选项。",
+         "displayNamePlaceholder": "AWS Bedrock Nova 2 Lite"
+      },
+      "openrouter": {
+         "basicsDescription": "选择一个模型并通过 OpenRouter 连接。",
+         "authDescription": "需要 API 密钥。",
+         "displayNamePlaceholder": "OpenRouter GPT-4o Mini",
+         "endpointPlaceholder": "https://openrouter.ai/api/v1"
+      },
+      "deepseek": {
+         "basicsDescription": "选择一个 DeepSeek 模型并为连接命名。",
+         "authDescription": "需要 API 密钥。",
+         "displayNamePlaceholder": "DeepSeek Chat",
+         "endpointPlaceholder": "https://api.deepseek.com/v1"
+      },
+      "ollama_cloud": {
+         "basicsDescription": "选择托管在 ollama.com 上的模型并为连接命名。",
+         "authDescription": "需要 API 密钥。",
+         "displayNamePlaceholder": "Ollama Cloud GPT OSS 120B",
+         "endpointPlaceholder": "https://ollama.com"
+      },
+      "google_vertex": {
+         "basicsDescription": "选择一个 Vertex AI Gemini 模型，并输入其运行的 Google Cloud 项目。",
+         "authDescription": "使用应用默认凭据（gcloud auth application-default login）或 Google Cloud API 密钥，以及项目和位置。",
+         "displayNamePlaceholder": "Vertex AI Gemini 2.5 Flash",
+         "endpointPlaceholder": "https://us-central1-aiplatform.googleapis.com"
+      },
+      "azure_openai": {
+         "basicsDescription": "将此连接指向 Azure OpenAI 部署，并使用部署名称作为模型。",
+         "authDescription": "需要 API 密钥，以及端点和可选的 API 版本。",
+         "displayNamePlaceholder": "Azure OpenAI GPT-4o Mini",
+         "endpointPlaceholder": "https://my-resource.openai.azure.com"
+      },
+      "mistral": {
+         "basicsDescription": "选择一个 Mistral 模型并为连接命名。",
+         "authDescription": "需要 API 密钥。",
+         "displayNamePlaceholder": "Mistral Small",
+         "endpointPlaceholder": "https://api.mistral.ai/v1"
+      },
+      "openai_compatible": {
+         "basicsDescription": "将此连接指向任何实现 OpenAI API 的端点。",
+         "authDescription": "如果端点需要，请添加 API 密钥。",
+         "displayNamePlaceholder": "我的 OpenAI 兼容端点"
+      }
+   },
+   "errors": {
+      "fetchCatalog": "获取模型目录失败",
+      "loadCatalog": "加载精选基础模型目录失败。",
+      "catalogUnavailable": "基础模型目录不可用",
+      "removeFailed": "移除提供商失败",
+      "testFailed": "无法测试连接",
+      "updateFailed": "更新提供商失败",
+      "addFailed": "添加提供商失败",
+      "modelIdRequired": "请输入模型 ID",
+      "providerUnavailable": "所选提供商不可用",
+      "invalidUrl": "无效的 URL",
+      "baseUrlRequired": "基础 URL 为必填项",
+      "awsRegionRequired": "AWS 区域为必填项",
+      "projectIdRequired": "项目 ID 为必填项",
+      "locationRequired": "位置为必填项",
+      "apiVersionRequired": "API 版本为必填项",
+      "modelRequired": "请输入或选择模型",
+      "displayNameRequired": "请输入显示名称",
+      "fieldRequired": "{{field}}为必填项"
+   },
+   "messages": {
+      "providerRemoved": "提供商已移除",
+      "providerUpdated": "提供商已更新",
+      "providerAdded": "提供商已添加"
+   },
+   "editor": {
+      "editTitle": "编辑提供商",
+      "addTitle": "添加提供商",
+      "updateButton": "更新提供商",
+      "addButton": "添加提供商"
+   },
+   "fields": {
+      "baseUrl": "基础 URL",
+      "awsRegion": "AWS 区域",
+      "gcpProjectId": "Google Cloud 项目 ID",
+      "gcpLocation": "Google Cloud 位置",
+      "azureApiVersion": "Azure API 版本",
+      "provider": "提供商",
+      "model": "模型",
+      "modelHelp": "选择精选模型，或输入您的提供商支持的任何模型 ID。",
+      "displayName": "显示名称",
+      "thinkingLevel": "思考级别",
+      "thinkingLevelHelp": "可选。仅适用于支持推理的模型。",
+      "providerDefault": "提供商默认",
+      "advancedSettings": "高级设置",
+      "enabled": "启用",
+      "defaultProvider": "默认提供商",
+      "existingCredentials": "现有凭据：",
+      "noStoredCredentials": "此提供商在当前版本中不需要存储凭据。"
+   },
+   "empty": {
+      "title": "尚未配置提供商",
+      "description": "使用上方的“添加提供商”使精选模型可用于对话和 AI 工具。",
+      "typeTitle": "此类型没有提供商",
+      "typeDescription": "切换提供商类型，或添加新的提供商。"
+   },
+   "quickConnect": {
+      "connect": "连接 {{provider}}",
+      "defaultLocalModel": "默认本地模型",
+      "modelAtEndpoint": "{{model}}，位于 {{endpoint}}"
+   },
+   "status": {
+      "default": "默认",
+      "enabled": "已启用",
+      "disabled": "已禁用"
+   },
+   "connection": {
+      "providerUsingModel": "{{provider}} 提供商，使用 {{model}}",
+      "runtimeModel": "运行时模型：{{model}}",
+      "credentials": "凭据：{{credentials}}",
+      "notSet": "未设置",
+      "region": "区域：{{region}}",
+      "test": "测试连接"
+   },
+   "endpointBanner": "{{label}}模型端点",
+   "actions": {
+      "edit": "编辑"
+   },
+   "sections": {
+      "availability": "可用性",
+      "availabilityHelp": "选择是否启用此提供商，以及是否将其设为 AI 工具的默认提供商。",
+      "authentication": "身份验证"
+   },
+   "thinking": {
+      "low": "低",
+      "medium": "中",
+      "high": "高"
+   }
+}

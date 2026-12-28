@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type { MapChartConfig as MapChartConfigType } from "@kontext-tech/schema";
 import { Col, Row, Select, Space, Typography } from "antd";
 import React from "react";
@@ -14,11 +15,11 @@ const LEVELS: Array<MapChartConfigType["levelCode"]> = [
    "lga"
 ];
 
-const LEVEL_LABELS: Record<MapChartConfigType["levelCode"], string> = {
-   ste: "States/Territories (STE)",
-   sa4: "SA4",
-   sa3: "SA3",
-   lga: "Local Government Areas (LGA)"
+const LEVEL_LABEL_KEYS: Record<MapChartConfigType["levelCode"], string> = {
+   ste: "map.levelSte",
+   sa4: "map.levelSa4",
+   sa3: "map.levelSa3",
+   lga: "map.levelLga"
 };
 
 /**
@@ -27,19 +28,17 @@ const LEVEL_LABELS: Record<MapChartConfigType["levelCode"], string> = {
 export const MapChartConfig: React.FC<
    BaseChartConfigProps<MapChartConfigType>
 > = ({ config, availableColumns, onChange, readonly = false }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
-         <Text type="secondary">
-            Maps color geographic regions by a joined value. The region field
-            must contain TopoJSON region ids (kv_id). Australia (ABS ASGS) is
-            the only boundary set shipped.
-         </Text>
+         <Text type="secondary">{t("descriptions.map")}</Text>
 
          {/* Level */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Level <Text type="danger">*</Text>
+                  {t("config.level")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -50,11 +49,11 @@ export const MapChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select admin level"
+                  placeholder={t("config.selectAdminLevel")}
                >
                   {LEVELS.map((level) => (
                      <Option key={level} value={level}>
-                        {LEVEL_LABELS[level]}
+                        {t(LEVEL_LABEL_KEYS[level])}
                      </Option>
                   ))}
                </Select>
@@ -65,7 +64,7 @@ export const MapChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Region ID <Text type="danger">*</Text>
+                  {t("config.regionId")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -76,7 +75,7 @@ export const MapChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select region id field"
+                  placeholder={t("config.selectRegionIdField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -91,7 +90,7 @@ export const MapChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Value <Text type="danger">*</Text>
+                  {t("config.value")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -100,7 +99,7 @@ export const MapChartConfig: React.FC<
                   onChange={(value: string) => onChange({ valueField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select value field"
+                  placeholder={t("config.selectValueField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>

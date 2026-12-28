@@ -1,5 +1,6 @@
 import Paragraph from "@editorjs/paragraph";
 import { BlockIcons } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type {
    BlockPreviewProps,
    ParagraphBlock
@@ -8,7 +9,10 @@ import React from "react";
 
 export class CustomParagraph extends Paragraph {
    static get toolbox() {
-      return { title: "Text" as const, icon: BlockIcons.paragraph };
+      return {
+         title: translate("notebook", "toolbox.text"),
+         icon: BlockIcons.paragraph
+      };
    }
 
    static renderPreview({ data, className }: BlockPreviewProps) {

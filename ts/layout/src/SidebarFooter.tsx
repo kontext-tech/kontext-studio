@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { Space, Typography, theme } from "antd";
 import React from "react";
 import { getPlatformVersion } from "./platformInfo";
@@ -12,6 +13,7 @@ export interface SidebarFooterProps {
 export const SidebarFooter: React.FC<SidebarFooterProps> = ({
    collapsed = false
 }) => {
+   const { t } = useTranslation("common");
    const { token } = useToken();
    const version = getPlatformVersion();
 
@@ -33,7 +35,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
          }}
       >
          <Space orientation="vertical" size={2} style={{ width: "100%" }}>
-            <Text style={textStyle}>Powered by Kontext - {version}</Text>
+            <Text style={textStyle}>{t("layout.poweredBy", { version })}</Text>
          </Space>
       </div>
    );

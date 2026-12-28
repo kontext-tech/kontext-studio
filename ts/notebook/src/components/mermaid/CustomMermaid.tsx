@@ -1,4 +1,5 @@
 import { downloadBlob } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    CodeOutlined,
    DownloadOutlined,
@@ -37,16 +38,18 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
    onChange,
    onTitleChange,
    readonly = false,
-   title = "Mermaid Diagram",
+   title,
    className,
    style
 }) => {
+   const { t } = useTranslation("notebook");
+   const resolvedTitle = title ?? t("mermaid.defaultTitle");
    const { token } = theme.useToken();
    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
    const [isMaxModalOpen, setIsMaxModalOpen] = useState(false);
    const [isTitleModalOpen, setIsTitleModalOpen] = useState(false);
    const [draftCode, setDraftCode] = useState(code);
-   const [tempTitle, setTempTitle] = useState(title);
+   const [tempTitle, setTempTitle] = useState(resolvedTitle);
    const containerRef = useRef<HTMLDivElement>(null);
    const diagramRef = useRef<HTMLDivElement>(null);
 
@@ -72,7 +75,7 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
    };
 
    const handleOpenTitleModal = () => {
-      setTempTitle(title);
+      setTempTitle(resolvedTitle);
       setIsTitleModalOpen(true);
    };
 
@@ -96,7 +99,7 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
          const blob = new Blob([svgData], {
             type: "image/svg+xml;charset=utf-8"
          });
-         downloadBlob(blob, `${title.replace(/\s+/g, "_")}.svg`);
+         downloadBlob(blob, `${resolvedTitle.replace(/\s+/g, "_")}.svg`);
       }
    };
 
@@ -115,13 +118,13 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
       >
          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Text strong ellipsis style={{ maxWidth: 360 }}>
-               {title}
+               {resolvedTitle}
             </Text>
          </div>
          <Flex gap={4}>
             {!readonly && (
                <>
-                  <Tooltip title="Rename">
+                  <Tooltip title={t("mermaid.rename")}>
                      <Button
                         type="text"
                         size="small"
@@ -131,7 +134,7 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
                      />
                   </Tooltip>
                   {onChange && (
-                     <Tooltip title="Edit diagram">
+                     <Tooltip title={t("mermaid.editDiagram")}>
                         <Button
                            type="text"
                            size="small"
@@ -143,7 +146,7 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
                   )}
                </>
             )}
-            <Tooltip title="Maximize">
+            <Tooltip title={t("mermaid.maximize")}>
                <Button
                   type="text"
                   size="small"
@@ -153,7 +156,7 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
                   disabled={code.trim().length === 0}
                />
             </Tooltip>
-            <Tooltip title="Download SVG">
+            <Tooltip title={t("mermaid.downloadSvg")}>
                <Button
                   type="text"
                   size="small"
@@ -194,8 +197,8 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
                      banner
                      description={
                         readonly
-                           ? "No diagram code provided."
-                           : "Add Mermaid code to render a diagram."
+                           ? t("mermaid.noCodeReadonly")
+                           : t("mermaid.noCodeEditable")
                      }
                   />
                ) : (
@@ -213,7 +216,7 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
          </div>
 
          <Modal
-            title={title}
+            title={resolvedTitle}
             open={isMaxModalOpen}
             onCancel={() => setIsMaxModalOpen(false)}
             footer={null}
@@ -228,18 +231,18 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
          </Modal>
 
          <Modal
-            title="Edit Mermaid Diagram"
+            title={t("mermaid.editTitle")}
             open={isEditModalOpen}
             onOk={handleSave}
             onCancel={() => setIsEditModalOpen(false)}
-            okText="Save"
-            cancelText="Cancel"
+            okText={t("mermaid.save")}
+            cancelText={t("mermaid.cancel")}
             width={720}
             zIndex={1001}
          >
             <Flex vertical gap={12} style={{ marginTop: 8 }}>
                <Input.TextArea
-                  placeholder={"Mermaid code (e.g. flowchart TD\\nA-->B)"}
+                  placeholder={t("mermaid.codePlaceholder")}
                   value={draftCode}
                   autoSize={{ minRows: 8, maxRows: 20 }}
                   onChange={(e) => setDraftCode(e.target.value)}
@@ -248,19 +251,19 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
          </Modal>
 
          <Modal
-            title="Edit Mermaid Block Title"
+            title={t("mermaid.editBlockTitle")}
             open={isTitleModalOpen}
             onOk={handleTitleSave}
             onCancel={() => setIsTitleModalOpen(false)}
-            okText="Save"
-            cancelText="Cancel"
+            okText={t("mermaid.save")}
+            cancelText={t("mermaid.cancel")}
             width={400}
             zIndex={1001}
          >
             <Input
                value={tempTitle}
                onChange={(e) => setTempTitle(e.target.value)}
-               placeholder="Enter title..."
+               placeholder={t("mermaid.titlePlaceholder")}
                autoFocus
                onPressEnter={handleTitleSave}
                style={{ marginTop: 8 }}

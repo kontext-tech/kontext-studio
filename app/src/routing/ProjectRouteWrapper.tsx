@@ -6,6 +6,7 @@ import {
 } from "@/hooks/useProjectRouteGuard";
 import type { RouteConfig } from "@/types";
 import { AccessDeniedAlert, AuthenticatedRoute } from "@kontext-tech/auth";
+import { useTranslation } from "@kontext-tech/i18n";
 import { shouldRequireAuthentication } from "@kontext-tech/auth";
 import { LoadingSpinner, PageErrorBoundary } from "@kontext-tech/ui";
 import React, { useMemo } from "react";
@@ -21,6 +22,7 @@ const ProjectRouteWrapper = ({
    route: RouteConfig;
    Element: React.ComponentType;
 }) => {
+   const { t } = useTranslation("shell");
    const { currentProject, projectNotFound } = useProject();
 
    const {
@@ -80,8 +82,8 @@ const ProjectRouteWrapper = ({
    ) {
       return (
          <AccessDeniedAlert
-            title="Project Not Found"
-            description="This project could not be found."
+            title={t("projectRoute.projectNotFound.title")}
+            description={t("projectRoute.projectNotFound.description")}
             status="404"
          />
       );
@@ -90,8 +92,10 @@ const ProjectRouteWrapper = ({
    if (errorType === PROJECT_ROUTE_ERRORS.FEATURE_DISABLED && missingFeatures) {
       return (
          <AccessDeniedAlert
-            title="Feature Not Enabled"
-            description={`This page requires the following features to be enabled for this project: ${missingFeatures.join(", ")}.`}
+            title={t("projectRoute.featureNotEnabled.title")}
+            description={t("projectRoute.featureNotEnabled.description", {
+               features: missingFeatures.join(", ")
+            })}
          />
       );
    }
@@ -110,8 +114,8 @@ const ProjectRouteWrapper = ({
    if (!hasAccess) {
       return (
          <AccessDeniedAlert
-            title="Access Denied"
-            description="You don't have permission to access this page or the feature is not available."
+            title={t("projectRoute.accessDenied.title")}
+            description={t("projectRoute.accessDenied.description")}
             status="403"
          />
       );

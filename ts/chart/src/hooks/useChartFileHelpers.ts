@@ -2,6 +2,7 @@ import {
    useJsonFileHelpers,
    type UseFileWorkflowReturn
 } from "@kontext-tech/file";
+import { translate } from "@kontext-tech/i18n";
 import type { ChartDocument, FileModel } from "@kontext-tech/schema";
 import { useCallback } from "react";
 import { CHART_FILE_EXTENSION } from "../constants";
@@ -53,8 +54,8 @@ export const useChartFileHelpers = (
                parseDocument: (parsed: unknown) =>
                   ((parsed as Record<string, unknown>).chart ??
                      parsed) as ChartDocument,
-               parseErrorMessage: "Failed to parse chart content",
-               loadErrorMessage: "Failed to load chart"
+               parseErrorMessage: translate("chart", "files.parseError"),
+               loadErrorMessage: translate("chart", "files.loadError")
             }
          );
 
@@ -67,7 +68,8 @@ export const useChartFileHelpers = (
       async (fileId: string, chart: ChartDocument, name?: string) => {
          return saveJsonFile(fileId, chart, {
             documentName: name,
-            fallbackName: chart.name || "Untitled Chart",
+            fallbackName:
+               chart.name || translate("chart", "files.untitledChart"),
             extension: CHART_FILE_EXTENSION
          });
       },

@@ -1,0 +1,100 @@
+{
+   "page": {
+      "title": "Home",
+      "description": "Browse projects, chat with your data, and manage your workspace."
+   },
+   "hero": {
+      "eyebrowLocal": "Local workspace",
+      "eyebrowWorkspace": "Workspace",
+      "greetingPrefix": "Hello, ",
+      "welcomeBack": "Welcome back",
+      "subtitle": "Ask your data. Keep the proof — the SQL, charts, Python, and notebooks behind every answer.",
+      "createProject": "Create Project"
+   },
+   "readiness": {
+      "optionalSuffix": " (optional)",
+      "model": {
+         "title": "AI model",
+         "checking": "Checking connections...",
+         "unavailable": "Status unavailable",
+         "connect": "Connect an AI model to start chatting"
+      },
+      "data": {
+         "title": "Data",
+         "checking": "Checking your projects...",
+         "unavailable": "Status unavailable",
+         "createProject": "Create a project, then add a file or connect a database",
+         "files_one": "{{count}} file in your workspace",
+         "files_other": "{{count}} files in your workspace",
+         "sources_one": "{{count}} external source connected",
+         "sources_other": "{{count}} external sources connected",
+         "addData": "Add a file or connect a database"
+      },
+      "artifact": {
+         "title": "First output",
+         "checking": "Checking saved results...",
+         "results_one": "{{count}} saved result",
+         "results_other": "{{count}} saved results",
+         "ask": "Ask a question and keep the chart, table, or notebook"
+      },
+      "python": {
+         "title": "Analysis tools",
+         "checking": "Checking environment...",
+         "unavailable": "Status unavailable",
+         "version": "Python {{version}}",
+         "optional": "Optional — prepare before running Python blocks"
+      }
+   },
+   "actions": {
+      "connect": "Connect",
+      "addData": "Add data",
+      "createProject": "Create project",
+      "askQuestion": "Ask a question",
+      "prepare": "Prepare"
+   },
+   "setup": {
+      "aria": "Workspace setup",
+      "badge": "Setup",
+      "title": "Finish setting up your workspace",
+      "description": "Complete these steps to get your first answer. Analysis tools are optional."
+   },
+   "recent": {
+      "title": "Pick up where you left off",
+      "subtitle": "Recent conversations across your projects.",
+      "untitled": "Untitled chat"
+   },
+   "projects": {
+      "title": "Projects",
+      "searchPlaceholder": "Search projects...",
+      "clear": "Clear",
+      "clearFilters": "Clear filters",
+      "emptyFilteredTitle": "No projects match those filters",
+      "emptyFilteredCopy": "Clear the search to see every project.",
+      "emptyTitle": "Create your first project",
+      "emptyCopy": "A project holds your data sources, files, chats, and agent-built notebooks.",
+      "emptyFooter": "A project holds your data, files, chats, and results. You can connect a model now or when you first chat.",
+      "connectModel": "Connect an AI model",
+      "newCardCopy": "Start with a local lakehouse and add your own data.",
+      "count_one": "{{count}} project",
+      "count_other": "{{count}} projects",
+      "matching_one": "{{count}} matching project",
+      "matching_other": "{{count}} matching projects",
+      "inWorkspace_one": "{{count}} project in this workspace",
+      "inWorkspace_other": "{{count}} projects in this workspace"
+   },
+   "card": {
+      "edited": "Edited {{time}}",
+      "created": "Created {{time}}",
+      "noDescription": "No description yet.",
+      "openChat": "Open Chat",
+      "openProject": "Open Project",
+      "projectSettings": "Project settings",
+      "openProjectAria": "Open {{name}}",
+      "settingsForAria": "Settings for {{name}}"
+   },
+   "errors": {
+      "loadProjects": "Failed to load projects",
+      "loadProjectOutputs": "Failed to load project outputs",
+      "loadModelProviders": "Failed to load model providers"
+   }
+}

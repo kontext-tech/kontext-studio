@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import { useCallback, useState } from "react";
 import { useNotebookServices } from "../context/NotebookServiceContext";
 import type {
@@ -18,7 +19,7 @@ export function useExecuteCell(language: string) {
          if (!executionEngine) {
             const nextResult: CellExecutionResult = {
                status: "error",
-               error: "No execution engine bound"
+               error: translate("notebook", "execution.noEngine")
             };
             setResult(nextResult);
             return nextResult;
@@ -54,7 +55,10 @@ export function useExecuteCell(language: string) {
          } catch (error) {
             const nextResult: CellExecutionResult = {
                status: "error",
-               error: error instanceof Error ? error.message : "Unknown error"
+               error:
+                  error instanceof Error
+                     ? error.message
+                     : translate("notebook", "execution.unknownError")
             };
             setResult(nextResult);
             return nextResult;

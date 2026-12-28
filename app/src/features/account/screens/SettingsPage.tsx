@@ -5,6 +5,7 @@ import PythonEnvironmentSection from "@/features/account/components/settings/Pyt
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { useSiteConfigStore } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import { SiteFeature } from "@kontext-tech/schema";
 import { Empty, Tabs } from "antd";
 import { useMemo, type ReactNode } from "react";
@@ -26,6 +27,7 @@ const ROUTE_TO_SECTION: Partial<Record<RouteNames, SettingsSectionKey>> = {
 };
 
 const SettingsPage = () => {
+   const { t } = useTranslation("settings");
    const navigate = useNavigate();
    const { currentRoute, getGeneralRoutePath } = useRoute();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
@@ -37,7 +39,7 @@ const SettingsPage = () => {
          items.push({
             key: "ai-models",
             route: RouteNames.USER_MODEL_CONNECTIONS,
-            label: "AI Models",
+            label: t("tabs.aiModels"),
             content: () => <ModelProvidersSection />
          });
       }
@@ -45,7 +47,7 @@ const SettingsPage = () => {
          items.push({
             key: "python-environment",
             route: RouteNames.USER_PYTHON_ENVIRONMENT,
-            label: "Python Environment",
+            label: t("tabs.pythonEnvironment"),
             content: () => <PythonEnvironmentSection />
          });
       }
@@ -53,12 +55,12 @@ const SettingsPage = () => {
          items.push({
             key: "file-access",
             route: RouteNames.USER_SETTINGS_FILE_ACCESS,
-            label: "File Access",
+            label: t("tabs.fileAccess"),
             content: () => <FileAccessSection />
          });
       }
       return items;
-   }, [features]);
+   }, [features, t]);
 
    const requestedKey = currentRoute?.name
       ? ROUTE_TO_SECTION[currentRoute.name]
@@ -69,18 +71,14 @@ const SettingsPage = () => {
 
    return (
       <PageContainer
-         title="Settings"
-         description="Configure AI models, Python, and file access."
+         title={t("title")}
+         description={t("description")}
          routeName={RouteNames.USER_SETTINGS}
          showBreadcrumb={false}
-         subContent={
-            <span>
-               Applies to this Kontext installation, not a single project.
-            </span>
-         }
+         subContent={<span>{t("scopeNote")}</span>}
       >
          {sections.length === 0 ? (
-            <Empty description="No settings are available here." />
+            <Empty description={t("empty")} />
          ) : (
             <Tabs
                tabPosition="left"

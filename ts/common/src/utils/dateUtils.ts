@@ -1,4 +1,11 @@
+import { getLocale, type Locale } from "@kontext-tech/i18n";
 import { formatDistanceToNow } from "date-fns";
+import { enUS, zhCN, type Locale as DateFnsLocale } from "date-fns/locale";
+
+const DATE_FNS_LOCALES: Record<Locale, DateFnsLocale> = {
+   "en": enUS,
+   "zh-CN": zhCN
+};
 
 /**
  * Date formatting utilities for Kontext
@@ -13,5 +20,8 @@ import { formatDistanceToNow } from "date-fns";
  */
 export function formatTimeAgo(date: string | Date | undefined): string {
    if (!date) return "";
-   return formatDistanceToNow(new Date(date), { addSuffix: true });
+   return formatDistanceToNow(new Date(date), {
+      addSuffix: true,
+      locale: DATE_FNS_LOCALES[getLocale()]
+   });
 }

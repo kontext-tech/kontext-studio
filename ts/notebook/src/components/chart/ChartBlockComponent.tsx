@@ -5,6 +5,7 @@ import {
    type ChartType
 } from "@kontext-tech/chart";
 import { extractChartDataRows, inferChartFields } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    ChartLineOutlined,
    EditOutlined,
@@ -60,6 +61,7 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
    className,
    instanceId
 }) => {
+   const { t } = useTranslation("notebook");
    // Memoize theme token to prevent unnecessary re-renders
    const token = useToken().token;
    const [isModalOpen, setIsModalOpen] = useState(false);
@@ -211,7 +213,7 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
             isDarkMode={isDarkMode}
             extra={
                !readonly && (
-                  <Tooltip title="Edit Chart">
+                  <Tooltip title={t("chartBlock.editChart")}>
                      <Button
                         onClick={handleOpenModal}
                         icon={<EditOutlined />}
@@ -231,7 +233,8 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
       isLoadingChartData,
       chartDataError,
       readonly,
-      handleOpenModal
+      handleOpenModal,
+      t
    ]);
 
    return (
@@ -261,15 +264,19 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                         justify="center"
                         style={{ minHeight: 200 }}
                      >
-                        <Text type="secondary">Loading chart data...</Text>
+                        <Text type="secondary">
+                           {t("chartBlock.loadingData")}
+                        </Text>
                      </Flex>
                   ) : chartDataError ? (
                      <Alert
                         type="warning"
                         showIcon
                         banner
-                        title="Data Table Not Available"
-                        description="This chart's data table is no longer available."
+                        title={t("chartBlock.dataTableNotAvailable")}
+                        description={t(
+                           "chartBlock.dataTableNotAvailableDescription"
+                        )}
                         action={
                            !readonly && (
                               <Button
@@ -278,7 +285,7 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                                  shape="round"
                                  onClick={handleReconnectDataTable}
                               >
-                                 Select Data Table
+                                 {t("chartBlock.selectDataTable")}
                               </Button>
                            )
                         }
@@ -291,8 +298,10 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                         type="info"
                         showIcon
                         banner
-                        title="No Data Table Selected"
-                        description="Connect this chart to a data table to show data."
+                        title={t("chartBlock.noDataTableSelected")}
+                        description={t(
+                           "chartBlock.noDataTableSelectedDescription"
+                        )}
                         action={
                            !readonly && (
                               <Button
@@ -301,7 +310,7 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                                  shape="round"
                                  onClick={handleReconnectDataTable}
                               >
-                                 Select Data Table
+                                 {t("chartBlock.selectDataTable")}
                               </Button>
                            )
                         }
@@ -320,7 +329,7 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                   <Empty
                      image={<ChartLineOutlined style={{ fontSize: 48 }} />}
                      description={
-                        <Text strong>This chart is not configured yet.</Text>
+                        <Text strong>{t("chartBlock.notConfigured")}</Text>
                      }
                   />
                   {!readonly && (
@@ -330,7 +339,7 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                         disabled={readonly}
                         icon={<ChartLineOutlined />}
                      >
-                        Configure Chart
+                        {t("chartBlock.configureChart")}
                      </Button>
                   )}
                </Flex>
@@ -344,10 +353,10 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                   <SettingOutlined />
                   <Text>
                      {!selectedDataId && modalDataError
-                        ? "Select New Data Table"
+                        ? t("chartBlock.selectNewDataTable")
                         : selectedDataId
-                          ? "Configure Chart"
-                          : "Create Chart - Select Data Table"}
+                          ? t("chartBlock.configureChart")
+                          : t("chartBlock.createChartSelectDataTable")}
                   </Text>
                </Flex>
             }
@@ -357,13 +366,15 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
             destroyOnHidden
             footer={
                <Flex justify="end" gap="small">
-                  <Button onClick={handleCancel}>Cancel</Button>
+                  <Button onClick={handleCancel}>
+                     {t("chartBlock.cancel")}
+                  </Button>
                   <Button
                      type="primary"
                      onClick={handleSave}
                      disabled={!selectedDataId}
                   >
-                     Save Chart
+                     {t("chartBlock.saveChart")}
                   </Button>
                </Flex>
             }
@@ -388,7 +399,9 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                      justify="center"
                      style={{ minHeight: 400 }}
                   >
-                     <Text type="secondary">Loading data table...</Text>
+                     <Text type="secondary">
+                        {t("chartBlock.loadingDataTable")}
+                     </Text>
                   </Flex>
                ) : modalDataError ? (
                   // Error state - show the selector to pick a different table
@@ -397,10 +410,10 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                         type="error"
                         showIcon
                         banner
-                        title="Failed to Load Data Table"
+                        title={t("chartBlock.loadDataTableFailed")}
                         description={
                            modalDataError.message ||
-                           "The selected data table is no longer available. Choose another one."
+                           t("chartBlock.loadDataTableFailedDescription")
                         }
                         style={{ marginBottom: token.marginLG }}
                      />

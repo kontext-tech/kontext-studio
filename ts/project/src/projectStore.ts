@@ -5,6 +5,7 @@ import {
    logger,
    type ApiErrorResult
 } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { ProjectService } from "./ProjectService";
@@ -147,7 +148,9 @@ const useProjectStore = create<ProjectStore>()(
                   set({
                      currentProject: null,
                      projectNotFound: true,
-                     error: response.error?.title || "Failed to fetch project",
+                     error:
+                        response.error?.title ||
+                        translate("projects", "errors.fetchProject"),
                      isProjectLoading: false,
                      _pendingProjectCode: null
                   });
@@ -163,7 +166,7 @@ const useProjectStore = create<ProjectStore>()(
                set({
                   currentProject: null,
                   projectNotFound: true,
-                  error: "Failed to fetch project",
+                  error: translate("projects", "errors.fetchProject"),
                   isProjectLoading: false,
                   _pendingProjectCode: null
                });

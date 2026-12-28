@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import type { DataRef, DataTable } from "@kontext-tech/schema";
 import { useEffect, useState, useMemo } from "react";
 import { useNotebookServices } from "../context/NotebookServiceContext";
@@ -80,14 +81,12 @@ export function useNotebookDataReference(dataRef?: DataRef): {
 
             throw new Error(
                res.error?.messages.join(", ") ||
-                  "Failed to resolve external data reference",
+                  translate("notebook", "inlineData.resolveFailed"),
                { cause: res.error }
             );
          }
 
-         throw new Error(
-            "No notebook data resolver is available for this reference"
-         );
+         throw new Error(translate("notebook", "inlineData.noResolver"));
       };
 
       const load = () => {

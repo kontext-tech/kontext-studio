@@ -1,4 +1,5 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -68,7 +69,10 @@ export function useProjectListing(
          );
 
          if (!response.succeed || !response.data) {
-            throw new Error(response.error?.title || "Failed to load projects");
+            throw new Error(
+               response.error?.title ||
+                  translate("projects", "errors.loadProjects")
+            );
          }
 
          return response.data;

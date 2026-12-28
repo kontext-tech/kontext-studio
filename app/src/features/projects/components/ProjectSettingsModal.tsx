@@ -1,4 +1,5 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
+import { useTranslation } from "@kontext-tech/i18n";
 import { ProjectDetailsForm, useProject } from "@kontext-tech/project";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { useUiFeedback } from "@kontext-tech/ui";
@@ -22,10 +23,11 @@ const ProjectSettingsModal = ({
    const apiErrorHandler = useApiErrorHandler();
    const ui = useUiFeedback();
    const { user } = useUser();
+   const { t } = useTranslation("projects");
 
    return (
       <Modal
-         title="Project Settings"
+         title={t("settings.title")}
          open={open && Boolean(project)}
          onCancel={onClose}
          footer={null}

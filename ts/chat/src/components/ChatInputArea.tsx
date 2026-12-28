@@ -1,5 +1,6 @@
 import { Sender } from "@ant-design/x";
 import { getModelProcessingMeta } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import type {
    ModelCatalogEntry,
    PythonExecutionApprovalMode,
@@ -103,7 +104,7 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
    defaultPythonExecutionApprovalMode,
    navigationAdapter,
    onCreateSessionName,
-   errorMessageOnCreate = "Failed to create chat session",
+   errorMessageOnCreate,
    preSessionLeadingAction,
    stagedAttachmentTray,
    statusBanner,
@@ -114,6 +115,9 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
 }) => {
    const { token } = useToken();
    const { message } = useUiApp();
+   const { t } = useTranslation("chat");
+   const resolvedErrorMessageOnCreate =
+      errorMessageOnCreate ?? t("errors.failedCreateSession");
    const [inputValue, setInputValue] = useState("");
    const [pendingApprovalOverride, setPendingApprovalOverride] = useState<{
       sessionId: string | null;
@@ -150,7 +154,7 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
 
          const success = await setPythonExecutionApprovalMode(mode);
          if (!success) {
-            message.error("Failed to update Python approval mode");
+            message.error(t("errors.failedUpdateApprovalMode"));
          }
          setPendingApprovalOverride((current) =>
             current?.sessionId === currentSessionId && current.mode === mode
@@ -158,7 +162,7 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
                : current
          );
       },
-      [currentSessionId, message, setPythonExecutionApprovalMode]
+      [currentSessionId, message, setPythonExecutionApprovalMode, t]
    );
 
    const effectiveApprovalMode =
@@ -215,11 +219,11 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
             }
 
             setInputValue(messageToSend);
-            message.error(error || errorMessageOnCreate);
+            message.error(error || resolvedErrorMessageOnCreate);
             return;
          } catch (error) {
             setInputValue(messageToSend);
-            message.error(errorMessageOnCreate);
+            message.error(resolvedErrorMessageOnCreate);
             console.error(error);
             return;
          }
@@ -240,7 +244,7 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
       chatSession?.id,
       createChatSession,
       error,
-      errorMessageOnCreate,
+      resolvedErrorMessageOnCreate,
       inputValue,
       isAvailable,
       message,
@@ -290,7 +294,8 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
                   style={{ fontSize: 12 }}
                   title={processingMeta.description}
                >
-                  {foundationModel.connectionKind} · {processingMeta.label}
+                  {foundationModel.connectionKind} ·{" "}
+                  {processingMeta.displayLabel}
                </Typography.Text>
             </Flex>
          ),
@@ -334,7 +339,9 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
       whiteSpace: "nowrap"
    } as const;
    const approvalModeLabel =
-      effectiveApprovalMode === "auto_approve" ? "Auto execution" : "Ask first";
+      effectiveApprovalMode === "auto_approve"
+         ? t("codeExecution.autoExecution")
+         : t("codeExecution.askFirst");
    const senderBusy = isAiResponding || isMessagesLoading || isBusy;
    const renderContext: ChatInputAreaRenderContext = {
       inputValue,
@@ -383,8 +390,8 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
          <Sender
             placeholder={
                !hasAvailableModels
-                  ? "Connect an AI model to start chatting."
-                  : "Ask a question about your data…"
+                  ? t("input.placeholderNoModel")
+                  : t("input.placeholder")
             }
             value={inputValue}
             onChange={setInputValue}
@@ -453,7 +460,8 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
                               }
                            >
                               <span style={metadataLabelStyle}>
-                                 {selectedModel?.displayName || "Model"}
+                                 {selectedModel?.displayName ||
+                                    t("input.modelLabel")}
                               </span>
                            </Button>
                         </Dropdown>
@@ -467,7 +475,8 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
                            icon={<RobotOutlined style={{ flex: "0 0 auto" }} />}
                         >
                            <span style={metadataLabelStyle}>
-                              {selectedModel?.displayName || "Model"}
+                              {selectedModel?.displayName ||
+                                 t("input.modelLabel")}
                            </span>
                         </Button>
                      )}
@@ -479,15 +488,17 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
                               items: [
                                  {
                                     type: "group",
-                                    label: "Code execution",
+                                    label: t("codeExecution.group"),
                                     children: [
                                        {
                                           key: "always_ask",
-                                          label: "Ask first"
+                                          label: t("codeExecution.askFirst")
                                        },
                                        {
                                           key: "auto_approve",
-                                          label: "Auto execution"
+                                          label: t(
+                                             "codeExecution.autoExecution"
+                                          )
                                        }
                                     ]
                                  }
@@ -527,7 +538,7 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
                style={{ marginTop: "8px" }}
             >
                <Typography.Text type="secondary" style={{ fontSize: "12px" }}>
-                  No AI model is available yet. Connect one to start chatting.
+                  {t("input.noModelAvailable")}
                </Typography.Text>
                {onConfigureModel && (
                   <Button
@@ -535,7 +546,7 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
                      type="primary"
                      onClick={onConfigureModel}
                   >
-                     Connect a model
+                     {t("input.connectModel")}
                   </Button>
                )}
             </Flex>
@@ -550,7 +561,7 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
                   marginTop: "8px"
                }}
             >
-               Agent can make mistakes, so double-check it
+               {t("input.agentWarning")}
             </Typography.Text>
          )}
       </div>

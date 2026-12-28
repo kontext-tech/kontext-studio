@@ -8,6 +8,7 @@ import { AccessDeniedAlert } from "@kontext-tech/auth";
 import { useFileWorkflow } from "@kontext-tech/file";
 import { JobRunDetailsDrawerHost } from "@kontext-tech/job";
 import { useUser } from "@kontext-tech/identity";
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    NotebookEditor,
    NotebookServiceProvider,
@@ -34,6 +35,7 @@ const NotebookDetailPageContent = ({
    fileId: string | undefined;
    currentProject: NotebookDetailPageProject;
 }) => {
+   const { t } = useTranslation("files");
    const { isLoading: isUserLoading } = useUser();
    const apiErrorHandler = useApiErrorHandler();
    const { message } = useUiApp();
@@ -98,7 +100,7 @@ const NotebookDetailPageContent = ({
    }, [isDirty]);
 
    // Block React Router navigation when there are unsaved changes
-   useNavigationBlock(isDirty, "You have unsaved changes. Leave this page?");
+   useNavigationBlock(isDirty, t("notebookDetail.unsavedChanges"));
 
    // Fetch notebook resource and content
    useEffect(() => {
@@ -129,14 +131,14 @@ const NotebookDetailPageContent = ({
             }
          } catch (err) {
             console.error("Error fetching notebook:", err);
-            setError("Failed to load notebook");
+            setError(t("notebookDetail.loadFailed"));
          } finally {
             setIsLoading(false);
          }
       };
 
       fetchNotebook();
-   }, [fileId, loadNotebook, resource?.name]);
+   }, [fileId, loadNotebook, resource?.name, t]);
 
    const resourceId = resource?.id;
    const resourceName = resource?.name;
@@ -145,7 +147,7 @@ const NotebookDetailPageContent = ({
    const handleSave = useCallback(
       async (document: NotebookDocument) => {
          if (!resourceId || !currentProjectId) {
-            throw new Error("Notebook save is not available");
+            throw new Error(t("notebookDetail.saveNotAvailable"));
          }
 
          setIsSaving(true);
@@ -159,7 +161,9 @@ const NotebookDetailPageContent = ({
             const updateResult = await saveNotebook(
                resourceId,
                updatedDocument,
-               updatedDocument.title || resourceName || "Notebook"
+               updatedDocument.title ||
+                  resourceName ||
+                  t("notebookDetail.notebookFallback")
             );
 
             if (updateResult.success && updateResult.file) {
@@ -167,11 +171,11 @@ const NotebookDetailPageContent = ({
                setResource(updateResult.file);
                setNotebook(updatedDocument);
                // Note: isDirty state is now managed by the NotebookEditor and Zustand store
-               message.success("Notebook saved successfully.");
+               message.success(t("notebookDetail.savedSuccess"));
                return;
             }
 
-            throw new Error("Failed to save notebook");
+            throw new Error(t("notebookDetail.saveFailed"));
          } catch (error) {
             console.error("Error saving notebook:", error);
 
@@ -179,7 +183,7 @@ const NotebookDetailPageContent = ({
             const errorMessage =
                error instanceof Error
                   ? error.message
-                  : "Failed to save notebook";
+                  : t("notebookDetail.saveFailed");
 
             message.error(errorMessage);
             throw error instanceof Error ? error : new Error(errorMessage);
@@ -187,7 +191,7 @@ const NotebookDetailPageContent = ({
             setIsSaving(false);
          }
       },
-      [resourceId, resourceName, currentProjectId, saveNotebook, message]
+      [resourceId, resourceName, currentProjectId, saveNotebook, message, t]
    );
 
    // Ensure a dedicated store instance exists for this resource; update doc/config idempotently
@@ -246,7 +250,7 @@ const NotebookDetailPageContent = ({
    if (error || !resource || !notebook) {
       return (
          <PageContainer
-            title="Notebook Not Found"
+            title={t("notebookDetail.notFoundTitle")}
             routeName={RouteNames.PROJECT_NOTEBOOK_DETAIL}
             project={currentProject}
             showBreadcrumb={false}
@@ -254,8 +258,8 @@ const NotebookDetailPageContent = ({
          >
             <Flex justify="center" align="center" style={{ minHeight: "50vh" }}>
                <AccessDeniedAlert
-                  title="Notebook Not Found"
-                  description={error || "This notebook could not be found."}
+                  title={t("notebookDetail.notFoundTitle")}
+                  description={error || t("notebookDetail.notFoundDescription")}
                   status="404"
                />
             </Flex>
@@ -265,7 +269,11 @@ const NotebookDetailPageContent = ({
 
    return (
       <PageContainer
-         title={storeDocument?.title || resource?.name || "Notebook"}
+         title={
+            storeDocument?.title ||
+            resource?.name ||
+            t("notebookDetail.notebookFallback")
+         }
          routeName={RouteNames.PROJECT_NOTEBOOK_DETAIL}
          project={currentProject}
          showBreadcrumb={false}
@@ -301,7 +309,11 @@ const NotebookDetailPageContent = ({
                      previewMode={false}
                      enableSqlBlock
                      enableChartBlock
-                     saveButtonText={isSaving ? "Saving..." : "Save"}
+                     saveButtonText={
+                        isSaving
+                           ? t("notebookDetail.saving")
+                           : t("notebookDetail.save")
+                     }
                      maxHeight="100%"
                      showHeader={true}
                      projectId={currentProject.id}

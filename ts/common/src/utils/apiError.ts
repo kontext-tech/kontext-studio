@@ -1,4 +1,5 @@
 import type { ApiErrorResult } from "../types";
+import { translate } from "@kontext-tech/i18n";
 import { ProblemTypes } from "@kontext-tech/schema";
 import { logger } from "./logger";
 
@@ -26,16 +27,17 @@ export class ApiRequestError extends Error {
 
 /** Result used when an error cannot be attributed to an HTTP response. */
 export const createFallbackApiError = (): ApiErrorResult => ({
-   title: "Error",
+   title: translate("common", "errors.error"),
    status: 500,
-   messages: ["Operation failed. Please try again."],
+   messages: [translate("common", "errors.operationFailed")],
    isAuthError: false
 });
 
 const fallbackMessageForStatus = (
    status: number,
    statusText?: string
-): string => statusText || `Request failed with HTTP ${status}`;
+): string =>
+   statusText || translate("common", "errors.requestFailed", { status });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
    typeof value === "object" && value !== null;
@@ -105,7 +107,7 @@ export function parseApiErrorPayload({
 
    if (isEmptyBody(body)) {
       return {
-         title: `HTTP Error ${status}`,
+         title: translate("common", "errors.httpError", { status }),
          status,
          messages: [fallbackMessageForStatus(status, statusText)],
          isAuthError
@@ -122,7 +124,7 @@ export function parseApiErrorPayload({
          typeof body["title"] === "string" ? body["title"] : undefined;
 
       return {
-         title: title || "Validation Error",
+         title: title || translate("common", "errors.validationError"),
          status,
          messages,
          isAuthError
@@ -134,11 +136,11 @@ export function parseApiErrorPayload({
 
       if (problemDetails["type"] === ProblemTypes.UnsupportedTokenVersion) {
          return {
-            title: "Re-authentication required",
+            title: translate("common", "errors.reauthRequired"),
             status: (problemDetails["status"] as number) || status,
             messages: [
                (problemDetails["detail"] as string) ||
-                  "Your session is no longer valid. Please sign in again."
+                  translate("common", "errors.reauthMessage")
             ],
             isAuthError: true,
             isReauthRequired: true
@@ -150,7 +152,7 @@ export function parseApiErrorPayload({
          : [
               (problemDetails["detail"] as string) ||
                  (problemDetails["title"] as string) ||
-                 "An error occurred"
+                 translate("common", "errors.anErrorOccurred")
            ];
 
       const details = problemDetailsExtensions(problemDetails);
@@ -159,7 +161,9 @@ export function parseApiErrorPayload({
             ? problemDetails["type"]
             : undefined;
       return {
-         title: (problemDetails["title"] as string) || "Error",
+         title:
+            (problemDetails["title"] as string) ||
+            translate("common", "errors.error"),
          status: (problemDetails["status"] as number) || status,
          messages,
          ...(problemType ? { problemType } : {}),
@@ -183,7 +187,7 @@ export function parseApiErrorPayload({
    const plainTextMessage =
       typeof body === "string" ? body.trim() : JSON.stringify(body);
    return {
-      title: `HTTP Error ${status}`,
+      title: translate("common", "errors.httpError", { status }),
       status,
       messages: [
          plainTextMessage || fallbackMessageForStatus(status, statusText)

@@ -12,6 +12,7 @@ import {
    useFileWorkflow
 } from "@kontext-tech/file";
 import { useUser } from "@kontext-tech/identity";
+import { useTranslation } from "@kontext-tech/i18n";
 import { PageHeaderBase } from "@kontext-tech/layout";
 import { useProject } from "@kontext-tech/project";
 import { FileFormatType, type FileModel } from "@kontext-tech/schema";
@@ -23,6 +24,7 @@ import ChartFilePanel from "../components/ChartFilePanel";
 import DataTableFilePanel from "../components/DataTableFilePanel";
 
 const FileDetailPage = () => {
+   const { t } = useTranslation("files");
    const { fileId } = useParams<{
       projectCode: string;
       fileId: string;
@@ -49,7 +51,9 @@ const FileDetailPage = () => {
    // Local override keeps the UI in sync after a rename until the query refetches.
    const file =
       fileOverride?.id === fileId ? fileOverride : (fetchedFile ?? null);
-   const error = fileError ? fileError.message || "Failed to load file" : null;
+   const error = fileError
+      ? fileError.message || t("fileDetail.failedLoad")
+      : null;
 
    const { downloadFile, deleteFile } = useFileWorkflow({
       projectId: currentProject?.id
@@ -68,13 +72,13 @@ const FileDetailPage = () => {
 
          if (result.succeed) {
             setFileOverride({ ...file, name: newName });
-            message.success("File renamed successfully");
+            message.success(t("fileDetail.renamedSuccess"));
          } else {
-            message.error("Failed to rename file");
+            message.error(t("fileDetail.renameFailed"));
          }
       } catch (err) {
          console.error("Error renaming file:", err);
-         message.error("Error renaming file");
+         message.error(t("fileDetail.renameError"));
       } finally {
          setIsSaving(false);
       }
@@ -106,12 +110,17 @@ const FileDetailPage = () => {
    if (error) {
       return (
          <PageContainer
-            title="File Error"
+            title={t("fileDetail.errorTitle")}
             routeName={RouteNames.PROJECT_FILE_DETAIL}
             project={currentProject}
          >
             <Flex justify="center" align="center" style={{ minHeight: "50vh" }}>
-               <Alert title="Error" description={error} type="error" showIcon />
+               <Alert
+                  title={t("fileDetail.error")}
+                  description={error}
+                  type="error"
+                  showIcon
+               />
             </Flex>
          </PageContainer>
       );
@@ -120,14 +129,14 @@ const FileDetailPage = () => {
    if (!file) {
       return (
          <PageContainer
-            title="File Not Found"
+            title={t("fileDetail.notFoundTitle")}
             routeName={RouteNames.PROJECT_FILE_DETAIL}
             project={currentProject}
          >
             <Flex justify="center" align="center" style={{ minHeight: "50vh" }}>
                <AccessDeniedAlert
-                  title="File Not Found"
-                  description="This file could not be found."
+                  title={t("fileDetail.notFoundTitle")}
+                  description={t("fileDetail.notFoundDescription")}
                   status="404"
                />
             </Flex>

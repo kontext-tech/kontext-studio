@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { NumberFormat } from "@kontext-tech/schema";
 import { Select, Typography } from "antd";
 import React from "react";
@@ -16,9 +17,11 @@ export const NumberFormatSelect: React.FC<NumberFormatSelectProps> = ({
    onChange,
    disabled = false
 }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <div>
-         <Text strong>Number Format</Text>
+         <Text strong>{t("builder.numberFormat")}</Text>
          <br />
          <Select
             value={value}
@@ -26,11 +29,17 @@ export const NumberFormatSelect: React.FC<NumberFormatSelectProps> = ({
             style={{ width: "100%", marginTop: 8 }}
             disabled={disabled}
          >
-            <Option value="short">Auto (1,234 / 1.2M)</Option>
-            <Option value="none">Plain (1,234.56)</Option>
-            <Option value="thousands">Thousands (K)</Option>
-            <Option value="millions">Millions (M)</Option>
-            <Option value="billions">Billions (B)</Option>
+            <Option value="short">{t("numberFormatOptions.short")}</Option>
+            <Option value="none">{t("numberFormatOptions.none")}</Option>
+            <Option value="thousands">
+               {t("numberFormatOptions.thousands")}
+            </Option>
+            <Option value="millions">
+               {t("numberFormatOptions.millions")}
+            </Option>
+            <Option value="billions">
+               {t("numberFormatOptions.billions")}
+            </Option>
          </Select>
       </div>
    );

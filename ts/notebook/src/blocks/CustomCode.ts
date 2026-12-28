@@ -1,5 +1,6 @@
 import type { BlockAPI } from "@editorjs/editorjs";
 import { BlockIcons } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { CodeBlockData } from "@kontext-tech/schema";
 import {
    CodeBlockComponent,
@@ -23,7 +24,10 @@ export class CustomCode extends BaseReactBlock {
    private componentRef: React.RefObject<CodeBlockComponentRef | null>;
 
    static get toolbox() {
-      return { title: "Code", icon: BlockIcons.code };
+      return {
+         title: translate("notebook", "toolbox.code"),
+         icon: BlockIcons.code
+      };
    }
 
    /**

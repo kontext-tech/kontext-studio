@@ -1,6 +1,7 @@
 import { getRouteConfig, routeRegistry } from "@/routing";
 import { RouteNames, type RoutingContextInfo } from "@/types";
 import type { RouteVisibilityContext } from "@/types/routeTypes";
+import { translate } from "@kontext-tech/i18n";
 import { createIconFromName } from "@kontext-tech/icons";
 import {
    type ChatSessionModel,
@@ -14,6 +15,11 @@ import type { MenuProps } from "antd/es/menu";
 // or cast to any for event handlers on complex generated items.
 export type MenuItem = Required<MenuProps>["items"][number];
 
+/** Translator scoped to the shell namespace (pass `t` from `useTranslation`). */
+export type MenuTranslator = (key: string) => string;
+
+const defaultMenuTranslator: MenuTranslator = (key) => translate("shell", key);
+
 /**
  * Result structure for project menu items
  */
@@ -26,6 +32,7 @@ const getMenuItem = (
    routeName: RouteNames,
    context: RoutingContextInfo,
    navigate: (path: string) => void,
+   t: MenuTranslator,
    visibilityCtx?: RouteVisibilityContext
 ): MenuItem => {
    const routeConfig = getRouteConfig(routeName, context);
@@ -52,7 +59,7 @@ const getMenuItem = (
 
    return {
       key: navigationMetadata.key as string,
-      label: navigationMetadata.label as string,
+      label: t(navigationMetadata.label as string),
       icon,
       onClick: () => navigate(routeConfig.path as string)
    };
@@ -84,7 +91,8 @@ export const getProjectMenuItems = (
    ) => boolean,
    context?: RoutingContextInfo,
    recentChatSessions: ChatSessionModel[] = [],
-   collapsed: boolean = false
+   collapsed: boolean = false,
+   t: MenuTranslator = defaultMenuTranslator
 ): ProjectMenuResult => {
    if (!project) {
       return { topItems: [], middleItems: [] };
@@ -116,7 +124,9 @@ export const getProjectMenuItems = (
    ): MenuItem[] => {
       const children = routeNames
          .filter((routeName) => hasRoutePermission(routeName, routingContext))
-         .map((routeName) => getMenuItem(routeName, routingContext, navigate))
+         .map((routeName) =>
+            getMenuItem(routeName, routingContext, navigate, t)
+         )
          .filter((item): item is MenuItem => Boolean(item));
 
       if (children.length === 0) {
@@ -139,7 +149,12 @@ export const getProjectMenuItems = (
 
    // 1. New Chat (Top)
    if (hasRoutePermission(RouteNames.PROJECT, routingContext)) {
-      const newChat = getMenuItem(RouteNames.PROJECT, routingContext, navigate);
+      const newChat = getMenuItem(
+         RouteNames.PROJECT,
+         routingContext,
+         navigate,
+         t
+      );
       if (newChat) {
          topItems.push(newChat);
       }
@@ -155,7 +170,8 @@ export const getProjectMenuItems = (
       recentChatSessions.forEach((session) => {
          recentChatItems.push({
             key: `project-${projectCode}-chat-${session.id}`,
-            label: session.sessionName || "Untitled Chat",
+            label:
+               session.sessionName || translate("shell", "menu.untitledChat"),
             onClick: () => {
                const detailContext: RoutingContextInfo = {
                   ...routingContext,
@@ -178,7 +194,7 @@ export const getProjectMenuItems = (
       // Always allow finding all historical chats via "All..." at the bottom of the list
       recentChatItems.push({
          key: `project-${projectCode}-chats-all`,
-         label: "All...",
+         label: t("menu.all"),
          onClick: () => {
             const chatSessionsRoute = getRouteConfig(
                RouteNames.PROJECT_CHAT_SESSIONS,
@@ -191,7 +207,7 @@ export const getProjectMenuItems = (
       } as MenuItem);
 
       middleItems.push({
-         label: "Recent Chats",
+         label: t("menu.recentChats"),
          key: `project-${projectCode}-recent-chats`,
          icon: createIconFromName("MessageOutlined"),
          children: recentChatItems
@@ -205,7 +221,7 @@ export const getProjectMenuItems = (
       RouteNames.PROJECT_KNOWLEDGE
    ];
    middleItems.push(
-      ...buildGroup("group-workspace", "Workspace", workspaceRoutes)
+      ...buildGroup("group-workspace", t("menu.workspace"), workspaceRoutes)
    );
 
    return { topItems, middleItems };
@@ -220,7 +236,8 @@ export const getProjectMenuItems = (
  */
 export const getUserMenuItems = (
    navigate: (path: string) => void,
-   siteConfig?: SiteConfigResponse | null
+   siteConfig?: SiteConfigResponse | null,
+   t: MenuTranslator = defaultMenuTranslator
 ): MenuItem[] => {
    // Build visibility context from server-advertised features.
    const visibilityCtx: RouteVisibilityContext = {
@@ -236,6 +253,7 @@ export const getUserMenuItems = (
       RouteNames.HOME,
       {},
       navigate,
+      t,
       visibilityCtx
    );
    if (homeMenuItem) workspaceItems.push(homeMenuItem);
@@ -245,6 +263,7 @@ export const getUserMenuItems = (
       RouteNames.USER_SETTINGS,
       {},
       navigate,
+      t,
       visibilityCtx
    );
    if (settingsMenuItem) settingsItems.push(settingsMenuItem);

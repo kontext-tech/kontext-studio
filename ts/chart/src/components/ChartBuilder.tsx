@@ -10,12 +10,13 @@ import {
    LineChartOutlined,
    PieChartOutlined
 } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { TabularData } from "@kontext-tech/schema";
 import { Card, Col, Input, Row, Select, Space, Typography, theme } from "antd";
 import React, { useMemo } from "react";
 import {
    CHART_TYPE_ICONS,
-   CHART_TYPE_NAMES,
+   getChartTypeName,
    type ChartConfig,
    type ChartType
 } from "../types";
@@ -86,6 +87,7 @@ export const ChartBuilder: React.FC<ChartBuilderProps> = ({
    onChange
 }) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("chart");
    // Use data directly as chart configuration
    const chartConfig = useMemo(
       () =>
@@ -173,7 +175,7 @@ export const ChartBuilder: React.FC<ChartBuilderProps> = ({
                         title: e.target.value
                      })
                   }
-                  placeholder="Enter chart name"
+                  placeholder={t("builder.enterChartName")}
                   disabled={readonly}
                />
             </Col>
@@ -192,7 +194,7 @@ export const ChartBuilder: React.FC<ChartBuilderProps> = ({
                         size="middle"
                      >
                         <div>
-                           <Text strong>Chart Type</Text>
+                           <Text strong>{t("builder.chartType")}</Text>
                            <br />
                            <Select
                               value={data.chartType}
@@ -200,18 +202,16 @@ export const ChartBuilder: React.FC<ChartBuilderProps> = ({
                               style={{ width: "100%", marginTop: 8 }}
                               disabled={readonly}
                            >
-                              {Object.entries(CHART_TYPE_NAMES).map(
-                                 ([key, name]) => (
-                                    <Option key={key} value={key}>
-                                       <Space>
-                                          {getChartIcon(
-                                             CHART_TYPE_ICONS[key as ChartType]
-                                          )}
-                                          {name}
-                                       </Space>
-                                    </Option>
-                                 )
-                              )}
+                              {(
+                                 Object.keys(CHART_TYPE_ICONS) as ChartType[]
+                              ).map((key) => (
+                                 <Option key={key} value={key}>
+                                    <Space>
+                                       {getChartIcon(CHART_TYPE_ICONS[key])}
+                                       {getChartTypeName(key)}
+                                    </Space>
+                                 </Option>
+                              ))}
                            </Select>
                         </div>
 

@@ -33,6 +33,7 @@ import {
 } from "@kontext-tech/icons";
 import { CatalogService, useProject } from "@kontext-tech/project";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
+import { useTranslation } from "@kontext-tech/i18n";
 import { useSiteConfigStore } from "@kontext-tech/common";
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { SiteFeature, type CatalogConnection } from "@kontext-tech/schema";
@@ -70,6 +71,7 @@ const ProjectCatalogsPage = () => {
    const currentProjectId = currentProject?.id;
    const apiErrorHandler = useApiErrorHandler();
    const catalogService = useDataService(CatalogService, apiErrorHandler);
+   const { t } = useTranslation("projects");
    const { message, modal } = useUiApp();
    const [form] = Form.useForm<CatalogFormValues>();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
@@ -96,7 +98,7 @@ const ProjectCatalogsPage = () => {
       (providersQuery.error instanceof Error
          ? providersQuery.error.message
          : providersQuery.isError
-           ? "Failed to load data sources."
+           ? t("dataSources.errors.load")
            : null);
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [editingConnection, setEditingConnection] =
@@ -140,14 +142,22 @@ const ProjectCatalogsPage = () => {
       () => [
          {
             key: "all",
-            label: `All Data Sources (${connections.length})`
+            label: t("dataSources.tabs.all", {
+               count: connections.length
+            })
          },
          ...providers.map((provider) => ({
             key: provider.providerKind,
-            label: `${provider.displayName} (${connections.filter((connection) => connection.providerKind === provider.providerKind).length})`
+            label: t("dataSources.tabs.provider", {
+               provider: provider.displayName,
+               count: connections.filter(
+                  (connection) =>
+                     connection.providerKind === provider.providerKind
+               ).length
+            })
          }))
       ],
-      [connections, providers]
+      [connections, providers, t]
    );
    const effectiveActiveProviderKind =
       activeProviderKind === "all" ||
@@ -180,12 +190,12 @@ const ProjectCatalogsPage = () => {
       } else {
          setConnections([]);
          setPageError(
-            connectionsResult.error?.title || "Failed to load data sources."
+            connectionsResult.error?.title || t("dataSources.errors.load")
          );
       }
 
       setIsConnectionsLoading(false);
-   }, [catalogService, currentProjectId]);
+   }, [catalogService, currentProjectId, t]);
 
    useEffect(() => {
       const timeoutId = window.setTimeout(() => {
@@ -283,22 +293,22 @@ const ProjectCatalogsPage = () => {
             message.error(
                result.error?.messages?.[0] ||
                   result.error?.title ||
-                  "Failed to save the data source."
+                  t("dataSources.errors.save")
             );
             return;
          }
 
          message.success(
             selectedProvider.connectionKind === "external"
-               ? "Data source saved. Initial sync started in the background."
+               ? t("dataSources.toasts.savedExternal")
                : editingConnection
-                 ? "Data source updated"
-                 : "Data source created"
+                 ? t("dataSources.toasts.updated")
+                 : t("dataSources.toasts.created")
          );
          closeModal();
          await loadCatalogData();
       } catch {
-         message.error("Failed to save the data source.");
+         message.error(t("dataSources.errors.save"));
       } finally {
          setSubmitting(false);
       }
@@ -310,7 +320,9 @@ const ProjectCatalogsPage = () => {
          return true;
       } catch (error) {
          message.error(
-            error instanceof Error ? error.message : "Failed to grant access."
+            error instanceof Error
+               ? error.message
+               : t("dataSources.errors.grantAccess")
          );
          return false;
       }
@@ -324,7 +336,9 @@ const ProjectCatalogsPage = () => {
          if (!(await grantPath(grantedPath))) {
             return;
          }
-         message.success(`Access granted to ${grantedPath}`);
+         message.success(
+            t("dataSources.toasts.accessGranted", { path: grantedPath })
+         );
          await onGranted();
       };
 
@@ -335,9 +349,11 @@ const ProjectCatalogsPage = () => {
          )
       ) {
          modal.confirm({
-            title: "Allow access to Kontext's own data folder?",
-            content: `${grantedPath} contains Kontext's managed storage and its configuration, database, and credentials. Kontext will be able to read and write everything in this folder.`,
-            okText: "Allow Anyway",
+            title: t("dataSources.managedStorageConfirm.title"),
+            content: t("dataSources.managedStorageConfirm.content", {
+               path: grantedPath
+            }),
+            okText: t("dataSources.managedStorageConfirm.ok"),
             okButtonProps: { danger: true },
             onOk: run
          });
@@ -397,7 +413,7 @@ const ProjectCatalogsPage = () => {
             message.error(
                result.error?.messages?.[0] ||
                   result.error?.title ||
-                  "Failed to validate data source."
+                  t("dataSources.errors.validate")
             );
             return false;
          }
@@ -406,7 +422,9 @@ const ProjectCatalogsPage = () => {
          message.info(
             validation.message ||
                validation.errorMessage ||
-               `Validation ${validation.status}.`
+               t("dataSources.toasts.validationStatus", {
+                  status: validation.status
+               })
          );
          return true;
       });
@@ -431,13 +449,16 @@ const ProjectCatalogsPage = () => {
             message.error(
                result.error?.messages?.[0] ||
                   result.error?.title ||
-                  "Failed to sync data source."
+                  t("dataSources.errors.sync")
             );
             return false;
          }
 
          message.info(
-            `Sync ${result.data.status}. ${result.data.entityCount} entities refreshed.`
+            t("dataSources.toasts.syncStatus", {
+               status: result.data.status,
+               count: result.data.entityCount
+            })
          );
          return true;
       });
@@ -449,10 +470,11 @@ const ProjectCatalogsPage = () => {
       }
 
       modal.confirm({
-         title: `Delete ${connection.displayName}?`,
-         content:
-            "This removes the saved data source and its synced metadata for this project.",
-         okText: "Delete",
+         title: t("dataSources.deleteConfirm.title", {
+            name: connection.displayName
+         }),
+         content: t("dataSources.deleteConfirm.content"),
+         okText: t("common:actions.delete"),
          okButtonProps: {
             danger: true
          },
@@ -466,13 +488,13 @@ const ProjectCatalogsPage = () => {
                   );
                   if (!result.succeed) {
                      message.error(
-                        result.error?.title || "Failed to delete data source."
+                        result.error?.title || t("dataSources.errors.delete")
                      );
                      return false;
                   }
                   return true;
                },
-               "Data source deleted"
+               t("dataSources.toasts.deleted")
             );
          }
       });
@@ -487,8 +509,8 @@ const ProjectCatalogsPage = () => {
    return (
       <PageContainer
          key={`project-catalogs-${currentProject.id}`}
-         title="Data Sources"
-         description="Connect databases and keep their schemas ready for chat."
+         title={t("dataSources.title")}
+         description={t("dataSources.description")}
          routeName={RouteNames.PROJECT_CATALOGS}
          project={currentProject}
          actions={
@@ -500,7 +522,7 @@ const ProjectCatalogsPage = () => {
                   }}
                   loading={isLoading}
                >
-                  Refresh
+                  {t("common:actions.refresh")}
                </Button>
                <Button
                   type="primary"
@@ -508,7 +530,7 @@ const ProjectCatalogsPage = () => {
                   onClick={openCreateModal}
                   disabled={createableProviders.length === 0}
                >
-                  New Data Source
+                  {t("dataSources.new")}
                </Button>
             </Space>
          }
@@ -517,8 +539,7 @@ const ProjectCatalogsPage = () => {
                type="secondary"
                style={{ marginBottom: 0, maxWidth: 760 }}
             >
-               The built-in lakehouse is always available. External sources can
-               be validated, synced, edited, or removed.
+               {t("dataSources.subtitle")}
             </Typography.Paragraph>
          }
       >
@@ -527,7 +548,7 @@ const ProjectCatalogsPage = () => {
                <Alert
                   type="warning"
                   showIcon
-                  title="Some data source details are unavailable"
+                  title={t("dataSources.partialUnavailable")}
                   description={effectivePageError}
                />
             )}
@@ -543,8 +564,8 @@ const ProjectCatalogsPage = () => {
                <Alert
                   type="info"
                   showIcon
-                  title="No data source providers available"
-                  description="No data source types are available in this deployment."
+                  title={t("dataSources.noProviders")}
+                  description={t("dataSources.noProvidersDescription")}
                />
             )}
 
@@ -552,10 +573,10 @@ const ProjectCatalogsPage = () => {
                <Card>
                   <Empty
                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                     description="No data sources yet."
+                     description={t("dataSources.empty")}
                   >
                      <Button type="primary" onClick={openCreateModal}>
-                        Create your first data source
+                        {t("dataSources.createFirst")}
                      </Button>
                   </Empty>
                </Card>
@@ -563,7 +584,7 @@ const ProjectCatalogsPage = () => {
                <Card>
                   <Empty
                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                     description="No data sources for this provider yet."
+                     description={t("dataSources.emptyForProvider")}
                   />
                </Card>
             ) : (
@@ -623,7 +644,7 @@ const ProjectCatalogsPage = () => {
                                     <Alert
                                        type="warning"
                                        showIcon
-                                       title="Latest issue"
+                                       title={t("dataSources.latestIssue")}
                                        description={latestWarning}
                                     />
                                  )}
@@ -636,7 +657,7 @@ const ProjectCatalogsPage = () => {
                                        }}
                                        loading={isBusy}
                                     >
-                                       Validate
+                                       {t("dataSources.validate")}
                                     </Button>
                                     <Button
                                        icon={<SyncOutlined />}
@@ -645,7 +666,7 @@ const ProjectCatalogsPage = () => {
                                        }}
                                        loading={isBusy}
                                     >
-                                       Sync Now
+                                       {t("dataSources.syncNow")}
                                     </Button>
                                     {!isManaged && (
                                        <Button
@@ -654,7 +675,7 @@ const ProjectCatalogsPage = () => {
                                              openEditModal(connection)
                                           }
                                        >
-                                          Edit
+                                          {t("common:actions.edit")}
                                        </Button>
                                     )}
                                     {!isManaged && (
@@ -665,7 +686,7 @@ const ProjectCatalogsPage = () => {
                                              handleDelete(connection)
                                           }
                                        >
-                                          Delete
+                                          {t("common:actions.delete")}
                                        </Button>
                                     )}
                                  </Flex>
@@ -679,13 +700,19 @@ const ProjectCatalogsPage = () => {
          </Space>
 
          <Modal
-            title={editingConnection ? "Edit Data Source" : "New Data Source"}
+            title={
+               editingConnection
+                  ? t("dataSources.modal.editTitle")
+                  : t("dataSources.modal.newTitle")
+            }
             open={isModalOpen}
             onCancel={closeModal}
             width={720}
             footer={
                <Flex justify="space-between" gap="small">
-                  <Button onClick={closeModal}>Cancel</Button>
+                  <Button onClick={closeModal}>
+                     {t("common:actions.cancel")}
+                  </Button>
                   <Button
                      type="primary"
                      loading={submitting}
@@ -693,7 +720,9 @@ const ProjectCatalogsPage = () => {
                         void handleSubmit();
                      }}
                   >
-                     {editingConnection ? "Save Changes" : "Create Data Source"}
+                     {editingConnection
+                        ? t("form.saveChanges")
+                        : t("dataSources.modal.createButton")}
                   </Button>
                </Flex>
             }
@@ -704,15 +733,14 @@ const ProjectCatalogsPage = () => {
                   type="error"
                   showIcon
                   style={{ marginBottom: 16 }}
-                  title="This path is outside Kontext's allowed locations"
+                  title={t("dataSources.pathDenied.title")}
                   description={
                      <Flex vertical gap="small" align="flex-start">
                         <Typography.Text>
                            <Typography.Text code>
                               {pathDenied.deniedPath}
                            </Typography.Text>{" "}
-                           is outside the managed storage folder and cannot be
-                           read.
+                           {t("dataSources.pathDenied.outside")}
                         </Typography.Text>
                         <Flex gap="small" wrap>
                            <Button
@@ -723,7 +751,7 @@ const ProjectCatalogsPage = () => {
                                  handleGrantDeniedPath(pathDenied.deniedPath)
                               }
                            >
-                              Allow this file
+                              {t("dataSources.pathDenied.allowFile")}
                            </Button>
                            {pathDenied.folder !== pathDenied.deniedPath && (
                               <Button
@@ -732,7 +760,9 @@ const ProjectCatalogsPage = () => {
                                     handleGrantDeniedPath(pathDenied.folder)
                                  }
                               >
-                                 Allow folder {pathDenied.folder}
+                                 {t("dataSources.pathDenied.allowFolder", {
+                                    folder: pathDenied.folder
+                                 })}
                               </Button>
                            )}
                         </Flex>
@@ -752,10 +782,13 @@ const ProjectCatalogsPage = () => {
                >
                   {!editingConnection && (
                      <Form.Item
-                        label="Provider"
+                        label={t("dataSources.form.provider")}
                         name="providerKind"
                         rules={[
-                           { required: true, message: "Select a provider" }
+                           {
+                              required: true,
+                              message: t("dataSources.form.selectProvider")
+                           }
                         ]}
                      >
                         <Select
@@ -776,13 +809,15 @@ const ProjectCatalogsPage = () => {
                      <Row gutter={[12, 0]}>
                         <Col span={18}>
                            <Form.Item
-                              label="Display Name"
+                              label={t("dataSources.form.displayName")}
                               name="displayName"
                               style={{ marginBottom: 12 }}
                               rules={[
                                  {
                                     required: true,
-                                    message: "Enter a data source name"
+                                    message: t(
+                                       "dataSources.form.displayNameRequired"
+                                    )
                                  }
                               ]}
                            >
@@ -791,7 +826,7 @@ const ProjectCatalogsPage = () => {
                         </Col>
                         <Col span={6}>
                            <Form.Item
-                              label="Enabled"
+                              label={t("dataSources.form.enabled")}
                               name="enabled"
                               valuePropName="checked"
                               style={{ marginBottom: 12 }}
@@ -801,7 +836,7 @@ const ProjectCatalogsPage = () => {
                         </Col>
                         <Col span={24}>
                            <Form.Item
-                              label="Description"
+                              label={t("dataSources.form.description")}
                               name="description"
                               style={{ marginBottom: 12 }}
                            >
@@ -826,7 +861,7 @@ const ProjectCatalogsPage = () => {
                         style={{ width: "100%" }}
                      >
                         <Form.Item
-                           label="Authentication"
+                           label={t("dataSources.form.authentication")}
                            name="authType"
                            style={{ marginBottom: 12 }}
                         >
@@ -845,17 +880,23 @@ const ProjectCatalogsPage = () => {
                               showIcon
                               title={
                                  hasPendingSecretValue
-                                    ? "Saving replaces the stored secret with the new value."
+                                    ? t("dataSources.secret.titleReplacing")
                                     : hasConfiguredSecret
-                                      ? "A secret is already stored for this data source."
-                                      : "No secret is stored for this data source yet."
+                                      ? t("dataSources.secret.titleStored")
+                                      : t("dataSources.secret.titleMissing")
                               }
                               description={
                                  hasPendingSecretValue
-                                    ? "The new password or token replaces the current one when you save."
+                                    ? t(
+                                         "dataSources.secret.descriptionReplacing"
+                                      )
                                     : hasConfiguredSecret
-                                      ? "Leave Secret Value blank to keep the stored password or token. Enter a new value only to replace it."
-                                      : "Enter a Secret Value before validating if this source requires a password."
+                                      ? t(
+                                           "dataSources.secret.descriptionStored"
+                                        )
+                                      : t(
+                                           "dataSources.secret.descriptionMissing"
+                                        )
                               }
                            />
                         )}
@@ -863,14 +904,16 @@ const ProjectCatalogsPage = () => {
                         <Row gutter={[12, 0]}>
                            <Col span={12}>
                               <Form.Item
-                                 label="Secret Value"
+                                 label={t("dataSources.form.secretValue")}
                                  name="secretValue"
                                  style={{ marginBottom: 12 }}
                                  extra={
                                     hasConfiguredSecret &&
                                     !hasPendingSecretValue
-                                       ? "Optional. Leave blank to keep the existing stored password or token."
-                                       : "Optional. Provide a password or token to store with this data source."
+                                       ? t("dataSources.form.secretValueKeep")
+                                       : t(
+                                            "dataSources.form.secretValueProvide"
+                                         )
                                  }
                               >
                                  <Input.Password
@@ -881,10 +924,12 @@ const ProjectCatalogsPage = () => {
 
                            <Col span={12}>
                               <Form.Item
-                                 label="Secret Reference"
+                                 label={t("dataSources.form.secretReference")}
                                  name="secretRef"
                                  style={{ marginBottom: 12 }}
-                                 extra="Optional. Use this if your deployment resolves secrets by reference."
+                                 extra={t(
+                                    "dataSources.form.secretReferenceHelp"
+                                 )}
                               >
                                  <Input disabled={isEditingManagedConnection} />
                               </Form.Item>

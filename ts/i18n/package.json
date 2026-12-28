@@ -1,0 +1,50 @@
+{
+   "name": "@kontext-tech/i18n",
+   "version": "0.269.3",
+   "type": "module",
+   "description": "Internationalization runtime, locale catalogs, and formatting helpers for Kontext",
+   "license": "MIT",
+   "main": "./dist/index.js",
+   "module": "./dist/index.js",
+   "types": "./dist/index.d.ts",
+   "exports": {
+      ".": {
+         "types": "./dist/index.d.ts",
+         "import": "./dist/index.js"
+      },
+      "./locales": {
+         "types": "./dist/locales.d.ts",
+         "import": "./dist/locales.js"
+      }
+   },
+   "scripts": {
+      "build": "pnpm run type-check && tsc --build",
+      "type-check": "tsc --noEmit",
+      "test": "jest",
+      "dev": "tsc --watch"
+   },
+   "dependencies": {
+      "dayjs": "^1.11.23",
+      "i18next": "^27.2.17",
+      "react-i18next": "^18.0.5"
+   },
+   "devDependencies": {
+      "@types/jest": "^30.0.0",
+      "@types/node": "^26.6.12",
+      "@types/react": "^19.3.4",
+      "jest": "^30.5.2",
+      "react": "^19.3.1",
+      "ts-jest": "^29.4.15",
+      "typescript": "~6.0.3"
+   },
+   "peerDependencies": {
+      "react": ">=18.3.1"
+   },
+   "files": [
+      "dist"
+   ],
+   "publishConfig": {
+      "registry": "https://npm.pkg.github.com",
+      "access": "public"
+   }
+}

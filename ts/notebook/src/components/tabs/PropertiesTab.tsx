@@ -1,4 +1,5 @@
 import { normalizeTag, validateTagFormat } from "@kontext-tech/common";
+import { translate, useTranslation } from "@kontext-tech/i18n";
 import { Checkbox, Form, Select } from "antd";
 import React from "react";
 
@@ -7,9 +8,7 @@ const validateTags = (_: unknown, value: string[]) => {
 
    const invalidTags = value.filter((tag) => !validateTagFormat(tag));
    if (invalidTags.length > 0) {
-      return Promise.reject(
-         "Tags can only contain letters, numbers, spaces, and dashes"
-      );
+      return Promise.reject(translate("notebook", "sidebar.tagsInvalid"));
    }
    return Promise.resolve();
 };
@@ -26,10 +25,11 @@ const PropertiesTab: React.FC<PropertiesTabProps> = ({
    showArticleFields = false,
    showSaveAsDraft = true
 }) => {
+   const { t } = useTranslation("notebook");
    return (
       <>
          <Form.Item
-            label="Tags"
+            label={t("sidebar.tags")}
             name="tags"
             rules={[
                {
@@ -41,7 +41,7 @@ const PropertiesTab: React.FC<PropertiesTabProps> = ({
          >
             <Select
                mode="tags"
-               placeholder="Add tags..."
+               placeholder={t("sidebar.tagsPlaceholder")}
                onKeyDown={(e: React.KeyboardEvent) => {
                   if (
                      e.key === "Space" &&
@@ -61,7 +61,9 @@ const PropertiesTab: React.FC<PropertiesTabProps> = ({
                valuePropName="checked"
                getValueFromEvent={(e) => e.target.checked}
             >
-               <Checkbox disabled={readonly}>Save as draft</Checkbox>
+               <Checkbox disabled={readonly}>
+                  {t("sidebar.saveAsDraft")}
+               </Checkbox>
             </Form.Item>
          )}
       </>

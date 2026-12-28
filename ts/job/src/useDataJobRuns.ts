@@ -1,5 +1,6 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
+import { translate } from "@kontext-tech/i18n";
 import {
    JobRunStatus,
    type JobRunLogModel,
@@ -62,12 +63,15 @@ export function useDataJobRuns(
                } else {
                   setJobRuns([]);
                   setTotalCount(0);
-                  setError(result.error?.title || "Failed to load job runs");
+                  setError(
+                     result.error?.title ||
+                        translate("job", "hooks.loadJobRunsFailed")
+                  );
                }
             }
          } catch {
             if (version === requestVersion.current) {
-               setError("An unexpected error occurred");
+               setError(translate("job", "drawer.unexpectedError"));
             }
          } finally {
             if (version === requestVersion.current) {
@@ -131,7 +135,11 @@ export function useDataJobRuns(
             });
             if (result.succeed) {
                await loadJobRuns();
-               return result.data || { message: "Job runs reset" };
+               return (
+                  result.data || {
+                     message: translate("job", "hooks.jobRunsReset")
+                  }
+               );
             }
             return null;
          } catch {

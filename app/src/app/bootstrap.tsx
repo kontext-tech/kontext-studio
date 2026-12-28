@@ -1,3 +1,4 @@
+import "@kontext-tech/i18n";
 import { ThemeProvider } from "@kontext-tech/theme";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";

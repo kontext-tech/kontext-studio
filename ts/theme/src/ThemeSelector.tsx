@@ -4,6 +4,7 @@ import {
    SunMoonOutlined,
    SunOutlined
 } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { Button, Dropdown } from "antd";
 import type React from "react";
 import { themeMenuItems } from "./themeMenuItems";
@@ -23,6 +24,7 @@ function ThemeSelector({
    labelPrefix = "",
    placement = "bottomRight"
 }: ThemeSelectorProps) {
+   const { t } = useTranslation("common");
    const { themeMode, handleThemeModeChange } = useTheme();
 
    const menuItems = themeMenuItems(handleThemeModeChange);
@@ -42,12 +44,12 @@ function ThemeSelector({
    const getButtonText = () => {
       switch (themeMode) {
          case ThemeMode.Light:
-            return "Light";
+            return t("theme.light");
          case ThemeMode.Dark:
-            return "Dark";
+            return t("theme.dark");
          case ThemeMode.System:
          default:
-            return "System";
+            return t("theme.system");
       }
    };
 
@@ -59,7 +61,7 @@ function ThemeSelector({
       >
          <Button
             type="text"
-            title="Change theme"
+            title={t("theme.changeTheme")}
             icon={getThemeIcon()}
             style={{
                cursor: "pointer",

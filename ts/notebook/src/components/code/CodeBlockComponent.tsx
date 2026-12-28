@@ -6,6 +6,7 @@ import {
    StopOutlined,
    UpOutlined
 } from "@kontext-tech/icons";
+import { formatDateTime, useTranslation } from "@kontext-tech/i18n";
 import {
    type CodeBlockData,
    type CodeExecutionOutput,
@@ -65,6 +66,7 @@ export const CodeBlockOutputs: React.FC<{
    executionMode,
    lastExecuted
 }) => {
+   const { t } = useTranslation("notebook");
    const { token } = theme.useToken();
    const { isDarkMode } = useTheme();
    const { fileSystem, projectId } = useNotebookServices();
@@ -72,13 +74,19 @@ export const CodeBlockOutputs: React.FC<{
       <div>
          <div>
             {executionMode === "persisted"
-               ? "Saved: outputs are stored with the notebook."
-               : "Draft: outputs are temporary and not saved to the notebook."}
+               ? t("codeBlock.executionSaved")
+               : t("codeBlock.executionDraft")}
          </div>
          {lastExecuted && (
-            <div>Executed: {new Date(lastExecuted).toLocaleString()}</div>
+            <div>
+               {t("codeBlock.executedAt", {
+                  date: formatDateTime(lastExecuted)
+               })}
+            </div>
          )}
-         {executionRunId && <div>Execution run: {executionRunId}</div>}
+         {executionRunId && (
+            <div>{t("codeBlock.executionRun", { runId: executionRunId })}</div>
+         )}
       </div>
    ) : null;
 
@@ -124,7 +132,7 @@ export const CodeBlockOutputs: React.FC<{
                gap: 8
             }}
          >
-            <span>Output</span>
+            <span>{t("codeBlock.output")}</span>
             <span
                style={{
                   display: "inline-flex",
@@ -136,7 +144,7 @@ export const CodeBlockOutputs: React.FC<{
                {executionStatusTooltip && (
                   <Tooltip title={executionStatusTooltip}>
                      <span
-                        aria-label="Execution info"
+                        aria-label={t("codeBlock.executionInfo")}
                         style={{
                            display: "inline-flex",
                            alignItems: "center",
@@ -184,7 +192,7 @@ export const CodeBlockOutputs: React.FC<{
                   >
                      <img
                         src={`data:image/png;base64,${out.content}`}
-                        alt="Execution plot"
+                        alt={t("codeBlock.executionPlot")}
                         style={{
                            maxWidth: "100%",
                            height: "auto",
@@ -229,6 +237,7 @@ const ImageRefOutput: React.FC<{
    fileSystem?: ReturnType<typeof useNotebookServices>["fileSystem"];
    isDarkMode: boolean;
 }> = ({ fileId, imageUrl, projectId, fileSystem, isDarkMode }) => {
+   const { t } = useTranslation("notebook");
    const { token } = theme.useToken();
    const [url, setUrl] = useState<string | null>(imageUrl || null);
    const [error, setError] = useState<string | null>(null);
@@ -247,14 +256,14 @@ const ImageRefOutput: React.FC<{
 
       const load = async () => {
          if (!projectId || !fileSystem?.downloadFile) {
-            setError("Missing projectId for image download");
+            setError(t("codeBlock.missingProjectId"));
             return;
          }
 
          try {
             const result = await fileSystem.downloadFile(fileId, projectId);
             if (!result.succeed || !result.data?.blob) {
-               throw new Error("Failed to download image");
+               throw new Error(t("codeBlock.downloadFailed"));
             }
             objectUrl = URL.createObjectURL(result.data.blob);
             if (mounted) {
@@ -280,7 +289,7 @@ const ImageRefOutput: React.FC<{
             URL.revokeObjectURL(objectUrl);
          }
       };
-   }, [fileId, fileSystem, projectId, imageUrl]);
+   }, [fileId, fileSystem, projectId, imageUrl, t]);
 
    if (error) {
       return (
@@ -298,7 +307,9 @@ const ImageRefOutput: React.FC<{
 
    if (!effectiveUrl) {
       return (
-         <div style={{ padding: 12, textAlign: "center" }}>Loading image…</div>
+         <div style={{ padding: 12, textAlign: "center" }}>
+            {t("codeBlock.loadingImage")}
+         </div>
       );
    }
 
@@ -315,7 +326,7 @@ const ImageRefOutput: React.FC<{
       >
          <img
             src={effectiveUrl}
-            alt="Execution plot"
+            alt={t("codeBlock.executionPlot")}
             style={{
                maxWidth: "100%",
                height: "auto"
@@ -340,6 +351,7 @@ export const CodeBlockComponent = React.forwardRef<
       },
       ref
    ) => {
+      const { t } = useTranslation("notebook");
       const { token } = theme.useToken();
       const { isDarkMode } = useTheme();
       const { notebookId: contextNotebookId } = useNotebookServices();
@@ -559,7 +571,9 @@ export const CodeBlockComponent = React.forwardRef<
             setExecutionRunId(executedRunId);
 
             if (result.status === "error") {
-               throw new Error(result.error || "Unknown execution error");
+               throw new Error(
+                  result.error || t("codeBlock.unknownExecutionError")
+               );
             }
 
             const nextOutputs = Array.isArray(result.output)
@@ -590,7 +604,9 @@ export const CodeBlockComponent = React.forwardRef<
             const errorMsg =
                error instanceof Error ? error.message : String(error);
             const errorOutput: CodeExecutionOutput = {
-               ...createTextOutput(errorMsg || "Unknown execution error")
+               ...createTextOutput(
+                  errorMsg || t("codeBlock.unknownExecutionError")
+               )
             };
             const executedAt = Date.now();
             setOutputs([errorOutput]);
@@ -635,9 +651,7 @@ export const CodeBlockComponent = React.forwardRef<
          });
 
          if (!cancelled) {
-            setCancelError(
-               "Could not find an in-flight run for this cell to cancel."
-            );
+            setCancelError(t("codeBlock.cancelInFlightFailed"));
          } else {
             setCancelError(null);
          }
@@ -703,7 +717,7 @@ export const CodeBlockComponent = React.forwardRef<
                   placeholder=""
                   value={localTitle}
                   readOnly={effectiveReadonly}
-                  aria-label="Code block title"
+                  aria-label={t("codeBlock.titleAria")}
                   onChange={(e) => {
                      const val = e.target.value;
                      setLocalTitle(val);
@@ -721,7 +735,7 @@ export const CodeBlockComponent = React.forwardRef<
                />
                {isExecuting && (
                   <Tag color="orange" style={{ borderRadius: 12 }}>
-                     running…
+                     {t("codeBlock.running")}
                   </Tag>
                )}
             </div>
@@ -738,7 +752,13 @@ export const CodeBlockComponent = React.forwardRef<
             >
                <Space size={4}>
                   {!readonly && (
-                     <Tooltip title={isExecuting ? "Stop" : "Run"}>
+                     <Tooltip
+                        title={
+                           isExecuting
+                              ? t("codeBlock.stop")
+                              : t("codeBlock.run")
+                        }
+                     >
                         <Button
                            type="text"
                            size="small"
@@ -756,7 +776,13 @@ export const CodeBlockComponent = React.forwardRef<
                      </Tooltip>
                   )}
 
-                  <Tooltip title={showCode ? "Hide Code" : "Show Code"}>
+                  <Tooltip
+                     title={
+                        showCode
+                           ? t("codeBlock.hideCode")
+                           : t("codeBlock.showCode")
+                     }
+                  >
                      <Button
                         type="text"
                         size="small"

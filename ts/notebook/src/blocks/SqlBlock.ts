@@ -1,5 +1,6 @@
 import type { BlockAPI } from "@editorjs/editorjs";
 import { BlockIcons, logger } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { SqlBlockData } from "@kontext-tech/schema";
 import {
    SqlBlockComponent,
@@ -26,7 +27,7 @@ export class SqlBlock extends BaseReactBlock {
 
    static get toolbox() {
       return {
-         title: "SQL Query",
+         title: translate("notebook", "toolbox.sql"),
          icon: BlockIcons.sql
       };
    }
@@ -51,7 +52,7 @@ export class SqlBlock extends BaseReactBlock {
 
       this.data = {
          ...data,
-         title: data?.title || "SQL Query",
+         title: data?.title || translate("notebook", "sqlBlock.defaultTitle"),
          code: data?.code || "",
          dataRef: data?.dataRef
       };

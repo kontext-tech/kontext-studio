@@ -6,6 +6,7 @@ import type {
    PaginatedFileResponse
 } from "@kontext-tech/schema";
 import { FileFormatType } from "@kontext-tech/schema";
+import { translate } from "@kontext-tech/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type DownloadProgressCallback, type ResourceData } from "../types";
 import { useFileService } from "./useFileService";
@@ -231,7 +232,8 @@ export function useFileOperations(
             }
 
             throw new Error(
-               result.error?.messages?.[0] || "Failed to load file"
+               result.error?.messages?.[0] ||
+                  translate("files", "hooks.failedLoadFile")
             );
          } catch (error) {
             console.error("Error fetching file:", error);
@@ -463,7 +465,8 @@ export function useFileOperations(
             }
 
             throw new Error(
-               result.error?.messages?.[0] || "Failed to load file"
+               result.error?.messages?.[0] ||
+                  translate("files", "hooks.failedLoadFile")
             );
          } catch (error) {
             console.error("Error fetching file:", error);

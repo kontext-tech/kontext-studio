@@ -1,17 +1,11 @@
 import { useCodeExecutionSettings } from "@/hooks/useCodeExecutionSettings";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { PythonExecutionApprovalMode } from "@kontext-tech/schema";
 import { useUiFeedback } from "@kontext-tech/ui";
 import { Alert, Card, Flex, Segmented, Space, Spin, Typography } from "antd";
 
-const APPROVAL_OPTIONS: Array<{
-   label: string;
-   value: PythonExecutionApprovalMode;
-}> = [
-   { label: "Ask first", value: "always_ask" },
-   { label: "Auto execution", value: "auto_approve" }
-];
-
 const CodeExecutionSettingsCard = () => {
+   const { t } = useTranslation("settings");
    const ui = useUiFeedback();
    const {
       defaultApprovalMode,
@@ -21,6 +15,14 @@ const CodeExecutionSettingsCard = () => {
       isSaving
    } = useCodeExecutionSettings();
 
+   const approvalOptions: Array<{
+      label: string;
+      value: PythonExecutionApprovalMode;
+   }> = [
+      { label: t("codeExecution.askFirst"), value: "always_ask" },
+      { label: t("codeExecution.autoExecution"), value: "auto_approve" }
+   ];
+
    const mode: PythonExecutionApprovalMode =
       defaultApprovalMode ?? "always_ask";
 
@@ -29,20 +31,20 @@ const CodeExecutionSettingsCard = () => {
          await updateDefaultApprovalMode(value);
          ui.success(
             value === "auto_approve"
-               ? "New chats will run Python without asking"
-               : "New chats will ask before running Python"
+               ? t("codeExecution.autoSuccess")
+               : t("codeExecution.askSuccess")
          );
       } catch (error) {
          ui.error(
             error instanceof Error
                ? error.message
-               : "Could not update code execution settings"
+               : t("codeExecution.updateFailed")
          );
       }
    };
 
    return (
-      <Card title="Code execution">
+      <Card title={t("codeExecution.title")}>
          {isLoading ? (
             <Flex justify="center" style={{ padding: "24px 0" }}>
                <Spin />
@@ -53,12 +55,11 @@ const CodeExecutionSettingsCard = () => {
                   <Alert type="error" showIcon message={errorMessage} />
                )}
                <Typography.Text type="secondary">
-                  Default for new chats. Each chat can change it in the
-                  composer.
+                  {t("codeExecution.defaultHelp")}
                </Typography.Text>
                <Segmented
                   value={mode}
-                  options={APPROVAL_OPTIONS}
+                  options={approvalOptions}
                   disabled={isSaving || Boolean(errorMessage)}
                   onChange={(value) =>
                      void handleChange(value as PythonExecutionApprovalMode)
@@ -66,14 +67,14 @@ const CodeExecutionSettingsCard = () => {
                />
                {mode === "always_ask" ? (
                   <Typography.Text type="secondary">
-                     The agent asks before running Python.
+                     {t("codeExecution.askHelp")}
                   </Typography.Text>
                ) : (
                   <Alert
                      type="warning"
                      showIcon
-                     message="Python runs without asking"
-                     description="The agent can run code it writes in the managed Python environment."
+                     message={t("codeExecution.warningMessage")}
+                     description={t("codeExecution.warningDescription")}
                   />
                )}
             </Space>

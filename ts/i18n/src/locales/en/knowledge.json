@@ -1,0 +1,195 @@
+{
+   "concept": {
+      "untitled": "Untitled concept"
+   },
+   "conceptTypes": {
+      "metric": "Metric",
+      "entity": "Entity",
+      "join": "Join",
+      "goldenQuery": "Golden Query",
+      "table": "Table",
+      "reference": "Reference"
+   },
+   "status": {
+      "stable": "stable",
+      "draft": "draft",
+      "deprecated": "deprecated"
+   },
+   "trust": {
+      "humanReviewed": "Human-reviewed",
+      "unverified": "Unverified",
+      "stale": "stale",
+      "tooltip": "Based on the current verification events",
+      "staleTooltip": "The review date has passed. Agents skip this concept until it is verified again."
+   },
+   "actor": {
+      "user": "User",
+      "team": "Team",
+      "process": "Process"
+   },
+   "templates": {
+      "metric": {
+         "label": "Metric",
+         "description": "What a business measure means and how it should be used.",
+         "body": "# Definition\nDescribe what this metric measures and why it matters.\n\n# Business rules\nFilters, exclusions (e.g. test accounts), grain, and common pitfalls.\n\n# Notes\nCaveats and who approved the definition. Keep executable SQL in a Golden Query concept so the definition stays readable.\n\n# Related\nLink related concepts with markdown links, e.g. [Invoices](/entities/invoices.md).\n"
+      },
+      "entity": {
+         "label": "Entity",
+         "description": "The business meaning and grain of a catalog table or dataset.",
+         "body": "# Grain\nWhat one row represents (e.g. one invoice line after cancellations are excluded).\n\n# Business meaning\nWhat the business calls this dataset and what questions it answers.\n\n# Business rules\nExclusions, key definitions, and semantics that the catalog schema cannot express.\nThe catalog owns the columns, so do not copy the column list here. Set Resource URL in More options to\nkontext://catalog/<connection>/<namespace>/<table> so agents combine this note with live schema.\n\n# Related\nLink related concepts with markdown links, e.g. [Revenue](/metrics/revenue.md).\n"
+      },
+      "join": {
+         "label": "Join",
+         "description": "An approved relationship between datasets and why it is safe.",
+         "body": "# Relationship\nDescribe which datasets are joined and on which keys; link both concepts with markdown links.\n\n# Cardinality and caveats\nWhy this join is safe (one-to-many, deduplication, filters, exclusions) and when not to use it.\n\n# Verification\nWhat was checked and against which sources.\n"
+      },
+      "query": {
+         "label": "Golden query",
+         "description": "A reviewed query the agent can reuse instead of guessing.",
+         "body": "# Question\nThe business question this query answers.\n\n# Computation\n```sql\n-- Reviewed, runnable SQL.\nSELECT ...\n```\n\n# Notes\nParameters and when to use this query.\n"
+      }
+   },
+   "errors": {
+      "loadConcepts": "Failed to load knowledge concepts",
+      "loadConcept": "Failed to load knowledge concept",
+      "saveConcept": "Failed to save knowledge concept",
+      "deleteConcept": "Failed to delete knowledge concept",
+      "verifyConcept": "Failed to verify knowledge concept",
+      "exportBundle": "Failed to export bundle",
+      "importBundle": "Failed to import bundle"
+   },
+   "actions": {
+      "verify": "Verify",
+      "view": "View",
+      "edit": "Edit",
+      "delete": "Delete"
+   },
+   "editor": {
+      "statusOptions": {
+         "stable": "Stable — ready for agents",
+         "draft": "Draft — awaiting review",
+         "deprecated": "Deprecated — retired"
+      },
+      "updated": "Concept updated",
+      "created": "Concept created",
+      "saveFailed": "Failed to save concept",
+      "editTitle": "Edit Concept",
+      "newTitle": "New Concept",
+      "saveChanges": "Save Changes",
+      "createConcept": "Create Concept",
+      "titleLabel": "Title",
+      "titleRequired": "Enter a title",
+      "titlePlaceholder": "e.g. Net Revenue (fiscal year)",
+      "typeLabel": "Type",
+      "typeTooltip": "Required. Pick a common type or enter your own.",
+      "typeRequired": "Enter a type",
+      "typePlaceholder": "Metric, Entity, Join, Golden Query, ...",
+      "statusLabel": "Status",
+      "statusTooltip": "Stable concepts are served to agents. Drafts wait here for review; deprecated ones stay for history.",
+      "bodyLabel": "Body",
+      "write": "Write",
+      "preview": "Preview",
+      "bodyTooltip": "Markdown. Common headings: # Definition, # Schema, # Examples, # Computation.",
+      "bodyPlaceholder": "Write the definition, formula, or rule. Use [Title](/metrics/other.md) to link related concepts.",
+      "nothingToPreview": "Nothing to preview yet.",
+      "moreOptions": "More options (id, description, tags, review date, sources, resource URL)",
+      "conceptIdLabel": "Concept ID",
+      "conceptIdTooltip": "Stable ID and file path, e.g. metrics/total-revenue. Agents and links use it.",
+      "conceptIdRequired": "Enter a concept id",
+      "conceptIdPattern": "Use lowercase path segments like metrics/total-revenue (letters, digits, '.', '_', '-')",
+      "conceptIdPlaceholder": "metrics/total-revenue",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "One-line summary for lists and search.",
+      "tagsLabel": "Tags",
+      "tagsPlaceholder": "Add tags",
+      "reviewByLabel": "Review by (stale after)",
+      "reviewByTooltip": "After this date the concept is marked stale and agents stop using it until it is verified again. Leave empty if none.",
+      "resourceUrlLabel": "Resource URL",
+      "resourceUrlTooltip": "What this concept describes. For a catalog table, use kontext://catalog/<connection>/<namespace>/<table> to combine your note with live schema. Use a URL for external material. Leave empty for abstract concepts.",
+      "resourceUrlPlaceholder": "kontext://catalog/<connection>/<namespace>/<table>",
+      "sourcesNotePrefix": "Sources — where the content comes from. Cite one in a footnote like",
+      "sourcesNoteCode": "[^handbook]",
+      "sourcesNoteSuffix": ".",
+      "sourceIdPlaceholder": "id (optional)",
+      "sourceUrlRequired": "Source URL or path",
+      "sourceTitlePlaceholder": "Title (optional)",
+      "remove": "Remove",
+      "addSource": "Add source",
+      "typeSummary": "Type: {{type}}. ",
+      "verificationNoteBefore": "Verification is recorded separately: save the concept, then use",
+      "verificationNoteStrong": "Verify",
+      "verificationNoteAfter": "on its page to mark it human-reviewed."
+   },
+   "import": {
+      "title": "Import OKF bundle?",
+      "importAndReplace": "Import and replace",
+      "importOk": "Import",
+      "summary_one": "{{count}} concept to import: {{newCount}} new, {{replacedCount}} replaced.",
+      "summary_other": "{{count}} concepts to import: {{newCount}} new, {{replacedCount}} replaced.",
+      "existingOverwritten": "Existing concepts that will be overwritten",
+      "notesFromBundle": "Notes from the bundle",
+      "moreWarnings": "…and {{count}} more",
+      "importedSuccess_one": "Imported {{count}} concept",
+      "importedSuccess_other": "Imported {{count}} concepts"
+   },
+   "list": {
+      "title": "Knowledge",
+      "description": "Curated business context for {{project}}.",
+      "thisProject": "this project",
+      "refresh": "Refresh",
+      "import": "Import",
+      "export": "Export",
+      "newConcept": "New Concept",
+      "subContent": "Curated definitions, joins, and golden queries agents cite. Agent-saved concepts arrive as drafts for you to review and verify.",
+      "searchPlaceholder": "Search concepts (title, id, tags, body)",
+      "filters": {
+         "all": "All ({{count}})",
+         "review": "Needs review ({{count}})",
+         "agent": "Agent-visible ({{count}})"
+      },
+      "verifiedToast": "Verified \"{{title}}\"",
+      "verifyFailed": "Failed to verify concept",
+      "exportSuccess": "OKF bundle exported",
+      "exportFailed": "Failed to export bundle",
+      "importFailed": "Failed to import bundle",
+      "verifiedAt": "Verified {{date}}",
+      "emptyTitle": "No curated knowledge yet",
+      "emptyDescription": "Start from a template, or import an OKF bundle. Agents cite saved concepts instead of guessing.",
+      "needsReview": "Needs review",
+      "reviewHint": "Drafts and stale concepts are hidden from agents until verified.",
+      "noReviewMatches": "No concepts needing review match the search.",
+      "nothingNeedsReview": "Nothing needs review.",
+      "noMatches": "No concepts match the current search or filter."
+   },
+   "detail": {
+      "titleFallback": "Knowledge Concept",
+      "description": "Curated business concept.",
+      "verifiedSuccess": "Verified — now human-reviewed",
+      "verifyFailed": "Failed to verify concept",
+      "deleteTitle": "Delete \"{{title}}\"?",
+      "deleteContent": "This permanently deletes the concept and removes it from agent search.",
+      "deletedSuccess": "Concept deleted",
+      "deleteFailed": "Failed to delete concept",
+      "loadFailed": "Failed to load concept",
+      "notFound": "This concept could not be found.",
+      "staleTitle": "This concept is stale",
+      "staleDescription": "Its review date was {{date}}. Agents stop using it until you verify it again. Check it against its sources, then select Verify.",
+      "staleUnknownDate": "Its review date could not be read. Verify it to refresh the review date.",
+      "deprecatedReplacedBy": "Deprecated — replaced by",
+      "deprecatedRetired": "Deprecated — retired and no longer used by agents.",
+      "body": "Body",
+      "noBody": "No body content.",
+      "sources": "Sources",
+      "byAuthor": "by {{author}}",
+      "provenanceTitle": "Provenance & trust",
+      "trustTier": "Trust tier",
+      "generatedBy": "Generated by",
+      "lastContentChange": "Last content change",
+      "verifiedLabel": "Verified",
+      "noDate": "no date",
+      "beforeLastChange": "before last change",
+      "reviewBy": "Review by",
+      "resource": "Resource",
+      "conceptId": "Concept ID:"
+   }
+}

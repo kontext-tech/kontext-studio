@@ -1,4 +1,5 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { DataTable, InlineData } from "@kontext-tech/schema";
 import { fileKeys } from "../queryKeys";
 import { useQuery } from "@tanstack/react-query";
@@ -76,7 +77,8 @@ export function useInlineDataFile(
 
          if (!res.succeed || !res.data) {
             throw new Error(
-               res.error?.messages.join(", ") || "Failed to load data table"
+               res.error?.messages.join(", ") ||
+                  translate("files", "hooks.failedLoadDataTable")
             );
          }
 

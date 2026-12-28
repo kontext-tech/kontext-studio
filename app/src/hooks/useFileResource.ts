@@ -2,6 +2,7 @@ import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useFileService } from "@kontext-tech/file";
 import type { FileModel } from "@kontext-tech/schema";
 import { fileKeys } from "@kontext-tech/file";
+import { translate } from "@kontext-tech/i18n";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiErrorResult } from "@kontext-tech/common";
 
@@ -33,7 +34,8 @@ export function useFileResource(
          }
 
          throw new Error(
-            result.error?.messages?.join(", ") || "Failed to load file"
+            result.error?.messages?.join(", ") ||
+               translate("files", "hooks.failedLoadFile")
          );
       },
       staleTime: 30_000

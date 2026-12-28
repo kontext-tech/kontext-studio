@@ -2,6 +2,7 @@ import {
    getModelProcessingMeta,
    type ApiErrorResult
 } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import { DeleteOutlined, RightOutlined } from "@kontext-tech/icons";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import type {
@@ -99,6 +100,8 @@ const getRequestErrorMessage = (
 const getUnknownErrorMessage = (error: unknown, fallbackMessage: string) =>
    error instanceof Error && error.message ? error.message : fallbackMessage;
 
+const isLocalProcessing = (label: string): boolean => label === "Local";
+
 export const ModelProviderSettingsPanel = forwardRef<
    ModelProviderSettingsPanelHandle,
    ModelProviderSettingsPanelProps
@@ -106,6 +109,7 @@ export const ModelProviderSettingsPanel = forwardRef<
    { errorHandler, loadFoundationModels, ui },
    ref
 ) {
+   const { t } = useTranslation("account");
    const modelProviderService = useService(ModelProviderService, errorHandler);
    const [connections, setConnections] = useState<ModelConnection[]>([]);
    const [providerDefinitions, setProviderDefinitions] = useState<
@@ -222,7 +226,7 @@ export const ModelProviderSettingsPanel = forwardRef<
 
          const errorMessage = getUnknownErrorMessage(
             foundationModelsResult.reason,
-            "Failed to load the curated foundation model catalog."
+            t("errors.loadCatalog")
          );
          setFoundationModels([]);
          setFoundationModelLoadError(errorMessage);
@@ -238,7 +242,7 @@ export const ModelProviderSettingsPanel = forwardRef<
       return () => {
          isCancelled = true;
       };
-   }, [loadFoundationModels, modelProviderService, ui]);
+   }, [loadFoundationModels, modelProviderService, t, ui]);
 
    useEffect(() => {
       if (
@@ -393,13 +397,11 @@ export const ModelProviderSettingsPanel = forwardRef<
          if (editingConnection?.id === id) {
             resetEditorState();
          }
-         ui?.success("Provider removed");
+         ui?.success(t("messages.providerRemoved"));
          return;
       }
 
-      ui?.error(
-         getRequestErrorMessage("Failed to remove provider", result.error)
-      );
+      ui?.error(getRequestErrorMessage(t("errors.removeFailed"), result.error));
    };
 
    const handleTestConnection = async (connection: ModelConnection) => {
@@ -425,12 +427,12 @@ export const ModelProviderSettingsPanel = forwardRef<
             const feedback =
                message ??
                (status === "valid"
-                  ? "Connection verified"
+                  ? t("validation.verified")
                   : status === "pending"
-                    ? "Connection check is pending"
+                    ? t("validation.checkPending")
                     : status === "invalid"
-                      ? "Connection check failed"
-                      : "Connection check could not be completed");
+                      ? t("validation.checkFailed")
+                      : t("validation.checkUnknown"));
             if (status === "valid") {
                ui?.success(feedback);
             } else if (status === "invalid") {
@@ -442,10 +444,7 @@ export const ModelProviderSettingsPanel = forwardRef<
          }
 
          ui?.error(
-            getRequestErrorMessage(
-               "Could not test the connection",
-               result.error
-            )
+            getRequestErrorMessage(t("errors.testFailed"), result.error)
          );
       } finally {
          setTestingConnectionId(null);
@@ -492,7 +491,7 @@ export const ModelProviderSettingsPanel = forwardRef<
 
          const canonicalModelId = values.canonicalModelId?.trim();
          if (!canonicalModelId || !values.connectionKind) {
-            ui?.error("Please enter a model id");
+            ui?.error(t("errors.modelIdRequired"));
             return;
          }
 
@@ -501,7 +500,7 @@ export const ModelProviderSettingsPanel = forwardRef<
             values.connectionKind
          );
          if (!providerDefinition) {
-            ui?.error("The selected provider is not available");
+            ui?.error(t("errors.providerUnavailable"));
             return;
          }
 
@@ -576,13 +575,13 @@ export const ModelProviderSettingsPanel = forwardRef<
                         : connection
                   )
                );
-               ui?.success("Provider updated");
+               ui?.success(t("messages.providerUpdated"));
                resetEditorState();
                return;
             }
 
             ui?.error(
-               getRequestErrorMessage("Failed to update provider", result.error)
+               getRequestErrorMessage(t("errors.updateFailed"), result.error)
             );
             return;
          }
@@ -596,14 +595,12 @@ export const ModelProviderSettingsPanel = forwardRef<
                ...previousConnections,
                createdConnection
             ]);
-            ui?.success("Provider added");
+            ui?.success(t("messages.providerAdded"));
             resetEditorState();
             return;
          }
 
-         ui?.error(
-            getRequestErrorMessage("Failed to add provider", result.error)
-         );
+         ui?.error(getRequestErrorMessage(t("errors.addFailed"), result.error));
       } catch (error) {
          // Provider fields live inside the collapsed "Advanced settings" panel
          // in guided mode, so reveal them when validation fails.
@@ -612,7 +609,9 @@ export const ModelProviderSettingsPanel = forwardRef<
       }
    };
 
-   const editorTitle = editingConnection ? "Edit Provider" : "Add Provider";
+   const editorTitle = editingConnection
+      ? t("editor.editTitle")
+      : t("editor.addTitle");
    const providerCopy = getProviderFormCopy(watchedConnectionKind);
    const showEndpointField =
       effectiveConfigFields.required.has("endpointBaseUrl") ||
@@ -659,18 +658,18 @@ export const ModelProviderSettingsPanel = forwardRef<
             <Col span={12}>
                <Form.Item
                   name={["providerConfig", "endpointBaseUrl"]}
-                  label="Base URL"
+                  label={t("fields.baseUrl")}
                   rules={[
                      {
                         required:
                            effectiveConfigFields.required.has(
                               "endpointBaseUrl"
                            ),
-                        message: "Base URL is required"
+                        message: t("errors.baseUrlRequired")
                      },
                      {
                         type: "url",
-                        message: "Invalid URL"
+                        message: t("errors.invalidUrl")
                      }
                   ]}
                >
@@ -689,11 +688,11 @@ export const ModelProviderSettingsPanel = forwardRef<
             <Col span={12}>
                <Form.Item
                   name={["providerConfig", "region"]}
-                  label="AWS Region"
+                  label={t("fields.awsRegion")}
                   rules={[
                      {
                         required: effectiveConfigFields.required.has("region"),
-                        message: "AWS region is required"
+                        message: t("errors.awsRegionRequired")
                      }
                   ]}
                >
@@ -706,12 +705,12 @@ export const ModelProviderSettingsPanel = forwardRef<
             <Col span={12}>
                <Form.Item
                   name={["providerConfig", "projectId"]}
-                  label="Google Cloud Project ID"
+                  label={t("fields.gcpProjectId")}
                   rules={[
                      {
                         required:
                            effectiveConfigFields.required.has("projectId"),
-                        message: "Project ID is required"
+                        message: t("errors.projectIdRequired")
                      }
                   ]}
                >
@@ -724,12 +723,12 @@ export const ModelProviderSettingsPanel = forwardRef<
             <Col span={12}>
                <Form.Item
                   name={["providerConfig", "location"]}
-                  label="Google Cloud Location"
+                  label={t("fields.gcpLocation")}
                   rules={[
                      {
                         required:
                            effectiveConfigFields.required.has("location"),
-                        message: "Location is required"
+                        message: t("errors.locationRequired")
                      }
                   ]}
                >
@@ -742,12 +741,12 @@ export const ModelProviderSettingsPanel = forwardRef<
             <Col span={12}>
                <Form.Item
                   name={["providerConfig", "apiVersion"]}
-                  label="Azure API Version"
+                  label={t("fields.azureApiVersion")}
                   rules={[
                      {
                         required:
                            effectiveConfigFields.required.has("apiVersion"),
-                        message: "API version is required"
+                        message: t("errors.apiVersionRequired")
                      }
                   ]}
                >
@@ -768,11 +767,8 @@ export const ModelProviderSettingsPanel = forwardRef<
                   size={4}
                   style={{ textAlign: "center" }}
                >
-                  <Text strong>No providers configured</Text>
-                  <Text type="secondary">
-                     Use Add Provider above to make curated models available
-                     across chats and AI tools.
-                  </Text>
+                  <Text strong>{t("empty.title")}</Text>
+                  <Text type="secondary">{t("empty.description")}</Text>
                </Space>
             }
          >
@@ -806,14 +802,21 @@ export const ModelProviderSettingsPanel = forwardRef<
                                  style={{ minWidth: 0 }}
                               >
                                  <Text strong>
-                                    Connect {definition.displayName}
+                                    {t("quickConnect.connect", {
+                                       provider: definition.displayName
+                                    })}
                                  </Text>
                                  <Text
                                     type="secondary"
                                     style={{ fontSize: 12 }}
                                  >
-                                    {modelName ?? "Default local model"} at{" "}
-                                    {getDefaultEndpointBaseUrl(definition)}
+                                    {t("quickConnect.modelAtEndpoint", {
+                                       model:
+                                          modelName ??
+                                          t("quickConnect.defaultLocalModel"),
+                                       endpoint:
+                                          getDefaultEndpointBaseUrl(definition)
+                                    })}
                                  </Text>
                               </Space>
                               <RightOutlined
@@ -835,10 +838,8 @@ export const ModelProviderSettingsPanel = forwardRef<
                   size={4}
                   style={{ textAlign: "center" }}
                >
-                  <Text strong>No providers for this type</Text>
-                  <Text type="secondary">
-                     Switch provider types or add a new provider.
-                  </Text>
+                  <Text strong>{t("empty.typeTitle")}</Text>
+                  <Text type="secondary">{t("empty.typeDescription")}</Text>
                </Space>
             }
          />
@@ -889,55 +890,69 @@ export const ModelProviderSettingsPanel = forwardRef<
                                  {connection.displayName}
                               </Title>
                               {connection.isDefault && (
-                                 <Tag color="blue">Default</Tag>
+                                 <Tag color="blue">{t("status.default")}</Tag>
                               )}
                               <Tag
                                  color={
                                     connection.enabled ? "success" : "default"
                                  }
                               >
-                                 {connection.enabled ? "Enabled" : "Disabled"}
+                                 {connection.enabled
+                                    ? t("status.enabled")
+                                    : t("status.disabled")}
                               </Tag>
                               <Tag color={validationMeta.color}>
                                  {validationMeta.label}
                               </Tag>
                               <Tag
                                  color={
-                                    connectionProcessingMeta.label === "Local"
+                                    isLocalProcessing(
+                                       connectionProcessingMeta.label
+                                    )
                                        ? "success"
                                        : "warning"
                                  }
                                  title={connectionProcessingMeta.description}
                               >
-                                 {connectionProcessingMeta.label}
+                                 {connectionProcessingMeta.displayLabel}
                               </Tag>
                            </Space>
 
                            <Text type="secondary">
-                              {getProviderLabel(
-                                 connection.connectionKind,
-                                 providerDefinitions
-                              )}{" "}
-                              provider using {connection.canonicalModelId}
+                              {t("connection.providerUsingModel", {
+                                 provider: getProviderLabel(
+                                    connection.connectionKind,
+                                    providerDefinitions
+                                 ),
+                                 model: connection.canonicalModelId
+                              })}
                            </Text>
 
                            <Space wrap size={[token.sizeSM, token.sizeXXS]}>
                               <Text type="secondary">
-                                 Runtime model:{" "}
-                                 {connection.providerConfig
-                                    ?.providerModelName ||
-                                    connection.providerModelName ||
-                                    connection.canonicalModelId}
+                                 {t("connection.runtimeModel", {
+                                    model:
+                                       connection.providerConfig
+                                          ?.providerModelName ||
+                                       connection.providerModelName ||
+                                       connection.canonicalModelId
+                                 })}
                               </Text>
                               <Text type="secondary">
-                                 Credentials:{" "}
-                                 {configuredCredentialLabels.length > 0
-                                    ? configuredCredentialLabels.join(", ")
-                                    : "not set"}
+                                 {t("connection.credentials", {
+                                    credentials:
+                                       configuredCredentialLabels.length > 0
+                                          ? configuredCredentialLabels.join(
+                                               ", "
+                                            )
+                                          : t("connection.notSet")
+                                 })}
                               </Text>
                               {connection.providerConfig?.region && (
                                  <Text type="secondary">
-                                    Region: {connection.providerConfig.region}
+                                    {t("connection.region", {
+                                       region: connection.providerConfig.region
+                                    })}
                                  </Text>
                               )}
                            </Space>
@@ -961,14 +976,14 @@ export const ModelProviderSettingsPanel = forwardRef<
                                  void handleTestConnection(connection)
                               }
                            >
-                              Test connection
+                              {t("connection.test")}
                            </Button>
                            <Button
                               type="link"
                               size="small"
                               onClick={() => handleEdit(connection)}
                            >
-                              Edit
+                              {t("actions.edit")}
                            </Button>
                            <Button
                               type="text"
@@ -993,7 +1008,7 @@ export const ModelProviderSettingsPanel = forwardRef<
             <Alert
                type="error"
                showIcon
-               message="Foundation model catalog unavailable"
+               message={t("errors.catalogUnavailable")}
                description={foundationModelLoadError}
                style={{ marginBottom: token.marginMD }}
             />
@@ -1016,7 +1031,11 @@ export const ModelProviderSettingsPanel = forwardRef<
             open={isEditorOpen}
             onCancel={handleCancelEdit}
             onOk={handleSubmit}
-            okText={editingConnection ? "Update Provider" : "Add Provider"}
+            okText={
+               editingConnection
+                  ? t("editor.updateButton")
+                  : t("editor.addButton")
+            }
             width={1000}
             style={{ top: token.marginLG }}
             styles={{
@@ -1038,10 +1057,14 @@ export const ModelProviderSettingsPanel = forwardRef<
 
                <Alert
                   type={
-                     modelProcessingMeta.label === "Local" ? "success" : "info"
+                     isLocalProcessing(modelProcessingMeta.label)
+                        ? "success"
+                        : "info"
                   }
                   showIcon
-                  message={`${modelProcessingMeta.label} model endpoint`}
+                  message={t("endpointBanner", {
+                     label: modelProcessingMeta.displayLabel
+                  })}
                   description={modelProcessingMeta.description}
                   style={{ marginBottom: token.marginMD }}
                />
@@ -1055,7 +1078,7 @@ export const ModelProviderSettingsPanel = forwardRef<
                      >
                         <Form.Item
                            name="connectionKind"
-                           label="Provider"
+                           label={t("fields.provider")}
                            rules={[{ required: true }]}
                         >
                            <Select
@@ -1071,17 +1094,17 @@ export const ModelProviderSettingsPanel = forwardRef<
 
                         <Form.Item
                            name="canonicalModelId"
-                           label="Model"
+                           label={t("fields.model")}
                            rules={[
                               {
                                  required: true,
-                                 message: "Please enter or select a model"
+                                 message: t("errors.modelRequired")
                               }
                            ]}
                            extra={
                               foundationModelLoadError
                                  ? foundationModelLoadError
-                                 : "Pick a curated model or type any model id your provider supports."
+                                 : t("fields.modelHelp")
                            }
                         >
                            <AutoComplete
@@ -1103,11 +1126,11 @@ export const ModelProviderSettingsPanel = forwardRef<
 
                         <Form.Item
                            name="displayName"
-                           label="Display Name"
+                           label={t("fields.displayName")}
                            rules={[
                               {
                                  required: true,
-                                 message: "Please enter a display name"
+                                 message: t("errors.displayNameRequired")
                               }
                            ]}
                         >
@@ -1119,16 +1142,22 @@ export const ModelProviderSettingsPanel = forwardRef<
                         {showReasoningEffort && (
                            <Form.Item
                               name="reasoningEffort"
-                              label="Thinking level"
-                              extra="Optional. Applies only to models that support reasoning."
+                              label={t("fields.thinkingLevel")}
+                              extra={t("fields.thinkingLevelHelp")}
                            >
                               <Select
                                  allowClear
-                                 placeholder="Provider default"
+                                 placeholder={t("fields.providerDefault")}
                                  options={[
-                                    { label: "Low", value: "low" },
-                                    { label: "Medium", value: "medium" },
-                                    { label: "High", value: "high" }
+                                    { label: t("thinking.low"), value: "low" },
+                                    {
+                                       label: t("thinking.medium"),
+                                       value: "medium"
+                                    },
+                                    {
+                                       label: t("thinking.high"),
+                                       value: "high"
+                                    }
                                  ]}
                               />
                            </Form.Item>
@@ -1152,7 +1181,7 @@ export const ModelProviderSettingsPanel = forwardRef<
                                           type="secondary"
                                           style={{ fontSize: 13 }}
                                        >
-                                          Advanced settings
+                                          {t("fields.advancedSettings")}
                                        </Text>
                                     ),
                                     // Keep required fields mounted so
@@ -1178,19 +1207,17 @@ export const ModelProviderSettingsPanel = forwardRef<
                            size="middle"
                            style={{ width: "100%" }}
                         >
-                           <Text strong>Availability</Text>
+                           <Text strong>{t("sections.availability")}</Text>
                            <Paragraph
                               type="secondary"
                               style={{ marginBottom: 0 }}
                            >
-                              Choose whether this provider is enabled and
-                              whether it should be the default for your AI
-                              tools.
+                              {t("sections.availabilityHelp")}
                            </Paragraph>
 
                            <Form.Item
                               name="enabled"
-                              label="Enabled"
+                              label={t("fields.enabled")}
                               valuePropName="checked"
                               style={{ marginBottom: token.marginSM }}
                            >
@@ -1199,7 +1226,7 @@ export const ModelProviderSettingsPanel = forwardRef<
 
                            <Form.Item
                               name="isDefault"
-                              label="Default Provider"
+                              label={t("fields.defaultProvider")}
                               valuePropName="checked"
                               style={{ marginBottom: 0 }}
                            >
@@ -1212,7 +1239,7 @@ export const ModelProviderSettingsPanel = forwardRef<
                            size="middle"
                            style={{ width: "100%" }}
                         >
-                           <Text strong>Authentication</Text>
+                           <Text strong>{t("sections.authentication")}</Text>
                            <Paragraph
                               type="secondary"
                               style={{ marginBottom: 0 }}
@@ -1223,7 +1250,7 @@ export const ModelProviderSettingsPanel = forwardRef<
                            {editingConnection && (
                               <Space wrap size={[token.sizeXXS, token.sizeXXS]}>
                                  <Text type="secondary">
-                                    Existing credentials:
+                                    {t("fields.existingCredentials")}
                                  </Text>
                                  {getConfiguredCredentialLabels(
                                     editingConnection
@@ -1236,15 +1263,16 @@ export const ModelProviderSettingsPanel = forwardRef<
                                        </Tag>
                                     ))
                                  ) : (
-                                    <Tag color="default">Not set</Tag>
+                                    <Tag color="default">
+                                       {t("connection.notSet")}
+                                    </Tag>
                                  )}
                               </Space>
                            )}
 
                            {visibleCredentialFields.length === 0 ? (
                               <Text type="secondary">
-                                 This provider does not require stored
-                                 credentials in this rollout.
+                                 {t("fields.noStoredCredentials")}
                               </Text>
                            ) : (
                               visibleCredentialFields.map((fieldName) => {
@@ -1268,7 +1296,12 @@ export const ModelProviderSettingsPanel = forwardRef<
                                                 effectiveCredentialFields.required.has(
                                                    fieldName
                                                 ) && !existingValue,
-                                             message: `${fieldMeta.label} is required`
+                                             message: t(
+                                                "errors.fieldRequired",
+                                                {
+                                                   field: fieldMeta.label
+                                                }
+                                             )
                                           }
                                        ]}
                                        extra={

@@ -1,4 +1,5 @@
 import { useUiApp } from "@kontext-tech/ui";
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    DeleteOutlined,
    EditOutlined,
@@ -52,6 +53,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
 }) => {
    const { token } = useToken();
    const { modal } = useUiApp();
+   const { t } = useTranslation("chat");
    const [isEditing, setIsEditing] = useState(false);
    const [localName, setLocalName] = useState(displaySessionName);
    const [isSaving, setIsSaving] = useState(false);
@@ -86,20 +88,20 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
       if (!chatSession || !onDeleteSession) return;
 
       modal.confirm({
-         title: "Delete Chat",
-         content: `Are you sure you want to delete "${displaySessionName}"? This action cannot be undone.`,
-         okText: "Delete",
+         title: t("header.deleteChat"),
+         content: t("header.deleteConfirm", { name: displaySessionName }),
+         okText: t("actions.delete"),
          okType: "danger",
-         cancelText: "Cancel",
+         cancelText: t("actions.cancel"),
          onOk: async () => {
             try {
                const result = await onDeleteSession(chatSession.id);
                if (result === false) {
-                  modal.error({ title: "Failed to delete chat" });
+                  modal.error({ title: t("errors.failedDeleteChat") });
                }
             } catch (err) {
                console.error("Failed to delete session", err);
-               modal.error({ title: "Failed to delete chat" });
+               modal.error({ title: t("errors.failedDeleteChat") });
             }
          }
       });
@@ -111,7 +113,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
       const menuItems: MenuProps["items"] = [
          {
             key: "sessions",
-            label: "All chats",
+            label: t("header.allChats"),
             icon: <HistoryOutlined style={{ fontSize: "14px" }} />,
             onClick: onOpenSessions
          }
@@ -120,7 +122,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
       if (onDeleteSession) {
          menuItems.push({
             key: "delete",
-            label: "Delete chat",
+            label: t("header.deleteChatAction"),
             icon: <DeleteOutlined />,
             danger: true,
             onClick: handleDelete
@@ -163,7 +165,11 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                   }
                   onClick={() => setSidebarOpen(!isSidebarOpen)}
                   size="small"
-                  title={isSidebarOpen ? "Hide artifacts" : "Show artifacts"}
+                  title={
+                     isSidebarOpen
+                        ? t("header.hideArtifacts")
+                        : t("header.showArtifacts")
+                  }
                />
             )}
             {isEditing ? (

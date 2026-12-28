@@ -1,5 +1,6 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { useFileService, useFileWorkflow } from "@kontext-tech/file";
+import { translate } from "@kontext-tech/i18n";
 import { useUserStore } from "@kontext-tech/identity";
 import {
    type NotebookDocument,
@@ -194,7 +195,9 @@ export function useChat(
                   storeApi.getState().chatSession?.id || sessionId;
                if (!activeChatService || !activeSessionId) {
                   return Promise.reject(
-                     new Error("Chat session is not ready for Python execution")
+                     new Error(
+                        translate("chat", "errors.sessionNotReadyForPython")
+                     )
                   );
                }
                return activeChatService.executePythonScript(
@@ -291,7 +294,9 @@ export function useChat(
          }
       ) => {
          if (!project.id) {
-            throw new Error("Project ID is required to create a chat");
+            throw new Error(
+               translate("chat", "errors.projectIdRequiredCreateChat")
+            );
          }
 
          const session = await createChatSessionMethod(
@@ -318,11 +323,11 @@ export function useChat(
       async (updates: string | UpdateChatSessionRequest) => {
          const currentSession = storeApi.getState().chatSession;
          if (!currentSession) {
-            throw new Error("No active chat to update");
+            throw new Error(translate("chat", "errors.noActiveChatToUpdate"));
          }
 
          if (!project.id) {
-            throw new Error("No project ID available");
+            throw new Error(translate("chat", "errors.noProjectIdAvailable"));
          }
 
          return updateChatSessionMethod(
@@ -336,7 +341,9 @@ export function useChat(
    const loadChatSession = useCallback(
       async (sessionIdValue: string) => {
          if (!project.id) {
-            throw new Error("Project ID is required to load a chat");
+            throw new Error(
+               translate("chat", "errors.projectIdRequiredLoadChat")
+            );
          }
 
          return loadChatSessionMethod(sessionIdValue);
@@ -347,7 +354,9 @@ export function useChat(
    const deleteChatSession = useCallback(
       async (sessionIdValue: string) => {
          if (!project.id) {
-            throw new Error("Project ID is required to delete a chat");
+            throw new Error(
+               translate("chat", "errors.projectIdRequiredDeleteChat")
+            );
          }
 
          return deleteChatSessionMethod(sessionIdValue);

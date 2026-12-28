@@ -1,6 +1,7 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useChartDataRef } from "@/hooks/useChartDataRef";
 import { useChartFileHelpers } from "@kontext-tech/chart";
+import { translate } from "@kontext-tech/i18n";
 import { fileKeys, useFileService, useFileWorkflow } from "@kontext-tech/file";
 import type { ChartDocument } from "@kontext-tech/schema";
 import { useQueryClient } from "@tanstack/react-query";
@@ -68,7 +69,7 @@ export function useChartDocument({
       const doLoad = async () => {
          if (!fileId) {
             if (!mounted) return;
-            setError("Missing artifact information");
+            setError(translate("chart", "hooks.missingArtifact"));
             setIsLoading(false);
             return;
          }
@@ -97,11 +98,12 @@ export function useChartDocument({
                }
                setError(null);
             } else {
-               setError("Chart document not found");
+               setError(translate("chart", "hooks.documentNotFound"));
             }
          } catch (err) {
             console.error("Error loading chart:", err);
-            if (mounted) setError("An unexpected error occurred while loading");
+            if (mounted)
+               setError(translate("chart", "hooks.unexpectedLoadError"));
          } finally {
             if (mounted) setIsLoading(false);
          }
@@ -122,7 +124,7 @@ export function useChartDocument({
    ]);
 
    // Update tab title when chart loads or changes
-   const currentTitle = chart?.name || "Chart";
+   const currentTitle = chart?.name || translate("chart", "hooks.defaultTitle");
    useEffect(() => {
       if (chart && onTitleChangeRef.current) {
          onTitleChangeRef.current(currentTitle);
@@ -152,11 +154,11 @@ export function useChartDocument({
                setChart(updatedChart);
                return true;
             }
-            setError("Failed to save chart changes to backend.");
+            setError(translate("chart", "hooks.saveFailed"));
             return false;
          } catch (err) {
             console.error("Error saving chart:", err);
-            setError("An error occurred while saving the chart.");
+            setError(translate("chart", "hooks.saveError"));
             return false;
          } finally {
             setIsSaving(false);

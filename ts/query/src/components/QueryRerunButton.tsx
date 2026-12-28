@@ -1,4 +1,5 @@
 import { SyncOutlined } from "@kontext-tech/icons";
+import { formatNumber, Trans, useTranslation } from "@kontext-tech/i18n";
 import type { QueryResponse } from "@kontext-tech/schema";
 import { TriggerActorType } from "@kontext-tech/schema";
 import {
@@ -75,6 +76,7 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
    refresh,
    refreshDisabledReason
 }) => {
+   const { t } = useTranslation("query");
    const { message, modal } = App.useApp();
    const { ensureSession, isSessionReady, executeQuery } =
       useProjectQuerySessions(projectId);
@@ -91,7 +93,7 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
          <Tooltip title={refreshDisabledReason}>
             <span>
                <Button size={size} type={type} icon={<SyncOutlined />} disabled>
-                  Refresh
+                  {t("rerun.refresh")}
                </Button>
             </span>
          </Tooltip>
@@ -104,11 +106,13 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
          let targetSessionId =
             sessionId && isSessionReady(sessionId) ? sessionId : null;
          if (!targetSessionId) {
-            const session = await ensureSession({ sessionName: "Re-run" });
+            const session = await ensureSession({
+               sessionName: t("rerun.sessionName")
+            });
             targetSessionId = session?.id ?? null;
          }
          if (!targetSessionId) {
-            message.error("Could not open a query session to re-run this.");
+            message.error(t("rerun.couldNotOpenSession"));
             return;
          }
 
@@ -128,7 +132,7 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
             }
          );
          if (!result) {
-            message.error("The query could not be run to refresh this data.");
+            message.error(t("rerun.couldNotRun"));
             return;
          }
 
@@ -144,14 +148,10 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
                      "Failed to refresh artifact view:",
                      refreshError
                   );
-                  message.warning(
-                     "Saved data was updated, but the view could not be refreshed automatically."
-                  );
+                  message.warning(t("rerun.viewNotRefreshed"));
                }
             } else {
-               message.warning(
-                  "The query ran, but the saved data was not updated."
-               );
+               message.warning(t("rerun.savedNotUpdated"));
             }
          }
 
@@ -159,9 +159,12 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
          setIsOpen(true);
       } catch (error) {
          message.error(
-            `Refresh failed: ${
-               error instanceof Error ? error.message : "Unknown error"
-            }`
+            t("rerun.refreshFailed", {
+               message:
+                  error instanceof Error
+                     ? error.message
+                     : t("rerun.unknownError")
+            })
          );
       } finally {
          setIsRunning(false);
@@ -170,26 +173,30 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
 
    const requestRefresh = () => {
       modal.confirm({
-         title: "Refresh saved data?",
+         title: t("rerun.confirmTitle"),
          content: (
             <div>
                <Paragraph style={{ marginBottom: 8 }}>
-                  Re-runs the saved SQL and replaces the data in{" "}
-                  <strong>{title ?? "this file"}</strong> in place. Links to the
-                  file stay valid.
+                  <Trans
+                     ns="query"
+                     i18nKey="rerun.confirmBody"
+                     values={{ title: title ?? t("rerun.thisFile") }}
+                     components={{ strong: <strong /> }}
+                  />
                </Paragraph>
                <Paragraph style={{ marginBottom: 0 }}>
                   {typeof baselineRowCount === "number"
-                     ? `Saved result: ${baselineRowCount.toLocaleString()} row${
-                          baselineRowCount === 1 ? "" : "s"
-                       }. `
+                     ? `${t("rerun.savedResult", {
+                          count: baselineRowCount,
+                          formattedCount: formatNumber(baselineRowCount)
+                       })} `
                      : ""}
-                  Previous rows are overwritten and not versioned.
+                  {t("rerun.previousRows")}
                </Paragraph>
             </div>
          ),
-         okText: "Refresh data",
-         cancelText: "Cancel",
+         okText: t("rerun.refreshData"),
+         cancelText: t("rerun.cancel"),
          onOk: () => run()
       });
    };
@@ -203,10 +210,10 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
    const response = outcome?.response ?? null;
    const failed = response?.success === false;
    const footerNote = failed
-      ? "The refresh query failed. Saved data was not changed."
+      ? t("rerun.footerFailed")
       : outcome && !outcome.persisted
-        ? "The query ran, but saved data was not updated."
-        : "Re-ran the saved SQL and replaced the saved data.";
+        ? t("rerun.savedNotUpdated")
+        : t("rerun.footerSuccess");
 
    return (
       <>
@@ -217,12 +224,16 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
             loading={isRunning}
             onClick={requestRefresh}
          >
-            Refresh
+            {t("rerun.refresh")}
          </Button>
          <Modal
             open={isOpen}
             onCancel={() => !isRunning && setIsOpen(false)}
-            title={title ? `Refresh: ${title}` : "Refresh saved data"}
+            title={
+               title
+                  ? t("rerun.modalTitleWithTitle", { title })
+                  : t("rerun.modalTitle")
+            }
             width={900}
             destroyOnHidden
             footer={
@@ -231,14 +242,16 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
                      {footerNote}
                   </Text>
                   <Flex gap={8}>
-                     <Button onClick={() => setIsOpen(false)}>Close</Button>
+                     <Button onClick={() => setIsOpen(false)}>
+                        {t("rerun.close")}
+                     </Button>
                      {failed ? (
                         <Button
                            icon={<SyncOutlined />}
                            loading={isRunning}
                            onClick={repeat}
                         >
-                           Refresh again
+                           {t("rerun.refreshAgain")}
                         </Button>
                      ) : null}
                   </Flex>
@@ -249,7 +262,7 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
                <Alert
                   type="success"
                   showIcon
-                  title="Saved data updated in place."
+                  title={t("rerun.updatedInPlace")}
                   style={{ marginBottom: 16 }}
                />
             )}
@@ -264,7 +277,7 @@ const QueryRerunButton: React.FC<QueryRerunButtonProps> = ({
             {response ? (
                <QueryResultsView response={response} loading={isRunning} />
             ) : (
-               <Text type="secondary">Running the saved query…</Text>
+               <Text type="secondary">{t("rerun.running")}</Text>
             )}
          </Modal>
       </>

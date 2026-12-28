@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type { ScatterChartConfig as ScatterChartConfigType } from "@kontext-tech/schema";
 import { Col, Row, Select, Space, Typography } from "antd";
 import React from "react";
@@ -13,17 +14,17 @@ const { Option } = Select;
 export const ScatterChartConfig: React.FC<
    BaseChartConfigProps<ScatterChartConfigType>
 > = ({ config, availableColumns, onChange, readonly = false }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
-         <Text type="secondary">
-            Scatter plots show relationships between two numeric variables
-         </Text>
+         <Text type="secondary">{t("descriptions.scatter")}</Text>
 
          {/* X Field */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  X Axis <Text type="danger">*</Text>
+                  {t("config.xAxis")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -32,7 +33,7 @@ export const ScatterChartConfig: React.FC<
                   onChange={(value: string) => onChange({ xField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select X field"
+                  placeholder={t("config.selectXField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -47,7 +48,7 @@ export const ScatterChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Y Axis <Text type="danger">*</Text>
+                  {t("config.yAxis")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -56,7 +57,7 @@ export const ScatterChartConfig: React.FC<
                   onChange={(value: string) => onChange({ yField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select Y field"
+                  placeholder={t("config.selectYField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -70,7 +71,7 @@ export const ScatterChartConfig: React.FC<
          {/* Size Field (Optional) */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Size</Text>
+               <Text strong>{t("config.size")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -80,10 +81,10 @@ export const ScatterChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select size field (optional)"
+                  placeholder={t("config.selectSizeFieldOptional")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
                         {col.name} ({col.type})
@@ -96,7 +97,7 @@ export const ScatterChartConfig: React.FC<
          {/* Color Field (Optional) */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Series (Color)</Text>
+               <Text strong>{t("config.seriesColor")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -106,10 +107,10 @@ export const ScatterChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select color field (optional)"
+                  placeholder={t("config.selectColorFieldOptional")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
                         {col.name} ({col.type})

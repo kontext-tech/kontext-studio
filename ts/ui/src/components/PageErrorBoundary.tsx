@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import { Alert, Button, Result, Typography } from "antd";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
@@ -44,29 +45,35 @@ class PageErrorBoundary extends Component<Props, State> {
             >
                <Result
                   status="error"
-                  title="Something went wrong"
-                  subTitle="An unexpected error occurred. Try reloading the page."
+                  title={translate("common", "errorBoundary.title")}
+                  subTitle={translate("common", "errorBoundary.subtitle")}
                   extra={[
                      <Button
                         type="primary"
                         key="reload"
                         onClick={this.handleReload}
                      >
-                        Reload Page
+                        {translate("common", "errorBoundary.reload")}
                      </Button>,
                      <Button key="back" onClick={() => window.history.back()}>
-                        Go Back
+                        {translate("common", "errorBoundary.goBack")}
                      </Button>
                   ]}
                >
                   <div className="desc">
                      <Paragraph>
                         <Text strong style={{ fontSize: 16 }}>
-                           Technical Details:
+                           {translate(
+                              "common",
+                              "errorBoundary.technicalDetails"
+                           )}
                         </Text>
                      </Paragraph>
                      <Alert
-                        title={this.state.error?.message || "Unknown error"}
+                        title={
+                           this.state.error?.message ||
+                           translate("common", "errorBoundary.unknownError")
+                        }
                         type="error"
                         showIcon
                         banner
@@ -74,8 +81,7 @@ class PageErrorBoundary extends Component<Props, State> {
                      />
                      <Paragraph>
                         <Text type="secondary">
-                           If the problem persists, please contact support with
-                           the details provided above.
+                           {translate("common", "errorBoundary.contactSupport")}
                         </Text>
                      </Paragraph>
                   </div>

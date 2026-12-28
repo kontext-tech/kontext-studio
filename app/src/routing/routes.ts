@@ -6,6 +6,7 @@ import {
    type RoutingContextInfo
 } from "@/types";
 import { PERMISSION_CLAIMS } from "@kontext-tech/auth";
+import { translate } from "@kontext-tech/i18n";
 import { getSafeIconByName } from "@kontext-tech/icons";
 import { ProjectFeature, SiteFeature } from "@kontext-tech/schema";
 import { withSuspense } from "@kontext-tech/ui";
@@ -62,7 +63,7 @@ export const ROUTE_CONFIG: {
       path: "/login",
       pathPattern: "/login",
       name: RouteNames.LOGIN,
-      label: "Sign In",
+      label: "routes.login",
       layout: AuthLayout,
       element: () => withSuspense(LoginPage),
       isPublic: true
@@ -71,7 +72,7 @@ export const ROUTE_CONFIG: {
       path: "/setup",
       pathPattern: "/setup",
       name: RouteNames.LOCAL_SETUP,
-      label: "Local Setup",
+      label: "routes.localSetup",
       layout: AuthLayout,
       element: () => withSuspense(LocalSetupPage),
       isPublic: true,
@@ -82,7 +83,7 @@ export const ROUTE_CONFIG: {
       pathPattern: "/",
       name: RouteNames.HOME,
       key: "home",
-      label: "Home",
+      label: "routes.home",
       icon: "HomeOutlined",
       layout: UserLayout,
       element: () => withSuspense(HomePage),
@@ -94,7 +95,7 @@ export const ROUTE_CONFIG: {
       pathPattern: "/settings",
       name: RouteNames.USER_SETTINGS,
       key: "settings",
-      label: "Settings",
+      label: "routes.settings",
       icon: "SettingOutlined",
       parentKey: "home",
       layout: UserLayout,
@@ -110,7 +111,7 @@ export const ROUTE_CONFIG: {
       pathPattern: "/settings/ai-models",
       name: RouteNames.USER_MODEL_CONNECTIONS,
       key: "settings-ai-models",
-      label: "AI Models",
+      label: "routes.aiModels",
       parentKey: "settings",
       layout: UserLayout,
       element: () => withSuspense(SettingsPage),
@@ -123,7 +124,7 @@ export const ROUTE_CONFIG: {
       pathPattern: "/settings/python-environment",
       name: RouteNames.USER_PYTHON_ENVIRONMENT,
       key: "settings-python-environment",
-      label: "Python Environment",
+      label: "routes.pythonEnvironment",
       parentKey: "settings",
       layout: UserLayout,
       element: () => withSuspense(SettingsPage),
@@ -136,7 +137,7 @@ export const ROUTE_CONFIG: {
       pathPattern: "/settings/file-access",
       name: RouteNames.USER_SETTINGS_FILE_ACCESS,
       key: "settings-file-access",
-      label: "File Access",
+      label: "routes.fileAccess",
       parentKey: "settings",
       layout: UserLayout,
       element: () => withSuspense(SettingsPage),
@@ -150,7 +151,7 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-new-chat`,
-      label: "New Chat",
+      label: "routes.newChat",
       icon: "PlusOutlined",
       layout: ProjectLayout,
       element: () => withSuspense(ProjectNewChatPage),
@@ -166,7 +167,7 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT_CATALOGS,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-catalogs`,
-      label: "Data Sources",
+      label: "routes.dataSources",
       icon: "DatabaseOutlined",
       layout: ProjectLayout,
       element: () => withSuspense(ProjectCatalogsPage),
@@ -180,7 +181,7 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT_CHAT_SESSIONS,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-chats`,
-      label: "Chats",
+      label: "routes.chats",
       icon: "MessageOutlined",
       layout: ProjectLayout,
       element: () => withSuspense(ChatSessionListPage),
@@ -198,7 +199,8 @@ export const ROUTE_CONFIG: {
       parentKey: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-chats`,
       label: (context: RoutingContextInfo) =>
-         context.additionalInfo?.sessionName || "Chat Session",
+         context.additionalInfo?.sessionName ||
+         translate("shell", "routes.chatSession"),
       icon: "MessageOutlined",
       layout: ProjectLayout,
       element: () => withSuspense(ChatSessionDetailPage),
@@ -215,7 +217,7 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT_FILES,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-files`,
-      label: "Files",
+      label: "routes.files",
       icon: "FileOutlined",
       layout: ProjectLayout,
       element: () => withSuspense(FileListPage),
@@ -229,7 +231,7 @@ export const ROUTE_CONFIG: {
       name: RouteNames.PROJECT_KNOWLEDGE,
       key: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-knowledge`,
-      label: "Knowledge",
+      label: "routes.knowledge",
       icon: "BookOutlined",
       layout: ProjectLayout,
       element: () => withSuspense(KnowledgeListPage),
@@ -245,7 +247,7 @@ export const ROUTE_CONFIG: {
          `project-${context.project?.projectCode}-knowledge-${context.additionalInfo?.conceptId}`,
       parentKey: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-knowledge`,
-      label: "Concept",
+      label: "routes.concept",
       icon: "BookOutlined",
       layout: ProjectLayout,
       element: () => withSuspense(KnowledgeDetailPage),
@@ -262,7 +264,8 @@ export const ROUTE_CONFIG: {
       parentKey: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-files`,
       label: (context: RoutingContextInfo) =>
-         context.additionalInfo?.fileName || "File Details",
+         context.additionalInfo?.fileName ||
+         translate("shell", "routes.fileDetails"),
       layout: ProjectLayout,
       element: () => withSuspense(FileDetailPage),
       isPublic: false,
@@ -280,7 +283,8 @@ export const ROUTE_CONFIG: {
       parentKey: (context: RoutingContextInfo) =>
          `project-${context.project?.projectCode}-files`,
       label: (context: RoutingContextInfo) =>
-         context.additionalInfo?.fileName || "Notebook Details",
+         context.additionalInfo?.fileName ||
+         translate("shell", "routes.notebookDetails"),
       layout: ProjectLayout,
       element: () => withSuspense(NotebookDetailPage),
       isPublic: false,
@@ -292,7 +296,7 @@ export const ROUTE_CONFIG: {
       path: "*",
       pathPattern: "*",
       name: RouteNames.NOT_FOUND,
-      label: "Page Not Found",
+      label: "routes.notFound",
       layout: AuthLayout,
       element: () => withSuspense(NotFoundPage),
       isPublic: true

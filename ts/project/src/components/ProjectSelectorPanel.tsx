@@ -1,5 +1,6 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { PAGE_SIZE_OPTIONS } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import { ArrowLeftRightOutlined, LoadingOutlined } from "@kontext-tech/icons";
 import type { ProjectModel } from "@kontext-tech/schema";
 import {
@@ -42,10 +43,11 @@ const ProjectSelectorPanel: React.FC<ProjectSelectorPanelProps> = ({
    onOpenSettings,
    errorHandler,
    loadingFallbackStyle,
-   emptyDescription = "No projects found"
+   emptyDescription
 }) => {
    const { useBreakpoint } = Grid;
    const screens = useBreakpoint();
+   const { t } = useTranslation("projects");
 
    const {
       projects,
@@ -104,7 +106,9 @@ const ProjectSelectorPanel: React.FC<ProjectSelectorPanelProps> = ({
 
    const renderProjectList = () => {
       if (projects.length === 0) {
-         return <Empty description={emptyDescription} />;
+         return (
+            <Empty description={emptyDescription ?? t("selector.noProjects")} />
+         );
       }
 
       return (
@@ -179,15 +183,16 @@ export const ProjectSelectorTrigger: React.FC<ProjectSelectorTriggerProps> = ({
    collapsed = false
 }) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("projects");
 
    if (inSidebar && collapsed) {
       return (
-         <Tooltip placement="right" title="Switch project">
+         <Tooltip placement="right" title={t("selector.switchProject")}>
             <Button
                type="text"
                icon={<ArrowLeftRightOutlined />}
                onClick={onClick}
-               aria-label="Switch project"
+               aria-label={t("selector.switchProject")}
                style={{
                   width: "100%",
                   height: "56px",
@@ -210,8 +215,10 @@ export const ProjectSelectorTrigger: React.FC<ProjectSelectorTriggerProps> = ({
             onClick={onClick}
             aria-label={
                currentProject
-                  ? `Switch project from ${currentProject.projectName}`
-                  : "Select project"
+                  ? t("selector.switchProjectFrom", {
+                       name: currentProject.projectName
+                    })
+                  : t("selector.selectProjectAction")
             }
             style={{
                width: "100%",
@@ -240,7 +247,7 @@ export const ProjectSelectorTrigger: React.FC<ProjectSelectorTriggerProps> = ({
                   >
                      {currentProject
                         ? currentProject.projectName
-                        : "Select Project"}
+                        : t("selector.selectProject")}
                   </Typography.Text>
                </Flex>
                <ArrowLeftRightOutlined
@@ -249,7 +256,7 @@ export const ProjectSelectorTrigger: React.FC<ProjectSelectorTriggerProps> = ({
                      fontWeight: 500,
                      color: token.colorPrimary
                   }}
-                  title="Switch project"
+                  title={t("selector.switchProject")}
                />
             </Flex>
          </Button>
@@ -275,7 +282,9 @@ export const ProjectSelectorTrigger: React.FC<ProjectSelectorTriggerProps> = ({
                   display: "block"
                }}
             >
-               {currentProject ? currentProject.projectName : "Select Project"}
+               {currentProject
+                  ? currentProject.projectName
+                  : t("selector.selectProject")}
             </Typography.Text>
          </Flex>
       </Button>

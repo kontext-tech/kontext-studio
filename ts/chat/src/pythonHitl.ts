@@ -7,6 +7,7 @@
  */
 
 import { notebookInstanceId } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import {
    AgentToolNames,
    type PendingPythonExecutionRequest,
@@ -76,15 +77,16 @@ function buildRejectedToolOutput({
    targetType: "notebook" | "session";
    reason?: string;
 }): ToolCall {
+   const rejectionMessage = reason || translate("chat", "hitl.rejectedByUser");
    return {
       toolCallId,
       toolName,
-      toolCallError: reason || "Python execution rejected by user.",
+      toolCallError: rejectionMessage,
       result: {
          type: "python_execution",
          success: false,
-         message: "Python execution rejected by user.",
-         error: reason || "Python execution rejected by user.",
+         message: translate("chat", "hitl.rejectedByUser"),
+         error: rejectionMessage,
          targetType,
          outputs: []
       }
@@ -109,7 +111,7 @@ function buildExecutionFailureToolOutput({
       result: {
          type: "python_execution",
          success: false,
-         message: "Execution failed",
+         message: translate("chat", "hitl.executionFailed"),
          error: errorMessage,
          targetType,
          outputs: []
@@ -121,7 +123,7 @@ function executionErrorMessage(outcome: PythonHitlExecutionOutcome): string {
    return (
       outcome.error?.messages?.[0] ||
       outcome.error?.title ||
-      "Python execution failed"
+      translate("chat", "hitl.executionFailedTitle")
    );
 }
 
@@ -175,7 +177,7 @@ export function createPythonHitlResolver(
       if (!requestApproval) {
          return {
             approved: false,
-            reason: "Python execution approval UI is not available."
+            reason: translate("chat", "hitl.approvalUnavailable")
          };
       }
 
@@ -196,7 +198,7 @@ export function createPythonHitlResolver(
          return {
             toolCallId,
             toolName,
-            toolCallError: "Missing code parameter"
+            toolCallError: translate("chat", "hitl.missingCode")
          };
       }
 
@@ -254,14 +256,14 @@ export function createPythonHitlResolver(
          return {
             toolCallId,
             toolName,
-            toolCallError: "Missing notebook_id parameter"
+            toolCallError: translate("chat", "hitl.missingNotebookId")
          };
       }
       if (!blockId) {
          return {
             toolCallId,
             toolName,
-            toolCallError: "Missing block_id parameter"
+            toolCallError: translate("chat", "hitl.missingBlockId")
          };
       }
 
@@ -273,7 +275,7 @@ export function createPythonHitlResolver(
          return {
             toolCallId,
             toolName,
-            toolCallError: `Cannot find the code block for id ${blockId}`
+            toolCallError: translate("chat", "hitl.blockNotFound", { blockId })
          };
       }
 
@@ -355,7 +357,9 @@ export function createPythonHitlResolver(
          return {
             toolCallId,
             toolName,
-            toolCallError: `Unsupported external tool: ${toolName}`
+            toolCallError: translate("chat", "hitl.unsupportedTool", {
+               toolName
+            })
          };
       }
 

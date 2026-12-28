@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type { FunnelChartConfig as FunnelChartConfigType } from "@kontext-tech/schema";
 import { Col, Row, Select, Space, Switch, Typography } from "antd";
 import React from "react";
@@ -13,17 +14,16 @@ const { Option } = Select;
 export const FunnelChartConfig: React.FC<
    BaseChartConfigProps<FunnelChartConfigType>
 > = ({ config, availableColumns, onChange, readonly = false }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
-         <Text type="secondary">
-            Funnel charts visualize data flow through stages, showing conversion
-            rates between steps
-         </Text>
+         <Text type="secondary">{t("descriptions.funnel")}</Text>
          {/* X Field - Stage/Category field */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Category <Text type="danger">*</Text>
+                  {t("config.category")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -32,7 +32,7 @@ export const FunnelChartConfig: React.FC<
                   onChange={(value: string) => onChange({ xField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select category field"
+                  placeholder={t("config.selectCategoryField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -46,7 +46,7 @@ export const FunnelChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Value Field <Text type="danger">*</Text>
+                  {t("config.valueField")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -55,7 +55,7 @@ export const FunnelChartConfig: React.FC<
                   onChange={(value: string) => onChange({ yField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select value field"
+                  placeholder={t("config.selectValueField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -68,7 +68,7 @@ export const FunnelChartConfig: React.FC<
          {/* Compare Field (Optional) */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Compare Field</Text>
+               <Text strong>{t("config.compareField")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -80,10 +80,10 @@ export const FunnelChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select compare field (optional)"
+                  placeholder={t("config.selectCompareFieldOptional")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
                         {col.name} ({col.type})
@@ -95,7 +95,7 @@ export const FunnelChartConfig: React.FC<
          {/* Series Field (Optional) */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Series Field</Text>
+               <Text strong>{t("config.seriesField")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -105,10 +105,10 @@ export const FunnelChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select series field (optional)"
+                  placeholder={t("config.selectSeriesFieldOptional")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
                         {col.name} ({col.type})
@@ -120,7 +120,7 @@ export const FunnelChartConfig: React.FC<
          {/* Is Transposed (Optional) */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Transpose</Text>
+               <Text strong>{t("config.transpose")}</Text>
             </Col>
             <Col span={16}>
                <Switch
@@ -131,7 +131,7 @@ export const FunnelChartConfig: React.FC<
                   disabled={readonly}
                />
                <Text type="secondary" style={{ marginLeft: 8 }}>
-                  Rotate the funnel chart
+                  {t("config.rotateFunnel")}
                </Text>
             </Col>
          </Row>

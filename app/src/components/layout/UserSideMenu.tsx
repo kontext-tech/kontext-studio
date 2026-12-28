@@ -1,5 +1,6 @@
 import { getUserMenuItems } from "@/utils/menuUtils";
 import { useSiteConfigStore } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import { Flex } from "antd";
 import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
@@ -15,12 +16,13 @@ const UserSideMenu: React.FC<UserSideMenuProps> = ({
    isDarkMode
 }) => {
    const navigate = useNavigate();
+   const { t } = useTranslation("shell");
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
 
    // Get menu items using the utility
    const menuItems = useMemo(
-      () => getUserMenuItems(navigate, siteConfig),
-      [navigate, siteConfig]
+      () => getUserMenuItems(navigate, siteConfig, t),
+      [navigate, siteConfig, t]
    );
 
    return (

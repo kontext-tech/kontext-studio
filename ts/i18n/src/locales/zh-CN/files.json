@@ -1,0 +1,155 @@
+{
+   "downloadProgress": {
+      "title": "正在下载 {{fileName}}",
+      "defaultFileName": "文件"
+   },
+   "actions": {
+      "preview": "预览",
+      "download": "下载",
+      "downloadUnavailable": "无法下载",
+      "detailsUnavailable": "文件详情不可用",
+      "viewDetails": "查看详情",
+      "deleteUnavailable": "无法删除",
+      "deleteFile": "删除文件"
+   },
+   "detail": {
+      "fileId": "文件 ID",
+      "name": "名称",
+      "type": "类型",
+      "contentType": "内容类型",
+      "unknown": "未知",
+      "size": "大小",
+      "accessLevel": "访问级别",
+      "owner": "所有者",
+      "createdDate": "创建日期",
+      "generatedBy": "生成来源",
+      "executionRun": "执行运行 {{id}}"
+   },
+   "uploadModal": {
+      "title": "上传文件",
+      "filesLabel": "文件",
+      "selectFilesRequired": "请选择文件。",
+      "dragText": "点击或拖动文件到此区域上传",
+      "allowedTypes": "* 允许的文件类型：{{types}}",
+      "allowOverwrite": "允许覆盖同名文件",
+      "partialFailureTitle": "部分文件上传失败",
+      "partialFailure": "成功上传 {{successCount}} 个文件，{{failureCount}} 个失败",
+      "success": "成功上传 {{successCount}} 个文件。",
+      "localInfo": "上传完成。新表和文档可能需要片刻才会显示。",
+      "failed": "上传文件失败。",
+      "disallowedType": "不允许的文件类型“{{extension}}”。",
+      "disallowedMime": "文件类型“{{mime}}”不允许用于“{{extension}}”文件。",
+      "unknown": "未知"
+   },
+   "imagePreview": {
+      "title": "图片预览",
+      "copied": "已复制 URL 到剪贴板",
+      "copyFailed": "复制 URL 到剪贴板失败",
+      "copyTooltip": "复制供文章内容使用的 API URL",
+      "copyUrl": "复制 URL"
+   },
+   "imageViewer": {
+      "imageArtifact": "图片产物"
+   },
+   "secureImage": {
+      "downloadFailed": "下载图片失败",
+      "loadDataFailed": "加载图片数据失败",
+      "loadFailed": "加载图片失败",
+      "noSource": "未提供图片源",
+      "loading": "加载中…"
+   },
+   "workflow": {
+      "downloading": "正在下载“{{name}}”…",
+      "downloadFailed": "下载文件失败",
+      "downloadCompleted": "下载完成",
+      "deleteTitle": "删除文件",
+      "deleteContent": "确定要删除“{{name}}”吗？此操作无法撤销。",
+      "deleteConfirm": "删除",
+      "cancel": "取消",
+      "deletedSuccess": "文件已删除",
+      "deleteFailed": "删除文件失败",
+      "deleteFilesTitle": "删除文件",
+      "deleteFilesContent": "确定要删除所选的 {{count}} 个文件吗？此操作无法撤销。",
+      "deletedCount_one": "已成功删除 {{count}} 个文件",
+      "deletedCount_other": "已成功删除 {{count}} 个文件",
+      "deletedMixed": "已删除 {{successCount}} 个，{{failureCount}} 个失败",
+      "deleteSelectedFailed": "删除所选文件失败"
+   },
+   "hooks": {
+      "failedLoadFile": "加载文件失败",
+      "failedLoadDataTable": "加载数据表失败",
+      "failedParseContent": "解析文件内容失败",
+      "untitled": "未命名"
+   },
+   "service": {
+      "imageUploadFailedTitle": "图片上传失败",
+      "imageUploadFailedMessage": "上传图片失败",
+      "downloadFailedTitle": "下载失败",
+      "loadContentFailedTitle": "加载文件内容失败",
+      "loadContentFailedMessage": "无法获取文件内容",
+      "invalidDataTableTitle": "数据表无效",
+      "invalidDataTableMessage": "文件内容不是有效的 InlineData JSON"
+   },
+   "fileList": {
+      "title": "文件",
+      "description": "浏览并管理 {{project}} 的文件。",
+      "thisProject": "此项目",
+      "deleteSelected": "删除所选",
+      "add": "添加",
+      "uploadFiles": "上传文件",
+      "createNotebook": "创建笔记本",
+      "root": "根目录",
+      "searchPlaceholder": "搜索文件",
+      "filterPlaceholder": "按文件类型筛选",
+      "folder": "文件夹",
+      "columns": {
+         "name": "名称",
+         "owner": "所有者",
+         "type": "类型",
+         "size": "大小",
+         "created": "创建时间",
+         "modified": "修改时间",
+         "actions": "操作"
+      }
+   },
+   "fileDetail": {
+      "failedLoad": "加载文件失败",
+      "renamedSuccess": "文件重命名成功",
+      "renameFailed": "重命名文件失败",
+      "renameError": "重命名文件出错",
+      "errorTitle": "文件错误",
+      "error": "错误",
+      "notFoundTitle": "未找到文件",
+      "notFoundDescription": "找不到此文件。"
+   },
+   "notebookDetail": {
+      "unsavedChanges": "您有未保存的更改。要离开此页面吗？",
+      "loadFailed": "加载笔记本失败",
+      "saveNotAvailable": "无法保存笔记本",
+      "savedSuccess": "笔记本已保存。",
+      "saveFailed": "保存笔记本失败",
+      "notFoundTitle": "未找到笔记本",
+      "notFoundDescription": "找不到此笔记本。",
+      "notebookFallback": "笔记本",
+      "saving": "正在保存…",
+      "save": "保存"
+   },
+   "chartFilePanel": {
+      "errorLoading": "加载图表出错",
+      "retry": "重试",
+      "chartNotFound": "未找到图表",
+      "chartError": "图表错误",
+      "chartNotFoundTitle": "未找到图表",
+      "chartNotFoundDescription": "找不到此图表。",
+      "description": "可视化并分析 {{name}}。"
+   },
+   "dataTableFilePanel": {
+      "error": "错误",
+      "noTableData": "没有可用的表数据",
+      "dataTableDetails": "数据表详情",
+      "dataTable": "数据表",
+      "failedLoad": "加载数据表失败",
+      "readOnlyDescription": "此数据表的只读预览。",
+      "noCompatibleData": "此文件中未找到兼容的数据。"
+   }
+}

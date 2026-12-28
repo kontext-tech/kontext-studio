@@ -1,4 +1,5 @@
 import { MessageOutlined, SettingOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { ProjectFeature, type ProjectModel } from "@kontext-tech/schema";
 import { Button, Tooltip, Typography, theme } from "antd";
 import dayjs from "dayjs";
@@ -33,13 +34,14 @@ export const HomeProjectCard: React.FC<HomeProjectCardProps> = ({
    onOpenSettings
 }) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("home");
    const isChatEnabled = project.configuration?.features?.includes(
       ProjectFeature.Chat
    );
    const modifiedLabel = project.dateModified
-      ? `Edited ${dayjs(project.dateModified).fromNow()}`
+      ? t("card.edited", { time: dayjs(project.dateModified).fromNow() })
       : project.dateCreated
-        ? `Created ${dayjs(project.dateCreated).fromNow()}`
+        ? t("card.created", { time: dayjs(project.dateCreated).fromNow() })
         : "";
 
    const openChat = (event: React.MouseEvent) => {
@@ -56,7 +58,9 @@ export const HomeProjectCard: React.FC<HomeProjectCardProps> = ({
          className="home-project-card"
          role="button"
          tabIndex={0}
-         aria-label={`Open ${project.projectName}`}
+         aria-label={t("card.openProjectAria", {
+            name: project.projectName
+         })}
          onClick={() => onOpenProject(project)}
          onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -70,13 +74,15 @@ export const HomeProjectCard: React.FC<HomeProjectCardProps> = ({
                {getInitials(project.projectName)}
             </span>
             {onOpenSettings && (
-               <Tooltip title="Project settings">
+               <Tooltip title={t("card.projectSettings")}>
                   <Button
                      type="text"
                      size="small"
                      className="home-project-card__icon"
                      icon={<SettingOutlined />}
-                     aria-label={`Settings for ${project.projectName}`}
+                     aria-label={t("card.settingsForAria", {
+                        name: project.projectName
+                     })}
                      onClick={(event) => {
                         event.stopPropagation();
                         onOpenSettings(project);
@@ -102,7 +108,7 @@ export const HomeProjectCard: React.FC<HomeProjectCardProps> = ({
                }}
                className="home-project-card__description"
             >
-               {project.projectDescription || "No description yet."}
+               {project.projectDescription || t("card.noDescription")}
             </Typography.Paragraph>
          </div>
 
@@ -113,7 +119,7 @@ export const HomeProjectCard: React.FC<HomeProjectCardProps> = ({
                icon={<MessageOutlined />}
                onClick={openChat}
             >
-               {isChatEnabled ? "Open Chat" : "Open Project"}
+               {isChatEnabled ? t("card.openChat") : t("card.openProject")}
             </Button>
             {modifiedLabel && (
                <span

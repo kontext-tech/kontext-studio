@@ -5,6 +5,7 @@ import {
    RobotOutlined,
    TableOutlined
 } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { ArtifactOrigin, TriggerActorModel } from "@kontext-tech/schema";
 import { Tag, Tooltip } from "antd";
 import React from "react";
@@ -16,12 +17,20 @@ export interface GeneratedByTagProps {
    createdBy?: TriggerActorModel | null;
 }
 
-const ORIGIN_LABELS: Record<ArtifactOrigin, string> = {
-   upload: "Uploaded",
-   sql_query: "From SQL",
-   agent_python: "Agent code",
-   notebook_run: "Notebook run",
-   chart_compose: "Composed chart"
+const ORIGIN_LABEL_KEYS: Record<ArtifactOrigin, string> = {
+   upload: "generatedBy.uploaded",
+   sql_query: "generatedBy.fromSql",
+   agent_python: "generatedBy.agentCode",
+   notebook_run: "generatedBy.notebookRun",
+   chart_compose: "generatedBy.composedChart"
+};
+
+const ORIGIN_TOOLTIP_KEYS: Record<ArtifactOrigin, string> = {
+   upload: "generatedBy.uploaded",
+   sql_query: "generatedBy.tooltip.sqlQuery",
+   agent_python: "generatedBy.tooltip.agentPython",
+   notebook_run: "generatedBy.tooltip.notebookRun",
+   chart_compose: "generatedBy.tooltip.chartCompose"
 };
 
 const ORIGIN_ICONS: Record<ArtifactOrigin, React.ReactNode> = {
@@ -32,23 +41,23 @@ const ORIGIN_ICONS: Record<ArtifactOrigin, React.ReactNode> = {
    chart_compose: <LineChartOutlined />
 };
 
-const describeActor = (createdBy?: TriggerActorModel | null): string | null => {
+const actorKey = (createdBy?: TriggerActorModel | null): string | null => {
    if (!createdBy) {
       return null;
    }
    switch (createdBy.type) {
       case "Agent":
-         return "an AI agent";
+         return "generatedBy.actor.aiAgent";
       case "Notebook":
-         return "a notebook";
+         return "generatedBy.actor.notebook";
       case "ChatSession":
-         return "a chat session";
+         return "generatedBy.actor.chatSession";
       case "Scheduler":
-         return "a schedule";
+         return "generatedBy.actor.schedule";
       case "System":
          return null;
       default:
-         return "you";
+         return "generatedBy.actor.you";
    }
 };
 
@@ -61,14 +70,18 @@ const GeneratedByTag: React.FC<GeneratedByTagProps> = ({
    origin,
    createdBy
 }) => {
+   const { t } = useTranslation("common");
+
    if (!origin || origin === "upload") {
       return null;
    }
 
-   const label = ORIGIN_LABELS[origin];
-   const actor = describeActor(createdBy);
-   const tooltip = actor
-      ? `${label.replace(/^From /, "Generated from ")} by ${actor}`
+   const label = t(ORIGIN_LABEL_KEYS[origin]);
+   const actorKeyName = actorKey(createdBy);
+   const tooltip = actorKeyName
+      ? t(ORIGIN_TOOLTIP_KEYS[origin], {
+           actor: t(actorKeyName)
+        })
       : label;
 
    return (

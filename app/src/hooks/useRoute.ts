@@ -1,5 +1,6 @@
 import { routeRegistry } from "@/routing";
 import { RouteNames, type RouteConfig, type RoutingContextInfo } from "@/types";
+import { translate } from "@kontext-tech/i18n";
 import type { ProjectModel, ProjectNavModel } from "@kontext-tech/schema";
 import { createRouteHook } from "@kontext-tech/app-runtime/router";
 import { useCallback } from "react";
@@ -134,7 +135,7 @@ export const useRoute = () => {
       ) => {
          const additionalInfo = {
             sessionId,
-            sessionName: sessionName || "Chat Session"
+            sessionName: sessionName || translate("shell", "routes.chatSession")
          };
          return getRoutePath(
             RouteNames.PROJECT_CHAT_SESSION_DETAIL,

@@ -1,6 +1,7 @@
 import { Bubble } from "@ant-design/x";
 import { UserAvatar, UserAvatarById, useUser } from "@kontext-tech/identity";
 import { CopyOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { RobotAvatar, useUiApp } from "@kontext-tech/ui";
 import { Button, Flex } from "antd";
 import React from "react";
@@ -27,6 +28,7 @@ const ChatMessageList: React.FC<ChatMessageListProps> = ({
 }) => {
    const { user } = useUser();
    const { message: messageApi } = useUiApp();
+   const { t } = useTranslation("chat");
    const isOwner = !ownerId || !user?.id || ownerId === user.id;
 
    const handleCopy = async (message: ChatMessage) => {
@@ -40,9 +42,9 @@ const ChatMessageList: React.FC<ChatMessageListProps> = ({
          });
 
          await navigator.clipboard.writeText(contentToCopy);
-         messageApi.success("Copied to clipboard");
+         messageApi.success(t("messageList.copied"));
       } catch {
-         messageApi.error("Failed to copy");
+         messageApi.error(t("messageList.copyFailed"));
       }
    };
 
@@ -94,9 +96,9 @@ const ChatMessageList: React.FC<ChatMessageListProps> = ({
                   size="small"
                   icon={<CopyOutlined />}
                   onClick={() => handleCopy(message)}
-                  title="Copy message"
+                  title={t("actions.copyMessage")}
                >
-                  Copy
+                  {t("actions.copy")}
                </Button>
             </Flex>
          ) : undefined

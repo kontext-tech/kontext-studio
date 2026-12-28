@@ -1,5 +1,6 @@
 import { convertDataTableToRows } from "@kontext-tech/common";
 import { PAGE_SIZE_OPTIONS } from "@kontext-tech/common";
+import { formatNumber, useTranslation } from "@kontext-tech/i18n";
 import type { DataColumn, DataTable } from "@kontext-tech/schema";
 import { Empty, Space, Table, Tooltip, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -22,6 +23,7 @@ const QueryResultsTable: React.FC<QueryResultsTableProps> = ({
    loading = false,
    compact = false
 }) => {
+   const { t } = useTranslation("query");
    const { columns } = result;
 
    // Convert the rows array to objects with column names as keys
@@ -109,7 +111,7 @@ const QueryResultsTable: React.FC<QueryResultsTableProps> = ({
             if (typeof value === "number") {
                return (
                   <Text style={{ fontSize: compact ? "11px" : "12px" }}>
-                     {value.toLocaleString()}
+                     {formatNumber(value)}
                   </Text>
                );
             }
@@ -139,7 +141,7 @@ const QueryResultsTable: React.FC<QueryResultsTableProps> = ({
             emptyText: (
                <Empty
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description="No results found"
+                  description={t("results.noResultsFound")}
                />
             )
          }}
@@ -151,8 +153,16 @@ const QueryResultsTable: React.FC<QueryResultsTableProps> = ({
             pageSizeOptions: PAGE_SIZE_OPTIONS,
             showTotal: (total, range) =>
                compact
-                  ? `${range[0]}-${range[1]} of ${total}`
-                  : `${range[0]}-${range[1]} of ${total} rows`
+                  ? t("results.rangeOfTotal", {
+                       start: range[0],
+                       end: range[1],
+                       total
+                    })
+                  : t("results.rangeOfTotalRows", {
+                       start: range[0],
+                       end: range[1],
+                       total
+                    })
          }}
          scroll={{
             x: compact

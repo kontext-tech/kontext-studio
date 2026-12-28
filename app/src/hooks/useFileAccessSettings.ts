@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { AccountService } from "@kontext-tech/account";
 import { useService } from "@kontext-tech/app-runtime/hooks";
@@ -25,7 +26,7 @@ export function useFileAccessSettings(options?: { enabled?: boolean }) {
          if (!response.succeed || !response.data) {
             throw new Error(
                response.error?.messages?.[0] ??
-                  "Failed to load file access settings."
+                  translate("settings", "fileAccess.loadFailed")
             );
          }
 
@@ -43,7 +44,7 @@ export function useFileAccessSettings(options?: { enabled?: boolean }) {
          if (!response.succeed || !response.data) {
             throw new Error(
                response.error?.messages?.[0] ??
-                  "Failed to update file access settings."
+                  translate("settings", "fileAccess.updateFailed")
             );
          }
 
@@ -62,7 +63,7 @@ export function useFileAccessSettings(options?: { enabled?: boolean }) {
          if (!current.succeed || !current.data) {
             throw new Error(
                current.error?.messages?.[0] ??
-                  "Failed to load file access settings."
+                  translate("settings", "fileAccess.loadFailed")
             );
          }
          if (current.data.allowedPaths.includes(folder)) {
@@ -75,7 +76,7 @@ export function useFileAccessSettings(options?: { enabled?: boolean }) {
          if (!response.succeed || !response.data) {
             throw new Error(
                response.error?.messages?.[0] ??
-                  "Failed to update file access settings."
+                  translate("settings", "fileAccess.updateFailed")
             );
          }
          return response.data;

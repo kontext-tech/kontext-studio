@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { Select, Space, Typography } from "antd";
 import React from "react";
 import {
@@ -36,9 +37,10 @@ export const ColorPaletteSelect: React.FC<ColorPaletteSelectProps> = ({
    onChange,
    disabled = false,
    style,
-   placeholder = "Select color palette",
+   placeholder,
    showLabel = true
 }) => {
+   const { t } = useTranslation("chart");
    const paletteOptions = getColorPaletteOptions();
    const currentPalette = value || DEFAULT_COLOR_PALETTE;
 
@@ -48,14 +50,14 @@ export const ColorPaletteSelect: React.FC<ColorPaletteSelectProps> = ({
          style={{ width: "100%", ...style }}
          size="small"
       >
-         {showLabel && <Text strong>Color Palette</Text>}
+         {showLabel && <Text strong>{t("builder.colorPalette")}</Text>}
 
          <Select
             value={currentPalette}
             onChange={onChange}
             disabled={disabled}
             style={{ width: "100%" }}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t("builder.selectColorPalette")}
             // Custom label render function to show the preview in the select
             labelRender={({ label, value: selectValue }) => {
                const option = paletteOptions.find(

@@ -15,6 +15,7 @@ import type {
 import { createContext, useContext } from "react";
 import { createStore, useStore, type StoreApi } from "zustand";
 import { devtools } from "zustand/middleware";
+import { translate } from "@kontext-tech/i18n";
 import { ChatService } from "../ChatService";
 import type { ArtifactRuntimeEntry } from "./artifactRuntimeReducer";
 import type { ChatSessionService } from "../types/chatSessionService";
@@ -235,7 +236,10 @@ export function createChatSessionStore(): ChatSessionStoreApi {
                initializeChatService: (project, authContext, errorHandler) => {
                   if (!project.id) {
                      set({
-                        error: "Project must have an id to initialize API-based chat service"
+                        error: translate(
+                           "chat",
+                           "errors.projectIdRequiredToInitialize"
+                        )
                      });
                      return;
                   }

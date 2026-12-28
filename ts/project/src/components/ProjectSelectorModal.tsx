@@ -1,4 +1,5 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { Modal } from "antd";
 import { useState } from "react";
@@ -28,6 +29,7 @@ export const ProjectSelectorModal = ({
    onOpenSettings
 }: ProjectSelectorModalProps) => {
    const [isOpen, setIsOpen] = useState(false);
+   const { t } = useTranslation("projects");
 
    const closeModal = () => {
       setIsOpen(false);
@@ -52,7 +54,7 @@ export const ProjectSelectorModal = ({
             collapsed={collapsed}
          />
          <Modal
-            title="Select Project"
+            title={t("selector.selectProject")}
             open={isOpen}
             onCancel={closeModal}
             footer={null}

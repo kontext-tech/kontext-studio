@@ -1,4 +1,5 @@
 import { getUserDisplayName } from "../utils/userUtils";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { UserWithRolesModel } from "@kontext-tech/schema";
 import { Avatar, Space, Tooltip, Typography } from "antd";
 import React, { useMemo } from "react";
@@ -61,6 +62,7 @@ const UserAvatar: React.FC<UserAvatarProps> = ({
    showTooltip = false,
    showLastName = true
 }) => {
+   const { t } = useTranslation("common");
    const initials = useMemo(
       () => getInitials(user?.firstName, user?.lastName),
       [user?.firstName, user?.lastName]
@@ -81,10 +83,10 @@ const UserAvatar: React.FC<UserAvatarProps> = ({
       return {
          displayName: showLastName
             ? resolvedFullName
-            : user.firstName || "User",
+            : user.firstName || t("user.default"),
          fullName: resolvedFullName
       };
-   }, [showLastName, user]);
+   }, [showLastName, t, user]);
 
    const avatarElement = showTooltip ? (
       <Tooltip title={fullName}>

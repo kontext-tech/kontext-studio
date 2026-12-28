@@ -1,4 +1,5 @@
 import { FileTextOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import type {
    NotebookMetadata,
    SidebarTabExtension
@@ -27,6 +28,7 @@ const NotebookSidebar: React.FC<NotebookSidebarProps> = ({
    showSaveAsDraft = true,
    sidebarExtensions = []
 }) => {
+   const { t } = useTranslation("notebook");
    const [form] = Form.useForm();
    const [activeTab, setActiveTab] = useState(
       sidebarExtensions.length > 0 ? sidebarExtensions[0].key : "metadata"
@@ -64,7 +66,7 @@ const NotebookSidebar: React.FC<NotebookSidebarProps> = ({
    const defaultTabs = [
       {
          key: "metadata",
-         label: "Metadata",
+         label: t("sidebar.metadataTab"),
          icon: <FileTextOutlined />,
          children: (
             <div style={{ padding: "8px 0" }}>
@@ -75,10 +77,10 @@ const NotebookSidebar: React.FC<NotebookSidebarProps> = ({
                >
                   <div>
                      <Title level={5} style={{ margin: "0 0 8px 0" }}>
-                        Notebook Metadata
+                        {t("sidebar.metadataTitle")}
                      </Title>
                      <Text type="secondary" style={{ fontSize: "12px" }}>
-                        Configure properties and details for this notebook
+                        {t("sidebar.metadataDescription")}
                      </Text>
                   </div>
                   <div>

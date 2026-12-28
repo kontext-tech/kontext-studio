@@ -1,4 +1,5 @@
 import { EyeOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { Button } from "antd";
 import React from "react";
 import { useNotebookServices } from "../context/NotebookServiceContext";
@@ -11,6 +12,7 @@ import { useNotebookServices } from "../context/NotebookServiceContext";
 const ExecutionRunLink: React.FC<{ executionRunId?: string | null }> = ({
    executionRunId
 }) => {
+   const { t } = useTranslation("notebook");
    const { onViewExecutionRun } = useNotebookServices();
 
    if (!executionRunId || !onViewExecutionRun) {
@@ -31,7 +33,7 @@ const ExecutionRunLink: React.FC<{ executionRunId?: string | null }> = ({
             fontSize: 12
          }}
       >
-         Run details
+         {t("codeBlock.runDetails")}
       </Button>
    );
 };

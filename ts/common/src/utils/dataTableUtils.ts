@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import type {
    ChartSpec,
    DataColumn,
@@ -66,7 +67,7 @@ export function convertDataTableToRows(
          data: [],
          columns: [],
          success: false,
-         errorMessage: "Data table has no columns",
+         errorMessage: translate("common", "dataTable.noColumns"),
          originalRowCount: 0,
          finalRowCount: 0
       };
@@ -77,7 +78,7 @@ export function convertDataTableToRows(
          data: [],
          columns: queryResult.columns.map((col: DataColumn) => col.name),
          success: false,
-         errorMessage: "Data table has no rows",
+         errorMessage: translate("common", "dataTable.noRows"),
          originalRowCount: 0,
          finalRowCount: 0
       };
@@ -92,9 +93,14 @@ export function convertDataTableToRows(
             data: [],
             columns: columnNames,
             success: false,
-            errorMessage: `Required column '${requiredCol}' not found. Available columns: ${columnNames.join(
-               ", "
-            )}`,
+            errorMessage: translate(
+               "common",
+               "dataTable.requiredColumnMissing",
+               {
+                  column: requiredCol,
+                  available: columnNames.join(", ")
+               }
+            ),
             originalRowCount: 0,
             finalRowCount: 0
          };
@@ -173,7 +179,9 @@ export function convertDataTableToRows(
          data: [],
          columns: columnNames,
          success: false,
-         errorMessage: `Failed to convert data table: ${error}`,
+         errorMessage: translate("common", "dataTable.conversionFailed", {
+            error: String(error)
+         }),
          originalRowCount: 0,
          finalRowCount: 0
       };

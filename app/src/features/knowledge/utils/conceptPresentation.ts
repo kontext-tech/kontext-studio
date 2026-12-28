@@ -1,3 +1,4 @@
+import { formatDateTime, translate } from "@kontext-tech/i18n";
 import type {
    OkfConcept,
    OkfConceptView,
@@ -29,85 +30,55 @@ export interface ConceptTemplate {
    body: string;
 }
 
+const CONCEPT_TYPE_LABEL_KEYS: Record<string, string> = {
+   "Metric": "conceptTypes.metric",
+   "Entity": "conceptTypes.entity",
+   "Join": "conceptTypes.join",
+   "Golden Query": "conceptTypes.goldenQuery",
+   "Table": "conceptTypes.table",
+   "Reference": "conceptTypes.reference"
+};
+
+/** Localized display label for a concept type; unknown custom types pass through. */
+export const getConceptTypeLabel = (type: string): string => {
+   const key = CONCEPT_TYPE_LABEL_KEYS[type];
+   return key ? translate("knowledge", key) : type;
+};
+
 /** Starter bodies for the most useful data-analysis concepts. */
-export const CONCEPT_TEMPLATES: ConceptTemplate[] = [
+export const getConceptTemplates = (): ConceptTemplate[] => [
    {
       key: "metric",
-      label: "Metric",
+      label: translate("knowledge", "templates.metric.label"),
       type: "Metric",
-      description: "What a business measure means and how it should be used.",
-      body: `# Definition
-Describe what this metric measures and why it matters.
-
-# Business rules
-Filters, exclusions (e.g. test accounts), grain, and common pitfalls.
-
-# Notes
-Caveats and who approved the definition. Keep executable SQL in a Golden Query concept so the definition stays readable.
-
-# Related
-Link related concepts with markdown links, e.g. [Invoices](/entities/invoices.md).
-`
+      description: translate("knowledge", "templates.metric.description"),
+      body: translate("knowledge", "templates.metric.body")
    },
    {
       key: "entity",
-      label: "Entity",
+      label: translate("knowledge", "templates.entity.label"),
       type: "Entity",
-      description:
-         "The business meaning and grain of a catalog table or dataset.",
-      body: `# Grain
-What one row represents (e.g. one invoice line after cancellations are excluded).
-
-# Business meaning
-What the business calls this dataset and what questions it answers.
-
-# Business rules
-Exclusions, key definitions, and semantics that the catalog schema cannot express.
-The catalog owns the columns, so do not copy the column list here. Set Resource URL in More options to
-kontext://catalog/<connection>/<namespace>/<table> so agents combine this note with live schema.
-
-# Related
-Link related concepts with markdown links, e.g. [Revenue](/metrics/revenue.md).
-`
+      description: translate("knowledge", "templates.entity.description"),
+      body: translate("knowledge", "templates.entity.body")
    },
    {
       key: "join",
-      label: "Join",
+      label: translate("knowledge", "templates.join.label"),
       type: "Join",
-      description:
-         "An approved relationship between datasets and why it is safe.",
-      body: `# Relationship
-Describe which datasets are joined and on which keys; link both concepts with markdown links.
-
-# Cardinality and caveats
-Why this join is safe (one-to-many, deduplication, filters, exclusions) and when not to use it.
-
-# Verification
-What was checked and against which sources.
-`
+      description: translate("knowledge", "templates.join.description"),
+      body: translate("knowledge", "templates.join.body")
    },
    {
       key: "query",
-      label: "Golden query",
+      label: translate("knowledge", "templates.query.label"),
       type: "Golden Query",
-      description: "A reviewed query the agent can reuse instead of guessing.",
-      body: `# Question
-The business question this query answers.
-
-# Computation
-\`\`\`sql
--- Reviewed, runnable SQL.
-SELECT ...
-\`\`\`
-
-# Notes
-Parameters and when to use this query.
-`
+      description: translate("knowledge", "templates.query.description"),
+      body: translate("knowledge", "templates.query.body")
    }
 ];
 
 export const getConceptTitle = (concept: OkfConcept): string =>
-   concept.title || concept.id || "Untitled concept";
+   concept.title || concept.id || translate("knowledge", "concept.untitled");
 
 const slugifyTitle = (title: string): string => {
    const slug = title
@@ -158,11 +129,20 @@ export const getConceptStatus = (
    switch (raw) {
       case "":
       case STABLE_STATUS:
-         return { label: "stable", color: "green" };
+         return {
+            label: translate("knowledge", "status.stable"),
+            color: "green"
+         };
       case DRAFT_STATUS:
-         return { label: "draft", color: "gold" };
+         return {
+            label: translate("knowledge", "status.draft"),
+            color: "gold"
+         };
       case DEPRECATED_STATUS:
-         return { label: "deprecated", color: "red" };
+         return {
+            label: translate("knowledge", "status.deprecated"),
+            color: "red"
+         };
       default:
          return { label: raw, color: "orange" };
    }
@@ -219,20 +199,24 @@ export const getTrustTierPresentation = (
    if (concept.trustTier === "human-reviewed") {
       return {
          tier: concept.trustTier,
-         label: "Human-reviewed",
+         label: translate("knowledge", "trust.humanReviewed"),
          color: "green"
       };
    }
-   return { tier: concept.trustTier, label: "Unverified", color: "default" };
+   return {
+      tier: concept.trustTier,
+      label: translate("knowledge", "trust.unverified"),
+      color: "default"
+   };
 };
 
 const UUID_PATTERN =
    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const ACTOR_SCHEME_LABELS: Record<string, string> = {
-   human: "User",
-   team: "Team",
-   process: "Process"
+const ACTOR_SCHEME_KEYS: Record<string, string> = {
+   human: "actor.user",
+   team: "actor.team",
+   process: "actor.process"
 };
 
 /**
@@ -249,7 +233,8 @@ export const formatActor = (actor?: string): string => {
    if (colon > 0 && (slash === -1 || colon < slash)) {
       const scheme = actor.slice(0, colon).toLowerCase();
       const id = actor.slice(colon + 1);
-      const label = ACTOR_SCHEME_LABELS[scheme] ?? scheme;
+      const labelKey = ACTOR_SCHEME_KEYS[scheme];
+      const label = labelKey ? translate("knowledge", labelKey) : scheme;
       if (UUID_PATTERN.test(id)) {
          return `${label} ${id.slice(0, 8)}`;
       }
@@ -263,7 +248,7 @@ export const formatConceptDate = (value?: string): string => {
       return "";
    }
    const parsed = parseOkfDate(value);
-   return parsed !== null ? new Date(parsed).toLocaleString() : value;
+   return parsed !== null ? formatDateTime(parsed) : value;
 };
 
 /**

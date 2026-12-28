@@ -1,4 +1,5 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import { useUserStore } from "@kontext-tech/identity";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +18,8 @@ export function useFoundationModels(
 
          if (!response.succeed || !response.data) {
             throw new Error(
-               response.error?.title || "Failed to fetch model catalog"
+               response.error?.title ||
+                  translate("account", "errors.fetchCatalog")
             );
          }
 

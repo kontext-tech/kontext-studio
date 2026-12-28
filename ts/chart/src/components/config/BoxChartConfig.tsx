@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    BoxChartTypeSchema,
    type BoxChartConfig as BoxChartConfigType
@@ -15,16 +16,16 @@ const BOX_TYPES = Object.values(BoxChartTypeSchema.enum);
 export const BoxChartConfig: React.FC<
    BaseChartConfigProps<BoxChartConfigType>
 > = ({ config, availableColumns, onChange, readonly = false }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
-         <Text type="secondary">
-            Box charts summarize the spread of values across categories.
-         </Text>
+         <Text type="secondary">{t("descriptions.box")}</Text>
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Category <Text type="danger">*</Text>
+                  {t("config.category")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -33,7 +34,7 @@ export const BoxChartConfig: React.FC<
                   onChange={(value: string) => onChange({ xField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select category field"
+                  placeholder={t("config.selectCategoryField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -47,7 +48,7 @@ export const BoxChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Value <Text type="danger">*</Text>
+                  {t("config.value")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -56,7 +57,7 @@ export const BoxChartConfig: React.FC<
                   onChange={(value: string) => onChange({ yField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select value field"
+                  placeholder={t("config.selectValueField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -69,7 +70,7 @@ export const BoxChartConfig: React.FC<
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Series</Text>
+               <Text strong>{t("config.series")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -79,10 +80,10 @@ export const BoxChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select grouping field"
+                  placeholder={t("config.selectGroupingField")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
                         {col.name} ({col.type})
@@ -94,7 +95,7 @@ export const BoxChartConfig: React.FC<
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Box Type</Text>
+               <Text strong>{t("config.boxType")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -107,7 +108,9 @@ export const BoxChartConfig: React.FC<
                >
                   {BOX_TYPES.map((boxType) => (
                      <Option key={boxType} value={boxType}>
-                        {boxType === "box" ? "Raw Data" : "Preprocessed"}
+                        {boxType === "box"
+                           ? t("config.rawData")
+                           : t("config.preprocessed")}
                      </Option>
                   ))}
                </Select>
