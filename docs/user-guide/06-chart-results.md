@@ -24,13 +24,13 @@ configuration and data together, so a chart reopens exactly as you left it.
 ## Adjust a chart
 
 Select **Edit** on a `.chart` file, or **Configure Chart** on a notebook chart
-block. The editor exposes the chart type, the color palette, the number format,
-and the field mapping: category and value, aggregation, series grouping,
-stacking, and grouping of side-by-side series. The preview updates as you change
-a setting; **Save to File** saves a `.chart` file and **Save Chart** saves a
-notebook chart block.
+block. The editor sets the chart type, color palette, number format, and field
+mapping: category and value, aggregation, series grouping, stacking, and
+grouping of side-by-side series. The preview updates as you change a setting;
+**Save to File** saves a `.chart` file and **Save Chart** saves a notebook
+chart block.
 
-Charts read either embedded data or a saved data table, and a chart built from a
+Charts read embedded data or a saved data table, and a chart built from a
 notebook query points at that result table.
 
 <!-- docs:capture 06-chart-results#2 hash=607bf0d73b04 -->

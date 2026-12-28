@@ -264,7 +264,7 @@ const ChatSessionDetailPageInternal = ({
       catalogConnection?.readinessReason === "queued"
          ? "This data source is queued for its initial sync."
          : catalogConnection?.readinessReason === "running"
-           ? "This data source is syncing right now."
+           ? "This data source is syncing."
            : catalogConnection?.readinessReason === "failed"
              ? catalogConnection.lastSyncError ||
                "The latest data source sync failed."
@@ -401,10 +401,6 @@ const ChatSessionDetailPageInternal = ({
 
                         <ChatMessagesView
                            messages={messages}
-                           onPromptClick={async (msg: string) => {
-                              if (isAvailable && canManageSession)
-                                 await sendMessage(msg);
-                           }}
                            isMessagesLoading={isMessagesLoading}
                            ownerId={
                               isLocalMode ? undefined : chatSession?.ownerId

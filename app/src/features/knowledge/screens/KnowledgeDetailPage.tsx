@@ -91,7 +91,7 @@ const KnowledgeDetailPage = () => {
       modal.confirm({
          title: `Delete "${title}"?`,
          content:
-            "This removes the concept from the durable OKF store and its knowledge-index projection.",
+            "This permanently deletes the concept and removes it from agent search.",
          okText: "Delete",
          okButtonProps: { danger: true },
          onOk: async () => {
@@ -126,7 +126,7 @@ const KnowledgeDetailPage = () => {
    return (
       <PageContainer
          title={concept ? getConceptTitle(concept) : "Knowledge Concept"}
-         description="Curated knowledge concept."
+         description="Curated business concept."
          routeName={RouteNames.PROJECT_KNOWLEDGE_DETAIL}
          project={currentProject}
          actions={
@@ -207,7 +207,7 @@ const KnowledgeDetailPage = () => {
                                 formatConceptDate(
                                    concept.attestation.stale_after
                                 ) || concept.attestation.stale_after
-                             }. Agents stop using it until it is verified again — click Verify after checking it against its sources.`
+                             }. Agents stop using it until you verify it again. Check it against its sources, then select Verify.`
                            : "Its review date could not be read. Verify it to refresh the review date."
                      }
                   />
@@ -235,7 +235,7 @@ const KnowledgeDetailPage = () => {
                               </Typography.Link>
                            </Space>
                         ) : (
-                           "Deprecated — retired and no longer served to agents."
+                           "Deprecated — retired and no longer used by agents."
                         )
                      }
                   />

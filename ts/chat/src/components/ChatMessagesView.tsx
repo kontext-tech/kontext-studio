@@ -7,7 +7,6 @@ import type { MarkdownImageBlobResolver } from "./MarkdownRenderer";
 
 export interface ChatMessagesViewProps {
    messages: ChatMessage[];
-   onPromptClick: (msg: string) => void;
    isMessagesLoading?: boolean;
    ownerId?: string;
    resolveImageBlob?: MarkdownImageBlobResolver;
@@ -19,7 +18,6 @@ export interface ChatMessagesViewProps {
 
 const ChatMessagesView: React.FC<ChatMessagesViewProps> = ({
    messages,
-   onPromptClick,
    isMessagesLoading,
    ownerId,
    resolveImageBlob,
@@ -65,10 +63,7 @@ const ChatMessagesView: React.FC<ChatMessagesViewProps> = ({
                         width: "100%"
                      }}
                   >
-                     <ChatWelcome
-                        onPromptClick={onPromptClick}
-                        showPrompts={false}
-                     />
+                     <ChatWelcome />
                   </div>
                )}
             </>

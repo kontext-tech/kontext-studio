@@ -95,20 +95,16 @@ const HomePage = () => {
       needsSetup,
       modelLabel,
       dataLabel
-   } = useWorkspaceReadiness(projects);
+   } = useWorkspaceReadiness();
 
-   // Optional tooling stays visible but comes last, and drops out of the
-   // checklist once it is ready so the checklist only lists what needs attention.
+   // Optional tooling stays visible while the checklist is open, but comes
+   // last and does not keep the panel open on its own.
    const visibleReadinessItems = useMemo(() => {
       const ordered = [...readinessItems].sort(
          (a, b) => Number(Boolean(a.optional)) - Number(Boolean(b.optional))
       );
       return ordered.filter((item) => !item.optional || item.state !== "ready");
    }, [readinessItems]);
-
-   const hasOptionalSetup = visibleReadinessItems.some(
-      (item) => item.optional && item.state !== "ready"
-   );
 
    const homeStyle = useMemo(
       () =>
@@ -308,13 +304,13 @@ const HomePage = () => {
    );
 
    const renderSetup = () =>
-      (needsSetup || hasOptionalSetup) && visibleReadinessItems.length > 0 ? (
+      needsSetup && visibleReadinessItems.length > 0 ? (
          <section className="home-setup" aria-label="Workspace setup">
             <div className="home-setup__intro">
                <span className="home-setup__badge">Setup</span>
                <Text strong>Finish setting up your workspace</Text>
                <Text type="secondary">
-                  Finish these steps to reach your first answer. Analysis tools
+                  Complete these steps to get your first answer. Analysis tools
                   are optional.
                </Text>
             </div>
@@ -430,7 +426,7 @@ const HomePage = () => {
                <p className="home-empty__copy">
                   {hasActiveFilters
                      ? "Clear the search to see every project."
-                     : "A project holds your data sources, files, chats, and the notebooks the agent builds for you."}
+                     : "A project holds your data sources, files, chats, and agent-built notebooks."}
                </p>
                <Space wrap>
                   {hasActiveFilters ? (

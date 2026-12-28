@@ -1,7 +1,7 @@
 # Python environment
 
-Notebook and chat Python blocks do not run in the server process. They run in a
-managed runtime that Kontext inspects and can prepare for you.
+Notebook and chat Python blocks run in a managed runtime, not the server
+process. Kontext can inspect and prepare it for you.
 
 ## Runtime details
 
@@ -21,10 +21,9 @@ package source, and package count.
 Each chat can change this in the composer. Existing chats keep their own mode.
 The default is **Ask first**.
 
-The local runtime ships with a configured profile but is not prepared until you
-ask: **Prepare Environment** bootstraps the managed runtime, and **Refresh**
-re-reads its state. Prepare once after installation. You can also install extra
-packages from the same page; re-preparing the environment removes them.
+The runtime starts with a configured profile but is not prepared until you
+select **Prepare Environment**. **Refresh** re-reads its state. Install extra
+packages from the same page; re-preparing removes them.
 
 <!-- docs:capture 12-python-environment hash=d7d66b38cb22 -->
 1. **Python Environment** reports the runtime identity, backend, Python version, profile, package count, and preparation status, with actions to prepare or refresh the runtime and install extra packages.

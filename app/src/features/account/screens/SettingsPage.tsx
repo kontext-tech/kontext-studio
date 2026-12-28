@@ -70,18 +70,17 @@ const SettingsPage = () => {
    return (
       <PageContainer
          title="Settings"
-         description="Configure AI models, the Python runtime, and file access for this installation."
+         description="Configure AI models, Python, and file access."
          routeName={RouteNames.USER_SETTINGS}
          showBreadcrumb={false}
          subContent={
             <span>
-               These settings apply to this Kontext installation, not to a
-               single project.
+               Applies to this Kontext installation, not a single project.
             </span>
          }
       >
          {sections.length === 0 ? (
-            <Empty description="No settings are available in this deployment." />
+            <Empty description="No settings are available here." />
          ) : (
             <Tabs
                tabPosition="left"

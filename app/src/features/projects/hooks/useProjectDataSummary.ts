@@ -1,9 +1,14 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useService } from "@kontext-tech/app-runtime/hooks";
-import { useFileService } from "@kontext-tech/file";
+import { FileService, useFileService } from "@kontext-tech/file";
 import { CatalogService } from "@kontext-tech/project";
-import type { CatalogConnection, FileFormatType } from "@kontext-tech/schema";
-import { useQuery } from "@tanstack/react-query";
+import type {
+   CatalogConnection,
+   FileFormatType,
+   ProjectModel
+} from "@kontext-tech/schema";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 
 export const SOURCE_FILE_TYPES: FileFormatType[] = [
    "CSV",
@@ -17,6 +22,54 @@ export const SOURCE_FILE_TYPES: FileFormatType[] = [
    "Text"
 ];
 
+const sourceFilesQueryOptions = (
+   fileService: FileService,
+   projectId?: string
+) => ({
+   queryKey: ["project", projectId, "data-summary", "source-files"] as const,
+   enabled: Boolean(projectId),
+   staleTime: 30_000,
+   queryFn: async () => {
+      if (!projectId) {
+         throw new Error("No project to check");
+      }
+      const response = await fileService.getPaginatedFiles(
+         projectId,
+         1,
+         1,
+         undefined,
+         SOURCE_FILE_TYPES
+      );
+      if (!response.succeed || !response.data) {
+         throw new Error("Failed to load project files");
+      }
+      return response.data.totalCount;
+   }
+});
+
+const connectionsQueryOptions = (
+   catalogService: CatalogService,
+   projectId?: string
+) => ({
+   queryKey: ["project", projectId, "data-summary", "connections"] as const,
+   enabled: Boolean(projectId),
+   staleTime: 30_000,
+   queryFn: async () => {
+      if (!projectId) {
+         throw new Error("No project to check");
+      }
+      const response = await catalogService.listConnections(projectId);
+      if (!response.succeed || !response.data) {
+         throw new Error("Failed to load data sources");
+      }
+      return response.data;
+   }
+});
+
+const isExternalConnection = (connection: CatalogConnection) =>
+   connection.enabled !== false &&
+   connection.providerKind !== "iceberg_internal";
+
 /**
  * Whether a project has data to analyze: an uploaded document or a connection
  * beyond the default internal lakehouse.
@@ -26,49 +79,16 @@ export function useProjectDataSummary(projectId?: string) {
    const fileService = useFileService(apiErrorHandler);
    const catalogService = useService(CatalogService, apiErrorHandler);
 
-   const sourceFilesQuery = useQuery<number>({
-      queryKey: ["project", projectId, "data-summary", "source-files"],
-      enabled: Boolean(projectId),
-      staleTime: 30_000,
-      queryFn: async () => {
-         if (!projectId) {
-            throw new Error("No project to check");
-         }
-         const response = await fileService.getPaginatedFiles(
-            projectId,
-            1,
-            1,
-            undefined,
-            SOURCE_FILE_TYPES
-         );
-         if (!response.succeed || !response.data) {
-            throw new Error("Failed to load project files");
-         }
-         return response.data.totalCount;
-      }
-   });
-
-   const connectionsQuery = useQuery<CatalogConnection[]>({
-      queryKey: ["project", projectId, "data-summary", "connections"],
-      enabled: Boolean(projectId),
-      staleTime: 30_000,
-      queryFn: async () => {
-         if (!projectId) {
-            throw new Error("No project to check");
-         }
-         const response = await catalogService.listConnections(projectId);
-         if (!response.succeed || !response.data) {
-            throw new Error("Failed to load data sources");
-         }
-         return response.data;
-      }
-   });
+   const sourceFilesQuery = useQuery(
+      sourceFilesQueryOptions(fileService, projectId)
+   );
+   const connectionsQuery = useQuery(
+      connectionsQueryOptions(catalogService, projectId)
+   );
 
    const fileCount = sourceFilesQuery.data ?? 0;
    const externalSourceCount = (connectionsQuery.data ?? []).filter(
-      (connection) =>
-         connection.enabled !== false &&
-         connection.providerKind !== "iceberg_internal"
+      isExternalConnection
    ).length;
 
    return {
@@ -77,5 +97,64 @@ export function useProjectDataSummary(projectId?: string) {
       hasData: fileCount > 0 || externalSourceCount > 0,
       isLoading: sourceFilesQuery.isLoading || connectionsQuery.isLoading,
       isError: sourceFilesQuery.isError || connectionsQuery.isError
+   };
+}
+
+export interface WorkspaceDataSummary {
+   fileCount: number;
+   externalSourceCount: number;
+   hasData: boolean;
+   isLoading: boolean;
+   isError: boolean;
+}
+
+/** Workspace-wide data readiness: true when any project has data. */
+export function useWorkspaceDataSummary(
+   projects: ProjectModel[] = []
+): WorkspaceDataSummary {
+   const apiErrorHandler = useApiErrorHandler();
+   const fileService = useFileService(apiErrorHandler);
+   const catalogService = useService(CatalogService, apiErrorHandler);
+
+   const projectIds = useMemo(
+      () =>
+         projects
+            .map((project) => project.id)
+            .filter((id): id is string => Boolean(id)),
+      [projects]
+   );
+
+   const sourceFilesQueries = useQueries({
+      queries: projectIds.map((projectId) =>
+         sourceFilesQueryOptions(fileService, projectId)
+      )
+   });
+   const connectionsQueries = useQueries({
+      queries: projectIds.map((projectId) =>
+         connectionsQueryOptions(catalogService, projectId)
+      )
+   });
+
+   const fileCount = sourceFilesQueries.reduce(
+      (total, query) => total + (query.data ?? 0),
+      0
+   );
+   const externalSourceCount = connectionsQueries.reduce(
+      (total, query) =>
+         total + (query.data ?? []).filter(isExternalConnection).length,
+      0
+   );
+
+   return {
+      fileCount,
+      externalSourceCount,
+      hasData: fileCount > 0 || externalSourceCount > 0,
+      isLoading:
+         projectIds.length > 0 &&
+         (sourceFilesQueries.some((query) => query.isLoading) ||
+            connectionsQueries.some((query) => query.isLoading)),
+      isError:
+         sourceFilesQueries.some((query) => query.isError) ||
+         connectionsQueries.some((query) => query.isError)
    };
 }

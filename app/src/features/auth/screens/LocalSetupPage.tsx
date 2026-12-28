@@ -92,7 +92,7 @@ const LocalSetupPage = () => {
          const loadedUser = await fetchUser(apiErrorHandler);
          if (!loadedUser) {
             throw new Error(
-               "Local setup completed, but the user profile could not be loaded."
+               "Setup completed, but your profile could not be loaded."
             );
          }
          window.localStorage.setItem(
@@ -128,9 +128,8 @@ const LocalSetupPage = () => {
          <MetaTags title="Local Setup" />
          <h1>Set up Kontext Studio</h1>
          <Paragraph type="secondary">
-            Kontext Studio uses a local profile instead of an email/password
-            sign-in flow. Create it once and the app will reuse it on subsequent
-            launches.
+            Create a local profile to sign in on this machine. Kontext saves it
+            and uses it on future launches.
          </Paragraph>
          <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
             <Form.Item

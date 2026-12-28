@@ -1,9 +1,8 @@
 # Use the desktop app
 
-The desktop app includes Kontext Studio, its Python runtime, and the packages
-notebooks need. There is no separate Python install and no terminal step. The
-download is large — several hundred megabytes — because the analysis runtime is
-bundled.
+The desktop app bundles Kontext Studio, its Python runtime, and the packages
+notebooks need — no separate Python install or terminal step. The download is
+several hundred megabytes because the runtime is bundled.
 
 ## Download
 

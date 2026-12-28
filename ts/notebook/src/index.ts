@@ -21,7 +21,6 @@ export {
 export { useNotebookDataReference } from "./hooks/useInlineData";
 export {
    useNotebookFileHelpers,
-   useNotebookFileWorkflow,
    type UseNotebookFileHelpersReturn
 } from "./hooks/useNotebookFileHelpers";
 

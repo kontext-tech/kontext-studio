@@ -1,6 +1,6 @@
 # Browse and manage files
 
-**Files** is the project's storage. It holds uploads, notes, notebooks, and saved
+**Files** is the project's storage. It holds uploads, notes, notebooks, and
 query results, and every entry is a real file in the project directory on your
 machine.
 

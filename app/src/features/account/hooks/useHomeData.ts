@@ -1,10 +1,11 @@
-import { useProjectDataSummary } from "@/features/projects/hooks/useProjectDataSummary";
+import { useWorkspaceDataSummary } from "@/features/projects/hooks/useProjectDataSummary";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { usePythonEnvironment } from "@/hooks/usePythonEnvironment";
 import { useDataService, useService } from "@kontext-tech/app-runtime/hooks";
 import { ModelProviderService } from "@kontext-tech/account";
 import { ChatService } from "@kontext-tech/chat";
-import { useFileService } from "@kontext-tech/file";
+import { FileService, useFileService } from "@kontext-tech/file";
+import { ProjectService } from "@kontext-tech/project";
 import {
    SiteFeature,
    type ChatSessionModel,
@@ -13,7 +14,7 @@ import {
    type ProjectModel
 } from "@kontext-tech/schema";
 import { useSiteConfigStore } from "@kontext-tech/common";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 export type ReadinessState = "loading" | "ready" | "missing" | "unknown";
@@ -36,6 +37,58 @@ const ARTIFACT_FILE_TYPES: FileFormatType[] = [
    "DataTable",
    "Notebook"
 ];
+
+const PROJECTS_PAGE_SIZE = 100;
+
+async function fetchAllProjects(
+   projectService: ProjectService
+): Promise<ProjectModel[]> {
+   const firstPage = await projectService.getFilteredProjects(
+      undefined,
+      1,
+      PROJECTS_PAGE_SIZE
+   );
+   if (!firstPage.succeed || !firstPage.data) {
+      throw new Error(firstPage.error?.title || "Failed to load projects");
+   }
+
+   const projects = [...firstPage.data.items];
+   const totalPages = firstPage.data.totalPages ?? 1;
+   for (let pageIndex = 2; pageIndex <= totalPages; pageIndex += 1) {
+      const page = await projectService.getFilteredProjects(
+         undefined,
+         pageIndex,
+         PROJECTS_PAGE_SIZE
+      );
+      if (!page.succeed || !page.data) {
+         throw new Error(page.error?.title || "Failed to load projects");
+      }
+      projects.push(...page.data.items);
+   }
+
+   return projects;
+}
+
+const artifactsQueryOptions = (
+   fileService: FileService,
+   projectId: string
+) => ({
+   queryKey: ["home", "readiness", "artifacts", projectId] as const,
+   staleTime: 30_000,
+   queryFn: async () => {
+      const response = await fileService.getPaginatedFiles(
+         projectId,
+         1,
+         1,
+         undefined,
+         ARTIFACT_FILE_TYPES
+      );
+      if (!response.succeed || !response.data) {
+         throw new Error("Failed to load project outputs");
+      }
+      return response.data.totalCount;
+   }
+});
 
 const sessionTimestamp = (session: ChatSessionModel) =>
    new Date(session.dateModified ?? session.dateCreated).getTime();
@@ -108,9 +161,10 @@ export function useRecentChats(projects: ProjectModel[], limit = 4) {
  * Setup state for the local workspace. Only checks the pieces the running
  * profile exposes; anything unavailable in this deployment is omitted.
  *
- * Data and first-output checks follow the most recently touched project.
+ * Data and first-output checks cover every project, so an empty project does
+ * not make a workspace with existing data look incomplete.
  */
-export function useWorkspaceReadiness(projects: ProjectModel[] = []) {
+export function useWorkspaceReadiness() {
    const apiErrorHandler = useApiErrorHandler();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
    const features = siteConfig?.features ?? [];
@@ -124,17 +178,33 @@ export function useWorkspaceReadiness(projects: ProjectModel[] = []) {
       ModelProviderService,
       apiErrorHandler
    );
+   const projectService = useService(ProjectService, apiErrorHandler);
    const fileService = useFileService(apiErrorHandler);
 
+   const projectsQuery = useQuery<ProjectModel[]>({
+      queryKey: ["home", "readiness", "projects"],
+      staleTime: 30_000,
+      queryFn: () => fetchAllProjects(projectService)
+   });
+   const allProjects = useMemo(
+      () => projectsQuery.data ?? [],
+      [projectsQuery.data]
+   );
    const latestProject = useMemo(
       () =>
-         [...projects].sort(
+         [...allProjects].sort(
             (a, b) => projectTimestamp(b) - projectTimestamp(a)
          )[0],
-      [projects]
+      [allProjects]
    );
-   const projectId = latestProject?.id;
-   const dataSummary = useProjectDataSummary(projectId);
+   const projectIds = useMemo(
+      () =>
+         allProjects
+            .map((project) => project.id)
+            .filter((id): id is string => Boolean(id)),
+      [allProjects]
+   );
+   const workspaceData = useWorkspaceDataSummary(allProjects);
 
    const modelsQuery = useQuery<ModelConnection[]>({
       queryKey: ["home", "model-connections"],
@@ -149,26 +219,10 @@ export function useWorkspaceReadiness(projects: ProjectModel[] = []) {
       }
    });
 
-   const artifactsQuery = useQuery<number>({
-      queryKey: ["home", "readiness", "artifacts", projectId],
-      enabled: Boolean(projectId),
-      staleTime: 30_000,
-      queryFn: async () => {
-         if (!projectId) {
-            throw new Error("No project to check");
-         }
-         const response = await fileService.getPaginatedFiles(
-            projectId,
-            1,
-            1,
-            undefined,
-            ARTIFACT_FILE_TYPES
-         );
-         if (!response.succeed || !response.data) {
-            throw new Error("Failed to load project outputs");
-         }
-         return response.data.totalCount;
-      }
+   const artifactQueries = useQueries({
+      queries: projectIds.map((projectId) =>
+         artifactsQueryOptions(fileService, projectId)
+      )
    });
 
    const python = usePythonEnvironment({ enabled: hasPythonEnvironment });
@@ -213,25 +267,16 @@ export function useWorkspaceReadiness(projects: ProjectModel[] = []) {
       : null;
 
    const dataItem: ReadinessItem = (() => {
-      if (!projectId) {
-         return {
-            key: "data",
-            state: "missing",
-            title: "Data",
-            detail: "Create a project, then add a file or connect a database"
-         };
-      }
-
-      if (dataSummary.isLoading) {
+      if (projectsQuery.isLoading) {
          return {
             key: "data",
             state: "loading",
             title: "Data",
-            detail: "Checking the latest project..."
+            detail: "Checking your projects..."
          };
       }
 
-      if (dataSummary.isError) {
+      if (projectsQuery.isError) {
          return {
             key: "data",
             state: "unknown",
@@ -240,25 +285,52 @@ export function useWorkspaceReadiness(projects: ProjectModel[] = []) {
          };
       }
 
-      if (dataSummary.fileCount > 0) {
+      if (allProjects.length === 0) {
          return {
             key: "data",
-            state: "ready",
+            state: "missing",
             title: "Data",
-            detail: `${dataSummary.fileCount} ${
-               dataSummary.fileCount === 1 ? "file" : "files"
-            } in ${latestProject?.projectName}`
+            detail: "Create a project, then add a file or connect a database"
          };
       }
 
-      if (dataSummary.externalSourceCount > 0) {
+      if (workspaceData.isLoading) {
+         return {
+            key: "data",
+            state: "loading",
+            title: "Data",
+            detail: "Checking your projects..."
+         };
+      }
+
+      if (workspaceData.fileCount > 0) {
          return {
             key: "data",
             state: "ready",
             title: "Data",
-            detail: `${dataSummary.externalSourceCount} external ${
-               dataSummary.externalSourceCount === 1 ? "source" : "sources"
+            detail: `${workspaceData.fileCount} ${
+               workspaceData.fileCount === 1 ? "file" : "files"
+            } in your workspace`
+         };
+      }
+
+      if (workspaceData.externalSourceCount > 0) {
+         return {
+            key: "data",
+            state: "ready",
+            title: "Data",
+            detail: `${workspaceData.externalSourceCount} external ${
+               workspaceData.externalSourceCount === 1 ? "source" : "sources"
             } connected`
+         };
+      }
+
+      if (workspaceData.isError) {
+         return {
+            key: "data",
+            state: "unknown",
+            title: "Data",
+            detail: "Status unavailable"
          };
       }
 
@@ -270,39 +342,68 @@ export function useWorkspaceReadiness(projects: ProjectModel[] = []) {
       };
    })();
 
-   const artifactItem: ReadinessItem | null = projectId
-      ? (() => {
-           if (artifactsQuery.isLoading) {
-              return {
-                 key: "artifact",
-                 state: "loading",
-                 title: "First output",
-                 detail: "Checking saved results..."
-              };
-           }
+   const artifactItem: ReadinessItem | null = (() => {
+      if (projectsQuery.isLoading) {
+         return {
+            key: "artifact",
+            state: "loading",
+            title: "First output",
+            detail: "Checking saved results..."
+         };
+      }
 
-           if (artifactsQuery.isError) {
-              return {
-                 key: "artifact",
-                 state: "unknown",
-                 title: "First output",
-                 detail: "Status unavailable"
-              };
-           }
+      if (projectsQuery.isError) {
+         return {
+            key: "artifact",
+            state: "unknown",
+            title: "First output",
+            detail: "Status unavailable"
+         };
+      }
 
-           const count = artifactsQuery.data ?? 0;
+      if (allProjects.length === 0) {
+         return null;
+      }
 
-           return {
-              key: "artifact",
-              state: count > 0 ? "ready" : "missing",
-              title: "First output",
-              detail:
-                 count > 0
-                    ? `${count} saved ${count === 1 ? "result" : "results"}`
-                    : "Ask a question and keep the chart, table, or notebook"
-           };
-        })()
-      : null;
+      if (artifactQueries.some((query) => query.isLoading)) {
+         return {
+            key: "artifact",
+            state: "loading",
+            title: "First output",
+            detail: "Checking saved results..."
+         };
+      }
+
+      const count = artifactQueries.reduce(
+         (total, query) => total + (query.data ?? 0),
+         0
+      );
+
+      if (count > 0) {
+         return {
+            key: "artifact",
+            state: "ready",
+            title: "First output",
+            detail: `${count} saved ${count === 1 ? "result" : "results"}`
+         };
+      }
+
+      if (artifactQueries.some((query) => query.isError)) {
+         return {
+            key: "artifact",
+            state: "unknown",
+            title: "First output",
+            detail: "Status unavailable"
+         };
+      }
+
+      return {
+         key: "artifact",
+         state: "missing",
+         title: "First output",
+         detail: "Ask a question and keep the chart, table, or notebook"
+      };
+   })();
 
    const pythonItem: ReadinessItem | null = hasPythonEnvironment
       ? (() => {

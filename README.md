@@ -33,11 +33,11 @@ inspect and re-run.
 - **Your models** — Ollama or LM Studio locally, or cloud providers such as
   OpenAI, Anthropic, Gemini, and Bedrock.
 - **Grounded context** — curated definitions for metrics, joins, and golden
-  queries, with suggested definitions you review.
+  queries you can review before agents use them.
 - **Local workspace, explicit model data sharing** — the app, API, job worker,
   SQL, and Python kernels run on your machine. Cloud models receive the prompt
-  and included schema, samples, query-result previews, and tool outputs; use
-  Ollama or LM Studio on your machine to keep model processing local too.
+  and included schema, samples, query results, and tool outputs; use Ollama or
+  LM Studio to keep model processing local too.
 
 ## Install
 
@@ -51,7 +51,7 @@ for your machine:
 - Windows x64: `Kontext-Studio-<version>-Windows-x64.exe`
 
 Intel Macs can use the command-line install below. The app bundles Python and
-the analysis packages; no toolchain is required. First-launch notes for the
+the analysis packages, so no toolchain is required. First-launch notes for the
 unsigned beta (macOS) and Windows are in the
 [desktop guide](docs/user-guide/16-desktop-app.md).
 

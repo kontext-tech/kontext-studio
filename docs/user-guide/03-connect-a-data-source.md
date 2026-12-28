@@ -6,10 +6,9 @@ lakehouse, and you can add external databases beside it.
 ## The default lakehouse
 
 **Default Lakehouse** is an Iceberg catalog that Kontext Studio manages for the
-project. It needs no credentials, it is always present, and it is where imported
-files and generated artifacts are registered. Agents and the query editor can
-read it without extra setup, which is why a new project can answer questions
-before you connect anything else.
+project. It needs no credentials, is always present, and stores imported files
+and generated artifacts. Agents and the query editor can read it with no extra
+setup, so a new project can answer questions before you connect anything else.
 
 ## Supported sources
 

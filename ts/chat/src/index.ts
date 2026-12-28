@@ -22,7 +22,6 @@ export type { ChatMessagesViewProps } from "./components/ChatMessagesView";
 export { default as ChatSessionList } from "./components/ChatSessionList";
 export type { ChatSessionListProps } from "./components/ChatSessionList";
 export { default as ChatWelcome } from "./components/ChatWelcome";
-export type { ChatWelcomeProps } from "./components/ChatWelcome";
 export { default as MarkdownRenderer } from "./components/MarkdownRenderer";
 export type {
    MarkdownImageBlobResolver,

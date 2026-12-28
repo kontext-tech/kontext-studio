@@ -268,7 +268,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                   >
                      <LoadingSpinner />
                      <Typography.Text type="secondary">
-                        Loading available sources...
+                        Loading data sources...
                      </Typography.Text>
                   </Flex>
                ) : (
@@ -320,9 +320,8 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                     fontSize: 15
                                  }}
                               >
-                                 Every answer keeps the SQL, Python, chart, or
-                                 notebook behind it — inspect it, re-run it, or
-                                 open it in a notebook.
+                                 Every answer keeps its SQL, Python, chart, or
+                                 notebook — inspect or re-run it.
                               </Typography.Paragraph>
                            </div>
 

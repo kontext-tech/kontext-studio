@@ -22,7 +22,7 @@ export const getHelpLinks = (): HelpLink[] => [
       icon: React.createElement(BookOutlined),
       label: "Docs",
       url: getDocsUrl(),
-      description: "Access comprehensive documentation and guides"
+      description: "Read the documentation and guides"
    },
    {
       key: "about",
@@ -36,7 +36,7 @@ export const getHelpLinks = (): HelpLink[] => [
       icon: React.createElement(UserOutlined),
       label: "Contact",
       url: getPlatformPageUrl("contact"),
-      description: "Get in touch with our support team"
+      description: "Contact the Kontext team"
    },
    {
       key: "license",
@@ -50,7 +50,7 @@ export const getHelpLinks = (): HelpLink[] => [
       icon: React.createElement(FileTextOutlined),
       label: "Third-party notices",
       url: "https://github.com/kontext-tech/kontext-studio/blob/main/THIRD_PARTY_NOTICES.md",
-      description: "Licenses for the open-source packages Kontext Studio uses"
+      description: "Open-source licenses for packages used by Kontext Studio"
    }
 ];
 

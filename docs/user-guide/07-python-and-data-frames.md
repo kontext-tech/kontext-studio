@@ -1,8 +1,8 @@
 # Python and data frames
 
-Python blocks run in the project runtime, not in the browser. They receive
-pandas data frames, and their output is stored in the document, so a reopened
-notebook shows the same text, JSON, and images without running anything again.
+Python blocks run in the project runtime, not the browser. Their output is
+saved in the notebook, so a reopened notebook shows the same text, JSON, and
+images without running again.
 
 Before the first run, check [Python environment](12-python-environment.md). If it
 reports **Needs preparation**, select **Prepare Environment** so the managed

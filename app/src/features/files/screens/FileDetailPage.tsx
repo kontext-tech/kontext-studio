@@ -127,7 +127,7 @@ const FileDetailPage = () => {
             <Flex justify="center" align="center" style={{ minHeight: "50vh" }}>
                <AccessDeniedAlert
                   title="File Not Found"
-                  description="The requested file could not be found."
+                  description="This file could not be found."
                   status="404"
                />
             </Flex>

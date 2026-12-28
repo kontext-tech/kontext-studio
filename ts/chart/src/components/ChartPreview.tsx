@@ -60,7 +60,7 @@ export const ChartPreview: React.FC<ChartPreviewProps> = ({
       !renderableChartConfig || !chartData ? (
          <Alert
             title="Configure Chart Fields"
-            description="Please select the required data fields in the configuration panel to see the chart preview."
+            description="Select the required fields to preview the chart."
             type="info"
             banner
             showIcon

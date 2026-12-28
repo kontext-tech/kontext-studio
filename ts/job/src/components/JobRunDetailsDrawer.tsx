@@ -668,19 +668,19 @@ const JobRunDetailsDrawer: React.FC<JobRunDetailsDrawerProps> = ({
                   cancelText="Cancel"
                >
                   <Paragraph>
-                     Are you sure you want to reset job run{" "}
+                     Reset job run{" "}
                      <Text strong code>
                         {selectedRunId}
                      </Text>
                      ?
                   </Paragraph>
-                  <Paragraph>Please provide a reason for the reset:</Paragraph>
+                  <Paragraph>Reason for reset:</Paragraph>
                   <Input.TextArea
                      rows={3}
                      value={resetReason}
                      style={{ borderRadius: 8 }}
                      onChange={(event) => setResetReason(event.target.value)}
-                     placeholder="Enter reason for reset (e.g., underlying data fixed, transient issue resolved)"
+                     placeholder="e.g. underlying data fixed"
                   />
                </Modal>
             </Flex>

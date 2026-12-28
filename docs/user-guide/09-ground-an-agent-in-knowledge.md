@@ -11,15 +11,15 @@ explanations.
 
 ## What belongs in Knowledge
 
-The catalog already owns **schema facts**: which tables exist, their columns,
-types, and descriptions synced from the connection. A concept should not copy
-those; it owns what the catalog cannot know:
+The catalog already owns **schema facts**: tables, columns, types, and
+descriptions synced from the connection. Concepts cover what the catalog cannot
+know:
 
 - **Metric** — what the measure means, its business rules and exclusions, who
   approved it. Leave executable SQL to a **Golden query** concept.
-- **Entity** — the grain of a dataset, its business meaning, and the rules that
-  the schema cannot express. Point it at the catalog asset with a resource URL
-  instead of pasting the column list.
+- **Entity** — the grain of a dataset, its business meaning, and rules the
+  schema cannot express. Link the catalog asset with a resource URL instead of
+  pasting its columns.
 - **Join** — why an approved relationship between datasets is safe:
   cardinality, deduplication, and caveats.
 - **Golden query** — a reviewed, runnable SQL query the agent can reuse.
@@ -27,9 +27,9 @@ those; it owns what the catalog cannot know:
 Set **Resource URL** to `kontext://catalog/<connection>/<namespace>/<table>`
 (percent-encode spaces in the connection name, for example `My%20Conn`) to link
 an entity or metric concept to a catalog table. Retrieval combines the concept
-with the live catalog description and columns, so the concept never copies
-schema that can go stale when the table changes. Agents use catalog tools for
-schema and concepts for meaning, rules, and trust.
+with the live description and columns, so the concept never copies schema that
+can go stale. Agents use catalog tools for schema and concepts for meaning,
+rules, and trust.
 
 ## Browse concepts
 
@@ -38,11 +38,11 @@ first segment of the concept ID). Each row shows the type, lifecycle status,
 trust tier, and tags; verified concepts also show the last verification date.
 
 The filter above the list switches between **All**, **Needs review**, and
-**Agent-visible**. Draft concepts and stale concepts appear in a **Needs
-review** card at the top with a one-click **Verify** button, because agents do
-not receive them until a person verifies them. **Agent-visible** shows exactly
-what retrieval can serve right now. The search box filters by title, id, type,
-description, tags, and body.
+**Agent-visible**. Draft and stale concepts appear in a **Needs review** card
+at the top with a one-click **Verify** button, because agents do not receive
+them until a person verifies them. **Agent-visible** shows what retrieval can
+serve right now. The search box filters by title, id, type, description, tags,
+and body.
 
 <!-- docs:capture 09-ground-an-agent-in-knowledge hash=7bbad1ce759d -->
 1. **Knowledge** holds the curated concepts an agent can cite: metric definitions, entities, joins, and golden queries. Each concept shows its type, status, and trust tier; verified concepts also show the last verification date.
@@ -72,18 +72,17 @@ The editor keeps the essentials in front:
   links such as `[Orders](/entities/orders.md)`; links to concepts that exist
   open them.
 
-**More options** holds the rest: description, tags, **Review by** (the OKF
-`stale_after` date — after it the concept is marked **stale** and agents stop
-using it until it is verified again), **Resource URL** (a
-`kontext://catalog/<connection>/<namespace>/<table>` link to the catalog asset,
-or an external URL such as a dashboard), and **sources**. A source is where the
-content comes from (URL or path, optional id and title); use its id in a
-footnote such as `[^handbook]` to cite a specific claim.
+**More options** holds description, tags, **Review by** (the OKF `stale_after`
+date; after it the concept is **stale** and agents skip it until it is verified
+again), **Resource URL** (a `kontext://catalog/<connection>/<namespace>/<table>`
+link to the catalog asset, or an external URL such as a dashboard), and
+**sources**. A source records where content comes from (URL or path, optional
+id and title); cite it with a footnote such as `[^handbook]`.
 
-Every save updates the durable concept store and the knowledge index together,
-so an agent sees the change on its next run. Agents can also save concepts
-during a chat; those arrive as **draft** and appear under **Needs review**
-until a person verifies them.
+Every save updates the concept store and the knowledge index together, so an
+agent sees the change on its next run. Agents can also save concepts during a
+chat; those arrive as **draft** and appear under **Needs review** until a
+person verifies them.
 
 ## Trust and verification
 
@@ -99,9 +98,9 @@ OKF v0.3 records *who wrote* a concept separately from *who confirmed* it:
 From those two fields, the concept gets a **trust tier**: **Unverified** (no
 current human check) or **Human-reviewed** (a current `human:` check after the
 last content change). A check recorded before the last edit shows as "before
-last change" and does not count. Agents receive only concepts that are `stable`
-and fresh; search results also tell the agent when matching drafts or stale
-concepts were held back, so it can ask you to review them.
+last change" and does not count. Agents receive only concepts that are
+`stable` and fresh; search results also tell the agent when matching drafts or
+stale concepts were held back, so it can ask you to review them.
 
 <!-- docs:capture 09-ground-an-agent-in-knowledge#2 hash=6efa585e6ec0 -->
 1. **New Concept** opens the editor: id, type, status, title, description, tags, body, and the freshness window. The id is the stable path agents and links use.
@@ -126,13 +125,12 @@ in links and agent context.
 ## Move knowledge between projects
 
 **Export** downloads the project's concepts as an OKF v0.3 bundle (`.tar.gz`),
-including a root `index.md` that carries the bundle title, description, and
-license. **Import** reads a bundle into the current project and first shows a
-preview: how many concepts are new and which existing concepts will be
-overwritten, plus any notes about the bundle. Non-concept Markdown files and
-broken concepts are skipped with a note instead of failing the import. This is
-the supported way to promote a reviewed set of concepts from one project to
-another.
+including a root `index.md` with the bundle title, description, and license.
+**Import** reads a bundle into the current project and first shows a preview:
+how many concepts are new, which existing concepts will be overwritten, and
+any notes about the bundle. Non-concept Markdown files and broken concepts are
+skipped with a note instead of failing the import. Use this to copy a reviewed
+set of concepts to another project.
 
 ## Project documents
 
@@ -141,5 +139,5 @@ from Markdown (`.md`, `.markdown`), PDF, plain text (`.txt`), SQL, and YAML
 (`.yaml`, `.yml`) files. Data-lake files (CSV, TSV, Parquet, JSON, JSONL, Excel)
 and binary files such as images, Draw.io files, notebooks, charts, and data
 tables are stored in the project but not indexed as documents. The Knowledge
-page lists curated OKF concepts only; the agent's discovery tool searches
-tables, curated concepts, and project documents together.
+page lists curated OKF concepts only; the agent searches tables, curated
+concepts, and project documents together.

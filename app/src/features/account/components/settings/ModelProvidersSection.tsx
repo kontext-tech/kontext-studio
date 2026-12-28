@@ -38,8 +38,7 @@ const ModelProvidersSection = () => {
                   AI Models
                </Typography.Title>
                <Typography.Text type="secondary">
-                  Manage the model connections used for chat and other AI
-                  features.
+                  Model connections used for chat and AI features.
                </Typography.Text>
             </Flex>
             <Button

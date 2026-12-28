@@ -160,15 +160,14 @@ const KnowledgeListPage = () => {
             <Flex vertical gap="small">
                <Typography.Text>
                   {preview.importedConceptCount} concept
-                  {preview.importedConceptCount === 1 ? "" : "s"} ready to
-                  import: {newIds.length} new, {replacedIds.length} existing
-                  will be replaced.
+                  {preview.importedConceptCount === 1 ? "" : "s"} to import:{" "}
+                  {newIds.length} new, {replacedIds.length} replaced.
                </Typography.Text>
                {replacedIds.length > 0 && (
                   <Alert
                      type="warning"
                      showIcon
-                     message="These existing concepts will be overwritten"
+                     message="Existing concepts that will be overwritten"
                      description={
                         <Typography.Text>
                            {replacedIds.join(", ")}
@@ -378,9 +377,8 @@ const KnowledgeListPage = () => {
                      No curated knowledge yet
                   </Typography.Text>
                   <Typography.Text type="secondary">
-                     Start from a template below, or import an OKF bundle.
-                     Concepts you save become the definitions agents cite
-                     instead of guessing.
+                     Start from a template, or import an OKF bundle. Agents cite
+                     saved concepts instead of guessing.
                   </Typography.Text>
                </Flex>
             }
@@ -535,9 +533,9 @@ const KnowledgeListPage = () => {
                type="secondary"
                style={{ marginBottom: 0, maxWidth: 760 }}
             >
-               Curated concepts (metric definitions, join semantics, golden
-               queries) that agents reference. Agents can save concepts during a
-               chat; those arrive as drafts for you to review and verify.
+               Curated definitions, joins, and golden queries agents cite.
+               Agent-saved concepts arrive as drafts for you to review and
+               verify.
             </Typography.Paragraph>
          }
       >

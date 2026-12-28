@@ -141,7 +141,7 @@ export const FileUploadModal = ({
             if (resolvedIsLocalMode && successCount > 0) {
                notify(
                   "info",
-                  "Background processing started in local mode. Catalog and knowledge updates may take a moment to appear."
+                  "Upload complete. New tables and documents may take a moment to appear."
                );
             }
 

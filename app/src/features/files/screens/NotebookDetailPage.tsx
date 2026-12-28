@@ -98,10 +98,7 @@ const NotebookDetailPageContent = ({
    }, [isDirty]);
 
    // Block React Router navigation when there are unsaved changes
-   useNavigationBlock(
-      isDirty,
-      "You have unsaved changes. Are you sure you want to leave this page?"
-   );
+   useNavigationBlock(isDirty, "You have unsaved changes. Leave this page?");
 
    // Fetch notebook resource and content
    useEffect(() => {
@@ -258,9 +255,7 @@ const NotebookDetailPageContent = ({
             <Flex justify="center" align="center" style={{ minHeight: "50vh" }}>
                <AccessDeniedAlert
                   title="Notebook Not Found"
-                  description={
-                     error || "The requested notebook could not be found."
-                  }
+                  description={error || "This notebook could not be found."}
                   status="404"
                />
             </Flex>
