@@ -7,10 +7,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from kontext.common.contracts import AgentConfig, ModelRuntime
-    from kontext.common.protocols import AgentRuntimeProviderProtocol
+    from kontext.common.protocols import AgentRuntimeProviderProtocol, SessionPersistence
     from kontext.schema import AttachedDataSource, ProjectModel
-
-    from ..persistence import SessionPersistence
 
 
 @dataclass(frozen=True)

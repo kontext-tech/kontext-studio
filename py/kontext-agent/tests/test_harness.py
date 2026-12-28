@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
-from kontext.agent import BaseAgenticSystem, InMemorySessionPersistence, StreamOptions
+from kontext.agent import BaseAgenticSystem, StreamOptions
 from kontext.agent import harness as agent_harness
+from kontext.common.protocols import InMemorySessionPersistence
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator

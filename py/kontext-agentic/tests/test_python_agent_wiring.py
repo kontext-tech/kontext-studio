@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from kontext.agent import AgentKind, FrameworkToolkit, InMemorySessionPersistence
+from kontext.agent import AgentKind, FrameworkToolkit
 from kontext.agentic.adapters import AgentCreationContext
 from kontext.agentic.blueprints.chart_agent import build_chart_spec
 from kontext.agentic.blueprints.coordinator import build_coordinator_spec
@@ -15,6 +15,7 @@ from kontext.agentic.tools.notebook_tool import NotebookTools
 from kontext.agentic.tools.python_tool import NotebookPythonTools
 from kontext.agentic.utils import AgentConfigBuilder
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
+from kontext.common.protocols import InMemorySessionPersistence
 from kontext.schema import (
     AttachedDataSource,
     AttachedDataTable,

@@ -867,15 +867,16 @@ class AgentRunMessage(Base):
     message_json: Mapped[str] = mapped_column(Text, nullable=False)
 
 
-class AgentHarnessState(Base):
-    """Harness-internal per-session payload (opaque JSON), platform-stored.
+class AgentRuntimeState(Base):
+    """Per-session runtime state document (versioned JSON), platform-stored.
 
-    Table: agent_harness_states. Harness adapters serialize private session
-    mechanics here so they never own a database/schema of their own; the
-    platform stores the blob without interpreting it.
+    Table: agent_runtime_states. The agent runtime persists its own session
+    document (conversation with opaque provider continuation, pause state,
+    delegation traces, usage snapshot) here; the platform stores it without
+    interpreting it.
     """
 
-    __tablename__ = "agent_harness_states"
+    __tablename__ = "agent_runtime_states"
     __table_args__ = {"schema": "project"}
 
     session_id: Mapped[str] = mapped_column(String(64), primary_key=True)

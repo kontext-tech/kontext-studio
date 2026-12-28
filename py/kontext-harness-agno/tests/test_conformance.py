@@ -30,8 +30,6 @@ from kontext.agent import (
     BaseAgenticSystem,
     DelegationPolicy,
     FrameworkToolkit,
-    InMemorySessionPersistence,
-    SessionPersistence,
 )
 from kontext.agent.conformance import (
     ModelStep,
@@ -50,6 +48,7 @@ from kontext.agent.conformance import (
 from kontext.agent.tools import create_tool_registry, register_tools_from_callables
 from kontext.common.constants.tool_names import DELEGATION_TOOL_NAMES
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
+from kontext.common.protocols import InMemorySessionPersistence, SessionPersistence
 from kontext.harness.agno import materialize
 from kontext.harness.agno.storage import NeutralBackedDb
 from kontext.harness.agno.system import AgnoAgenticSystem

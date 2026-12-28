@@ -43,7 +43,7 @@ from typing import Any
 
 from agno.db.base import SessionType
 from agno.db.in_memory import InMemoryDb
-from kontext.agent.persistence import SessionPersistence
+from kontext.common.protocols import SessionPersistence
 
 __all__ = ["NeutralBackedDb"]
 
@@ -87,7 +87,7 @@ def _persist_worker() -> None:
     while True:
         job = _persist_queue.get()
         try:
-            asyncio.run(job.persistence.save_harness_state(job.session_id, job.state_json))
+            asyncio.run(job.persistence.save_runtime_state(job.session_id, job.state_json))
         except BaseException as exc:
             job.future.set_exception(exc)
         else:
@@ -237,7 +237,7 @@ class NeutralBackedDb(InMemoryDb):
         session_id = self._parent_session_id(session_id)
         if self.persistence is None or session_id in self._sessions:
             return
-        state_json = await self.persistence.load_harness_state(session_id)
+        state_json = await self.persistence.load_runtime_state(session_id)
         self._hydrate_row(session_id, state_json)
 
     async def persist_now(self, session_id: str) -> None:
@@ -324,7 +324,7 @@ class NeutralBackedDb(InMemoryDb):
                 and session_id not in self._sessions
                 and parent_id not in self._sessions
             ):
-                state_json = asyncio.run(self.persistence.load_harness_state(parent_id))
+                state_json = asyncio.run(self.persistence.load_runtime_state(parent_id))
                 self._hydrate_row(parent_id, state_json)
         return super().get_session(
             session_id=session_id,

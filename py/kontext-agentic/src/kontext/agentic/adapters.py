@@ -1,17 +1,10 @@
-"""Application composition: agent blueprints + harness resolution.
+"""Application composition: agent blueprints + runtime creation.
 
-Two things are deliberately separate:
-
-- **Harness SPI** (:mod:`kontext.agent.harness`) — the plugin contract an
-  adapter implements. It lives in the neutral contract package so a harness
-  distribution never depends on this application layer.
-- **Blueprints** (this module) — how an :class:`~kontext.agent.AgentKind` maps
-  to a neutral :class:`~kontext.agent.AgentSpec`. Blueprints own instructions
-  and tools and never touch a harness SDK.
-
-``create_agentic_system`` glues them: resolve harness -> resolve blueprint ->
-build spec -> materialize. Swapping harnesses is therefore a registry/composition
-change, not a change to any blueprint.
+Blueprints map an :class:`~kontext.agent.AgentKind` to a declarative
+:class:`~kontext.agent.AgentSpec` (instructions and tools). This module
+resolves the blueprint for the requested kind, builds the spec, and constructs
+the in-repo :class:`~kontext.agent.runtime.AgentRuntime` with the provider
+``ModelClient`` resolved from the run's model binding.
 """
 
 from __future__ import annotations
@@ -19,26 +12,15 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from importlib import import_module
-from typing import Any
 
-from kontext.agent import (
-    AgentKind,
-    AgentSpec,
-    BaseAgenticSystem,
-    normalize_agent_kind,
-)
-from kontext.agent.harness import (
-    AgentCreationContext,
-    SessionUsageExtractor,
-    SessionUsageSnapshot,
-    get_framework_adapter,
-)
+from kontext.agent import AgentKind, AgentSpec, normalize_agent_kind
+from kontext.agent.runtime import AgentCreationContext, AgentRuntime
+from kontext.llm import create_model_client
 
 __all__ = [
     "AgentBlueprint",
     "AgentCreationContext",
     "create_agentic_system",
-    "extract_session_usage",
     "get_agent_blueprint",
     "register_agent_blueprint",
 ]
@@ -51,7 +33,7 @@ _BLUEPRINTS: dict[AgentKind, AgentBlueprint] = {}
 
 
 def register_agent_blueprint(kind: AgentKind | str, blueprint: AgentBlueprint) -> None:
-    """Register a neutral blueprint that builds an :class:`AgentSpec` for a kind."""
+    """Register a blueprint that builds an :class:`AgentSpec` for a kind."""
 
     _BLUEPRINTS[normalize_agent_kind(kind)] = blueprint
 
@@ -80,37 +62,14 @@ def get_agent_blueprint(kind: AgentKind | str | None) -> AgentBlueprint:
 async def create_agentic_system(
     *,
     context: AgentCreationContext,
-    agent_type: AgentKind | str | None,
-    framework: str | None = None,
-) -> BaseAgenticSystem:
-    """Create an agentic system using the selected framework harness."""
-
-    harness = get_framework_adapter(framework)
+    agent_type: AgentKind | str | None = None,
+) -> AgentRuntime:
+    """Create the agent runtime for the requested blueprint kind."""
     blueprint = get_agent_blueprint(agent_type)
     spec = await blueprint(context)
-    return await harness.create_agentic_system(spec=spec, context=context)
-
-
-def _call_adapter_capability(capability: type[Any], method_name: str, *args: Any) -> Any:
-    try:
-        harness = get_framework_adapter()
-    except LookupError:
-        return None
-    if not isinstance(harness, capability):
-        return None
-    try:
-        return getattr(harness, method_name)(*args)
-    except Exception:
-        logger.warning("Harness adapter failed to %s", method_name, exc_info=True)
-        return None
-
-
-def extract_session_usage(state_json: str | None) -> SessionUsageSnapshot | None:
-    """Read usage back out of opaque harness state via the active adapter.
-
-    The harness adapter owns the blob format; adapters that do not implement
-    the optional :class:`SessionUsageExtractor` capability return ``None``.
-    """
-    if not state_json:
-        return None
-    return _call_adapter_capability(SessionUsageExtractor, "extract_session_usage", state_json)
+    model_client = create_model_client(
+        resolved_config=context.model.binding,
+        credentials=context.model.credentials,
+        reasoning_effort=context.config.reasoning_effort,
+    )
+    return AgentRuntime(spec=spec, context=context, model_client=model_client)

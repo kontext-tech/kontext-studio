@@ -1882,7 +1882,6 @@ name = "kontext-data"
 version = "0.269.1"
 source = { editable = "py/kontext-data" }
 dependencies = [
-    { name = "kontext-agent" },
     { name = "kontext-common" },
     { name = "kontext-schema" },
     { name = "kontext-storage" },
@@ -1891,7 +1890,6 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "kontext-agent", editable = "py/kontext-agent" },
     { name = "kontext-common", editable = "py/kontext-common" },
     { name = "kontext-schema", editable = "py/kontext-schema" },
     { name = "kontext-storage", editable = "py/kontext-storage" },

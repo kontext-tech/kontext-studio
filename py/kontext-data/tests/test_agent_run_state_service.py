@@ -1,7 +1,7 @@
-"""Tests for the neutral harness run-state persistence service.
+"""Tests for the neutral run-state persistence service.
 
-`AgentRunStateDataService` implements `kontext.agent.persistence.SessionPersistence`
-(storage for the stateless-harness design; see docs/ai/harness-abstraction.md).
+`AgentRunStateDataService` implements `kontext.common.protocols.SessionPersistence`
+.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from kontext.agent.persistence import MessageRecord, SessionPersistence
+from kontext.common.protocols import MessageRecord, SessionPersistence
 from kontext.data.agent_run_state_service import AgentRunStateDataService
 from kontext.data.database import Base
 from kontext.schema import ChatMessage, ChatMessageStatus, ChatMessageType
@@ -114,7 +114,7 @@ async def test_chat_session_delete_cascades_run_state(service) -> None:
         chat_session_id,
         [MessageRecord(session_id=chat_session_id, message_json="{}", seq=0)],
     )
-    await svc.save_harness_state(chat_session_id, "{}")
+    await svc.save_runtime_state(chat_session_id, "{}")
     unrelated_session = uuid4().hex
     await svc.replace_session_messages(
         unrelated_session,
@@ -146,7 +146,7 @@ async def test_chat_session_delete_cascades_run_state(service) -> None:
     await chat_service.delete_session_async(chat_session_id, user_id=None)
 
     assert await svc.list_messages(chat_session_id) == []
-    assert await svc.load_harness_state(chat_session_id) is None
+    assert await svc.load_runtime_state(chat_session_id) is None
     # other sessions untouched
     assert len(await svc.list_messages(unrelated_session)) == 1
 
@@ -155,9 +155,9 @@ async def test_chat_session_delete_cascades_run_state(service) -> None:
 async def test_harness_state_blob_roundtrip(service) -> None:
     svc, _ = service
     blob = '{"session_id": "s", "runs": [{"run_id": "r"}]}'
-    assert await svc.load_harness_state(_SESSION_ID) is None
+    assert await svc.load_runtime_state(_SESSION_ID) is None
 
-    await svc.save_harness_state(_SESSION_ID, blob)
-    assert await svc.load_harness_state(_SESSION_ID) == blob
-    await svc.save_harness_state(_SESSION_ID, "{}")  # overwrite
-    assert await svc.load_harness_state(_SESSION_ID) == "{}"
+    await svc.save_runtime_state(_SESSION_ID, blob)
+    assert await svc.load_runtime_state(_SESSION_ID) == blob
+    await svc.save_runtime_state(_SESSION_ID, "{}")  # overwrite
+    assert await svc.load_runtime_state(_SESSION_ID) == "{}"

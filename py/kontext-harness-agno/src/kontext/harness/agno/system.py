@@ -25,8 +25,6 @@ from kontext.agent import (
     AgentContext,
     AgentDescriptor,
     BaseAgenticSystem,
-    MessageRecord,
-    SessionPersistence,
     SharedSessionStore,
     StreamOptions,
     create_kontext_session_state,
@@ -38,7 +36,7 @@ from kontext.agent import (
 from kontext.agent.streaming import EventBuffer
 from kontext.agent.tools import ToolRegistry, create_tool_registry
 from kontext.common.constants import is_delegation_tool_name
-from kontext.common.protocols import AgentRuntimeProviderProtocol
+from kontext.common.protocols import AgentRuntimeProviderProtocol, MessageRecord, SessionPersistence
 from kontext.schema import (
     ArtifactProvenance,
     ArtifactType,

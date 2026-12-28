@@ -16,7 +16,7 @@ import logging
 import uuid
 from typing import TYPE_CHECKING
 
-from kontext.agent.harness import AgentCreationContext
+from kontext.agent.runtime import AgentCreationContext
 from kontext.agentic.chat import (
     get_chat_session_resource,
 )
@@ -25,6 +25,7 @@ from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.datetime_utils import utc_now
 from kontext.common.utils.json_compat import model_validate_stored
 from kontext.data import AgentRunStateDataService, ChatSessionDataService
+from kontext.llm import resolve_context_window
 
 from .model_runtime import build_model_runtime
 from .utils import AgentConfigBuilder
@@ -177,6 +178,7 @@ async def build_agent_creation_context(
         attached_data_sources=attached_data_sources,
         attached_data_summary=attached_data_summary,
         session_persistence=build_run_state_store(project.id),
+        context_window=resolve_context_window(model.binding),
     )
 
 

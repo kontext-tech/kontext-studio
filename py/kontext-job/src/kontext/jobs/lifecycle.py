@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from collections.abc import AsyncIterable, Awaitable, Callable
 from dataclasses import dataclass
 from types import SimpleNamespace
 from uuid import UUID
 
-from kontext.common.constants import ModelEnvVars
 from kontext.common.jobs.trigger_actor import format_trigger_actor
 from kontext.data import (
     ExecutionRunContextDataService,
@@ -48,14 +46,8 @@ _RUN_STATUS_WAITING_INPUT = ExecutionRunStatus("waiting_input")
 # enumerating *registered* job types must exclude it.
 _AGENT_CHAT_JOB_TYPE = "python.agent.ChatSessionRun"
 _AGENT_CHAT_JOB_NAME = "Agent Chat Session Run"
-# Harness that runs agent chat jobs. The default is resolved from
-# KONTEXT_AGENT_FRAMEWORK so the recorded engine label follows the configured
-# harness rather than hardcoding a framework here.
-_DEFAULT_AGENT_ENGINE_NAME = "agno"
-
-
-def _resolve_agent_engine_name() -> str:
-    return os.getenv(ModelEnvVars.AGENT_FRAMEWORK, _DEFAULT_AGENT_ENGINE_NAME)
+# Engine label recorded for agent chat execution runs.
+_AGENT_ENGINE_NAME = "kontext"
 
 
 @dataclass(slots=True)
@@ -149,7 +141,7 @@ class ExecutionLifecycleService:
             parent_run_id=parent_run_id,
             root_run_id=workflow_root_run_id,
             waiting_for_input=False,
-            engine_name=_resolve_agent_engine_name(),
+            engine_name=_AGENT_ENGINE_NAME,
             engine_metadata_json=engine_metadata_json,
         )
         await log_service.add_log_async(

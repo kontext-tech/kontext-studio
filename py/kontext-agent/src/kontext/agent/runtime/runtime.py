@@ -13,7 +13,6 @@ import logging
 from collections.abc import AsyncGenerator
 from typing import Any
 
-from kontext.agent.persistence import MessageRecord
 from kontext.agent.shared_session_store import SharedSessionStore, create_kontext_session_state
 from kontext.agent.spec import collect_tools
 from kontext.agent.system import BaseAgenticSystem, StreamOptions
@@ -23,7 +22,7 @@ from kontext.agent.tools import (
     create_tool_registry,
     register_tools_from_callables,
 )
-from kontext.common.protocols import ModelClient
+from kontext.common.protocols import MessageRecord, ModelClient
 from kontext.schema import RunEvent, SimpleRunEvent
 
 from . import events
@@ -201,7 +200,7 @@ class AgentRuntime(BaseAgenticSystem):
         raw: str | None = None
         if store is not None and session_id:
             try:
-                raw = await store.load_harness_state(session_id)
+                raw = await store.load_runtime_state(session_id)
             except Exception:
                 logger.warning(
                     "Failed to load runtime state for session %s", session_id, exc_info=True
@@ -233,7 +232,7 @@ class AgentRuntime(BaseAgenticSystem):
         if store is None or not session_id:
             return
         try:
-            await store.save_harness_state(session_id, state.to_json())
+            await store.save_runtime_state(session_id, state.to_json())
         except Exception:
             logger.warning(
                 "Failed to persist runtime state for session %s", session_id, exc_info=True

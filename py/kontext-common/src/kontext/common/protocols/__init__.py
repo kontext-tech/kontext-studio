@@ -18,7 +18,10 @@ _EXPORTS: dict[str, str] = {
     "AgentRuntimeStorageConfig": "agent",
     "AgentRuntimeStorageProtocol": "agent",
     "ILanguageModelProtocol": "agent",
+    "InMemorySessionPersistence": "persistence",
+    "MessageRecord": "persistence",
     "ModelClient": "model_client",
+    "SessionPersistence": "persistence",
     "ICatalogIndexServiceProtocol": "catalog",
     "ICatalogManagementServiceProtocol": "catalog",
     "IChatSessionProtocol": "chat",
@@ -59,6 +62,11 @@ if TYPE_CHECKING:
     from .jobs import IJobRunServiceProtocol, JobRunLogEntry
     from .knowledge import IKnowledgeServiceProtocol, KnowledgeSearchReport
     from .model_client import ModelClient
+    from .persistence import (
+        InMemorySessionPersistence,
+        MessageRecord,
+        SessionPersistence,
+    )
     from .profiling import DataProfilingResult, IDataProfilingProtocol
     from .project import IProjectServiceProtocol
     from .providers import (

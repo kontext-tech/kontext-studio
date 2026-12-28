@@ -13,13 +13,14 @@ from agno.metrics import MessageMetrics
 from agno.models.base import Model
 from agno.models.response import ModelResponse
 
-from kontext.agent import AgentDescriptor, AgentKind, InMemorySessionPersistence
+from kontext.agent import AgentDescriptor, AgentKind
 from kontext.common.contracts import (
     AgentConfig,
     CompactionSettings,
     ModelRuntime,
     ResolvedModelConfig,
 )
+from kontext.common.protocols import InMemorySessionPersistence
 from kontext.harness.agno import materialize
 from kontext.harness.agno.materialize import (
     _build_compaction,

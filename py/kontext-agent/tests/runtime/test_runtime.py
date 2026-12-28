@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 
-from kontext.agent import InMemorySessionPersistence, StreamOptions
+from kontext.agent import StreamOptions
 from kontext.agent.runtime import AgentRuntime
 from kontext.agent.runtime.compaction import (
     SUMMARY_SYSTEM_PROMPT,
@@ -26,6 +26,7 @@ from kontext.common.contracts import (
     TextPart,
 )
 from kontext.common.jobs.trigger_actor import agent_actor
+from kontext.common.protocols import InMemorySessionPersistence
 from kontext.schema import (
     ArtifactOrigin,
     ArtifactProvenance,
@@ -228,7 +229,7 @@ async def test_stale_tool_outputs_without_pause_return_error() -> None:
 
 async def test_legacy_agno_blob_is_ignored_and_replaced() -> None:
     store = InMemorySessionPersistence()
-    store.harness_states["legacy-session"] = json.dumps(
+    store.runtime_states["legacy-session"] = json.dumps(
         {"runs": [{"run_id": "r1", "status": "paused", "messages": []}]}
     )
     scenario = _leaf_scenario((ModelStep.done("fresh"),), session_id="legacy-session")
@@ -256,7 +257,7 @@ async def test_legacy_agno_blob_is_ignored_and_replaced() -> None:
 
     fresh_events = await collect_events(runtime, scenario)
     assert fresh_events[-1].event_type is RunEvent.RUNCOMPLETED
-    stored = json.loads(await store.load_harness_state("legacy-session") or "{}")
+    stored = json.loads(await store.load_runtime_state("legacy-session") or "{}")
     assert stored["schema_version"] == 1
 
 
@@ -300,7 +301,7 @@ async def test_overflow_recovery_compacts_and_retries_once() -> None:
     assert len(client.summary_requests) == 1
     assert client.summary_requests[0].system == SUMMARY_SYSTEM_PROMPT
 
-    state_json = await store.load_harness_state("overflow-session")
+    state_json = await store.load_runtime_state("overflow-session")
     assert state_json is not None
     state = json.loads(state_json)
     assert state["compaction"]["folded_message_count"] == 2
@@ -318,13 +319,13 @@ async def test_bind_current_execution_run_id_sets_and_clears_session_state() -> 
     runtime.bind_current_execution_run_id("run-123")
     events = [event async for event in runtime.stream_response("hi", session_id="bind-session")]
     assert events[-1].event_type is RunEvent.RUNCOMPLETED
-    state = json.loads(await store.load_harness_state("bind-session") or "{}")
+    state = json.loads(await store.load_runtime_state("bind-session") or "{}")
     assert state["session_state"]["kontext"]["current_execution_run_id"] == "run-123"
 
     runtime.bind_current_execution_run_id(None)
     events = [event async for event in runtime.stream_response("again", session_id="bind-session")]
     assert events[-1].event_type is RunEvent.RUNCOMPLETED
-    state = json.loads(await store.load_harness_state("bind-session") or "{}")
+    state = json.loads(await store.load_runtime_state("bind-session") or "{}")
     assert "current_execution_run_id" not in state["session_state"]["kontext"]
 
 
@@ -380,7 +381,7 @@ async def test_resume_registers_saved_tables_in_shared_state(
     assert RunEvent.RUNCOMPLETED in event_types(resumed)
     assert RunEvent.RUNERROR not in event_types(resumed)
 
-    state = json.loads(await store.load_harness_state("saved-table-session") or "{}")
+    state = json.loads(await store.load_runtime_state("saved-table-session") or "{}")
     shared = SharedSessionStore(state["session_state"])
     descriptor = shared.get_artifact_descriptor(data_table_id)
     assert descriptor is not None

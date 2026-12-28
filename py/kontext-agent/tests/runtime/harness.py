@@ -6,15 +6,11 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import MagicMock
 
-from kontext.agent import (
-    AgentDescriptor,
-    AgentKind,
-    AgentSpec,
-    InMemorySessionPersistence,
-)
+from kontext.agent import AgentDescriptor, AgentKind, AgentSpec
 from kontext.agent.runtime import AgentCreationContext, AgentRuntime
 from kontext.agent.spec import AgentTool
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
+from kontext.common.protocols import InMemorySessionPersistence
 
 from .scenarios import ModelStep, Scenario
 from .scripted_model import ScriptedModelClient

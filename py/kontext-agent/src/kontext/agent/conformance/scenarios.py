@@ -26,6 +26,7 @@ from kontext.common.constants.tool_names import (
     DELEGATE_TASK_TO_MEMBER_TOOL_NAME,
     DELEGATION_TOOL_NAMES,
 )
+from kontext.common.protocols import SessionPersistence
 from kontext.schema import (
     ArtifactType,
     ChatMessage,
@@ -38,7 +39,6 @@ from kontext.schema import (
 )
 
 from ..context import get_session_state
-from ..persistence import SessionPersistence
 from ..shared_session_store import SharedSessionStore
 from ..system import BaseAgenticSystem, StreamOptions
 from ..toolkits import ToolCallable
@@ -542,7 +542,7 @@ async def assert_persistence_reflection_contract(
     system, store = build_with_store(pause_scenario)
     pause_events = await collect_events(system, pause_scenario)
     assert RunEvent.RUNPAUSED in event_types(pause_events)
-    assert await store.load_harness_state(pause_scenario.session_id) is not None, (
+    assert await store.load_runtime_state(pause_scenario.session_id) is not None, (
         "the paused run's harness state must be durable before the pause surfaces"
     )
     paused_snapshot = await store.list_messages(pause_scenario.session_id)

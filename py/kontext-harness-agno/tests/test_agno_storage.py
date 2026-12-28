@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 from agno.db.base import SessionType
 
-from kontext.agent.persistence import InMemorySessionPersistence
+from kontext.common.protocols import InMemorySessionPersistence
 from kontext.harness.agno.storage import NeutralBackedDb
 
 
@@ -46,7 +46,7 @@ async def test_upsert_persists_run_record_through_port(
     )
     await db.persist_now("sess-1")
 
-    stored = await store.load_harness_state("sess-1")
+    stored = await store.load_runtime_state("sess-1")
     assert stored is not None
     row = json.loads(stored)
     assert row["session_id"] == "sess-1"
@@ -111,11 +111,11 @@ async def test_write_through_preserves_order_even_with_a_slow_store() -> None:
     class _DelayedFirstWrite(InMemorySessionPersistence):
         calls = 0
 
-        async def save_harness_state(self, session_id: str, state_json: str) -> None:
+        async def save_runtime_state(self, session_id: str, state_json: str) -> None:
             type(self).calls += 1
             if type(self).calls == 1:
                 await asyncio.sleep(0.05)
-            await super().save_harness_state(session_id, state_json)
+            await super().save_runtime_state(session_id, state_json)
 
     store = _DelayedFirstWrite()
     db = NeutralBackedDb(store, label="ordered")
@@ -123,7 +123,7 @@ async def test_write_through_preserves_order_even_with_a_slow_store() -> None:
     db.rename_session("sess-1", SessionType.AGENT, "new-name")
     await db.persist_now("sess-1")
 
-    stored = await store.load_harness_state("sess-1")
+    stored = await store.load_runtime_state("sess-1")
     assert stored is not None
     assert json.loads(stored)["session_data"]["session_name"] == "new-name"
 
@@ -140,11 +140,11 @@ async def test_persist_now_flushes_writes_queued_on_another_loop() -> None:
     class _SlowFirstWrite(InMemorySessionPersistence):
         calls = 0
 
-        async def save_harness_state(self, session_id: str, state_json: str) -> None:
+        async def save_runtime_state(self, session_id: str, state_json: str) -> None:
             type(self).calls += 1
             if type(self).calls == 1:
                 await asyncio.sleep(0.05)
-            await super().save_harness_state(session_id, state_json)
+            await super().save_runtime_state(session_id, state_json)
 
     store = _SlowFirstWrite()
     db = NeutralBackedDb(store, label="cross-loop")
@@ -159,7 +159,7 @@ async def test_persist_now_flushes_writes_queued_on_another_loop() -> None:
     db.rename_session("sess-1", SessionType.AGENT, "new-name")
     await db.persist_now("sess-1")
 
-    stored = await store.load_harness_state("sess-1")
+    stored = await store.load_runtime_state("sess-1")
     assert stored is not None
     assert json.loads(stored)["session_data"]["session_name"] == "new-name"
 
@@ -216,7 +216,7 @@ async def test_compaction_records_persist_with_the_session_blob(
     )
     await db.persist_now("sess-1")
 
-    stored_json = await store.load_harness_state("sess-1")
+    stored_json = await store.load_runtime_state("sess-1")
     assert stored_json is not None
     stored = json.loads(stored_json)
     assert stored["session_id"] == "sess-1"
@@ -253,7 +253,7 @@ async def test_compaction_records_persist_with_the_session_blob(
     assert fresh.delete_compactions_for_session("sess-1") == 2
     assert fresh.get_compactions_for_session("sess-1") == []
     await fresh.persist_now("sess-1")
-    stored_after_json = await store.load_harness_state("sess-1")
+    stored_after_json = await store.load_runtime_state("sess-1")
     assert stored_after_json is not None
     stored_after = json.loads(stored_after_json)
     assert "__compactions__" not in stored_after

@@ -23,8 +23,8 @@ from importlib.metadata import entry_points
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from kontext.common.constants import ModelEnvVars
+from kontext.common.protocols import SessionPersistence
 
-from .persistence import SessionPersistence
 from .spec import AgentSpec
 from .system import BaseAgenticSystem
 
