@@ -102,24 +102,19 @@ Run events use lower_snake_case values from the `RunEvent` enum in
 
 | Event | Payload |
 | --- | --- |
-| `run_started` | `RunStartedEventData` (model metadata) |
 | `content_delta` | text in `content`, reasoning in `reasoning` |
 | `tool_call_started` / `tool_call_completed` | `ToolCallStartedEventData` / `ToolCallCompletedEventData` |
 | `run_paused` | `RunPausedEventData` (run id + pending external tool calls) |
-| `run_usage` | `RunUsageEventData` (per model call, with member attribution) |
-| `run_completed` | `RunCompletedEventData` (run usage + context tokens + member attribution) |
+| `run_usage` / `run_completed` | shared `RunUsageEventData` (per-call deltas vs run totals + context tokens, with member attribution) |
 | `run_error` | failure details |
 | `artifact_changed` | `ArtifactChangedEventData` (derived by `chat_handler` from tool results) |
 
 Reasoning streams on `content_delta.reasoning` (no separate reasoning events).
-Persisted execution-run logs from before this vocabulary are parsed through
-`kontext.schema.parse_run_event_json`, which maps legacy PascalCase names and
-returns `None` for retired event types.
 
-`EventBuffer` and `BoundedEventQueue` (`core/streaming.py`) merge small content
-chunks at markdown-safe line boundaries and bound memory for abandoned
-consumers without evicting pause/error events. Client-visibility policy
-(`core/client_policy.py`) gates tool-call and reasoning output.
+`EventBuffer` (`core/streaming.py`) merges small content chunks at
+markdown-safe line boundaries and flushes on text/reasoning switches so event
+order is preserved. Client-visibility policy (`core/client_policy.py`) gates
+tool-call and reasoning output.
 
 ## Session state and persistence
 

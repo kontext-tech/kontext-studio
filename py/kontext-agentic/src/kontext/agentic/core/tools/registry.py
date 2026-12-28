@@ -494,7 +494,7 @@ class ToolResultParser:
         actual_error = bool(error_message)
         parsed: BaseModel | None = None
 
-        if not actual_error and result and tool_name:
+        if result and tool_name:
             try:
                 parsed = self.parse_tool_result(tool_name, result, session_id=session_id)
             except Exception as exc:
@@ -503,7 +503,7 @@ class ToolResultParser:
             if failure:
                 actual_error = True
                 error_message = failure
-        elif actual_error and result and not error_message:
+        if actual_error and result and not error_message:
             if isinstance(result, ToolCallResult):
                 error_message = str(result.root) if result.root else None
             else:

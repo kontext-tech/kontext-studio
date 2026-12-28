@@ -96,10 +96,11 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
          let nextToolOutputs: ToolCall[] | undefined = undefined;
          let nextRunId: string | undefined = undefined;
          let iteration = 0;
-         // Per-model-call usage streams live; RunCompleted finalizes context
+         // Per-model-call usage streams live; run_completed finalizes context
          // and aggregates metadata without adding token deltas again.
          let streamedRootInbound = 0;
          let streamedRootOutbound = 0;
+         let streamedRootCacheRead = 0;
 
          const getAiMessage = () =>
             get().messages.find((m: ChatMessage) => m.id === aiMessageId);
@@ -124,7 +125,9 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             ...base,
             inputTokens: (base.inputTokens ?? 0) + (delta.inputTokens ?? 0),
             outputTokens: (base.outputTokens ?? 0) + (delta.outputTokens ?? 0),
-            totalTokens: (base.totalTokens ?? 0) + (delta.totalTokens ?? 0)
+            totalTokens: (base.totalTokens ?? 0) + (delta.totalTokens ?? 0),
+            cacheReadTokens:
+               (base.cacheReadTokens ?? 0) + (delta.cacheReadTokens ?? 0)
          });
 
          const withTokenDelta = (
@@ -135,7 +138,10 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             tokensInbound:
                (currentSession.tokensInbound ?? 0) + (usage.inputTokens ?? 0),
             tokensOutbound:
-               (currentSession.tokensOutbound ?? 0) + (usage.outputTokens ?? 0)
+               (currentSession.tokensOutbound ?? 0) + (usage.outputTokens ?? 0),
+            cacheReadTokens:
+               (currentSession.cacheReadTokens ?? 0) +
+               (usage.cacheReadTokens ?? 0)
          });
 
          const withRootTurnUsage = (
@@ -156,7 +162,11 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                   currentSession.lastTurnTokensOutbound ??
                   null,
                contextTokens:
-                  usage.contextTokens ?? currentSession.contextTokens ?? null
+                  usage.contextTokens ?? currentSession.contextTokens ?? null,
+               lastTurnCacheReadTokens:
+                  usage.cacheReadTokens ??
+                  currentSession.lastTurnCacheReadTokens ??
+                  null
             };
          };
 
@@ -221,10 +231,12 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             }
             streamedRootInbound += usage.inputTokens ?? 0;
             streamedRootOutbound += usage.outputTokens ?? 0;
+            streamedRootCacheRead += usage.cacheReadTokens ?? 0;
             state.setChatSession(
                withRootTurnUsage(nextSession, {
                   inputTokens: streamedRootInbound,
                   outputTokens: streamedRootOutbound,
+                  cacheReadTokens: streamedRootCacheRead,
                   contextTokens:
                      usage.inputTokens != null && usage.outputTokens != null
                         ? usage.inputTokens + usage.outputTokens
@@ -487,8 +499,8 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                               event.eventData as RunPausedEventData;
 
                            // Ensure tool-call segments exist for externally-executed tools.
-                           // Depending on backend streaming ordering, ToolCallStarted may not arrive
-                           // before RunPaused, so we render them here as well.
+                           // Depending on streaming order, tool_call_started may not arrive before
+                           // run_paused, so we render missing segments here as well.
                            if (pauseData?.toolCalls?.length) {
                               const currentMessage = getAiMessage();
                               if (currentMessage) {

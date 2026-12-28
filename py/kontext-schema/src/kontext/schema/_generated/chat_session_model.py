@@ -46,6 +46,20 @@ class ChatSessionModel(SchemaModel):
     ] = None
     tokens_inbound: Annotated[int | None, Field(alias="tokensInbound")] = None
     tokens_outbound: Annotated[int | None, Field(alias="tokensOutbound")] = None
+    cache_read_tokens: Annotated[
+        int | None,
+        Field(
+            alias="cacheReadTokens",
+            description="Cached input tokens read across all agents and model calls in the session",
+        ),
+    ] = None
+    last_turn_cache_read_tokens: Annotated[
+        int | None,
+        Field(
+            alias="lastTurnCacheReadTokens",
+            description="Cached input tokens read by the latest turn",
+        ),
+    ] = None
     context_tokens: Annotated[
         int | None,
         Field(

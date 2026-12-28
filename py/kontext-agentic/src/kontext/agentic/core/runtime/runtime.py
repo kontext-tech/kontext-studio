@@ -186,6 +186,9 @@ class AgentRuntime:
         except Exception as exc:
             logger.exception("Agent runtime stream failed")
             failure = events.run_error_event(str(exc) or type(exc).__name__)
+            conversation.repair_unanswered_tool_calls(
+                "The agent run failed before this tool returned a result."
+            )
             await self._persist_state(effective_session, store, state)
             await self._persist_snapshot(effective_session, store, state, conversation)
             yield failure
@@ -214,6 +217,10 @@ class AgentRuntime:
 
         if conversation.status == "error":
             state.pause = None if resume_outputs is not None else state.pause
+            conversation.repair_unanswered_tool_calls(
+                conversation.error_message
+                or "The agent run failed before this tool returned a result."
+            )
             await self._persist_state(effective_session, store, state)
             await self._persist_snapshot(effective_session, store, state, conversation)
             yield events.run_error_event(

@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 
-from kontext.agentic.core import StreamOptions
+from kontext.agentic.core import RuntimeToolContext, StreamOptions
 from kontext.agentic.core.runtime import AgentRuntime
 from kontext.agentic.core.runtime.compaction import (
     SUMMARY_SYSTEM_PROMPT,
@@ -35,11 +35,11 @@ from kontext.schema import (
     ChatMessageType,
     ChatToolCallSegment,
     DiscoveryResult,
+    EventData,
     PythonExecutionResult,
     PythonSavedTable,
-    RunCompletedEventData,
     RunEvent,
-    RunStartedEventData,
+    RunTokenUsage,
     RunUsageEventData,
     SimpleRunEvent,
     ToolCall,
@@ -52,6 +52,7 @@ from .harness import build_runtime
 from .scenarios import (
     ModelStep,
     Scenario,
+    ScenarioMember,
     ScenarioTool,
     collect_events,
     completed_tool_calls,
@@ -94,7 +95,7 @@ def _full_tool_call_visibility(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROJECT_AGENT_TOOL_CALL_CLIENT_POLICY", "full")
 
 
-async def test_run_started_and_completed_metadata_with_usage() -> None:
+async def test_completed_metadata_with_usage() -> None:
     store = InMemorySessionPersistence()
     scenario = _leaf_scenario(
         (
@@ -116,30 +117,13 @@ async def test_run_started_and_completed_metadata_with_usage() -> None:
 
     events = await collect_events(runtime, scenario)
 
-    started = events[0]
-    assert started.event_type is RunEvent.RUNSTARTED
-    assert started.content == "Agent started processing"
-    assert started.event_data is not None
-    started_data = started.event_data.root
-    assert isinstance(started_data, RunStartedEventData)
-    assert (started_data.model, started_data.canonical_model_id, started_data.adapter_type) == (
-        "model",
-        "scripted/model",
-        "scripted",
-    )
-    assert (started_data.connection_kind, started_data.session_id) == (
-        "scripted",
-        "meta-session",
-    )
-    assert started_data.model_selection_id is None
-
     completed = events[-1]
     assert completed.event_type is RunEvent.RUNCOMPLETED
     assert completed.content == "Hi"
     assert completed.done is True
     assert completed.event_data is not None
     completed_data = completed.event_data.root
-    assert isinstance(completed_data, RunCompletedEventData)
+    assert isinstance(completed_data, RunUsageEventData)
     assert completed_data.usage is not None
     usage = completed_data.usage
     assert (usage.input_tokens, usage.output_tokens, usage.total_tokens) == (12, 3, 15)
@@ -184,7 +168,7 @@ async def test_missing_usage_is_omitted_from_completed_event() -> None:
     completed = events[-1]
     assert completed.event_type is RunEvent.RUNCOMPLETED
     assert completed.event_data is not None
-    assert isinstance(completed.event_data.root, RunCompletedEventData)
+    assert isinstance(completed.event_data.root, RunUsageEventData)
     assert completed.event_data.root.usage is None
     assert not [event for event in events if event.event_type is RunEvent.RUNUSAGE]
 
@@ -281,6 +265,7 @@ async def test_overflow_recovery_compacts_and_retries_once() -> None:
                 ModelStep.done("three"),
             ]
         },
+        summary_usage=ModelUsage(input_tokens=7, output_tokens=2, total_tokens=9),
         summary_text="Compacted earlier turns.",
     )
     runtime = build_runtime(scenario, store=store, config=config, client=client)
@@ -300,6 +285,10 @@ async def test_overflow_recovery_compacts_and_retries_once() -> None:
     assert third[-1].event_type is RunEvent.RUNCOMPLETED
     assert third[-1].content == "three"
     assert RunEvent.RUNERROR not in event_types(third)
+    assert third[-1].event_data is not None
+    completed_usage = third[-1].event_data.root.usage  # type: ignore[union-attr]
+    assert completed_usage is not None
+    assert (completed_usage.input_tokens, completed_usage.output_tokens) == (7, 2)
     assert len(client.summary_requests) == 1
     assert client.summary_requests[0].system == SUMMARY_SYSTEM_PROMPT
 
@@ -441,8 +430,6 @@ async def test_safe_policy_hides_non_visible_tool_events_and_details(
     assert all(tool.result is None for tool in wire_tools)
     completed = completed_tool_calls(events)
     assert [tool.tool_name for tool in completed] == ["conf_visible"]
-    assert events[0].event_data is not None
-    assert isinstance(events[0].event_data.root, RunStartedEventData)
     assert tool_events[0].event_data is not None
     assert isinstance(tool_events[0].event_data.root, ToolCallStartedEventData)
     assert tool_events[-1].event_data is not None
@@ -615,7 +602,7 @@ async def test_usage_accumulates_across_pause_and_resume() -> None:
     assert resumed[-1].event_type is RunEvent.RUNCOMPLETED
     assert resumed[-1].event_data is not None
     completed = resumed[-1].event_data.root
-    assert isinstance(completed, RunCompletedEventData)
+    assert isinstance(completed, RunUsageEventData)
     assert completed.usage is not None
     assert (
         completed.usage.input_tokens,
@@ -704,3 +691,231 @@ async def test_resume_with_mismatched_run_id_returns_error() -> None:
         )
     ]
     assert resumed[-1].event_type is RunEvent.RUNCOMPLETED
+
+
+async def test_delegation_pause_records_skipped_sibling_results() -> None:
+    store = InMemorySessionPersistence()
+    recorded: list[str] = []
+    member = ScenarioMember(
+        name="member-1",
+        tools=(make_scenario_tool(recorded, "conf_member_external", external_execution=True),),
+        script=(
+            ModelStep.call("conf_member_external", query="member"),
+            ModelStep.done("member done"),
+        ),
+    )
+    scenario = Scenario(
+        name="delegation-sibling-pause",
+        session_id="delegation-sibling-session",
+        tools=(make_scenario_tool(recorded, "conf_sibling_tool"),),
+        members=(member,),
+        script=(
+            ModelStep(
+                tool_calls=(
+                    ("delegate_task_to_member", {"member_id": "member-1", "task": "run"}),
+                    ("conf_sibling_tool", {"query": "sibling"}),
+                )
+            ),
+            ModelStep.done("coordinator done"),
+        ),
+        recorded_calls=recorded,
+    )
+    runtime = build_runtime(scenario, store=store)
+
+    first = await collect_events(runtime, scenario)
+    paused = paused_tool_calls(first)
+    assert paused
+    assert "conf_sibling_tool" not in recorded
+
+    paused_state = json.loads(await store.load_runtime_state("delegation-sibling-session") or "{}")
+    tool_results = {
+        part["tool_call_id"]: part
+        for message in paused_state["messages"]
+        if message["role"] == "tool"
+        for part in message["parts"]
+        if part["type"] == "tool_result"
+    }
+    assistant_calls = [
+        part
+        for message in paused_state["messages"]
+        if message["role"] == "assistant"
+        for part in message["parts"]
+        if part["type"] == "tool_call"
+    ]
+    assert len(assistant_calls) == 2
+    sibling_call = next(
+        call for call in assistant_calls if call["tool_name"] == "conf_sibling_tool"
+    )
+    assert sibling_call["tool_call_id"] in tool_results
+    sibling_result = tool_results[sibling_call["tool_call_id"]]
+    assert sibling_result["is_error"] is True
+    assert "paused" in sibling_result["content"]
+
+    resumed = await collect_events(
+        runtime,
+        scenario,
+        tool_outputs=[
+            ToolCall(
+                tool_call_id=paused[0].tool_call_id,
+                tool_name=paused[0].tool_name,
+                result=ToolCallResult(root='{"success": true}'),
+            )
+        ],
+    )
+    assert resumed[-1].event_type is RunEvent.RUNCOMPLETED
+    final_state = json.loads(await store.load_runtime_state("delegation-sibling-session") or "{}")
+    final_results = {
+        part["tool_call_id"]
+        for message in final_state["messages"]
+        if message["role"] == "tool"
+        for part in message["parts"]
+        if part["type"] == "tool_result"
+    }
+    final_calls = {
+        part["tool_call_id"]
+        for message in final_state["messages"]
+        if message["role"] == "assistant"
+        for part in message["parts"]
+        if part["type"] == "tool_call"
+    }
+    assert final_calls <= final_results
+
+
+async def test_error_repairs_unanswered_tool_calls_and_next_turn_recovers() -> None:
+    store = InMemorySessionPersistence()
+    recorded: list[str] = []
+    scenario = Scenario(
+        name="error-repair",
+        session_id="error-repair-session",
+        tools=(make_scenario_tool(recorded, "conf_external_repair", external_execution=True),),
+        script=(
+            ModelStep.call("conf_external_repair", query="x"),
+            ModelStep.done("recovered"),
+        ),
+        recorded_calls=recorded,
+    )
+    runtime = build_runtime(scenario, store=store)
+
+    first = await collect_events(runtime, scenario)
+    assert paused_tool_calls(first)
+    failed = await collect_events(
+        runtime,
+        scenario,
+        tool_outputs=[
+            ToolCall(
+                tool_call_id="wrong-id",
+                tool_name="conf_external_repair",
+                result=ToolCallResult(root='{"success": true}'),
+            )
+        ],
+    )
+    assert failed[-1].event_type is RunEvent.RUNERROR
+
+    state = json.loads(await store.load_runtime_state("error-repair-session") or "{}")
+    assistant_calls = [
+        part
+        for message in state["messages"]
+        if message["role"] == "assistant"
+        for part in message["parts"]
+        if part["type"] == "tool_call"
+    ]
+    tool_results = {
+        part["tool_call_id"]: part
+        for message in state["messages"]
+        if message["role"] == "tool"
+        for part in message["parts"]
+        if part["type"] == "tool_result"
+    }
+    assert assistant_calls
+    assert all(call["tool_call_id"] in tool_results for call in assistant_calls)
+    assert all(result["is_error"] is True for result in tool_results.values())
+
+    next_turn = await _events(runtime, scenario, message="try again")
+    assert next_turn[-1].event_type is RunEvent.RUNCOMPLETED
+    assert next_turn[-1].content == "recovered"
+
+
+async def test_new_message_clears_pause_and_repairs_pending_tool_calls() -> None:
+    store = InMemorySessionPersistence()
+    recorded: list[str] = []
+    scenario = Scenario(
+        name="new-message-after-pause",
+        session_id="new-message-after-pause-session",
+        tools=(make_scenario_tool(recorded, "conf_external_pending", external_execution=True),),
+        script=(
+            ModelStep.call("conf_external_pending", query="x"),
+            ModelStep.done("fresh answer"),
+        ),
+        recorded_calls=recorded,
+    )
+    runtime = build_runtime(scenario, store=store)
+
+    first = await collect_events(runtime, scenario)
+    assert paused_tool_calls(first)
+    next_turn = await _events(runtime, scenario, message="new request")
+    assert next_turn[-1].event_type is RunEvent.RUNCOMPLETED
+    state = json.loads(await store.load_runtime_state("new-message-after-pause-session") or "{}")
+    result_ids = {
+        part["tool_call_id"]
+        for message in state["messages"]
+        if message["role"] == "tool"
+        for part in message["parts"]
+        if part["type"] == "tool_result"
+    }
+    call_ids = {
+        part["tool_call_id"]
+        for message in state["messages"]
+        if message["role"] == "assistant"
+        for part in message["parts"]
+        if part["type"] == "tool_call"
+    }
+    assert call_ids <= result_ids
+
+
+async def test_model_cannot_override_injected_runtime_context() -> None:
+    recorded: list[str] = []
+
+    def inspect_context(query: str, run_context: RuntimeToolContext | None = None) -> str:
+        recorded.append(type(run_context).__name__)
+        assert run_context is not None
+        assert isinstance(getattr(run_context, "session_state", None), dict)
+        return json.dumps({"success": True, "message": "context ok"})
+
+    decorated = tool_meta(name="conf_runtime_context", description="ctx")(inspect_context)
+    scenario = _leaf_scenario(
+        (
+            ModelStep.call(
+                "conf_runtime_context",
+                query="x",
+                run_context={"overridden": True},
+            ),
+            ModelStep.done("ok"),
+        ),
+        tools=(ScenarioTool(name="conf_runtime_context", callable=decorated),),
+        session_id="runtime-context-session",
+    )
+
+    events = await collect_events(build_runtime(scenario), scenario)
+
+    assert recorded == ["RuntimeToolContextImpl"]
+    calls = completed_tool_calls(events)
+    assert calls and calls[0].tool_call_error is None
+    assert events[-1].event_type is RunEvent.RUNCOMPLETED
+
+
+def test_serialized_usage_events_parse_to_shared_usage_payload() -> None:
+    for event_type in (RunEvent.RUNUSAGE, RunEvent.RUNCOMPLETED):
+        event = SimpleRunEvent(
+            event_type=event_type,
+            event_data=EventData(
+                root=RunUsageEventData(usage=RunTokenUsage(input_tokens=3, output_tokens=2))
+            ),
+        )
+
+        parsed = SimpleRunEvent.from_json(event.model_dump_json(by_alias=True, exclude_none=True))
+
+        assert parsed.event_type is event_type
+        assert parsed.event_data is not None
+        assert isinstance(parsed.event_data.root, RunUsageEventData)
+        assert parsed.event_data.root.usage is not None
+        assert parsed.event_data.root.usage.input_tokens == 3

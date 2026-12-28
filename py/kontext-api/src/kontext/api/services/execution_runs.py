@@ -28,7 +28,7 @@ from kontext.query import QueryAccessContext
 from kontext.schema import (
     ChatRequest,
     ExecutionRunInputRequest,
-    parse_run_event_json,
+    SimpleRunEvent,
 )
 
 from .agent_run_tracking import LIFECYCLE_SERVICE as _LIFECYCLE_SERVICE
@@ -40,6 +40,13 @@ from .agent_run_tracking import (
 )
 from .chats import get_stream_chat_session_service
 from .runtime import build_authorized_runtime_provider
+
+
+def _parse_agent_event(raw: str) -> SimpleRunEvent | None:
+    try:
+        return SimpleRunEvent.from_json(raw)
+    except Exception:
+        return None
 
 
 async def _process_resumed_agent_stream(
@@ -57,7 +64,7 @@ async def _process_resumed_agent_stream(
         run_id=run_id,
         chat_session_id=chat_session_id,
         raw_events=raw_events,
-        parse_event=parse_run_event_json,
+        parse_event=_parse_agent_event,
     )
 
 
@@ -121,7 +128,7 @@ async def resume_execution_run_input_async(
             effective_user_id,
             session=session,
         )
-        emit_tool_call_events = resolve_emit_tool_call_events(runtime_provider, session)
+        emit_tool_call_events = resolve_emit_tool_call_events()
 
         await _LIFECYCLE_SERVICE.mark_execution_resumed_async(
             project_id=project_id,

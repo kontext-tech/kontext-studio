@@ -140,6 +140,81 @@ def _gemini_role_and_parts(
     return "user", parts
 
 
+_GEMINI_SCHEMA_KEYS = (
+    "description",
+    "format",
+    "default",
+    "nullable",
+    "pattern",
+    "minimum",
+    "maximum",
+    "minLength",
+    "maxLength",
+    "minItems",
+    "maxItems",
+)
+
+
+def _sanitize_gemini_schema(schema: object) -> dict[str, object]:
+    """Drop/translate JSON-Schema keywords that google-genai Schema rejects."""
+    if not isinstance(schema, dict):
+        return {}
+    result: dict[str, object] = {}
+    for key in _GEMINI_SCHEMA_KEYS:
+        if key in schema:
+            result[key] = schema[key]
+
+    raw_type = schema.get("type")
+    if isinstance(raw_type, list):
+        non_null = [value for value in raw_type if value != "null"]
+        if non_null:
+            result["type"] = non_null[0]
+        if "null" in raw_type:
+            result["nullable"] = True
+    elif isinstance(raw_type, str):
+        result["type"] = raw_type
+
+    if "const" in schema:
+        result["enum"] = [schema["const"]]
+        if "type" not in result:
+            const = schema["const"]
+            if isinstance(const, bool):
+                result["type"] = "boolean"
+            elif isinstance(const, int):
+                result["type"] = "integer"
+            elif isinstance(const, float):
+                result["type"] = "number"
+            elif isinstance(const, str):
+                result["type"] = "string"
+    elif isinstance(schema.get("enum"), list):
+        result["enum"] = schema["enum"]
+
+    properties = schema.get("properties")
+    if isinstance(properties, dict):
+        result["properties"] = {
+            str(name): _sanitize_gemini_schema(value) for name, value in properties.items()
+        }
+    required = schema.get("required")
+    if isinstance(required, list):
+        names = [name for name in required if isinstance(name, str)]
+        if names:
+            result["required"] = names
+    items = schema.get("items")
+    if isinstance(items, dict):
+        result["items"] = _sanitize_gemini_schema(items)
+    additional = schema.get("additionalProperties")
+    if isinstance(additional, bool):
+        result["additionalProperties"] = additional
+    elif isinstance(additional, dict):
+        result["additionalProperties"] = _sanitize_gemini_schema(additional)
+    for union_key in ("anyOf", "oneOf"):
+        options = schema.get(union_key)
+        if isinstance(options, list):
+            result["anyOf"] = [_sanitize_gemini_schema(option) for option in options]
+            break
+    return result
+
+
 def build_gemini_config(
     request: ModelRequest, settings: ModelClientSettings
 ) -> genai_types.GenerateContentConfig | None:
@@ -154,7 +229,7 @@ def build_gemini_config(
             types.FunctionDeclaration(
                 name=tool.name,
                 description=tool.description,
-                parameters=types.Schema.model_validate(tool.parameters),
+                parameters=types.Schema.model_validate(_sanitize_gemini_schema(tool.parameters)),
             )
             for tool in request.tools
         ]

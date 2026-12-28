@@ -6,9 +6,7 @@ from __future__ import annotations
 from pydantic import RootModel
 
 from .artifact_changed_event_data import ArtifactChangedEventData
-from .run_completed_event_data import RunCompletedEventData
 from .run_paused_event_data import RunPausedEventData
-from .run_started_event_data import RunStartedEventData
 from .run_usage_event_data import RunUsageEventData
 from .tool_call_completed_event_data import ToolCallCompletedEventData
 from .tool_call_started_event_data import ToolCallStartedEventData
@@ -16,9 +14,7 @@ from .tool_call_started_event_data import ToolCallStartedEventData
 
 class EventData(
     RootModel[
-        RunStartedEventData
-        | RunCompletedEventData
-        | RunUsageEventData
+        RunUsageEventData
         | RunPausedEventData
         | ToolCallStartedEventData
         | ToolCallCompletedEventData
@@ -26,9 +22,7 @@ class EventData(
     ]
 ):
     root: (
-        RunStartedEventData
-        | RunCompletedEventData
-        | RunUsageEventData
+        RunUsageEventData
         | RunPausedEventData
         | ToolCallStartedEventData
         | ToolCallCompletedEventData

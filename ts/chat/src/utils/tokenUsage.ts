@@ -22,6 +22,38 @@ export const formatExactTokenPair = (
 ): string =>
    `${formatExactTokenCount(inbound)} in · ${formatExactTokenCount(outbound)} out`;
 
+export const formatCacheHit = (
+   cacheReadTokens: number,
+   promptTokens: number
+): string => {
+   if (!Number.isFinite(cacheReadTokens) || cacheReadTokens <= 0) {
+      return formatTokenCount(0);
+   }
+   const percent =
+      Number.isFinite(promptTokens) && promptTokens > 0
+         ? Math.min(100, (cacheReadTokens / promptTokens) * 100)
+         : null;
+   const amount = formatTokenCount(cacheReadTokens);
+   return percent != null
+      ? `${amount} (${formatUsagePercent(percent)})`
+      : amount;
+};
+
+export const formatCacheHitPercent = (
+   cacheReadTokens: number,
+   promptTokens: number
+): string | null => {
+   if (!Number.isFinite(cacheReadTokens) || cacheReadTokens <= 0) {
+      return null;
+   }
+   if (!Number.isFinite(promptTokens) || promptTokens <= 0) {
+      return null;
+   }
+   return formatUsagePercent(
+      Math.min(100, (cacheReadTokens / promptTokens) * 100)
+   );
+};
+
 export const formatUsagePercent = (value: number): string => {
    if (!Number.isFinite(value) || value <= 0) {
       return "0%";
@@ -37,6 +69,7 @@ export interface SubAgentUsageSummary {
    agentName: string;
    inputTokens: number;
    outputTokens: number;
+   cacheReadTokens: number;
    totalTokens: number;
    delegations: number;
 }
@@ -64,11 +97,13 @@ export const summarizeSubAgentUsage = (
             agentName,
             inputTokens: 0,
             outputTokens: 0,
+            cacheReadTokens: 0,
             totalTokens: 0,
             delegations: 0
          };
          entry.inputTokens += segment.usage.inputTokens ?? 0;
          entry.outputTokens += segment.usage.outputTokens ?? 0;
+         entry.cacheReadTokens += segment.usage.cacheReadTokens ?? 0;
          entry.totalTokens +=
             segment.usage.totalTokens ??
             (segment.usage.inputTokens ?? 0) +

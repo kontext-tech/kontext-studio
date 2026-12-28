@@ -65,6 +65,7 @@ class ToolExecutionRecord:
     tool_args: dict[str, Any] | None
     result: str | None = None
     tool_call_error: str | None = None
+    result_is_error: bool = False
 
 
 def collect_tool_callables(tools: Sequence[AgentTool]) -> list[ToolCallable]:
@@ -134,8 +135,6 @@ def _prepare_arguments(
         hints = {}
     prepared = dict(arguments)
     for param_name, parameter in signature.parameters.items():
-        if param_name in prepared:
-            continue
         if parameter.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
             continue
         hint = hints.get(param_name, parameter.annotation)
@@ -239,6 +238,7 @@ async def execute_tool_call(
     argument_error = tool_argument_error(binding.name, tool_callable, prepared)
     if argument_error is not None:
         record.result = serialize_tool_error(tool_callable, argument_error)
+        record.result_is_error = True
         return record
     try:
         value = tool_callable(**prepared)

@@ -52,7 +52,7 @@ class UsageAccumulator:
     last_context_tokens: int | None = None
     saw_usage: bool = False
 
-    def add(self, usage: ModelUsage) -> RunTokenUsage:
+    def add(self, usage: ModelUsage, *, track_context: bool = True) -> RunTokenUsage:
         """Record one call and return its per-call wire usage payload."""
         if usage.input_tokens or usage.output_tokens:
             self.saw_usage = True
@@ -64,7 +64,8 @@ class UsageAccumulator:
             self.reasoning_tokens += usage.reasoning_tokens or 0
             if usage.cost is not None:
                 self.cost = (self.cost or 0.0) + usage.cost
-            self.last_context_tokens = usage.input_tokens + usage.output_tokens
+            if track_context:
+                self.last_context_tokens = usage.input_tokens + usage.output_tokens
         return call_token_usage(usage)
 
     def to_dict(self) -> dict[str, object]:

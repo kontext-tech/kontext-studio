@@ -26,11 +26,12 @@ async def test_event_buffering():
     for i, event in enumerate(events):
         content_len = len(event.content) if event.content else 0
         print(f"Processing event {i}: '{event.content}' (len={content_len})")
-        result = buffer.add_event(event)
-        if result:
+        added = buffer.add_event(event)
+        buffered_results.extend(added)
+        if added:
+            result = added[-1]
             result_len = len(result.content) if result.content else 0
             print(f"  -> Flushed: '{result.content}' (len={result_len})")
-            buffered_results.append(result)
         else:
             print("  -> Buffered (not flushed)")
 
@@ -58,10 +59,13 @@ async def test_event_buffering():
     buffer2.add_event(SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="Buffered "))
     buffer2.add_event(SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="content "))
 
-    # Different event type should trigger flush
-    flush_result = buffer2.flush_on_event_type_change(RunEvent.TOOLCALLSTARTED)
-    assert flush_result is not None
-    assert flush_result.content == "Buffered content "
+    # Different event type should flush buffered content and preserve the new event.
+    flushed_events = buffer2.add_event(
+        SimpleRunEvent(event_type=RunEvent.TOOLCALLSTARTED, content="Tool started")
+    )
+    assert len(flushed_events) == 2
+    assert flushed_events[0].content == "Buffered content "
+    assert flushed_events[1].event_type == RunEvent.TOOLCALLSTARTED
     print("✓ Test 2 passed: Event type change triggers buffer flush")
 
     # Test 3: Non-buffering events pass through immediately
@@ -71,7 +75,7 @@ async def test_event_buffering():
     result = buffer3.add_event(tool_event)
 
     # Should return the event immediately (not buffer it)
-    assert result == tool_event
+    assert result == [tool_event]
     print("✓ Test 3 passed: Non-buffering events pass through immediately")
 
     # Test 4: Buffer size limit triggers flush
@@ -81,8 +85,8 @@ async def test_event_buffering():
     result = buffer4.add_event(
         SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="Hello world!")
     )
-    assert result is not None
-    assert result.content == "Hello world!"
+    assert len(result) == 1
+    assert result[0].content == "Hello world!"
     print("✓ Test 4 passed: Buffer size limit triggers flush")
 
     print("\n🎉 All tests passed! Event buffering optimization is working correctly.")
@@ -112,9 +116,7 @@ async def test_reasoning_buffering():
 
     buffered_results = []
     for event in events:
-        result = buffer.add_event(event)
-        if result:
-            buffered_results.append(result)
+        buffered_results.extend(buffer.add_event(event))
 
     # Manually flush
     final_flush = buffer.flush()
@@ -163,7 +165,7 @@ async def test_reasoning_delta_buffering():
     ]
 
     for event in events:
-        buffer.add_event(event)
+        assert buffer.add_event(event) == []
 
     res = buffer.flush()
     assert res is not None

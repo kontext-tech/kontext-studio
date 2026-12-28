@@ -49,8 +49,6 @@ from .tool_schemas import render_tool_schema
 from .toolkits import (
     FrameworkToolkit,
     ToolCallable,
-    ToolRuntimeSpec,
-    get_tool_runtime_spec,
 )
 
 __all__ = [
@@ -75,7 +73,6 @@ __all__ = [
     "ToolExecutionContext",
     "ToolResultEntry",
     "ToolResultSidecar",
-    "ToolRuntimeSpec",
     "add_artifact_to_state",
     "agent_context_scope",
     "build_data_identity_key",
@@ -83,7 +80,6 @@ __all__ = [
     "get_session_state",
     "get_tool_call_client_policy",
     "get_tool_context",
-    "get_tool_runtime_spec",
     "get_tool_sidecar",
     "link_artifact_to_session",
     "normalize_agent_kind",

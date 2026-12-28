@@ -47,7 +47,7 @@ def test_generated_modules_live_in_the_subpackage_only() -> None:
     flat_python = {path.name for path in package_dir.glob("*.py") if path.name != "__init__.py"}
 
     assert GENERATED_DIR.is_dir()
-    assert flat_python == {"base.py", "legacy_events.py", "policies.py"}
+    assert flat_python == {"base.py", "policies.py"}
     assert (GENERATED_DIR / "__init__.py").is_file()
 
 

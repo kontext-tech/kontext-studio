@@ -321,3 +321,54 @@ async def test_translate_gemini_stream_preserves_generated_tool_call_id_in_state
     replayed_call = contents[0].parts[0].function_call
     assert replayed_call is not None
     assert replayed_call.id == tool_call.tool_call_id
+
+
+def test_build_gemini_config_sanitizes_real_world_json_schema_keywords() -> None:
+    settings = resolve_client_settings(resolved_config=_gemini_binding())
+    schema = {
+        "type": "object",
+        "properties": {
+            "config": {
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {"chartType": {"const": "line", "type": "string"}},
+                        "required": ["chartType"],
+                    },
+                    {
+                        "type": "object",
+                        "properties": {"chartType": {"const": "bar", "type": "string"}},
+                        "required": ["chartType"],
+                    },
+                ]
+            },
+            "data": {
+                "type": "object",
+                "propertyNames": {"type": "string"},
+                "additionalProperties": {"type": "string"},
+            },
+        },
+        "required": ["config", "data"],
+    }
+    request = ModelRequest(
+        messages=(),
+        tools=(ModelToolSchema(name="create_chart", description="Create", parameters=schema),),
+    )
+
+    config = build_gemini_config(request, settings)
+
+    assert config is not None
+    assert config.tools is not None
+    declaration = config.tools[0].function_declarations
+    assert declaration is not None
+    parameters = declaration[0].parameters
+    assert parameters is not None
+    assert parameters.properties is not None
+    config_schema = parameters.properties["config"]
+    assert config_schema is not None
+    assert config_schema.any_of is not None
+    assert config_schema.any_of[0].properties is not None
+    assert config_schema.any_of[0].properties["chartType"].enum == ["line"]
+    data_schema = parameters.properties["data"]
+    assert data_schema is not None
+    assert data_schema.additional_properties == {"type": "string"}

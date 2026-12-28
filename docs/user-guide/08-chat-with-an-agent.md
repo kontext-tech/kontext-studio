@@ -86,10 +86,10 @@ window the latest model call used. Hover over it for the breakdown:
   and model call in the session.
 - **Remaining** — tokens left in the context window.
 
-Older sessions fill in latest-turn and context figures from their saved run
-state when opened. The ring turns amber at 80% of the context window and red
-at 95%; when the model's context window is unknown, the header shows session
-token totals instead of a percentage.
+The ring turns amber at 80% of the context window and red at 95%; when the
+model's context window is unknown, the header shows session token totals
+instead of a percentage. Cache-hit rows appear when the provider reports cached
+input tokens.
 
 Long conversations stay inside the context window automatically: as the
 conversation approaches the limit, the agent replaces older turns in the

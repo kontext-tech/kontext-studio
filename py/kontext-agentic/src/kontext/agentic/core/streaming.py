@@ -1,50 +1,29 @@
-"""Neutral streaming bridge primitives.
+"""Neutral streaming buffering for run events.
 
-Ordering, buffering, and backpressure policy for run-event streaming, owned by
-the runtime core so every producer implements the same observable stream
-semantics (see docs/ai/harness-abstraction.md):
-
-- `EventBuffer` merges small content chunks before they reach the client
-  (markdown-table-safe flush boundaries).
-- `BoundedEventQueue` bounds memory for abandoned consumers, keeps the
-  end-of-stream sentinel last, and never evicts critical events (pause/error)
-  — a pause can never be lost behind a burst of stream events.
-
-Producers may plug their own threading into `BoundedEventQueue.offer`
-(`call_soon_threadsafe` offloads, direct async producers, ...); the consumer
-side policy is identical for every run.
+``EventBuffer`` merges small ``content_delta`` chunks at markdown-safe line
+boundaries before they reach the client. It never drops a non-buffered event
+and flushes buffered content when the stream switches between text and
+reasoning so ordering is preserved.
 """
 
 from __future__ import annotations
 
-import asyncio
-import logging
-from collections import deque
-from collections.abc import Callable
 from dataclasses import dataclass
 
-from kontext.schema import (
-    RunEvent,
-    SimpleRunEvent,
-)
+from kontext.schema import RunEvent, SimpleRunEvent
 
-__all__ = ["BoundedEventQueue", "EventBuffer"]
-
-_logger = logging.getLogger(__name__)
+__all__ = ["EventBuffer"]
 
 
 @dataclass
 class EventBuffer:
     """Buffer for optimizing ``content_delta`` streaming."""
 
-    # Configuration
     max_buffer_size: int = 512  # Characters to buffer before flushing
     enabled: bool = True
 
-    # Internal state
     _buffered_content: str = ""
     _buffered_reasoning: str = ""
-    _current_event_type: RunEvent | None = None
 
     def should_buffer(self, event: SimpleRunEvent) -> bool:
         """Check if event should be buffered."""
@@ -54,11 +33,23 @@ class EventBuffer:
             return False
         return event.content is not None or bool(event.reasoning)
 
-    def add_event(self, event: SimpleRunEvent) -> SimpleRunEvent | None:
-        """Add an event to the buffer; return an event if the buffer should flush."""
+    def add_event(self, event: SimpleRunEvent) -> list[SimpleRunEvent]:
+        """Add an event; return buffered/flushed events in stream order."""
         if not self.should_buffer(event):
-            flushed_event = self.flush()
-            return flushed_event or event
+            emitted: list[SimpleRunEvent] = []
+            flushed = self.flush()
+            if flushed is not None:
+                emitted.append(flushed)
+            emitted.append(event)
+            return emitted
+
+        emitted = []
+        if (event.content and self._buffered_reasoning and not self._buffered_content) or (
+            event.reasoning and self._buffered_content and not self._buffered_reasoning
+        ):
+            flushed = self.flush()
+            if flushed is not None:
+                emitted.append(flushed)
 
         if event.content:
             self._buffered_content += event.content
@@ -76,8 +67,10 @@ class EventBuffer:
                 or last_char_reasoning == "\n"
                 or total_buffered >= self.max_buffer_size * 2
             ):
-                return self.flush()
-        return None
+                flushed = self.flush()
+                if flushed is not None:
+                    emitted.append(flushed)
+        return emitted
 
     def flush(self) -> SimpleRunEvent | None:
         """Flush buffered content and return a consolidated event."""
@@ -92,68 +85,3 @@ class EventBuffer:
         self._buffered_content = ""
         self._buffered_reasoning = ""
         return consolidated_event
-
-    def flush_on_event_type_change(self, new_event_type: RunEvent) -> SimpleRunEvent | None:
-        """Flush buffer if event type changes."""
-        if self._current_event_type != new_event_type and (
-            self._buffered_content or self._buffered_reasoning
-        ):
-            self._current_event_type = new_event_type
-            return self.flush()
-        self._current_event_type = new_event_type
-        return None
-
-
-class BoundedEventQueue[T]:
-    """Bounded queue of run events between a producer and the consumer loop.
-
-    ``offer`` runs on the consumer loop (``call_soon_threadsafe`` for
-    thread-offloaded producers or a direct async producer) and ``take`` awaits
-    on the same loop, so the deque/Event state is single-loop confined.
-    ``deque(maxlen=...)`` evicts oldest-first when full, which bounds memory
-    for an abandoned consumer; overflow is reported once per drain. The
-    end-of-stream sentinel is appended last, so eviction only ever drops
-    regular events — the consumer can never wait for a completion that was
-    discarded. When the queue is full and the incoming event is critical (see
-    ``is_critical``), the oldest regular event is dropped instead so a pause
-    can never be lost behind a burst of stream events.
-    """
-
-    def __init__(
-        self,
-        *,
-        maxsize: int = 10_000,
-        is_critical: Callable[[T], bool] | None = None,
-    ) -> None:
-        self._items: deque[T] = deque(maxlen=maxsize)
-        self._activity = asyncio.Event()
-        self._dropped = 0
-        self._is_critical = is_critical
-
-    def offer(self, item: T) -> None:
-        """Enqueue *item* (invoked on the consumer loop)."""
-        if len(self._items) == self._items.maxlen:
-            self._dropped += 1
-            if self._is_critical and self._is_critical(item):
-                for index, existing in enumerate(self._items):
-                    if self._is_critical(existing):
-                        continue
-                    del self._items[index]
-                    break
-        self._items.append(item)
-        self._activity.set()
-
-    async def take(self, poll_timeout: float = 1.0) -> T:
-        """Await the next event; raises ``TimeoutError`` while still empty."""
-        while not self._items:
-            self._activity.clear()
-            await asyncio.wait_for(self._activity.wait(), timeout=poll_timeout)
-        item = self._items.popleft()
-        if self._dropped:
-            _logger.warning(
-                "Run event queue overflow: dropped %d buffered event(s) "
-                "(consumer too slow or disconnected).",
-                self._dropped,
-            )
-            self._dropped = 0
-        return item

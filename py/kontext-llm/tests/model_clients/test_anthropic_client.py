@@ -224,9 +224,9 @@ def test_stream_translator_assembles_text_thinking_and_tool_use() -> None:
         TextDelta(text="Hello"),
         ToolCallCompleted(tool_call_id="toolu_1", tool_name="search", arguments={"q": "x"}),
         ModelUsage(
-            input_tokens=100,
+            input_tokens=170,
             output_tokens=30,
-            total_tokens=130,
+            total_tokens=200,
             cache_read_tokens=50,
             cache_write_tokens=20,
         ),

@@ -8,7 +8,7 @@ one place, so a wire-vocabulary change touches only this module.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -28,10 +28,8 @@ from kontext.agentic.core.tools import (
 )
 from kontext.schema import (
     EventData,
-    RunCompletedEventData,
     RunEvent,
     RunPausedEventData,
-    RunStartedEventData,
     RunTokenUsage,
     RunUsageEventData,
     SimpleRunEvent,
@@ -41,9 +39,6 @@ from kontext.schema import (
     ToolCallStartedEventData,
 )
 
-if TYPE_CHECKING:
-    from kontext.agentic.core.runtime.context import AgentCreationContext
-
 __all__ = [
     "RunAttribution",
     "buffer_events",
@@ -51,7 +46,6 @@ __all__ = [
     "run_completed_event",
     "run_error_event",
     "run_paused_event",
-    "run_started_event",
     "run_usage_event",
     "tool_call_completed_event",
     "tool_call_for_wire",
@@ -75,24 +69,6 @@ def attribution_fields(attribution: RunAttribution | None) -> dict[str, str]:
     if agent_name:
         fields["agent_name"] = agent_name
     return fields
-
-
-def run_started_event(*, context: AgentCreationContext, session_id: str | None) -> SimpleRunEvent:
-    binding = context.model.binding
-    return SimpleRunEvent(
-        event_type=RunEvent.RUNSTARTED,
-        content="Agent started processing",
-        event_data=EventData(
-            root=RunStartedEventData(
-                model=binding.provider_model_name or binding.canonical_model_id,
-                model_selection_id=binding.selection_id,
-                canonical_model_id=binding.canonical_model_id,
-                adapter_type=binding.adapter_type,
-                connection_kind=binding.connection_kind,
-                session_id=session_id,
-            )
-        ),
-    )
 
 
 def content_event(*, content: str | None = None, reasoning: str | None = None) -> SimpleRunEvent:
@@ -204,7 +180,7 @@ def run_completed_event(
         reasoning=reasoning if should_emit_reasoning_to_client() else None,
         done=True,
         event_data=EventData(
-            root=RunCompletedEventData(
+            root=RunUsageEventData(
                 usage=usage,
                 **attribution_fields(attribution),
             )
@@ -247,11 +223,7 @@ async def buffer_events(
     """Merge small content chunks at markdown-safe boundaries (neutral policy)."""
     event_buffer = EventBuffer(max_buffer_size=max_buffer_size)
     async for event in events:
-        flushed = event_buffer.flush_on_event_type_change(event.event_type)
-        if flushed is not None:
-            yield flushed
-        buffered = event_buffer.add_event(event)
-        if buffered is not None:
+        for buffered in event_buffer.add_event(event):
             yield buffered
     final = event_buffer.flush()
     if final is not None:

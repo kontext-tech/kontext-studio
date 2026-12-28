@@ -121,9 +121,8 @@ class ChartTools(KontextToolkit):
             file_service=self.file_service, logger=self.logger, project_id=self.project_id
         )
 
-        # Agno runs tool calls from a single assistant turn concurrently; the
-        # shared ChartEditor persists via load -> mutate -> save cycles, so
-        # serialize editor access to prevent lost updates.
+        # The shared ChartEditor persists via load -> mutate -> save cycles, so
+        # serialize editor access to prevent lost updates if calls overlap.
         self._editor_lock = asyncio.Lock()
 
     async def _get_chart_document_url(self, chart_id: str) -> str:

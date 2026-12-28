@@ -90,6 +90,8 @@ class ModelStep:
     usage: ModelUsage | None = None
     fail_kind: ModelErrorKind | None = None
     fail_message: str | None = None
+    # Multiple tool calls emitted in one assistant turn (provider order).
+    tool_calls: tuple[tuple[str, dict[str, Any]], ...] = ()
 
     @classmethod
     def call(cls, tool_name: str, **arguments: Any) -> ModelStep:

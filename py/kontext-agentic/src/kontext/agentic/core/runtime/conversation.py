@@ -72,6 +72,10 @@ def _new_tool_call_id() -> str:
     return f"call_{uuid4().hex}"
 
 
+def _error_tool_result_content(message: str) -> str:
+    return json.dumps({"success": False, "error": message}, ensure_ascii=False)
+
+
 class Conversation:
     """One agent conversation: a root run or a delegated member run."""
 
@@ -126,6 +130,51 @@ class Conversation:
         self.pause_payload: dict[str, Any] | None = None
         self.paused = False
 
+    def repair_unanswered_tool_calls(self, message: str) -> None:
+        """Append error tool results for any assistant tool calls without results."""
+        result_ids = {
+            part.tool_call_id
+            for state_message in self.messages
+            if state_message.message.role == "tool"
+            for part in state_message.message.parts
+            if isinstance(part, ToolResultPart)
+        }
+        index = 0
+        while index < len(self.messages):
+            state_message = self.messages[index]
+            index += 1
+            if state_message.message.role != "assistant":
+                continue
+            missing = [
+                part
+                for part in state_message.message.parts
+                if isinstance(part, ToolCallPart) and part.tool_call_id not in result_ids
+            ]
+            if not missing:
+                continue
+            insert_at = index
+            while (
+                insert_at < len(self.messages) and self.messages[insert_at].message.role == "tool"
+            ):
+                insert_at += 1
+            self.messages.insert(
+                insert_at,
+                state_message_from_parts(
+                    "tool",
+                    tuple(
+                        ToolResultPart(
+                            tool_call_id=part.tool_call_id,
+                            tool_name=part.tool_name,
+                            content=_error_tool_result_content(message),
+                            is_error=True,
+                        )
+                        for part in missing
+                    ),
+                ),
+            )
+            result_ids.update(part.tool_call_id for part in missing)
+            index = insert_at + 1
+
     # ------------------------------------------------------------------
     # Prompt + model helpers
     # ------------------------------------------------------------------
@@ -168,6 +217,8 @@ class Conversation:
         async for event in self.model_client.stream(request):
             if isinstance(event, TextDelta):
                 chunks.append(event.text)
+            elif isinstance(event, ModelUsage):
+                self.usage.add(event, track_context=False)
             elif isinstance(event, ModelFailed):
                 return None
         summary = "".join(chunks).strip()
@@ -254,9 +305,6 @@ class Conversation:
         resume_outputs: Sequence[ToolCall] | None = None,
         resume_pause: dict[str, Any] | None = None,
     ) -> AsyncIterator[SimpleRunEvent]:
-        if not self.is_member:
-            yield events.run_started_event(context=self.context, session_id=self.session_id)
-
         if resume_outputs is not None:
             if isinstance(resume_pause, dict):
                 self.usage = UsageAccumulator.from_dict(resume_pause.get("usage"))
@@ -265,6 +313,9 @@ class Conversation:
             if self.paused or self.status == "error":
                 return
         elif message is not None:
+            self.repair_unanswered_tool_calls(
+                "The previous run did not finish this tool call; retry it if still needed."
+            )
             self.messages.append(state_message_from_parts("user", (TextPart(text=message),)))
 
         retried_overflow = False
@@ -469,22 +520,9 @@ class Conversation:
                 self.state.pause = pause_payload
             self.pause_payload = pause_payload
             self.paused = True
-            if not self.is_member:
-                yield events.run_paused_event(
-                    run_id=self.run_id,
-                    tool_calls=[
-                        events.paused_tool_call(
-                            tool_call_id=str(entry.get("tool_call_id") or ""),
-                            tool_name=str(entry.get("tool_name") or ""),
-                            tool_args=(
-                                entry.get("tool_args")
-                                if isinstance(entry.get("tool_args"), dict)
-                                else None
-                            ),
-                        )
-                        for entry in remaining
-                    ],
-                )
+            paused_event = self._paused_wire_event(pause_payload)
+            if paused_event is not None:
+                yield paused_event
             return
         if self.state is not None:
             self.state.pause = None
@@ -647,22 +685,9 @@ class Conversation:
                 self.state.pause = pause_payload
             self.pause_payload = pause_payload
             self.paused = True
-            if not self.is_member:
-                yield events.run_paused_event(
-                    run_id=self.run_id,
-                    tool_calls=[
-                        events.paused_tool_call(
-                            tool_call_id=str(entry.get("tool_call_id") or ""),
-                            tool_name=str(entry.get("tool_name") or ""),
-                            tool_args=(
-                                entry.get("tool_args")
-                                if isinstance(entry.get("tool_args"), dict)
-                                else None
-                            ),
-                        )
-                        for entry in pause_payload["pending_tool_calls"]
-                    ],
-                )
+            paused_event = self._paused_wire_event(pause_payload)
+            if paused_event is not None:
+                yield paused_event
             return
         async for event in self._finish_member(
             member=member,
@@ -696,7 +721,7 @@ class Conversation:
         limit = self.config.tool_call_limit
         pending_external: list[ToolCallPart] = []
 
-        for part in tool_call_parts:
+        for part_index, part in enumerate(tool_call_parts):
             binding = self.bindings.get(part.tool_name)
             is_delegation = part.tool_name == DELEGATE_TASK_TO_MEMBER_TOOL_NAME and bool(
                 self.members
@@ -756,6 +781,33 @@ class Conversation:
                 async for event in member_conv.run(message=task):
                     yield event
                 if member_conv.paused:
+                    skipped_message = (
+                        "Tool call was not executed because a delegated member paused "
+                        "for external input; retry after the pause resumes."
+                    )
+                    if pending_external:
+                        skipped_external = list(pending_external)
+                        pending_external.clear()
+                        for skipped in skipped_external:
+                            record = self._plain_record(skipped, skipped_message)
+                            async for skipped_event in self._finish_internal_tool(skipped, record):
+                                yield skipped_event
+                    remaining_parts = tool_call_parts[part_index + 1 :]
+                    if remaining_parts:
+                        self.messages.append(
+                            state_message_from_parts(
+                                "tool",
+                                tuple(
+                                    ToolResultPart(
+                                        tool_call_id=remaining.tool_call_id,
+                                        tool_name=remaining.tool_name,
+                                        content=_error_tool_result_content(skipped_message),
+                                        is_error=True,
+                                    )
+                                    for remaining in remaining_parts
+                                ),
+                            )
+                        )
                     pause_payload = self._member_pause_payload(
                         member=member,
                         member_conv=member_conv,
@@ -766,22 +818,9 @@ class Conversation:
                         self.state.pause = pause_payload
                     self.pause_payload = pause_payload
                     self.paused = True
-                    if not self.is_member:
-                        yield events.run_paused_event(
-                            run_id=self.run_id,
-                            tool_calls=[
-                                events.paused_tool_call(
-                                    tool_call_id=str(entry.get("tool_call_id") or ""),
-                                    tool_name=str(entry.get("tool_name") or ""),
-                                    tool_args=(
-                                        entry.get("tool_args")
-                                        if isinstance(entry.get("tool_args"), dict)
-                                        else None
-                                    ),
-                                )
-                                for entry in pause_payload["pending_tool_calls"]
-                            ],
-                        )
+                    paused_event = self._paused_wire_event(pause_payload)
+                    if paused_event is not None:
+                        yield paused_event
                     return
                 async for event in self._finish_member(
                     member=member,
@@ -829,18 +868,25 @@ class Conversation:
                 self.state.pause = pause_payload
             self.pause_payload = pause_payload
             self.paused = True
-            if not self.is_member:
-                yield events.run_paused_event(
-                    run_id=self.run_id,
-                    tool_calls=[
-                        events.paused_tool_call(
-                            tool_call_id=record["tool_call_id"],
-                            tool_name=record["tool_name"],
-                            tool_args=record["tool_args"],
-                        )
-                        for record in pending_records
-                    ],
-                )
+            paused_event = self._paused_wire_event(pause_payload)
+            if paused_event is not None:
+                yield paused_event
+
+    def _paused_wire_event(self, pause_payload: dict[str, Any]) -> SimpleRunEvent | None:
+        if self.is_member:
+            return None
+        tool_calls = [
+            events.paused_tool_call(
+                tool_call_id=str(entry.get("tool_call_id") or ""),
+                tool_name=str(entry.get("tool_name") or ""),
+                tool_args=(
+                    entry.get("tool_args") if isinstance(entry.get("tool_args"), dict) else None
+                ),
+            )
+            for entry in pause_payload.get("pending_tool_calls") or []
+            if isinstance(entry, dict)
+        ]
+        return events.run_paused_event(run_id=self.run_id, tool_calls=tool_calls)
 
     def _plain_record(self, part: ToolCallPart, message: str) -> ToolExecutionRecord:
         return ToolExecutionRecord(
@@ -858,7 +904,7 @@ class Conversation:
             is_error = True
         else:
             result_content = record.result or ""
-            is_error = False
+            is_error = record.result_is_error
         self.messages.append(
             state_message_from_parts(
                 "tool",
@@ -881,4 +927,7 @@ class Conversation:
                 result_text=None if record.tool_call_error else record.result,
                 tool_call_error=record.tool_call_error,
             )
-            yield events.tool_call_completed_event(wire_tool, error_details=record.tool_call_error)
+            error_details = record.tool_call_error or (
+                wire_tool.tool_call_error if record.result_is_error else None
+            )
+            yield events.tool_call_completed_event(wire_tool, error_details=error_details)

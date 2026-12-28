@@ -45,7 +45,7 @@ External tool execution is a pause/resume round trip:
 3. The frontend sends the tool call back with `result` as a JSON string.
 4. The backend parses it with `ToolResultParser`, which validates the payload
    against the registered result type for that tool.
-5. The adapter resumes the run with the validated result, and the result is
+5. The runtime resumes the run with the validated result, and the result is
    serialized back to the model as JSON.
 
 The `result` field on a `ToolCall` is a string, not an object, so every consumer

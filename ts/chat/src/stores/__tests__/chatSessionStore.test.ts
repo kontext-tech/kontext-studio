@@ -9,7 +9,7 @@ import { createChatSessionStore } from "../chatSessionStore";
 
 const chatSessionStore = createChatSessionStore();
 
-describe("chatSessionStore artifact event flow", () => {
+describe("chatSessionStore run event flow", () => {
    beforeEach(() => {
       chatSessionStore.getState().reset();
       chatSessionStore.setState({
@@ -26,7 +26,7 @@ describe("chatSessionStore artifact event flow", () => {
       });
    });
 
-   it("does not infer artifacts from ToolCallCompleted results", async () => {
+   it("does not infer artifacts from tool_call_completed results", async () => {
       const chatService: Partial<ChatSessionService> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
@@ -76,7 +76,7 @@ describe("chatSessionStore artifact event flow", () => {
       expect(state.artifactRuntimeById).toEqual({});
    });
 
-   it("applies artifact updates only from ArtifactEvent", async () => {
+   it("applies artifact updates only from artifact_changed", async () => {
       const chatService: Partial<ChatSessionService> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
@@ -155,7 +155,7 @@ describe("chatSessionStore artifact event flow", () => {
       ).toHaveLength(1);
    });
 
-   it("accumulates RunCompleted token usage into the session totals", async () => {
+   it("accumulates streamed usage into the session totals", async () => {
       chatSessionStore.getState().setChatSession({
          id: "session-1",
          projectId: "project-1",
@@ -213,7 +213,7 @@ describe("chatSessionStore artifact event flow", () => {
       expect(session?.contextTokens).toBe(4200);
    });
 
-   it("leaves session totals untouched when RunCompleted has no usage", async () => {
+   it("leaves session totals untouched when run_completed has no usage", async () => {
       const chatService: Partial<ChatSessionService> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
@@ -378,7 +378,7 @@ describe("chatSessionStore artifact event flow", () => {
       expect(session?.contextTokens).toBe(4200);
    });
 
-   it("streams per-model-call usage live and reconciles RunCompleted without double counting", async () => {
+   it("streams per-model-call usage live and reconciles run_completed without double counting", async () => {
       chatSessionStore.getState().setChatSession({
          id: "session-1",
          projectId: "project-1",
@@ -388,7 +388,9 @@ describe("chatSessionStore artifact event flow", () => {
          pythonExecutionApprovalMode: "always_ask",
          isDeleted: false,
          tokensInbound: 100,
-         tokensOutbound: 40
+         tokensOutbound: 40,
+         cacheReadTokens: 20,
+         lastTurnCacheReadTokens: 10
       });
 
       const chatService: Partial<ChatSessionService> = {
@@ -410,7 +412,8 @@ describe("chatSessionStore artifact event flow", () => {
                   usage: {
                      inputTokens: 10,
                      outputTokens: 3,
-                     totalTokens: 13
+                     totalTokens: 13,
+                     cacheReadTokens: 4
                   }
                }
             });
@@ -421,7 +424,8 @@ describe("chatSessionStore artifact event flow", () => {
                   usage: {
                      inputTokens: 10,
                      outputTokens: 2,
-                     totalTokens: 12
+                     totalTokens: 12,
+                     cacheReadTokens: 5
                   },
                   agentId: "member-sql",
                   agentName: "SQL Agent",
@@ -434,7 +438,8 @@ describe("chatSessionStore artifact event flow", () => {
                   usage: {
                      inputTokens: 8,
                      outputTokens: 3,
-                     totalTokens: 11
+                     totalTokens: 11,
+                     cacheReadTokens: 2
                   },
                   agentId: "member-sql",
                   agentName: "SQL Agent",
@@ -448,7 +453,8 @@ describe("chatSessionStore artifact event flow", () => {
                   usage: {
                      inputTokens: 20,
                      outputTokens: 5,
-                     totalTokens: 25
+                     totalTokens: 25,
+                     cacheReadTokens: 6
                   }
                }
             });
@@ -510,8 +516,10 @@ describe("chatSessionStore artifact event flow", () => {
       const session = state.chatSession;
       expect(session?.tokensInbound).toBe(148);
       expect(session?.tokensOutbound).toBe(53);
+      expect(session?.cacheReadTokens).toBe(37);
       expect(session?.lastTurnTokensInbound).toBe(30);
       expect(session?.lastTurnTokensOutbound).toBe(8);
+      expect(session?.lastTurnCacheReadTokens).toBe(10);
       expect(session?.contextTokens).toBe(4200);
    });
 });

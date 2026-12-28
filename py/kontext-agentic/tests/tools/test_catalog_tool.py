@@ -10,7 +10,6 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agentic.core import get_tool_runtime_spec
 from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.catalog_tool import CatalogTools
 from kontext.schema import (
@@ -29,12 +28,13 @@ def test_search_catalog_has_strict_runtime_metadata(
         runtime_provider=mock_service_provider,
     )
 
-    spec = get_tool_runtime_spec(toolkit.search_catalog)
+    meta = get_declared_tool_meta(toolkit.search_catalog)
 
-    assert spec.strict is True
-    assert spec.description is not None
-    assert "query" in spec.description
-    assert "SHOW TABLES" in spec.description
+    assert meta is not None
+    assert meta.strict is True
+    assert meta.description is not None
+    assert "query" in meta.description
+    assert "SHOW TABLES" in meta.description
 
 
 def test_catalog_tools_prioritize_search_when_available(

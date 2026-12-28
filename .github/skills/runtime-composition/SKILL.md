@@ -52,8 +52,9 @@ description: Runtime provider, protocol, and profile composition conventions in 
   `AuthorizedRuntimeQuerySessionService` bound to the request's auth context —
   required for every path that can execute user SQL (streaming, execution
   runs, session-state reads).
-- `ChatHandler.create_runtime_provider` (headers-based, no owner scoping) is
-  restricted to paths that never execute user SQL: service resolution, CLI jobs.
+- `LocalHeadersRuntimeFactory.create_runtime_provider` (headers-based, no owner
+  scoping) is restricted to paths that never execute user SQL: service
+  resolution, CLI jobs.
 - When in doubt, use the authorized composition.
 
 ## Profiles

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from kontext.agentic.core.context import RuntimeToolContext
 from kontext.agentic.core.tool_schemas import render_tool_schema
 from kontext.agentic.tools.sql_tool import SqlTools
@@ -49,3 +51,29 @@ def test_schema_excludes_only_container_and_runtime_context_params() -> None:
     assert "run_context" not in properties
     assert properties["agent"] == {"type": "string", "description": "Agent label."}
     assert properties["query"] == {"type": "string", "description": "Search query."}
+
+
+def test_freeform_and_mapping_parameter_schemas() -> None:
+    def sample_tool(
+        data: Any,
+        payload: object,
+        counts: dict[str, int],
+        labels: dict[str, Any],
+    ) -> str:
+        """Accept freeform values and mappings."""
+        return ""
+
+    schema = render_tool_schema(sample_tool)
+    properties = schema["parameters"]["properties"]
+
+    assert properties["data"] == {}
+    assert properties["payload"] == {}
+    assert properties["counts"] == {
+        "type": "object",
+        "additionalProperties": {"type": "integer"},
+    }
+    assert properties["labels"] == {
+        "type": "object",
+        "additionalProperties": {},
+    }
+    assert "propertyNames" not in properties["counts"]

@@ -94,7 +94,6 @@ def test_notebook_python_tools_expose_only_execution(
 
     tool_names = [tool.__name__ for tool in tools.get_tool_callables()]
     assert tool_names == ["execute_python_code"]
-    assert tools.external_execution_required_tools == ["execute_python_code"]
     assert tools.python_execution_actor == "notebook_tool"
 
 

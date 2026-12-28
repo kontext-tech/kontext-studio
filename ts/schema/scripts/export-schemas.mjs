@@ -79,10 +79,8 @@ import {
    ChatTextSegmentSchema,
    ChatToolCallSegmentSchema,
    EventDataSchema,
-   RunCompletedEventDataSchema,
    RunEventSchema,
    RunPausedEventDataSchema,
-   RunStartedEventDataSchema,
    RunTokenUsageSchema,
    RunUsageEventDataSchema,
    SimpleRunEventSchema,
@@ -757,12 +755,6 @@ function registerDefinitions() {
    });
    z.globalRegistry.add(RunEventSchema, { id: "RunEvent" });
    z.globalRegistry.add(ToolCallSchema, { id: "ToolCall" });
-   z.globalRegistry.add(RunStartedEventDataSchema, {
-      id: "RunStartedEventData"
-   });
-   z.globalRegistry.add(RunCompletedEventDataSchema, {
-      id: "RunCompletedEventData"
-   });
    z.globalRegistry.add(RunUsageEventDataSchema, {
       id: "RunUsageEventData"
    });

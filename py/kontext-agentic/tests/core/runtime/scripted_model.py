@@ -33,6 +33,7 @@ class ScriptedModelClient:
         scripts: dict[str, list[ModelStep]],
         *,
         default_usage: ModelUsage | None = None,
+        summary_usage: ModelUsage | None = None,
         summary_text: str | None = "Earlier conversation summary.",
         summary_failure: bool = False,
     ) -> None:
@@ -40,6 +41,7 @@ class ScriptedModelClient:
         self._keys = sorted(self._scripts, key=len, reverse=True)
         self._indices: dict[str, int] = dict.fromkeys(self._scripts, 0)
         self.default_usage = default_usage
+        self.summary_usage = summary_usage
         self.summary_text = summary_text
         self.summary_failure = summary_failure
         self.requests: list[ModelRequest] = []
@@ -60,6 +62,8 @@ class ScriptedModelClient:
                 yield ModelFailed(message="summary failed", kind="invalid_request")
                 return
             yield TextDelta(text=self.summary_text or "")
+            if self.summary_usage is not None:
+                yield self.summary_usage
             yield ModelCompleted(stop_reason="stop")
             return
 
@@ -100,14 +104,16 @@ class ScriptedModelClient:
                 events.append(usage)
             events.append(ModelCompleted(stop_reason="stop"))
             return events
-        self._tool_call_counter += 1
-        events.append(
-            ToolCallCompleted(
-                tool_call_id=f"call-{self._tool_call_counter}",
-                tool_name=step.tool_name or "unknown_tool",
-                arguments=dict(step.arguments or {}),
+        calls = step.tool_calls or ((step.tool_name or "unknown_tool", step.arguments or {}),)
+        for tool_name, arguments in calls:
+            self._tool_call_counter += 1
+            events.append(
+                ToolCallCompleted(
+                    tool_call_id=f"call-{self._tool_call_counter}",
+                    tool_name=tool_name,
+                    arguments=dict(arguments),
+                )
             )
-        )
         if usage is not None:
             events.append(usage)
         events.append(ModelCompleted(stop_reason="tool_calls"))

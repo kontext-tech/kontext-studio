@@ -104,22 +104,7 @@ class _AgentWorkflow:
         )
         return object()
 
-    async def load_session_messages(
-        self,
-        chat_request: ChatRequest,
-        runtime_provider: Any,
-        project: ProjectModel,
-        user_id: str | None = None,
-        session: ChatSessionModel | None = None,
-    ) -> list[Any]:
-        return []
-
-    def resolve_emit_tool_call_events(
-        self,
-        runtime_provider: Any,
-        session: ChatSessionModel | None,
-    ) -> bool:
-        _ = runtime_provider, session
+    def resolve_emit_tool_call_events(self) -> bool:
         return True
 
     async def stream_agent_response(

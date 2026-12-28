@@ -120,15 +120,14 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
    },
 
    RunEvent: {
-      run_started: 0,
-      run_completed: 1,
-      run_error: 2,
-      run_paused: 3,
-      content_delta: 4,
-      run_usage: 5,
-      tool_call_started: 6,
-      tool_call_completed: 7,
-      artifact_changed: 8
+      run_completed: 0,
+      run_error: 1,
+      run_paused: 2,
+      content_delta: 3,
+      run_usage: 4,
+      tool_call_started: 5,
+      tool_call_completed: 6,
+      artifact_changed: 7
    },
 
    ArtifactType: {

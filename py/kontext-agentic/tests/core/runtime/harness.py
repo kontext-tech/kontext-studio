@@ -9,8 +9,11 @@ from unittest.mock import MagicMock
 from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec
 from kontext.agentic.core.runtime import AgentCreationContext, AgentRuntime
 from kontext.agentic.core.spec import AgentTool
-from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
-from kontext.common.protocols import InMemorySessionPersistence
+from kontext.common.contracts import AgentConfig, ModelRuntime, ModelUsage, ResolvedModelConfig
+from kontext.common.protocols import (
+    AgentRuntimeProviderProtocol,
+    InMemorySessionPersistence,
+)
 
 from .scenarios import ModelStep, Scenario
 from .scripted_model import ScriptedModelClient
@@ -104,7 +107,7 @@ def build_context(
     return AgentCreationContext(
         config=config or AgentConfig(summary=False),
         project=project,
-        runtime_provider=cast("Any", MagicMock()),
+        runtime_provider=cast(AgentRuntimeProviderProtocol, MagicMock()),
         model=model_runtime(),
         session_persistence=store,
         session_id=session_id,
@@ -119,7 +122,7 @@ def build_runtime(
     store: InMemorySessionPersistence | None = None,
     scripts: dict[str, list[ModelStep]] | None = None,
     config: AgentConfig | None = None,
-    default_usage: Any = None,
+    default_usage: ModelUsage | None = None,
     summary_text: str | None = "Earlier conversation summary.",
     context_window: int | None = None,
     project_id: str = PROJECT_ID,

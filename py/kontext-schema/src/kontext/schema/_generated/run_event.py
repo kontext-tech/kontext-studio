@@ -7,7 +7,6 @@ from enum import StrEnum
 
 
 class RunEvent(StrEnum):
-    RUNSTARTED = "run_started"
     RUNCOMPLETED = "run_completed"
     RUNERROR = "run_error"
     RUNPAUSED = "run_paused"

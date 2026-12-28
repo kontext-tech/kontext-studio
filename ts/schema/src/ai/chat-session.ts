@@ -42,6 +42,20 @@ export const ChatSessionModelSchema = z
          .describe("format: int64")
          .optional()
          .nullable(),
+      cacheReadTokens: z
+         .number()
+         .int()
+         .optional()
+         .nullable()
+         .describe(
+            "Cached input tokens read across all agents and model calls in the session"
+         ),
+      lastTurnCacheReadTokens: z
+         .number()
+         .int()
+         .optional()
+         .nullable()
+         .describe("Cached input tokens read by the latest turn"),
       contextTokens: z
          .number()
          .int()

@@ -2515,6 +2515,16 @@ export interface components {
             /** Tokensoutbound */
             tokensOutbound?: number | null;
             /**
+             * Cachereadtokens
+             * @description Cached input tokens read across all agents and model calls in the session
+             */
+            cacheReadTokens?: number | null;
+            /**
+             * Lastturncachereadtokens
+             * @description Cached input tokens read by the latest turn
+             */
+            lastTurnCacheReadTokens?: number | null;
+            /**
              * Contexttokens
              * @description Tokens currently occupying the model context window after the latest turn
              */

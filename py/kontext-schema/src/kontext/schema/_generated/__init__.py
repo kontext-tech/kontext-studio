@@ -292,10 +292,8 @@ from .quote_block_data import QuoteBlockData
 from .radar_chart_config import RadarChartConfig
 from .radar_coordinate_type import RadarCoordinateType
 from .reset_job_runs_request import ResetJobRunsRequest
-from .run_completed_event_data import RunCompletedEventData
 from .run_event import RunEvent
 from .run_paused_event_data import RunPausedEventData
-from .run_started_event_data import RunStartedEventData
 from .run_token_usage import RunTokenUsage
 from .run_usage_event_data import RunUsageEventData
 from .scatter_chart_config import ScatterChartConfig
@@ -646,10 +644,8 @@ __all__ = [
     "RadarChartConfig",
     "RadarCoordinateType",
     "ResetJobRunsRequest",
-    "RunCompletedEventData",
     "RunEvent",
     "RunPausedEventData",
-    "RunStartedEventData",
     "RunTokenUsage",
     "RunUsageEventData",
     "ScatterChartConfig",

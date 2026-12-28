@@ -52,9 +52,9 @@ describe("consumeNdjsonStream", () => {
 
       await consumeNdjsonStream({
          stream: streamFromChunks([
-            '{"eventType":"tool_call_started","eventData":{"tool":{"toolCallId":"tool-1","toolName":"delegate_to_agent","toolArgs":{"agentName":"Notebook Agent"}}}}\n',
-            '{"eventType":"run_paused","eventData":{"runId":"run-1","toolCalls":[{"toolCallId":"tool-2","toolName":"approve_python_execution","toolArgs":{"code":"print(1)"}}]}}\n',
-            '{"eventType":"tool_call_completed","eventData":{"tool":{"toolCallId":"tool-1","toolName":"delegate_to_agent","result":"delegated"}}}\n'
+            '{"eventType":"tool_call_started","eventData":{"tool":{"toolCallId":"tool-1","toolName":"delegate_task_to_member","toolArgs":{"agentName":"Notebook Agent"}}}}\n',
+            '{"eventType":"run_paused","eventData":{"runId":"run-1","toolCalls":[{"toolCallId":"tool-2","toolName":"execute_python_code","toolArgs":{"code":"print(1)"}}]}}\n',
+            '{"eventType":"tool_call_completed","eventData":{"tool":{"toolCallId":"tool-1","toolName":"delegate_task_to_member","result":"delegated"}}}\n'
          ]),
          schema: SimpleRunEventStreamSchema,
          onValue: (event) => {
@@ -68,7 +68,7 @@ describe("consumeNdjsonStream", () => {
             eventData: expect.objectContaining({
                tool: expect.objectContaining({
                   toolCallId: "tool-1",
-                  toolName: "delegate_to_agent"
+                  toolName: "delegate_task_to_member"
                })
             })
          }),
@@ -79,7 +79,7 @@ describe("consumeNdjsonStream", () => {
                toolCalls: [
                   expect.objectContaining({
                      toolCallId: "tool-2",
-                     toolName: "approve_python_execution"
+                     toolName: "execute_python_code"
                   })
                ]
             })
@@ -89,7 +89,7 @@ describe("consumeNdjsonStream", () => {
             eventData: expect.objectContaining({
                tool: expect.objectContaining({
                   toolCallId: "tool-1",
-                  toolName: "delegate_to_agent"
+                  toolName: "delegate_task_to_member"
                })
             })
          })

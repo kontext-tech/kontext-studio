@@ -31,6 +31,8 @@ from kontext.schema import (
     ProjectModel,
     RunEvent,
     RunPausedEventData,
+    RunTokenUsage,
+    RunUsageEventData,
     SimpleRunEvent,
 )
 
@@ -427,6 +429,111 @@ async def test_persist_agent_execution_event_enriches_pause_with_platform_run_id
     pause_data = persisted.event_data.root
     assert isinstance(pause_data, RunPausedEventData)
     assert pause_data.platform_run_id == str(platform_run_id)
+
+
+@pytest.mark.asyncio
+async def test_persist_agent_execution_event_ignores_member_completions():
+    project_id = uuid.uuid4()
+    platform_run_id = uuid.uuid4()
+    chat_session_id = uuid.uuid4()
+    event = SimpleRunEvent(
+        event_type=RunEvent.RUNCOMPLETED,
+        content="Member finished.",
+        event_data=EventData(
+            root=RunUsageEventData(
+                agent_id="agent-1-member-1",
+                agent_name="Member",
+                parent_run_id="coordinator-run",
+                usage=RunTokenUsage(input_tokens=10, output_tokens=5, total_tokens=15),
+            )
+        ),
+    )
+    update_status = AsyncMock()
+    upsert_context = AsyncMock()
+    add_log = AsyncMock()
+    workflow_status = AsyncMock()
+    with (
+        patch(
+            "kontext.jobs.lifecycle.JobRunDataService.update_status_async",
+            new=update_status,
+        ),
+        patch(
+            "kontext.jobs.lifecycle.JobRunLogDataService.add_log_async",
+            new=add_log,
+        ),
+        patch(
+            "kontext.jobs.lifecycle.ExecutionRunContextDataService.upsert_context_async",
+            new=upsert_context,
+        ),
+        patch(
+            "kontext.jobs.lifecycle.WorkflowOrchestrationService.handle_run_status_change_async",
+            new=workflow_status,
+        ),
+    ):
+        persisted = await ExecutionLifecycleService().persist_agent_execution_event_async(
+            project_id=project_id,
+            platform_run_id=platform_run_id,
+            chat_session_id=chat_session_id,
+            event=event,
+        )
+
+    assert persisted is event
+    update_status.assert_not_awaited()
+    upsert_context.assert_not_awaited()
+    add_log.assert_not_awaited()
+    workflow_status.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_apply_resumed_agent_event_ignores_member_completions():
+    project_id = uuid.uuid4()
+    run_id = uuid.uuid4()
+    chat_session_id = uuid.uuid4()
+    event = SimpleRunEvent(
+        event_type=RunEvent.RUNCOMPLETED,
+        content="Member finished.",
+        event_data=EventData(
+            root=RunUsageEventData(
+                agent_id="agent-1-member-1",
+                agent_name="Member",
+                parent_run_id="coordinator-run",
+                usage=RunTokenUsage(input_tokens=10, output_tokens=5, total_tokens=15),
+            )
+        ),
+    )
+    update_status = AsyncMock()
+    upsert_context = AsyncMock()
+    add_log = AsyncMock()
+    workflow_status = AsyncMock()
+    with (
+        patch(
+            "kontext.jobs.lifecycle.JobRunDataService.update_status_async",
+            new=update_status,
+        ),
+        patch(
+            "kontext.jobs.lifecycle.ExecutionRunContextDataService.upsert_context_async",
+            new=upsert_context,
+        ),
+        patch(
+            "kontext.jobs.lifecycle.JobRunLogDataService.add_log_async",
+            new=add_log,
+        ),
+        patch(
+            "kontext.jobs.lifecycle.WorkflowOrchestrationService.handle_run_status_change_async",
+            new=workflow_status,
+        ),
+    ):
+        await ExecutionLifecycleService().apply_resumed_agent_event_async(
+            project_id=project_id,
+            run_id=run_id,
+            chat_session_id=chat_session_id,
+            event=event,
+        )
+
+    update_status.assert_not_awaited()
+    upsert_context.assert_not_awaited()
+    add_log.assert_not_awaited()
+    workflow_status.assert_not_awaited()
 
 
 def test_run_write_auth_requires_job_update_only():

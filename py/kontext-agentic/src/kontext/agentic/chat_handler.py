@@ -22,9 +22,9 @@ from kontext.schema import (
     ChatRequest,
     ChatSessionModel,
     ProjectModel,
-    RunCompletedEventData,
     RunEvent,
     RunTokenUsage,
+    RunUsageEventData,
     SimpleRunEvent,
     ToolCall,
 )
@@ -66,6 +66,7 @@ async def stream_agent_response(
     last_turn_usage: RunTokenUsage | None = None
     turn_usage_inbound = 0
     turn_usage_outbound = 0
+    turn_usage_cache_read = 0
     saw_turn_usage = False
     try:
         async for event in agent.stream_response(
@@ -81,11 +82,12 @@ async def stream_agent_response(
             if event.event_type == RunEvent.RUNCOMPLETED:
                 event_data = getattr(event, "event_data", None)
                 event_root = getattr(event_data, "root", None)
-                if isinstance(event_root, RunCompletedEventData) and event_root.usage:
+                if isinstance(event_root, RunUsageEventData) and event_root.usage:
                     usage = event_root.usage
                     saw_turn_usage = True
                     turn_usage_inbound += usage.input_tokens or 0
                     turn_usage_outbound += usage.output_tokens or 0
+                    turn_usage_cache_read += usage.cache_read_tokens or 0
                     if not event_root.parent_run_id:
                         last_turn_usage = usage
 
@@ -160,6 +162,12 @@ async def stream_agent_response(
                 last_turn_tokens_outbound=(
                     (last_turn_usage.output_tokens or 0) if last_turn_usage is not None else None
                 ),
+                last_turn_cache_read_tokens=(
+                    (last_turn_usage.cache_read_tokens or 0)
+                    if last_turn_usage is not None
+                    else None
+                ),
+                cache_read_delta=turn_usage_cache_read,
                 context_tokens=(
                     last_turn_usage.context_tokens if last_turn_usage is not None else None
                 ),
@@ -169,17 +177,13 @@ async def stream_agent_response(
             logger.error("Failed to update token usage: %s", exc)
 
 
-def resolve_emit_tool_call_events(
-    runtime_provider: RuntimeProviderProtocol,
-    session: ChatSessionModel | None,
-) -> bool:
+def resolve_emit_tool_call_events() -> bool:
     """Whether streamed runs should emit tool-call events at all.
 
     This is the client-visibility policy, not a model/agent config: the policy
     already maps ``off`` to "emit nothing" and every other mode to "emit,
     filtered per tool".
     """
-    _ = (runtime_provider, session)
     return get_tool_call_client_policy() != "off"
 
 
@@ -203,10 +207,7 @@ async def create_agent(
 
 async def load_session_messages(
     chat_request: ChatRequest,
-    runtime_provider: RuntimeProviderProtocol,
     project: ProjectModel,
-    user_id: str | None = None,
-    session: ChatSessionModel | None = None,
 ) -> list[ChatMessage]:
     """Read persisted chat messages from the platform-owned run-state store.
 
@@ -216,7 +217,6 @@ async def load_session_messages(
     session_id = str(chat_request.session_id) if chat_request.session_id else None
     if not session_id:
         return []
-    _ = (runtime_provider, user_id, session)
     store = build_run_state_store(project.id)
     records = await store.list_messages(session_id)
     messages = [ChatMessage.model_validate_json(record.message_json) for record in records]

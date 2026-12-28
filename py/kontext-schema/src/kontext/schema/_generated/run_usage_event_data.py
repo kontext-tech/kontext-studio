@@ -18,20 +18,20 @@ class RunUsageEventData(SchemaModel):
     )
     usage: Annotated[
         RunTokenUsage | None,
-        Field(description="Token usage for one completed model call"),
+        Field(description="Token usage for a model call or completed run"),
     ] = None
     agent_id: Annotated[
         str | None,
         Field(
             alias="agentId",
-            description="Sub-agent identifier when the model call belongs to a delegated member",
+            description="Sub-agent identifier when the event belongs to a delegated member",
         ),
     ] = None
     agent_name: Annotated[
         str | None,
         Field(
             alias="agentName",
-            description="Sub-agent display name when the model call belongs to a delegated member",
+            description="Sub-agent display name when the event belongs to a delegated member",
         ),
     ] = None
     parent_run_id: Annotated[

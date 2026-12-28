@@ -3,8 +3,8 @@
 These names are part of the agent wire contract: the frontend matches on them
 (see `ts/schema/src/ai/tool-names.ts`, which must stay in sync), stream events
 key tool-call rendering on them, and external-execution (HITL) routing treats
-them specially. Harness adapters must emit/normalize delegation tool calls to
-these canonical names.
+them specially. The runtime emits/normalizes delegation tool calls to these
+canonical names.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from dataclasses import dataclass
 class AgentToolNames:
     """Canonical tool names shared across the runtime boundary."""
 
-    # Agno-style member delegation (coordinator -> specialist)
+    # Member delegation (coordinator -> specialist)
     DELEGATE_TASK_TO_MEMBER: str = "delegate_task_to_member"
     DELEGATE_TASK_TO_MEMBERS: str = "delegate_task_to_members"
 

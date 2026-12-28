@@ -218,15 +218,10 @@ class NotebookTools(
             project_id=self.project_id,
         )
 
-        # Agno runs every tool call emitted in a single assistant turn
-        # concurrently (models.base.arun_function_calls gathers them), and
-        # these tools mutate whole-document notebook state through one shared
-        # editor with load -> mutate -> save cycles. Concurrent calls
-        # therefore race and lose updates (observed in the wild: parallel
-        # add_header + add_paragraph + add_data_table left only the header on
-        # disk and the next chart add failed its state check). Serialize all
-        # editor access through this lock, and share it with the notebook
-        # Python execution toolkit so execution cannot race a block edit.
+        # These tools mutate whole-document notebook state through one shared
+        # editor with load -> mutate -> save cycles. Overlapping calls would
+        # race and lose updates, so serialize all editor access through this
+        # lock and share it with the notebook Python execution toolkit.
         self._editor_lock = editor_lock or asyncio.Lock()
 
     @reads_artifact(NotebookResult, artifact_type=ArtifactType.NOTEBOOK)

@@ -335,12 +335,10 @@ def test_notebook_tool_exposes_enum_choices_in_tool_schema(mock_service_provider
 
 @pytest.mark.asyncio
 async def test_parallel_block_mutations_do_not_lose_updates(sample_project):
-    """Concurrent tool calls on one turn must not lose notebook updates.
+    """Overlapping calls must not lose notebook updates.
 
-    Agno gathers all tool calls of a single assistant turn concurrently, so
-    the toolkit serializes load -> mutate -> save cycles over one shared
-    editor (regression for the observed parallel add_header/add_paragraph/
-    add_data_table run where only the header landed on disk).
+    The toolkit serializes load -> mutate -> save cycles over one shared
+    editor so concurrent callers cannot clobber each other's changes.
     """
     notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
 

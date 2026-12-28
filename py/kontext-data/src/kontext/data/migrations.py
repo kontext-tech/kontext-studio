@@ -149,6 +149,18 @@ def _upgrade_local_sqlite_schema(engine) -> None:
                 column_name="last_turn_tokens_outbound",
                 column_sql="last_turn_tokens_outbound BIGINT",
             )
+            _ensure_sqlite_column(
+                conn,
+                table_name="chat_sessions",
+                column_name="cache_read_tokens",
+                column_sql="cache_read_tokens BIGINT",
+            )
+            _ensure_sqlite_column(
+                conn,
+                table_name="chat_sessions",
+                column_name="last_turn_cache_read_tokens",
+                column_sql="last_turn_cache_read_tokens BIGINT",
+            )
         files_columns = _get_sqlite_table_columns(conn, "files")
         if files_columns:
             _ensure_sqlite_column(

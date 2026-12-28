@@ -155,14 +155,18 @@ class AnthropicStreamTranslator:
 
     def finish(self) -> list[ModelStreamEvent]:
         events: list[ModelStreamEvent] = []
-        if self._input_tokens or self._output_tokens:
+        cache_read = self._cache_read or 0
+        cache_write = self._cache_write or 0
+        # Anthropic's input_tokens excludes cache read/creation tokens.
+        input_tokens = self._input_tokens + cache_read + cache_write
+        if input_tokens or self._output_tokens:
             events.append(
                 ModelUsage(
-                    input_tokens=self._input_tokens,
+                    input_tokens=input_tokens,
                     output_tokens=self._output_tokens,
-                    total_tokens=self._input_tokens + self._output_tokens,
-                    cache_read_tokens=self._cache_read or None,
-                    cache_write_tokens=self._cache_write or None,
+                    total_tokens=input_tokens + self._output_tokens,
+                    cache_read_tokens=cache_read or None,
+                    cache_write_tokens=cache_write or None,
                 )
             )
         blocks = [self._blocks[index] for index in sorted(self._blocks)]

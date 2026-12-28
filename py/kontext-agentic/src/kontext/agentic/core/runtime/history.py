@@ -210,7 +210,7 @@ def _converted_tool_segments(
     if result_part is not None:
         if result_part.is_error:
             tool_call_error = result_part.content or "Tool call failed"
-        else:
+        if result_part.content:
             result_arg = ToolCallResult(root=result_part.content)
     return tool_parser.convert_tool_to_segments(
         tool_name=part.tool_name,

@@ -15,7 +15,6 @@ from kontext.common.protocols import InMemorySessionPersistence
 from kontext.schema import (
     ChatMessage,
     ChatToolCallSegment,
-    RunCompletedEventData,
     RunEvent,
     RunUsageEventData,
 )
@@ -242,7 +241,7 @@ async def test_delegation_streams_member_usage_attribution() -> None:
         for event in events
         if event.event_type == RunEvent.RUNCOMPLETED
         and event.event_data is not None
-        and isinstance(event.event_data.root, RunCompletedEventData)
+        and isinstance(event.event_data.root, RunUsageEventData)
         and event.event_data.root.parent_run_id
     ]
     assert member_completions, [event.event_type for event in events]

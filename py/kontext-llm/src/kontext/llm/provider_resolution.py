@@ -14,7 +14,7 @@ Provider metadata (adapter, default model id, env var names) comes from
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.enum_utils import enum_value
@@ -38,7 +38,7 @@ def get_provider_display_name(provider: str) -> str:
 def normalize_reasoning_kwargs(
     provider: str,
     reasoning_effort: ModelReasoningEffort | None,
-) -> dict[str, Any]:
+) -> dict[str, str]:
     """Translate a neutral reasoning effort into provider-specific kwargs."""
     effort_value = enum_value(reasoning_effort)
     if effort_value is None:

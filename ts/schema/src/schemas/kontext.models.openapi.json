@@ -6319,6 +6319,16 @@
       "type": "integer",
       "format": "int64"
      },
+     "cacheReadTokens": {
+      "nullable": true,
+      "description": "Cached input tokens read across all agents and model calls in the session",
+      "type": "integer"
+     },
+     "lastTurnCacheReadTokens": {
+      "nullable": true,
+      "description": "Cached input tokens read by the latest turn",
+      "type": "integer"
+     },
      "contextTokens": {
       "nullable": true,
       "description": "Tokens currently occupying the model context window after the latest turn",
@@ -11030,7 +11040,6 @@
    "RunEvent": {
     "type": "string",
     "enum": [
-     "run_started",
      "run_completed",
      "run_error",
      "run_paused",
@@ -11042,62 +11051,55 @@
     ],
     "x-enumValues": [
      {
-      "name": "RunStarted",
-      "pythonName": "RUNSTARTED",
-      "value": 0,
-      "wireValue": "run_started"
-     },
-     {
       "name": "RunCompleted",
       "pythonName": "RUNCOMPLETED",
-      "value": 1,
+      "value": 0,
       "wireValue": "run_completed"
      },
      {
       "name": "RunError",
       "pythonName": "RUNERROR",
-      "value": 2,
+      "value": 1,
       "wireValue": "run_error"
      },
      {
       "name": "RunPaused",
       "pythonName": "RUNPAUSED",
-      "value": 3,
+      "value": 2,
       "wireValue": "run_paused"
      },
      {
       "name": "ContentDelta",
       "pythonName": "CONTENTDELTA",
-      "value": 4,
+      "value": 3,
       "wireValue": "content_delta"
      },
      {
       "name": "RunUsage",
       "pythonName": "RUNUSAGE",
-      "value": 5,
+      "value": 4,
       "wireValue": "run_usage"
      },
      {
       "name": "ToolCallStarted",
       "pythonName": "TOOLCALLSTARTED",
-      "value": 6,
+      "value": 5,
       "wireValue": "tool_call_started"
      },
      {
       "name": "ToolCallCompleted",
       "pythonName": "TOOLCALLCOMPLETED",
-      "value": 7,
+      "value": 6,
       "wireValue": "tool_call_completed"
      },
      {
       "name": "ArtifactChanged",
       "pythonName": "ARTIFACTCHANGED",
-      "value": 8,
+      "value": 7,
       "wireValue": "artifact_changed"
      }
     ],
     "x-enum-varnames": [
-     "RUNSTARTED",
      "RUNCOMPLETED",
      "RUNERROR",
      "RUNPAUSED",
@@ -11144,77 +11146,11 @@
     },
     "additionalProperties": false
    },
-   "RunStartedEventData": {
-    "type": "object",
-    "properties": {
-     "model": {
-      "description": "Model name",
-      "nullable": true,
-      "type": "string"
-     },
-     "modelSelectionId": {
-      "description": "Executable model selection",
-      "nullable": true,
-      "type": "string"
-     },
-     "canonicalModelId": {
-      "description": "Canonical model identifier",
-      "nullable": true,
-      "type": "string"
-     },
-     "adapterType": {
-      "description": "Model adapter type",
-      "nullable": true,
-      "type": "string"
-     },
-     "connectionKind": {
-      "description": "Connection kind",
-      "nullable": true,
-      "type": "string"
-     },
-     "sessionId": {
-      "description": "Chat session ID",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
-   "RunCompletedEventData": {
-    "type": "object",
-    "properties": {
-     "usage": {
-      "description": "Token usage for the completed run",
-      "nullable": true,
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/RunTokenUsage"
-       }
-      ]
-     },
-     "agentId": {
-      "description": "Sub-agent identifier when a delegated member run completed",
-      "nullable": true,
-      "type": "string"
-     },
-     "agentName": {
-      "description": "Sub-agent display name when a delegated member run completed",
-      "nullable": true,
-      "type": "string"
-     },
-     "parentRunId": {
-      "description": "Coordinator run that spawned this delegated member run",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
    "RunUsageEventData": {
     "type": "object",
     "properties": {
      "usage": {
-      "description": "Token usage for one completed model call",
+      "description": "Token usage for a model call or completed run",
       "nullable": true,
       "allOf": [
        {
@@ -11223,12 +11159,12 @@
       ]
      },
      "agentId": {
-      "description": "Sub-agent identifier when the model call belongs to a delegated member",
+      "description": "Sub-agent identifier when the event belongs to a delegated member",
       "nullable": true,
       "type": "string"
      },
      "agentName": {
-      "description": "Sub-agent display name when the model call belongs to a delegated member",
+      "description": "Sub-agent display name when the event belongs to a delegated member",
       "nullable": true,
       "type": "string"
      },
@@ -11373,12 +11309,6 @@
    },
    "EventData": {
     "anyOf": [
-     {
-      "$ref": "#/components/schemas/RunStartedEventData"
-     },
-     {
-      "$ref": "#/components/schemas/RunCompletedEventData"
-     },
      {
       "$ref": "#/components/schemas/RunUsageEventData"
      },

@@ -49,7 +49,9 @@ class IChatSessionProtocol(Protocol):
         tokens_inbound: int,
         tokens_outbound: int,
         *,
+        cache_read_tokens: int | None = None,
         context_tokens: int | None = None,
         last_turn_tokens_inbound: int | None = None,
         last_turn_tokens_outbound: int | None = None,
+        last_turn_cache_read_tokens: int | None = None,
     ) -> None: ...

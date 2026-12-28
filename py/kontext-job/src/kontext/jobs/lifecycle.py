@@ -29,6 +29,7 @@ from kontext.schema import (
     LogLevel,
     RunEvent,
     RunPausedEventData,
+    RunUsageEventData,
     SimpleRunEvent,
     TriggerActorModel,
 )
@@ -259,6 +260,8 @@ class ExecutionLifecycleService:
             return _with_platform_run_id(event, platform_run_id)
 
         if event.event_type == RunEvent.RUNCOMPLETED:
+            if _is_member_run_completion(event):
+                return event
             payload = {
                 "status": "succeeded",
                 "content": event.content,
@@ -481,6 +484,8 @@ class ExecutionLifecycleService:
                 data=payload,
             )
         elif event.event_type == RunEvent.RUNCOMPLETED:
+            if _is_member_run_completion(event):
+                return
             payload = {
                 "status": "succeeded",
                 "content": event.content,
@@ -637,6 +642,13 @@ class ExecutionLifecycleService:
             )
         except Exception:
             logger.exception("Failed to update run status for %s", run_id)
+
+
+def _is_member_run_completion(event: SimpleRunEvent) -> bool:
+    if event.event_data is None:
+        return False
+    event_data = event.event_data.root
+    return isinstance(event_data, RunUsageEventData) and bool(event_data.parent_run_id)
 
 
 def _as_run_paused_event_data(event: SimpleRunEvent) -> RunPausedEventData | None:

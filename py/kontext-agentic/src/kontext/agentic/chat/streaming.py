@@ -86,7 +86,7 @@ async def stream_chat_session(
         effective_user_id,
         session=session,
     )
-    emit_tool_call_events = agent_workflow.resolve_emit_tool_call_events(runtime_provider, session)
+    emit_tool_call_events = agent_workflow.resolve_emit_tool_call_events()
 
     if execution_tracker is not None:
         if platform_run_id is None and not (context.request.tool_outputs or context.request.run_id):

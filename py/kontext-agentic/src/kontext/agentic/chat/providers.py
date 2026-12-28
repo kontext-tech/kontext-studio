@@ -42,11 +42,7 @@ class ChatAgentWorkflowProtocol(Protocol):
         session: ChatSessionModel | None = None,
     ) -> AgentRuntime: ...
 
-    def resolve_emit_tool_call_events(
-        self,
-        runtime_provider: RuntimeProviderProtocol,
-        session: ChatSessionModel | None,
-    ) -> bool: ...
+    def resolve_emit_tool_call_events(self) -> bool: ...
 
     def stream_agent_response(
         self,

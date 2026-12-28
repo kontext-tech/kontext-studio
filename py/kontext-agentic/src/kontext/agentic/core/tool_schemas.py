@@ -37,7 +37,7 @@ from typing import (
 from docstring_parser import parse as parse_docstring
 
 from .context import RuntimeToolContext
-from .toolkits import ToolCallable, ToolRuntimeSpec
+from .toolkits import ToolCallable
 
 type ToolSchemaDocument = dict[str, Any]
 
@@ -113,6 +113,8 @@ def _is_union_origin(origin: Any) -> bool:
 
 
 def _schema_for_arg(type_hint: Any) -> ToolSchemaDocument | None:
+    if type_hint is Any or type_hint is object:
+        return {}
     origin = get_origin(type_hint)
     args = get_args(type_hint)
 
@@ -133,11 +135,9 @@ def _schema_for_arg(type_hint: Any) -> ToolSchemaDocument | None:
             item_schema = _schema_for_arg(args[0]) if args else {"type": "string"}
             return {"type": "array", "items": item_schema}
         if origin is dict:
-            key_schema = _schema_for_arg(args[0]) if args else {"type": "string"}
             value_schema = _schema_for_arg(args[1]) if len(args) > 1 else {"type": "string"}
             return {
                 "type": "object",
-                "propertyNames": key_schema,
                 "additionalProperties": value_schema,
             }
         if _is_union_origin(origin):
@@ -248,19 +248,16 @@ def _docstring_param_descriptions(tool_callable: ToolCallable) -> dict[str, str]
 
 
 def render_tool_schema(
-    tool: ToolRuntimeSpec | ToolCallable,
+    tool: ToolCallable,
     *,
     strict: bool = False,
     description: str | None = None,
 ) -> ToolSchemaDocument:
     """Render the model-facing tool schema document for a tool callable.
 
-    Accepts a `ToolRuntimeSpec` (its callable and name are used; metadata is
-    honored only through the `strict`/`description` arguments) or a plain
-    callable. Passing `description` replaces the docstring-derived description
-    entirely, mirroring how a declared description replaces the docstring one.
+    Passing `description` replaces the docstring-derived description entirely.
     """
-    tool_callable: ToolCallable = tool.callable if isinstance(tool, ToolRuntimeSpec) else tool
+    tool_callable: ToolCallable = tool
     tool_name: str = getattr(tool_callable, "__name__", "tool")
 
     signature_params = list(signature(tool_callable).parameters)
