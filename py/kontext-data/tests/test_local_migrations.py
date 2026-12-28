@@ -141,6 +141,7 @@ def test_run_local_migrations_adds_lakehouse_scope_columns(tmp_path) -> None:
         assert "last_turn_tokens_outbound" in chat_session_columns
         assert "cache_read_tokens" in chat_session_columns
         assert "last_turn_cache_read_tokens" in chat_session_columns
+        assert "title_source" in chat_session_columns
         assert "skill_version_id" not in chat_session_columns
         assert "agent_skills" not in table_names
         assert "agent_skill_versions" not in table_names
@@ -159,6 +160,11 @@ def test_run_local_migrations_adds_lakehouse_scope_columns(tmp_path) -> None:
             'SELECT python_execution_approval_mode FROM "chat_sessions" LIMIT 1'
         ).fetchone()
         assert approval_mode is None or approval_mode[0] == "always_ask"
+        # Pre-existing sessions keep their names: never auto-renamed.
+        title_source = upgraded_connection.execute(
+            'SELECT title_source FROM "chat_sessions" LIMIT 1'
+        ).fetchone()
+        assert title_source == ("user",)
     finally:
         upgraded_connection.close()
 

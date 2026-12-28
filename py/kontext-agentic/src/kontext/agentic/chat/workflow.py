@@ -14,6 +14,7 @@ from collections.abc import AsyncGenerator
 
 from kontext.agentic.core import StreamOptions, get_tool_call_client_policy
 from kontext.agentic.core.runtime import AgentRuntime
+from kontext.common.contracts import ModelUsage
 from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
 from kontext.data import ChatSessionTokenUsageDataService
 from kontext.schema import (
@@ -21,6 +22,7 @@ from kontext.schema import (
     ChatMessageType,
     ChatRequest,
     ChatSessionModel,
+    ChatTextSegment,
     ProjectModel,
     RunEvent,
     RunUsageEventData,
@@ -35,6 +37,7 @@ from .context import (
     build_run_state_store,
     record_session_token_usage,
 )
+from .title import apply_generated_session_title
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +74,9 @@ async def stream_agent_response(
     root_context_tokens: int | None = None
     saw_turn_usage = False
     saw_root_usage = False
+    saw_pause = False
+    saw_error = False
+    assistant_text_parts: list[str] = []
     try:
         async for event in agent.stream_response(
             message,
@@ -82,6 +88,13 @@ async def stream_agent_response(
                 emit_tool_call_events=emit_tool_call_events,
             ),
         ):
+            if event.event_type == RunEvent.CONTENTDELTA and event.content:
+                assistant_text_parts.append(event.content)
+            elif event.event_type == RunEvent.RUNPAUSED:
+                saw_pause = True
+            elif event.event_type == RunEvent.RUNERROR:
+                saw_error = True
+
             if event.event_type == RunEvent.RUNCOMPLETED:
                 event_data = getattr(event, "event_data", None)
                 event_root = getattr(event_data, "root", None)
@@ -149,6 +162,7 @@ async def stream_agent_response(
         # The agent itself reports failures through the stream (run_error), so
         # anything escaping here is a bug in the stream plumbing — surface it as
         # a terminal run error event instead of an aborted HTTP response.
+        saw_error = True
         logger.exception("Chat stream pipeline error; emitting terminal run error")
         yield (
             SimpleRunEvent(
@@ -158,10 +172,40 @@ async def stream_agent_response(
             + "\n"
         )
 
-    if session_id and project_id and saw_turn_usage:
+    title_event: SimpleRunEvent | None = None
+    title_usage: ModelUsage | None = None
+    if session_id and chat_session_service is not None and not saw_pause and not saw_error:
+        try:
+            user_text = message.strip()
+            assistant_text = "".join(assistant_text_parts).strip()
+            if project_id and (not user_text or not assistant_text):
+                stored_user, stored_assistant = await _load_stored_exchange_text(
+                    project_id, session_id
+                )
+                user_text = user_text or stored_user
+                assistant_text = assistant_text or stored_assistant
+            title_event, title_usage = await apply_generated_session_title(
+                model_client=agent.model_client,
+                chat_session_service=chat_session_service,
+                session_id=session_id,
+                user_id=user_id,
+                user_message=user_text,
+                assistant_message=assistant_text,
+            )
+        except Exception as exc:
+            logger.warning("Failed to generate session title: %s", exc)
+
+    title_inbound = title_usage.input_tokens if title_usage else 0
+    title_outbound = title_usage.output_tokens if title_usage else 0
+    title_cache_read = (title_usage.cache_read_tokens or 0) if title_usage else 0
+
+    if session_id and project_id and (saw_turn_usage or title_usage is not None):
         try:
             await record_session_token_usage(
-                token_delta=(turn_usage_inbound, turn_usage_outbound),
+                token_delta=(
+                    turn_usage_inbound + title_inbound,
+                    turn_usage_outbound + title_outbound,
+                ),
                 session_id=session_id,
                 project_id=project_id,
                 run_id=run_id,
@@ -170,12 +214,17 @@ async def stream_agent_response(
                 last_turn_tokens_inbound=(root_turn_usage_inbound if saw_root_usage else None),
                 last_turn_tokens_outbound=(root_turn_usage_outbound if saw_root_usage else None),
                 last_turn_cache_read_tokens=(root_turn_cache_read if saw_root_usage else None),
-                cache_read_delta=turn_usage_cache_read,
+                cache_read_delta=turn_usage_cache_read + title_cache_read,
                 context_tokens=root_context_tokens,
                 logger_=logger,
             )
         except Exception as exc:
             logger.error("Failed to update token usage: %s", exc)
+
+    if title_event is not None:
+        yield (
+            title_event.model_dump_json(by_alias=True, exclude_none=True, ensure_ascii=True) + "\n"
+        )
 
 
 def resolve_emit_tool_call_events() -> bool:
@@ -224,3 +273,42 @@ async def load_session_messages(
     if messages and messages[0].type == ChatMessageType.SYSTEM:
         messages = messages[1:]
     return messages
+
+
+def _chat_message_text(message: ChatMessage) -> str:
+    parts: list[str] = []
+    for segment in message.segments:
+        root = segment.root
+        if isinstance(root, ChatTextSegment) and root.content:
+            parts.append(root.content)
+    return "\n".join(parts).strip()
+
+
+async def _load_stored_exchange_text(project_id: str, session_id: str) -> tuple[str, str]:
+    """Recover the first user message and latest assistant text from history.
+
+    Resumed turns stream an empty user message, so the title transcript for a
+    first reply completed after a pause comes from the persisted snapshot.
+    """
+    try:
+        store = build_run_state_store(project_id)
+        records = await store.list_messages(session_id)
+    except Exception as exc:
+        logger.warning("Failed to load stored messages for session title: %s", exc)
+        return "", ""
+
+    user_text = ""
+    assistant_text = ""
+    for record in records:
+        try:
+            stored_message = ChatMessage.model_validate_json(record.message_json)
+        except Exception:
+            continue
+        text = _chat_message_text(stored_message)
+        if not text:
+            continue
+        if stored_message.type == ChatMessageType.USER and not user_text:
+            user_text = text
+        elif stored_message.type == ChatMessageType.ASSISTANT:
+            assistant_text = text
+    return user_text, assistant_text

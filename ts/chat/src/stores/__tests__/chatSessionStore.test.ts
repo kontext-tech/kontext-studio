@@ -522,4 +522,60 @@ describe("chatSessionStore run event flow", () => {
       expect(session?.lastTurnCacheReadTokens).toBe(10);
       expect(session?.contextTokens).toBe(4200);
    });
+
+   it("applies session_title_changed and adds title usage to session totals only", async () => {
+      const seededSession = {
+         id: "session-1",
+         projectId: "project-1",
+         sessionName: "How did sales do?",
+         titleSource: "seed" as const,
+         ownerId: null,
+         dateCreated: "2026-05-08T00:00:00Z",
+         pythonExecutionApprovalMode: "always_ask" as const,
+         isDeleted: false,
+         tokensInbound: 100,
+         tokensOutbound: 40,
+         lastTurnTokensInbound: 100,
+         lastTurnTokensOutbound: 40,
+         contextTokens: 500
+      };
+      chatSessionStore.getState().setChatSession(seededSession);
+      chatSessionStore.setState({ recentSessions: [seededSession] });
+
+      const chatService: Partial<ChatSessionService> = {
+         chatStream: async (_projectId, _sessionId, _message, options) => {
+            await options.onEvent?.({ eventType: "run_completed" });
+            await options.onEvent?.({
+               eventType: "session_title_changed",
+               eventData: {
+                  title: "Sales Overview",
+                  usage: {
+                     inputTokens: 25,
+                     outputTokens: 5,
+                     totalTokens: 30
+                  }
+               }
+            });
+            options.onComplete?.();
+            return { succeed: true, data: undefined };
+         }
+      };
+
+      chatSessionStore
+         .getState()
+         .setChatService(chatService as ChatSessionService);
+
+      await chatSessionStore.getState().sendMessage("hello");
+
+      const state = chatSessionStore.getState();
+      expect(state.chatSession?.sessionName).toBe("Sales Overview");
+      expect(state.chatSession?.titleSource).toBe("auto");
+      expect(state.chatSession?.tokensInbound).toBe(125);
+      expect(state.chatSession?.tokensOutbound).toBe(45);
+      expect(state.chatSession?.lastTurnTokensInbound).toBe(100);
+      expect(state.chatSession?.lastTurnTokensOutbound).toBe(40);
+      expect(state.chatSession?.contextTokens).toBe(500);
+      expect(state.recentSessions[0]?.sessionName).toBe("Sales Overview");
+      expect(state.recentSessions[0]?.titleSource).toBe("auto");
+   });
 });

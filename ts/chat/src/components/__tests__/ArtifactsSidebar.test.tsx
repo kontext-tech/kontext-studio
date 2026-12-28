@@ -211,9 +211,7 @@ describe("ArtifactsSidebar", () => {
       expect(screen.getByText("content-artifact-2")).toBeInTheDocument();
    });
 
-   it("updates the first tab title and auto-renames the session only once", async () => {
-      const onAutoRename = jest.fn();
-
+   it("updates the tab title without renaming the chat session", async () => {
       useChatSessionStore.setState({
          chatSession: {
             id: "session-1",
@@ -226,7 +224,6 @@ describe("ArtifactsSidebar", () => {
             artifacts={[
                makeArtifact("artifact-1", ArtifactType.Notebook, "Notebook")
             ]}
-            onAutoRename={onAutoRename}
             renderArtifactContent={({ onTitleChange }) => (
                <button
                   type="button"
@@ -240,17 +237,10 @@ describe("ArtifactsSidebar", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Rename" }));
 
-      await waitFor(() => {
-         expect(onAutoRename).toHaveBeenCalledWith("Renamed Notebook");
-      });
-
-      expect(screen.getByText("Renamed Notebook")).toBeInTheDocument();
-
-      fireEvent.click(screen.getByRole("button", { name: "Rename" }));
-
-      await waitFor(() => {
-         expect(onAutoRename).toHaveBeenCalledTimes(1);
-      });
+      expect(await screen.findByText("Renamed Notebook")).toBeInTheDocument();
+      expect(useChatSessionStore.getState().chatSession?.sessionName).toBe(
+         "Chat - Untitled"
+      );
    });
 
    it("calls onRemoveArtifact for the matching tab", () => {

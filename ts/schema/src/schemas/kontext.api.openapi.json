@@ -6690,6 +6690,11 @@
             "title": "Sessionname",
             "description": "Name of the chat session"
           },
+          "titleSource": {
+            "$ref": "#/components/schemas/ChatSessionTitleSource",
+            "description": "How the session title was set: seed (provisional), auto (generated from the first reply), or user (manually renamed)",
+            "default": "seed"
+          },
           "modelSelectionId": {
             "title": "Modelselectionid",
             "description": "Executable model selection used for this session",
@@ -6825,6 +6830,15 @@
         ],
         "title": "ChatSessionModel",
         "description": "Chat session model"
+      },
+      "ChatSessionTitleSource": {
+        "type": "string",
+        "enum": [
+          "seed",
+          "auto",
+          "user"
+        ],
+        "title": "ChatSessionTitleSource"
       },
       "ChatTextSegment": {
         "properties": {
@@ -14104,6 +14118,15 @@
             "type": "string",
             "maxLength": 256,
             "minLength": 1,
+            "nullable": true
+          },
+          "titleSource": {
+            "description": "Title source recorded with a sessionName update; omitted renames are recorded as user, automatic titles send auto",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatSessionTitleSource"
+              }
+            ],
             "nullable": true
           },
           "modelSelectionId": {

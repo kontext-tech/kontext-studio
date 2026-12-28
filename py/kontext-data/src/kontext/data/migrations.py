@@ -137,6 +137,17 @@ def _upgrade_local_sqlite_schema(engine) -> None:
                 column_name="context_tokens",
                 column_sql="context_tokens BIGINT",
             )
+            had_title_source = "title_source" in chat_session_columns
+            _ensure_sqlite_column(
+                conn,
+                table_name="chat_sessions",
+                column_name="title_source",
+                column_sql="title_source VARCHAR(16) NOT NULL DEFAULT 'seed'",
+            )
+            if not had_title_source:
+                # Sessions predating auto-generated titles keep their existing
+                # names: treat them as user-set so they are never auto-renamed.
+                conn.execute(text("UPDATE chat_sessions SET title_source = 'user'"))
             _ensure_sqlite_column(
                 conn,
                 table_name="chat_sessions",

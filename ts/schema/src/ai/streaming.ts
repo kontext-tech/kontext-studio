@@ -32,7 +32,10 @@ export const RunEventSchema = z.enum([
    "tool_call_completed",
 
    // Artifact lifecycle event
-   "artifact_changed"
+   "artifact_changed",
+
+   // Session lifecycle event: the session title was (re)generated
+   "session_title_changed"
 ]);
 
 export type RunEvent = z.infer<typeof RunEventSchema>;
@@ -187,13 +190,24 @@ export type ArtifactChangedEventData = z.infer<
    typeof ArtifactChangedEventDataSchema
 >;
 
+export const SessionTitleChangedEventDataSchema = z.object({
+   title: z.string().describe("New chat session title"),
+   usage: RunTokenUsageSchema.nullable()
+      .optional()
+      .describe("Token usage of the title-generation model call")
+});
+export type SessionTitleChangedEventData = z.infer<
+   typeof SessionTitleChangedEventDataSchema
+>;
+
 // Union type for all event data
 export const EventDataSchema = z.union([
    RunUsageEventDataSchema,
    RunPausedEventDataSchema,
    ToolCallStartedEventDataSchema,
    ToolCallCompletedEventDataSchema,
-   ArtifactChangedEventDataSchema
+   ArtifactChangedEventDataSchema,
+   SessionTitleChangedEventDataSchema
 ]);
 
 export type EventData = z.infer<typeof EventDataSchema>;
@@ -233,7 +247,8 @@ const simpleRunEventDataSchemas: Partial<Record<RunEvent, z.ZodType>> = {
    run_paused: RunPausedEventDataSchema,
    tool_call_started: ToolCallStartedEventDataSchema,
    tool_call_completed: ToolCallCompletedEventDataSchema,
-   artifact_changed: ArtifactChangedEventDataSchema
+   artifact_changed: ArtifactChangedEventDataSchema,
+   session_title_changed: SessionTitleChangedEventDataSchema
 };
 
 export const SimpleRunEventStreamSchema = SimpleRunEventSchema.extend({

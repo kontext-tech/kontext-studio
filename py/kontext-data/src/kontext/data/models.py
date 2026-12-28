@@ -97,6 +97,12 @@ class ChatSession(Base):
         default="always_ask",
         server_default="always_ask",
     )
+    title_source: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="seed",
+        server_default="seed",
+    )
 
     # Token usage stats
     tokens_inbound: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=0)

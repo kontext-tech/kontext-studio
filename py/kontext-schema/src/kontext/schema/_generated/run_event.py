@@ -15,3 +15,4 @@ class RunEvent(StrEnum):
     TOOLCALLSTARTED = "tool_call_started"
     TOOLCALLCOMPLETED = "tool_call_completed"
     ARTIFACTCHANGED = "artifact_changed"
+    SESSIONTITLECHANGED = "session_title_changed"

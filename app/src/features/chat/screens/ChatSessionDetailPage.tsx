@@ -309,7 +309,6 @@ const ChatSessionDetailPageInternal = ({
                   <ProjectChatArtifactsPanel
                      artifacts={artifacts}
                      onRemoveArtifact={removeArtifact}
-                     onAutoRename={(title) => updateChatSession(title)}
                   />
                </Sider>
             )}
