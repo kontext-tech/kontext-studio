@@ -58,8 +58,8 @@ if TYPE_CHECKING:
     from kontext.common.contracts import AgentConfig
     from kontext.common.protocols import ModelClient
 
+    from ..context import AgentCreationContext
     from ..spec import AgentSpec
-    from .context import AgentCreationContext
 
 logger = logging.getLogger(__name__)
 

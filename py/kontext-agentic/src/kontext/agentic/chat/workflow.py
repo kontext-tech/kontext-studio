@@ -2,9 +2,9 @@
 
 The concerns live in sibling modules:
 
-- ``kontext.agentic.chat_context`` — context assembly + token-usage accounting
-- ``kontext.agentic.adapters`` — blueprint resolution and runtime creation
-- ``kontext.agentic.artifact_stream_events`` — artifact event interception
+- ``chat.context`` — context assembly + token-usage accounting
+- ``composition`` — blueprint resolution and runtime creation
+- ``chat.artifact_events`` — artifact event interception
 """
 
 from __future__ import annotations
@@ -28,9 +28,9 @@ from kontext.schema import (
     ToolCall,
 )
 
-from .adapters import create_agentic_system
-from .artifact_stream_events import build_artifact_stream_events
-from .chat_context import (
+from ..composition import create_agentic_system
+from .artifact_events import build_artifact_stream_events
+from .context import (
     build_agent_creation_context,
     build_run_state_store,
     record_session_token_usage,

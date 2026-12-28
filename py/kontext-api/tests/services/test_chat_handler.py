@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from kontext.agentic import chat_handler as chat_handler_module
+from kontext.agentic.chat import workflow as chat_handler_module
 from kontext.common.utils.datetime_utils import utc_now
 from kontext.schema import (
     ArtifactAction,
@@ -315,8 +315,8 @@ class TestCreateAgent:
         mock_project = MagicMock()
 
         with (
-            patch("kontext.agentic.chat_context.AgentConfigBuilder") as mock_config_builder,
-            patch("kontext.agentic.chat_handler.create_agentic_system") as mock_create_agent,
+            patch("kontext.agentic.chat.context.AgentConfigBuilder") as mock_config_builder,
+            patch("kontext.agentic.chat.workflow.create_agentic_system") as mock_create_agent,
         ):
             mock_config = MagicMock()
             mock_config_builder.from_runtime_provider.return_value = mock_config
@@ -384,14 +384,14 @@ class TestCreateAgent:
         )
 
         with (
-            patch("kontext.agentic.chat_context.AgentConfigBuilder") as mock_config_builder,
-            patch("kontext.agentic.chat_handler.create_agentic_system") as mock_create_agent,
+            patch("kontext.agentic.chat.context.AgentConfigBuilder") as mock_config_builder,
+            patch("kontext.agentic.chat.workflow.create_agentic_system") as mock_create_agent,
             patch(
-                "kontext.agentic.chat_context.ChatSessionDataService.get_session_resolved_model_config_async",
+                "kontext.agentic.chat.context.ChatSessionDataService.get_session_resolved_model_config_async",
                 new=AsyncMock(return_value=None),
             ),
             patch(
-                "kontext.agentic.chat_context.ChatSessionDataService.get_attachment_context_async",
+                "kontext.agentic.chat.context.ChatSessionDataService.get_attachment_context_async",
                 new=AsyncMock(return_value=attachment_context),
             ),
         ):

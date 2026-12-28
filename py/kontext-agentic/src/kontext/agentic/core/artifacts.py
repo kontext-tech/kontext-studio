@@ -1,4 +1,4 @@
-"""Framework-neutral artifact helpers backed by the shared session store."""
+"""Artifact helpers backed by the shared session store."""
 
 from __future__ import annotations
 

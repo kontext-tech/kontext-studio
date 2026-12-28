@@ -3,7 +3,7 @@
 Kontext's AI features run through an in-repo agent stack. Domain code builds an
 `AgentSpec`, the runtime in `kontext-agentic/core` executes it, and every
 capability reaches the model as a typed tool. Provider clients sit behind the
-neutral `ModelClient` port; see [Agent runtime architecture](harness-abstraction.md).
+neutral `ModelClient` port; see [Agent runtime architecture](agent-runtime.md).
 
 ## Layer map
 
@@ -68,7 +68,7 @@ Ownership is by artifact, not by language:
 
 Blueprints live in
 `py/kontext-agentic/src/kontext/agentic/blueprints/`. They contain instructions
-and tool composition only, never framework-specific code.
+and tool composition only.
 
 ## Tools
 
@@ -159,7 +159,7 @@ same session API serves live execution; only `shadow` changes the data source.
 
 ## Related documentation
 
-- [Agent runtime architecture](harness-abstraction.md) — the runtime
+- [Agent runtime architecture](agent-runtime.md) — the runtime
   boundary, streaming contract, and storage rules.
 - [Model provider configuration](model-provider-configuration.md) — how users
   configure providers and how a selection becomes a model binding.

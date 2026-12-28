@@ -53,13 +53,9 @@ parses and validates at the boundary.
 
 ## Backend helpers
 
-`py/kontext-agentic/src/kontext/agentic/utils/tool_result_utils.py` provides the
-domain-layer operations:
-
-- `tool_result_to_str` serializes a result to JSON for the model, preferring
-  camelCase aliases and a model's `to_dict` when available.
-- `tool_result_to_payload` produces the payload dict the frontend expects.
-- `raise_for_tool_status` raises when a result reports failure.
+`py/kontext-agentic/src/kontext/agentic/utils/tool_result_utils.py` provides
+`tool_result_to_str`, which serializes a result to JSON for the model, preferring
+camelCase aliases and a model's `to_dict` when available.
 
 `ToolResultParser` lives in `py/kontext-agentic/src/kontext/agentic/core/tools/registry.py`
 and owns validation; the helpers never inspect raw JSON themselves.
@@ -71,8 +67,8 @@ and owns validation; the helpers never inspect raw JSON themselves.
   hand-written Python code adds helpers, not parallel model classes.
 - **One union, one fallback.** New result types are added to
   `ToolCallResultSchema` and the tool registry, so parsing stays uniform.
-- **Python behavior stays Python.** Serialization and error-raising helpers
-  live in the domain layer rather than leaking into generated models.
+- **Python behavior stays Python.** Serialization helpers live in the domain
+  layer rather than leaking into generated models.
 
 ## Key files
 
@@ -81,7 +77,7 @@ and owns validation; the helpers never inspect raw JSON themselves.
 | `ts/schema/src/ai/tool-results.ts` | Zod schemas and the `ToolCallResult` union |
 | `py/kontext-schema/src/kontext/schema/_generated/` | Generated Pydantic models |
 | `py/kontext-agentic/src/kontext/agentic/core/tools/registry.py` | `ToolResultParser` and tool metadata |
-| `py/kontext-agentic/src/kontext/agentic/utils/tool_result_utils.py` | Serialization and failure helpers |
+| `py/kontext-agentic/src/kontext/agentic/utils/tool_result_utils.py` | Tool-result serialization |
 | `py/kontext-agentic/src/kontext/agentic/core/runtime/runtime.py` | Pause/resume result handling |
 
 ## Related documentation

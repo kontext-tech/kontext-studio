@@ -1,4 +1,4 @@
-"""Chat-session service provider abstractions."""
+"""Chat workflow protocols."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class ChatRuntimeProviderFactoryProtocol(Protocol):
 
 
 class ChatAgentWorkflowProtocol(Protocol):
-    """AI adapter surface required by chat streaming workflows."""
+    """Chat workflow surface required by chat streaming."""
 
     async def create_agent(
         self,

@@ -58,7 +58,7 @@ from kontext.schema import (
     TableBlockData,
 )
 
-from .kontext_toolkit import KontextToolkit, ToolkitScope
+from .kontext_toolkit import ToolkitScope
 from .markdown_parser import markdown_to_html, parse_markdown, validate_header_level
 from .notebook._charts import NotebookChartsMixin
 from .notebook._core import NotebookCoreMixin
@@ -103,7 +103,6 @@ class NotebookTools(
     NotebookChartsMixin,
     NotebookPythonBlocksMixin,
     NotebookCoreMixin,
-    KontextToolkit,
 ):
     """Toolkit for notebook and block management operations."""
 

@@ -1,4 +1,4 @@
-"""Tool registry and metadata helpers for framework-neutral Kontext toolsets."""
+"""Tool registry and metadata helpers for Kontext tools."""
 
 from .registry import (
     ToolAction,

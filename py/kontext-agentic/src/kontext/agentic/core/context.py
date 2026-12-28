@@ -1,4 +1,4 @@
-"""Framework-neutral execution context helpers for Kontext agents."""
+"""Execution and construction context for Kontext agents."""
 
 from __future__ import annotations
 
@@ -8,17 +8,21 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
-from .tool_results import InMemoryToolResultSidecar, ToolResultSidecar
+from .tool_result_sidecar import InMemoryToolResultSidecar, ToolResultSidecar
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Generator, Sequence
+
+    from kontext.common.contracts import AgentConfig, ModelRuntime
+    from kontext.common.protocols import AgentRuntimeProviderProtocol, SessionPersistence
+    from kontext.schema import AttachedDataSource, ProjectModel, ToolCall
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass
 class ToolExecutionContext:
-    """Framework-neutral context for tool execution state.
+    """Context for tool execution state within a streaming turn.
 
     ``tool_results`` holds typed payloads keyed by explicit result identity
     (transient/durable artifact ids), shared across tool calls of the same
@@ -34,15 +38,55 @@ class ToolExecutionContext:
 
 @dataclass
 class AgentContext:
-    """Framework-neutral context for an agent run/action."""
+    """Context for an agent run/action."""
 
     project_id: str
     session_id: str
 
 
+@dataclass(frozen=True)
+class AgentCreationContext:
+    """Context required to construct an agent runtime."""
+
+    config: AgentConfig
+    project: ProjectModel
+    runtime_provider: AgentRuntimeProviderProtocol
+    # Binding plus run-scoped credentials, resolved by composition.
+    model: ModelRuntime
+    # Platform-owned run-state store receiving snapshots and the state document.
+    session_persistence: SessionPersistence
+    session_id: str | None = None
+    user_id: str | None = None
+    query_session_id: str | None = None
+    catalog_connection_id: str | None = None
+    default_namespace: str | None = None
+    default_entity_id: str | None = None
+    engine_type: str | None = None
+    attached_data_sources: list[AttachedDataSource] | None = None
+    attached_data_summary: str | None = None
+    # Curated context-window size for the resolved model, resolved by composition
+    # through `kontext-llm` so the runtime never imports that package.
+    context_window: int | None = None
+
+
+@dataclass(frozen=True)
+class StreamOptions:
+    """Options for streaming an agent run.
+
+    ``tool_outputs`` resume a paused run whose required tools were executed
+    externally (HITL); ``run_id`` optionally identifies the paused run so stale
+    outputs cannot resume a different pause. ``emit_tool_call_events`` is the
+    client-visibility policy for tool-call events.
+    """
+
+    tool_outputs: Sequence[ToolCall] | None = None
+    run_id: str | None = None
+    emit_tool_call_events: bool = True
+
+
 @runtime_checkable
 class RuntimeToolContext(Protocol):
-    """Framework-neutral runtime context passed to tool methods."""
+    """Runtime context passed to tool methods."""
 
     session_state: dict[str, Any] | None
 

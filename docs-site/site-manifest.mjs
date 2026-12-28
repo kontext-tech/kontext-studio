@@ -58,8 +58,8 @@ export const developerDocs = [
       order: 1
    },
    {
-      source: "ai/harness-abstraction.md",
-      route: "develop/ai/harness-abstraction",
+      source: "ai/agent-runtime.md",
+      route: "develop/ai/agent-runtime",
       title: "Agent runtime architecture",
       description:
          "The in-repo runtime loop, provider model clients, wire events, and run-state persistence.",

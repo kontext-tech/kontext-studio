@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from kontext.agentic.artifact_stream_events import build_artifact_stream_events
+from kontext.agentic.chat.artifact_events import build_artifact_stream_events
 from kontext.schema import (
     ArtifactAction,
     ArtifactChangedEventData,

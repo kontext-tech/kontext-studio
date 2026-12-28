@@ -2,7 +2,7 @@
 
 from .errors import ChatServiceError
 from .models import ChatAccessContext, ChatStreamContext
-from .providers import (
+from .protocols import (
     ChatAgentWorkflowProtocol,
     ChatExecutionTrackerProtocol,
     ChatRuntimeProviderFactoryProtocol,

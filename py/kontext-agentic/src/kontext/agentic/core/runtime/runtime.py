@@ -20,16 +20,20 @@ from kontext.agentic.core.shared_session_store import (
 from kontext.common.protocols import MessageRecord, ModelClient, SessionPersistence
 from kontext.schema import RunEvent, SimpleRunEvent
 
-from ..context import AgentContext, ToolExecutionContext, agent_context_scope
+from ..context import (
+    AgentContext,
+    AgentCreationContext,
+    StreamOptions,
+    ToolExecutionContext,
+    agent_context_scope,
+)
 from ..spec import AgentSpec, AgentTool
-from ..system import StreamOptions
-from ..tool_results import InMemoryToolResultSidecar
+from ..tool_result_sidecar import InMemoryToolResultSidecar
 from ..tools import (
     ToolResultParser,
     create_tool_registry_from_callables,
 )
 from . import events
-from .context import AgentCreationContext
 from .conversation import Conversation
 from .history import build_snapshot_messages
 from .state import RuntimeState, UsageSnapshot

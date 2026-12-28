@@ -1,8 +1,7 @@
 """
 Notebook Agent blueprint for Kontext Agentic.
 
-Builds a :class:`AgentSpec` for notebook operations. No
-framework-specific code lives here.
+Builds a :class:`AgentSpec` for notebook operations.
 
 Selective composition is flag-based (`allow_python`, `allow_charts`). Chart
 and Python block-mutation tools share the notebook editor/lock and therefore
@@ -16,7 +15,7 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING
 
-from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec, FrameworkToolkit
+from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec, Toolkit
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.python_execution.policy import whitelisted_modules
 
@@ -34,7 +33,7 @@ from .instructions import (
 )
 
 if TYPE_CHECKING:
-    from ..adapters import AgentCreationContext
+    from ..core.context import AgentCreationContext
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +81,7 @@ async def build_notebook_spec(
         allow_charts=allow_charts,
         editor_lock=editor_lock,
     )
-    tool_list: list[FrameworkToolkit] = [notebook_tool]
+    tool_list: list[Toolkit] = [notebook_tool]
     if allow_python:
         # Execution is composed as its own toolkit: the notebook agent runs the
         # blocks it owns without gaining the standalone agent's session-scoped

@@ -1,8 +1,7 @@
 """
 Chart Agent blueprint for Kontext Agentic.
 
-Builds a :class:`AgentSpec` for data visualization. No
-framework-specific code lives here.
+Builds a :class:`AgentSpec` for data visualization.
 """
 
 from __future__ import annotations
@@ -24,7 +23,7 @@ from .instructions import (
 )
 
 if TYPE_CHECKING:
-    from ..adapters import AgentCreationContext
+    from ..core.context import AgentCreationContext
 
 logger = logging.getLogger(__name__)
 

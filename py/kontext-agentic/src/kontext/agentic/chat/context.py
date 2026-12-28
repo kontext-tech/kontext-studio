@@ -1,9 +1,9 @@
 """Chat agent context assembly and token-usage accounting.
 
-Each concern is independently testable while the chat handler stays a thin
+Each concern is independently testable while the chat workflow stays a thin
 orchestration layer:
 
-- `build_agent_creation_context` — assembles the neutral creation context
+- `build_agent_creation_context` — assembles the creation context
   (model runtime, attached data) used by agent creation.
 - `build_run_state_store` — the one composition-owned run-state store factory,
   used by agent creation and history reads.
@@ -16,10 +16,7 @@ import logging
 import uuid
 from typing import TYPE_CHECKING
 
-from kontext.agentic.chat import (
-    get_chat_session_resource,
-)
-from kontext.agentic.core.runtime import AgentCreationContext
+from kontext.agentic.core import AgentCreationContext
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.datetime_utils import utc_now
@@ -27,12 +24,13 @@ from kontext.common.utils.json_compat import model_validate_stored
 from kontext.data import AgentRunStateDataService, ChatSessionDataService
 from kontext.llm import resolve_context_window
 
-from .model_runtime import build_model_runtime
-from .utils import AgentConfigBuilder
-from .utils.attachment_context import (
+from ..utils import AgentConfigBuilder
+from .attachments import (
     build_attached_data_sources,
     build_attached_data_summary,
 )
+from .model_runtime import build_model_runtime
+from .sessions import get_chat_session_resource
 
 if TYPE_CHECKING:
     from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol

@@ -14,11 +14,10 @@ agent blueprints, domain tools, and chat workflows.
   notebook, Python, coordinator)
 - `kontext.agentic.tools` — Kontext data/artifact tools built on the core tool
   contracts
-- `kontext.agentic.chat` — chat-session orchestration, streaming, and Python
-  execution
-- `kontext.agentic.chat_handler` / `kontext.agentic.chat_context` — chat
-  workflow functions and agent-creation context assembly
-- `kontext.agentic.adapters` — static `AgentKind -> blueprint` map and
+- `kontext.agentic.chat` — chat-session orchestration, streaming, agent
+  workflow functions, context assembly, artifact events, model runtime
+  resolution, and Python execution
+- `kontext.agentic.composition` — static `AgentKind -> blueprint` map and
   `create_agentic_system`
 - `kontext.agentic.utils` — configuration and small AI-specific helpers
 
@@ -54,7 +53,7 @@ carried on `AgentCreationContext.model`; `create_agentic_system` builds the
 provider client with `kontext.llm.create_model_client`. Provider metadata and
 resolution live in `kontext-llm`.
 
-See `docs/ai/harness-abstraction.md` for the runtime architecture, wire event
+See `docs/ai/agent-runtime.md` for the runtime architecture, wire event
 vocabulary, delegation contract, and persistence rules.
 
 ## Development

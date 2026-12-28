@@ -13,10 +13,10 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from kontext.agentic.core import StreamOptions
 from kontext.agentic.core.context import get_session_state
 from kontext.agentic.core.runtime import AgentRuntime
 from kontext.agentic.core.shared_session_store import SharedSessionStore
-from kontext.agentic.core.system import StreamOptions
 from kontext.agentic.core.toolkits import ToolCallable
 from kontext.agentic.core.tools import get_tool_meta, tool_meta
 from kontext.common.constants.tool_names import (

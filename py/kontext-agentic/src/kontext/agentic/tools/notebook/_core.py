@@ -31,17 +31,8 @@ from kontext.schema import (
 
 from ..kontext_toolkit import KontextToolkit
 
-"""NotebookTools core: constructor, editor handle, editor lock, operation
-executor, and the shared data-table/handle plumbing."""
-
 type ChartFieldValue = str | list[str]
 type ChartFieldInputs = dict[str, str] | dict[str, ChartFieldValue]
-
-
-def _validate_distinct_pie_fields(angle_field: str, color_field: str) -> None:
-    """Value (angle) and category (color) fields must differ for a pie chart."""
-    if angle_field == color_field:
-        raise ValueError("Value field (angle) and Category field (color) must be different")
 
 
 class NotebookCoreMixin(KontextToolkit):
