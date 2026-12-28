@@ -222,7 +222,7 @@ const ConceptEditorModal = ({
                <Form.Item
                   label="Type"
                   name="type"
-                  tooltip="OKF `type` is the only required field. Pick a common one or type your own."
+                  tooltip="Required. Pick a common type or enter your own."
                   style={{ width: 260 }}
                   rules={[{ required: true, message: "Enter a type" }]}
                >
@@ -236,7 +236,7 @@ const ConceptEditorModal = ({
                <Form.Item
                   label="Status"
                   name="status"
-                  tooltip="Stable concepts are served to agents. Drafts stay visible here for review; deprecated concepts are kept for history."
+                  tooltip="Stable concepts are served to agents. Drafts wait here for review; deprecated ones stay for history."
                   style={{ flex: 1, minWidth: 260 }}
                >
                   <Select options={STATUS_OPTIONS} />
@@ -275,7 +275,7 @@ const ConceptEditorModal = ({
                   <Form.Item
                      name="body"
                      noStyle
-                     tooltip="Markdown. Prefer the conventional headings: # Definition, # Schema, # Examples, # Computation."
+                     tooltip="Markdown. Common headings: # Definition, # Schema, # Examples, # Computation."
                   >
                      <Input.TextArea
                         rows={10}
@@ -318,7 +318,7 @@ const ConceptEditorModal = ({
                            <Form.Item
                               label="Concept ID"
                               name="id"
-                              tooltip="Stable identity (the file path in the bundle), e.g. metrics/total-revenue. Agents and links use it."
+                              tooltip="Stable ID and file path, e.g. metrics/total-revenue. Agents and links use it."
                               rules={[
                                  {
                                     required: true,
@@ -342,7 +342,7 @@ const ConceptEditorModal = ({
                            <Form.Item label="Description" name="description">
                               <Input.TextArea
                                  rows={2}
-                                 placeholder="One sentence summary shown in lists and search snippets."
+                                 placeholder="One-line summary for lists and search."
                               />
                            </Form.Item>
 
@@ -359,7 +359,7 @@ const ConceptEditorModal = ({
                            <Form.Item
                               label="Review by (stale after)"
                               name="staleAfter"
-                              tooltip="After this date the concept is marked stale and agents stop using it until someone verifies it again. Leave empty if no review date is known."
+                              tooltip="After this date the concept is marked stale and agents stop using it until it is verified again. Leave empty if none."
                            >
                               <DatePicker showTime style={{ width: "100%" }} />
                            </Form.Item>
@@ -367,16 +367,15 @@ const ConceptEditorModal = ({
                            <Form.Item
                               label="Resource URL"
                               name="resource"
-                              tooltip="Canonical reference to the asset this concept is about. Link a catalog table as kontext://catalog/<connection>/<namespace>/<table> so retrieval combines your note with live schema; use a URL for external material. Skip for abstract concepts."
+                              tooltip="What this concept describes. For a catalog table, use kontext://catalog/<connection>/<namespace>/<table> to combine your note with live schema. Use a URL for external material. Leave empty for abstract concepts."
                            >
                               <Input placeholder="kontext://catalog/<connection>/<namespace>/<table>" />
                            </Form.Item>
 
                            <Divider style={{ margin: "8px 0" }} />
                            <Typography.Text type="secondary">
-                              Sources — where the content comes from. Use the
-                              source id in a footnote like{" "}
-                              <code>[^handbook]</code> to cite a specific claim.
+                              Sources — where the content comes from. Cite one
+                              in a footnote like <code>[^handbook]</code>.
                            </Typography.Text>
                            <Form.List name="sources">
                               {(fields, { add, remove }) => (

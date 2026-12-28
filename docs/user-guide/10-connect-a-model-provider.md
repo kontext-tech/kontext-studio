@@ -10,17 +10,16 @@ available to every project you can open.
 
 ## What a model receives
 
-The workspace, SQL queries, and Python execution stay on your machine. A model
-with a local endpoint also processes prompts locally. A cloud or other external
-endpoint receives the prompt and the context needed to answer it, which can
-include table and column names, attachment metadata, code, tool results, and
-query-result previews containing data rows. The provider or endpoint operator's
-terms govern its handling of those payloads.
+The workspace, SQL queries, and Python execution stay on your machine. A local
+model also processes prompts locally. A cloud or external endpoint receives the
+prompt and the context needed to answer it, which can include table and column
+names, attachment metadata, code, tool results, and query-result previews with
+data rows. The provider's terms govern how it handles them.
 
 The connection card and chat model picker mark each model **Local** or
 **External** from its resolved endpoint. Check the endpoint when self-hosting:
-choosing Ollama, LM Studio, or OpenAI-compatible does not by itself prove that
-the server is on your machine.
+choosing Ollama, LM Studio, or OpenAI-compatible does not prove the server is
+on your machine.
 
 ## Supported providers
 
@@ -47,14 +46,13 @@ can tell two connections to the same provider apart.
 ## Add or edit a provider
 
 Open **Settings → AI Models** from the sidebar, the account menu, or the
-**Connect** action in the Home setup checklist, and select **Add Provider**. Choose
-the provider, pick or type the model, give the connection a name, then fill in
-the endpoint or credentials that provider requires. **Enabled** makes the
-connection usable; **Default Provider** makes it the first choice for new chats.
-**Add Provider** checks the required fields before saving; use **Test
-connection** on a saved card to verify credentials and reachability. **Edit**
-reopens the same form for a saved connection, and missing required fields are
-reported in place instead of saving a partial connection.
+**Connect** action in the Home setup checklist, and select **Add Provider**.
+Choose a provider, pick or type a model, name the connection, and fill in the
+endpoint or credentials it needs. **Enabled** makes the connection usable;
+**Default Provider** makes it the first choice for new chats. Required fields
+are checked before saving. Use **Test connection** on a saved card to verify
+credentials and reachability, and **Edit** to change it. Missing fields are
+reported in place, so nothing partial is saved.
 
 <!-- docs:capture 10-connect-a-model-provider hash=cfa5d1785309 -->
 1. **Settings → AI Models** groups connections by provider type. Select a provider tab to see its connections; each card shows the model, whether it is the default, and which credentials are configured.
@@ -81,10 +79,9 @@ configured, and a readiness state:
 - **Unknown** means the connection has not been checked yet.
 
 **Test connection** checks credentials and reachability for a saved connection
-and reports the result in a message.
-**Edit** changes the model, name, endpoint, or credentials. Leaving a credential
-field blank while editing keeps the stored value. **Delete** removes the
-connection without deleting the model catalog.
+and reports the result. **Edit** changes the model, name, endpoint, or
+credentials; leaving a credential field blank keeps the stored value.
+**Delete** removes the connection without deleting the model catalog.
 
-Credentials are stored by the local server and are never returned to the browser;
-the card only reports which fields are set.
+The local server stores credentials and never returns them to the browser; the
+card only reports which fields are set.

@@ -269,7 +269,7 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                         showIcon
                         banner
                         title="Data Table Not Available"
-                        description="The data table for this chart is no longer available or was not found."
+                        description="This chart's data table is no longer available."
                         action={
                            !readonly && (
                               <Button
@@ -292,7 +292,7 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                         showIcon
                         banner
                         title="No Data Table Selected"
-                        description="This chart needs to be connected to a data table to display data."
+                        description="Connect this chart to a data table to show data."
                         action={
                            !readonly && (
                               <Button
@@ -400,7 +400,7 @@ export const ChartBlockComponent: React.FC<ChartBlockComponentProps> = ({
                         title="Failed to Load Data Table"
                         description={
                            modalDataError.message ||
-                           "The selected data table is no longer available. Please select a different data table."
+                           "The selected data table is no longer available. Choose another one."
                         }
                         style={{ marginBottom: token.marginLG }}
                      />

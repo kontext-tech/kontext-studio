@@ -818,7 +818,7 @@ export const SqlBlockComponent = React.forwardRef<
                                           showIcon
                                           banner
                                           title="No Data Available"
-                                          description="The query executed successfully but returned no data."
+                                          description="The query returned no rows."
                                           style={{ margin: token.paddingMD }}
                                        />
                                     )

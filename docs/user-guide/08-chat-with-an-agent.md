@@ -1,10 +1,9 @@
 # Chat with an agent
 
-Chat is the fastest way to get something done in a project. You ask a question in
-plain language and an agent decides what to do: query a data source, run Python,
-build a chart or notebook, or delegate to a specialist agent. The conversation
-keeps the answer and the tool calls that produced it, so you can check how a result
-was made.
+Ask a question in plain language, and an agent decides what to do: query data,
+run Python, build a chart or notebook, or delegate to a specialist. The
+conversation keeps the answer and the tool calls that produced it, so you can
+check how a result was made.
 
 ## Start a conversation
 
@@ -94,12 +93,11 @@ The ring turns amber at 80% of the context window and red at 95%; when the
 model's context window is unknown, the header shows session token totals
 instead of a percentage.
 
-Long conversations stay inside the context window automatically: as the
-conversation approaches the limit, the agent replaces older turns in the
-model's context with a summary while keeping the most recent turns verbatim.
-Compaction affects only what is sent to the model; the stored conversation
-and its tool calls stay intact. For models with an unknown context window, the
-agent folds and retries when the provider rejects an oversized request.
+When a conversation nears the context limit, the agent replaces older turns
+with a summary while keeping recent turns verbatim. This affects only what is
+sent to the model; the stored conversation and tool calls stay intact. If the
+context window is unknown, the agent compacts and retries when the provider
+rejects an oversized request.
 
 ## Artifacts
 

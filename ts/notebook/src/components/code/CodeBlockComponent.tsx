@@ -72,8 +72,8 @@ export const CodeBlockOutputs: React.FC<{
       <div>
          <div>
             {executionMode === "persisted"
-               ? "Saved execution: outputs are part of the notebook state."
-               : "Draft execution: outputs are transient and are not saved to the notebook file."}
+               ? "Saved: outputs are stored with the notebook."
+               : "Draft: outputs are temporary and not saved to the notebook."}
          </div>
          {lastExecuted && (
             <div>Executed: {new Date(lastExecuted).toLocaleString()}</div>

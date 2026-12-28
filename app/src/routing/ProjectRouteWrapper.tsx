@@ -81,7 +81,7 @@ const ProjectRouteWrapper = ({
       return (
          <AccessDeniedAlert
             title="Project Not Found"
-            description="The requested project could not be found."
+            description="This project could not be found."
             status="404"
          />
       );

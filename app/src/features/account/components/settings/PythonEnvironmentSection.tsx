@@ -162,7 +162,7 @@ const PythonEnvironmentSection = () => {
                      <Alert
                         type="warning"
                         showIcon
-                        message="Python environment is not available in this deployment."
+                        message="Python environment is not available here."
                      />
                   )}
 
@@ -171,7 +171,7 @@ const PythonEnvironmentSection = () => {
                         type="info"
                         showIcon
                         message="Environment not prepared yet"
-                        description="Use Prepare Environment to bootstrap the managed runtime and install its base packages."
+                        description="Select Prepare Environment to set up the runtime and its base packages."
                      />
                   )}
 
@@ -245,9 +245,8 @@ const PythonEnvironmentSection = () => {
                               type="secondary"
                               style={{ marginBottom: 12 }}
                            >
-                              Installed packages join the notebook import
-                              whitelist. Re-preparing the environment removes
-                              them.
+                              Installed packages become importable in notebooks.
+                              Re-preparing the environment removes them.
                            </Typography.Paragraph>
                            <Space.Compact style={{ width: "100%" }}>
                               <Select

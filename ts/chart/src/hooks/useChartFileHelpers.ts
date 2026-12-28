@@ -1,5 +1,4 @@
 import {
-   useFileWorkflow,
    useJsonFileHelpers,
    type UseFileWorkflowReturn
 } from "@kontext-tech/file";
@@ -78,17 +77,5 @@ export const useChartFileHelpers = (
    return {
       loadChart,
       saveChart
-   };
-};
-
-export const useChartFileWorkflow = (
-   options: Parameters<typeof useFileWorkflow>[0] = {}
-) => {
-   const fileWorkflow = useFileWorkflow(options);
-   const chartHelpers = useChartFileHelpers(fileWorkflow);
-
-   return {
-      ...fileWorkflow,
-      ...chartHelpers
    };
 };

@@ -73,7 +73,7 @@ const CodeExecutionSettingsCard = () => {
                      type="warning"
                      showIcon
                      message="Python runs without asking"
-                     description="The agent can run model-written code in the managed environment."
+                     description="The agent can run code it writes in the managed Python environment."
                   />
                )}
             </Space>

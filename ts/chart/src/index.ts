@@ -55,7 +55,6 @@ export * from "./components";
 // Export chart hooks
 export {
    useChartFileHelpers,
-   useChartFileWorkflow,
    type UseChartFileHelpersReturn
 } from "./hooks/useChartFileHelpers";
 

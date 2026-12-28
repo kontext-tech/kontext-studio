@@ -237,7 +237,7 @@ hero:
         height="900"
       />
     </div>
-    <figcaption>Run one query, touch it up in Python, and chart the result as a color-coded map of Australian regions.</figcaption>
+    <figcaption>Run a query, refine it in Python, and chart the result as a color-coded map of Australian regions.</figcaption>
   </figure>
 
   <section class="home-section" aria-labelledby="home-features-title">
@@ -252,7 +252,7 @@ hero:
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.9 8.9 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z"/></svg>
         </span>
         <strong>Agent chat</strong>
-        <span>A coordinator delegates to SQL, chart, notebook, and Python specialists, with every tool call visible.</span>
+        <span>A coordinator routes work to SQL, chart, notebook, and Python specialists, with every tool call visible.</span>
       </a>
       <a class="home-feature" href="user-guide/work-with-notebooks/">
         <span class="home-feature-icon" aria-hidden="true">
@@ -280,14 +280,14 @@ hero:
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg>
         </span>
         <strong>Python and data frames</strong>
-        <span>Run Python blocks that load SQL results by alias, without re-querying the source.</span>
+        <span>Run Python blocks that load SQL results by alias without re-querying.</span>
       </a>
       <a class="home-feature" href="user-guide/connect-a-model-provider/">
         <span class="home-feature-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 7.6 7 10 4-2.4 7-5.6 7-10V6l-7-3Z"/><path d="m9.5 12 1.8 1.8 3.4-3.6"/></svg>
         </span>
         <strong>Local workspace and your models</strong>
-        <span>Run the app, API, SQL, and Python kernels on your machine. Local models keep model processing local; cloud providers receive the prompt and included data context.</span>
+        <span>Run the app, API, SQL, and Python on your machine. Local models keep processing local; cloud models receive the prompt and included data.</span>
       </a>
     </div>
   </section>

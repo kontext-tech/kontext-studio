@@ -24,8 +24,8 @@ results you see are stored with the document rather than recomputed on open.
 
 Hover a block to reveal its toolbar. **+** inserts a new block after it, and the
 settings button changes the block type or level, or moves and deletes the block.
-The eye icon previews the notebook with the editing controls hidden, which is
-useful before sharing it; the pencil returns to editing.
+The eye icon previews the notebook without editing controls; the pencil
+returns to editing.
 
 <!-- docs:capture 05-work-with-notebooks#5 hash=40bc50662f3e -->
 1. Hover a block and select **+** to insert another block, such as text, a table, SQL, Python code, a chart, a diagram, or an image.

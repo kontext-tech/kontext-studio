@@ -1,5 +1,4 @@
 import {
-   useFileWorkflow,
    useJsonFileHelpers,
    type UseFileWorkflowReturn
 } from "@kontext-tech/file";
@@ -115,17 +114,5 @@ export const useNotebookFileHelpers = (
    return {
       loadNotebook,
       saveNotebook
-   };
-};
-
-export const useNotebookFileWorkflow = (
-   options: Parameters<typeof useFileWorkflow>[0] = {}
-): UseFileWorkflowReturn & UseNotebookFileHelpersReturn => {
-   const fileWorkflow = useFileWorkflow(options);
-   const notebookHelpers = useNotebookFileHelpers(fileWorkflow);
-
-   return {
-      ...fileWorkflow,
-      ...notebookHelpers
    };
 };

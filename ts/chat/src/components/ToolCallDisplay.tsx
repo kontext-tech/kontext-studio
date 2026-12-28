@@ -432,7 +432,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
                showIcon
                style={{ marginTop: token.marginXXS }}
                message={`This run needs the optional package “${missingModule}”.`}
-               description="It is not installed in the managed Python environment. Install it, then re-run the step."
+               description="Install it in the managed Python environment, then re-run."
                action={
                   <Button
                      size="small"

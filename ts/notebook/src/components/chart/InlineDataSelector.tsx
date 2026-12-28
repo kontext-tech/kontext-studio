@@ -84,7 +84,7 @@ export const InlineDataSelector: React.FC<InlineDataSelectorProps> = ({
             <Alert
                type="warning"
                title="No Data Tables Available"
-               description="Run SQL queries in your notebook first to create data tables for charts."
+               description="Run a SQL block first to create a data table for charts."
             />
          )}
       </Space>

@@ -143,9 +143,7 @@ const ProvenanceInfo: React.FC<ProvenanceInfoProps> = ({
       items.length > 0 || (sql !== null && sql !== undefined && sql !== "");
 
    if (!hasProvenance) {
-      return (
-         <Empty description="No provenance metadata recorded for this artifact" />
-      );
+      return <Empty description="No provenance recorded for this artifact" />;
    }
 
    return (

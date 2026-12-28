@@ -314,7 +314,7 @@ const HomePage = () => {
                <span className="home-setup__badge">Setup</span>
                <Text strong>Finish setting up your workspace</Text>
                <Text type="secondary">
-                  Finish these steps to reach your first answer. Analysis tools
+                  Complete these steps to get your first answer. Analysis tools
                   are optional.
                </Text>
             </div>
@@ -430,7 +430,7 @@ const HomePage = () => {
                <p className="home-empty__copy">
                   {hasActiveFilters
                      ? "Clear the search to see every project."
-                     : "A project holds your data sources, files, chats, and the notebooks the agent builds for you."}
+                     : "A project holds your data sources, files, chats, and agent-built notebooks."}
                </p>
                <Space wrap>
                   {hasActiveFilters ? (

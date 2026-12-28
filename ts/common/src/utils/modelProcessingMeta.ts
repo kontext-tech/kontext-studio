@@ -32,11 +32,11 @@ export function getModelProcessingMeta(
       ? {
            label: "Local",
            description:
-              "The model endpoint is on this machine. Prompts and included data context stay on this machine."
+              "This model endpoint is on this machine. Prompts and included data stay here."
         }
       : {
            label: "External",
            description:
-              "Prompts and included schema, samples, query results, and tool outputs are sent to the external model endpoint. The provider or endpoint operator's policies apply."
+              "Prompts, schema, samples, query results, and tool outputs go to the external endpoint. Its provider or operator's policies apply."
         };
 }

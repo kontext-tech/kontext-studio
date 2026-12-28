@@ -165,7 +165,7 @@ const DataTableFilePanel = ({
    return (
       <PageContainer
          title="Data Table"
-         description="Explore and preview the data table."
+         description="Read-only preview of this data table."
          project={project}
          routeName={RouteNames.PROJECT_FILE_DETAIL}
          fluid

@@ -69,100 +69,88 @@ const CREDENTIAL_FIELD_META: Record<CredentialFieldName, CredentialFieldMeta> =
 const PROVIDER_FORM_COPY: Record<string, ProviderFormCopy> = {
    lm_studio: {
       basicsDescription:
-         "Point this connection at an LM Studio server and choose the curated model you want available across chats and tools.",
+         "Connect to an LM Studio server and pick the model to use in chats and tools.",
       authDescription:
-         "LM Studio often works without authentication, but you can keep an API key here if your setup expects one.",
+         "LM Studio usually needs no API key. Add one only if your server requires it.",
       displayNamePlaceholder: "My LM Studio Gemma 4",
       endpointPlaceholder: "http://localhost:1234/v1"
    },
    ollama: {
       basicsDescription:
-         "Connect Ollama through its OpenAI-compatible endpoint and choose which curated model should back this connection.",
+         "Connect to Ollama through its OpenAI-compatible endpoint and pick the model for this connection.",
       authDescription:
-         "Most Ollama setups do not require credentials. Add an API key only if you are fronting it with an authenticated gateway.",
+         "Ollama usually needs no credentials. Add an API key only if an authenticated gateway sits in front of it.",
       displayNamePlaceholder: "My Ollama Gemma 4",
       endpointPlaceholder: "http://localhost:11434/v1"
    },
    openai: {
       basicsDescription:
-         "Choose an OpenAI model, give the connection a clear name, and keep any endpoint override with the rest of the provider settings.",
-      authDescription:
-         "OpenAI connections require an API key before they can be used.",
+         "Choose an OpenAI model and name the connection. Override the endpoint only if you need a custom one.",
+      authDescription: "An API key is required.",
       displayNamePlaceholder: "OpenAI GPT-5.4 Mini",
       endpointPlaceholder: "https://api.openai.com/v1"
    },
    anthropic: {
-      basicsDescription:
-         "Choose a Claude model and configure the connection details you want available to the rest of the platform.",
-      authDescription:
-         "Anthropic connections require an API key before they can be used.",
+      basicsDescription: "Choose a Claude model and name the connection.",
+      authDescription: "An API key is required.",
       displayNamePlaceholder: "Anthropic Claude Sonnet 4.6"
    },
    gemini: {
-      basicsDescription:
-         "Choose a Gemini model and configure the connection details you want available to chats and AI tools.",
-      authDescription:
-         "Gemini connections require an API key before they can be used.",
+      basicsDescription: "Choose a Gemini model and name the connection.",
+      authDescription: "An API key is required.",
       displayNamePlaceholder: "Google Gemini 2.5 Flash"
    },
    bedrock: {
       basicsDescription:
-         "Choose the curated Bedrock model, set the AWS region for this connection, and keep the connection name friendly for the rest of your team.",
+         "Choose a Bedrock model and set the AWS region for this connection.",
       authDescription:
-         "Bedrock uses per-connection AWS credentials in this rollout, with optional session token support.",
+         "Uses AWS credentials for this connection. A session token is optional.",
       displayNamePlaceholder: "AWS Bedrock Nova 2 Lite"
    },
    openrouter: {
-      basicsDescription:
-         "Choose a curated model, point the connection at OpenRouter, and keep a readable connection name for future chats and tools.",
-      authDescription:
-         "OpenRouter connections require an API key before they can be used.",
+      basicsDescription: "Choose a model and connect it through OpenRouter.",
+      authDescription: "An API key is required.",
       displayNamePlaceholder: "OpenRouter GPT-4o Mini",
       endpointPlaceholder: "https://openrouter.ai/api/v1"
    },
    deepseek: {
-      basicsDescription:
-         "Choose a DeepSeek model and keep a readable connection name for future chats and tools.",
-      authDescription:
-         "DeepSeek connections require an API key before they can be used.",
+      basicsDescription: "Choose a DeepSeek model and name the connection.",
+      authDescription: "An API key is required.",
       displayNamePlaceholder: "DeepSeek Chat",
       endpointPlaceholder: "https://api.deepseek.com/v1"
    },
    ollama_cloud: {
       basicsDescription:
-         "Choose an Ollama Cloud model served from ollama.com and keep a readable connection name.",
-      authDescription:
-         "Ollama Cloud connections require an API key before they can be used.",
+         "Choose a model hosted on ollama.com and name the connection.",
+      authDescription: "An API key is required.",
       displayNamePlaceholder: "Ollama Cloud GPT OSS 120B",
       endpointPlaceholder: "https://ollama.com"
    },
    google_vertex: {
       basicsDescription:
-         "Choose a Vertex AI Gemini model and provide the Google Cloud project it should run in.",
+         "Choose a Vertex AI Gemini model and enter the Google Cloud project it runs in.",
       authDescription:
-         "Vertex AI uses Application Default Credentials (gcloud auth application-default login) or a Google Cloud API key, plus a project and location.",
+         "Uses Application Default Credentials (gcloud auth application-default login) or a Google Cloud API key, plus a project and location.",
       displayNamePlaceholder: "Vertex AI Gemini 2.5 Flash",
       endpointPlaceholder: "https://us-central1-aiplatform.googleapis.com"
    },
    azure_openai: {
       basicsDescription:
-         "Point this connection at an Azure OpenAI deployment and name the deployment as the model.",
+         "Point this connection at an Azure OpenAI deployment and use the deployment name as the model.",
       authDescription:
-         "Azure OpenAI connections require an API key and endpoint, optionally with an API version.",
+         "An API key is required, plus the endpoint and an optional API version.",
       displayNamePlaceholder: "Azure OpenAI GPT-4o Mini",
       endpointPlaceholder: "https://my-resource.openai.azure.com"
    },
    mistral: {
-      basicsDescription:
-         "Choose a Mistral model and keep a readable connection name for future chats and tools.",
-      authDescription:
-         "Mistral connections require an API key before they can be used.",
+      basicsDescription: "Choose a Mistral model and name the connection.",
+      authDescription: "An API key is required.",
       displayNamePlaceholder: "Mistral Small",
       endpointPlaceholder: "https://api.mistral.ai/v1"
    },
    openai_compatible: {
       basicsDescription:
-         "Point this connection at any endpoint that exposes the OpenAI API schema.",
+         "Point this connection at any endpoint that implements the OpenAI API.",
       authDescription: "Add an API key if the endpoint requires one.",
       displayNamePlaceholder: "My OpenAI-compatible endpoint"
    }

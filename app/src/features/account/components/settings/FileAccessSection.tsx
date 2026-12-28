@@ -152,7 +152,7 @@ const FileAccessSection = () => {
                      </Typography.Text>
                      <Typography.Text type="secondary">
                         Always accessible. Use this folder for data Kontext
-                        should manage directly.
+                        manages directly.
                      </Typography.Text>
                   </Flex>
                </Card>
@@ -220,11 +220,9 @@ const FileAccessSection = () => {
                      type="secondary"
                      style={{ display: "block", marginTop: 8 }}
                   >
-                     Enter a file path to allow only that file, or a folder path
-                     to allow everything inside it. Some databases create
-                     sibling files (for example SQLite WAL files), so a folder
-                     grant may be needed. Paths removed here stop being
-                     reachable.
+                     Enter a file to allow only that file, or a folder to allow
+                     everything inside it. Databases like SQLite can create
+                     sibling files, so they may need a folder grant.
                   </Typography.Text>
                </Card>
 
@@ -243,7 +241,7 @@ const FileAccessSection = () => {
                         style={{ display: "block", marginTop: 8 }}
                      >
                         Read-only here. Change the environment variable to
-                        update these entries.
+                        update them.
                      </Typography.Text>
                   </Card>
                )}

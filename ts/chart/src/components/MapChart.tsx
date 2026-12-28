@@ -116,9 +116,9 @@ export const MapChart: React.FC<MapChartProps> = ({
             : "Map data unavailable";
       const description =
          loadError.kind === "levelMissing"
-            ? "This level is missing from the published map-data pack. Choose another level, or publish a map-data pack that includes it."
+            ? "This level is not in the published map data. Choose another level, or publish a map-data pack that includes it."
             : loadError.kind === "missingRelease"
-              ? "Only AU SA3 and AU LGA are built into the app, and no map-data pack has been published for the finer levels yet. Choose one of those levels, or publish the map-data pack to enable this level."
+              ? "Only AU SA3 and AU LGA are built in. No map-data pack has been published for finer levels yet. Choose one of those levels, or publish a pack to enable this one."
               : loadError.message;
       return (
          <Alert

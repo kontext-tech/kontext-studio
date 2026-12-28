@@ -94,8 +94,8 @@ To open the browser automatically:
 kontext serve --open
 ```
 
-Use `--host`, `--port`, or `--lake-path` to bind a different address, change
-the port, or keep the workspace somewhere other than `~/.kontext/`.
+Use `--host`, `--port`, or `--lake-path` to change the address, port, or
+workspace folder.
 
 ## Create your local profile
 
@@ -119,7 +119,7 @@ in on later launches.
 
 Kontext Studio does not bundle a model. After signing in, open
 **Settings → AI Models** (or select **Connect** in the Home setup checklist) and
-add a local or cloud connection, then choose the default model for your work. See
+add a local or cloud connection, then choose a default model. See
 [Connect an AI model](10-connect-a-model-provider.md) for the supported
 providers and settings.
 

@@ -19,11 +19,11 @@ const ConceptTrustTag = ({ concept }: ConceptTrustTagProps) => {
 
    return (
       <Space size={[4, 4]} wrap>
-         <Tooltip title="Human-review state from current verification events">
+         <Tooltip title="Based on the current verification events">
             <Tag color={trust.color}>{trust.label}</Tag>
          </Tooltip>
          {stale && (
-            <Tooltip title="The review date has passed; agents stop using this until it is re-verified">
+            <Tooltip title="The review date has passed. Agents skip this concept until it is verified again.">
                <Tag color="volcano">stale</Tag>
             </Tooltip>
          )}

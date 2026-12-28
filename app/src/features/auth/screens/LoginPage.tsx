@@ -130,7 +130,7 @@ const LoginPage: React.FC = () => {
          <h1>{localMode ? "Starting local Kontext" : "Continue to Kontext"}</h1>
          {wasRedirected && (
             <Alert
-               description="Please sign in to access the requested page."
+               description="Sign in to open that page."
                type="info"
                showIcon
                banner
@@ -144,14 +144,14 @@ const LoginPage: React.FC = () => {
                statusMessage
                   ? "Unable to continue"
                   : localMode
-                    ? "Preparing local developer access"
+                    ? "Preparing local access"
                     : "Redirecting to Kontext sign-in"
             }
             description={
                statusMessage ??
                (localMode
-                  ? "Kontext will fetch a long-lived local developer JWT directly from the host bootstrap API."
-                  : "Authentication is now handled by Kontext.")
+                  ? "Signing you in to this local workspace."
+                  : "Taking you to the Kontext sign-in page.")
             }
          />
          <Flex justify="center" style={{ padding: "16px 0" }}>

@@ -1,8 +1,8 @@
 # Open or create a project
 
 Everything in Kontext lives inside a project. A project owns its data sources,
-files, notebooks, chats, and settings, and every screen in the app is scoped to
-one project at a time.
+files, notebooks, chats, and settings, and every screen is scoped to one
+project at a time.
 
 ## Open a project
 

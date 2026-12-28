@@ -25,8 +25,8 @@ files and folders you allow. **Settings → File Access** shows:
 - **Allowed files and folders** — the grants you added. A folder entry allows
   everything inside it; a file entry allows only that exact file. Use
   **Add Path** with an absolute path to grant access, and **Remove** to revoke
-  it. Some databases create sibling files (for example SQLite WAL files), so a
-  folder grant may be needed for databases you write to.
+  it. Some databases create sibling files (for example SQLite WAL files), so
+  they may need a folder grant.
 - **From KONTEXT_ALLOWED_PATHS** — paths added through the environment
   variable. They are read-only here.
 
@@ -47,6 +47,6 @@ the allowed locations, the connection form reports the blocked path and offers
 allow the file the same way. Once access is granted, the action retries on its
 own.
 
-Grants apply immediately, without restarting the app. A Python kernel reads the
-grant list when it starts, so an existing chat picks up a new grant when its
-kernel restarts, such as in a new chat or after the server restarts.
+Grants apply immediately, without restarting the app. A Python kernel reads
+grants when it starts, so an existing chat picks up a new grant after its
+kernel restarts (for example, in a new chat or after a server restart).

@@ -40,7 +40,7 @@ const QueryResultsView: React.FC<QueryResultsViewProps> = ({
          <Alert
             type="info"
             title="No results"
-            description="Query executed successfully but returned no data."
+            description="The query returned no rows."
          />
       );
    }
@@ -62,7 +62,7 @@ const QueryResultsView: React.FC<QueryResultsViewProps> = ({
       <Alert
          type="info"
          title="Statement executed successfully"
-         description="No data returned. This is typical for CREATE, INSERT, UPDATE, DELETE statements."
+         description="No rows returned. This is expected for CREATE, INSERT, UPDATE, and DELETE statements."
       />
    );
 };

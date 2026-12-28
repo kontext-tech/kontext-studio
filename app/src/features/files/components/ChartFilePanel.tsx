@@ -151,7 +151,7 @@ const ChartFilePanel = ({
             project={project}
             routeName={RouteNames.PROJECT_FILE_DETAIL}
          >
-            <Empty description="The requested chart could not be found." />
+            <Empty description="This chart could not be found." />
          </PageContainer>
       );
    }

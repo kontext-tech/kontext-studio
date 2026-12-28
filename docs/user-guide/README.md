@@ -1,13 +1,12 @@
 # Kontext Studio user guide
 
 Kontext Studio is an open-source, local-first AI analyst for sensitive data.
-Connect your files and databases, bring your own model, and chat with your
-data — every answer comes with the SQL, charts, Python code, or notebooks
-behind it, ready to inspect and re-run on your machine.
+Connect your files and databases, bring your own model, and ask questions.
+Every answer includes the SQL, charts, Python code, or notebooks behind it,
+ready to inspect and re-run.
 
-This guide is task-oriented: each page covers one workflow, with the
-screens and controls you need. Start with installation if you are new, or
-jump to the page for the task you are doing.
+Each page covers one workflow and the screens and controls you need. Start
+with installation if you are new, or jump to the task you need.
 
 ## Get started
 

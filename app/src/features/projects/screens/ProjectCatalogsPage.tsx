@@ -488,7 +488,7 @@ const ProjectCatalogsPage = () => {
       <PageContainer
          key={`project-catalogs-${currentProject.id}`}
          title="Data Sources"
-         description={`Manage data sources for ${currentProject.projectName}.`}
+         description="Connect databases and keep their schemas ready for chat."
          routeName={RouteNames.PROJECT_CATALOGS}
          project={currentProject}
          actions={
@@ -517,9 +517,8 @@ const ProjectCatalogsPage = () => {
                type="secondary"
                style={{ marginBottom: 0, maxWidth: 760 }}
             >
-               Manage the internal lakehouse and external data sources, verify
-               access, and keep synced metadata ready for chat and agent
-               workflows.
+               The built-in lakehouse is always available. External sources can
+               be validated, synced, edited, or removed.
             </Typography.Paragraph>
          }
       >
@@ -528,7 +527,7 @@ const ProjectCatalogsPage = () => {
                <Alert
                   type="warning"
                   showIcon
-                  title="Data source page is partially unavailable"
+                  title="Some data source details are unavailable"
                   description={effectivePageError}
                />
             )}
@@ -545,7 +544,7 @@ const ProjectCatalogsPage = () => {
                   type="info"
                   showIcon
                   title="No data source providers available"
-                  description="This runtime does not currently expose any data source providers."
+                  description="No data source types are available in this deployment."
                />
             )}
 
@@ -553,7 +552,7 @@ const ProjectCatalogsPage = () => {
                <Card>
                   <Empty
                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                     description="No data sources configured for this project yet."
+                     description="No data sources yet."
                   >
                      <Button type="primary" onClick={openCreateModal}>
                         Create your first data source
@@ -564,7 +563,7 @@ const ProjectCatalogsPage = () => {
                <Card>
                   <Empty
                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                     description="No data sources are configured for this provider yet."
+                     description="No data sources for this provider yet."
                   />
                </Card>
             ) : (
@@ -705,15 +704,15 @@ const ProjectCatalogsPage = () => {
                   type="error"
                   showIcon
                   style={{ marginBottom: 16 }}
-                  title="This path is outside Kontext's allowed files and folders"
+                  title="This path is outside Kontext's allowed locations"
                   description={
                      <Flex vertical gap="small" align="flex-start">
                         <Typography.Text>
                            <Typography.Text code>
                               {pathDenied.deniedPath}
                            </Typography.Text>{" "}
-                           cannot be reached because it is outside the managed
-                           storage folder.
+                           is outside the managed storage folder and cannot be
+                           read.
                         </Typography.Text>
                         <Flex gap="small" wrap>
                            <Button
@@ -846,17 +845,17 @@ const ProjectCatalogsPage = () => {
                               showIcon
                               title={
                                  hasPendingSecretValue
-                                    ? "A new secret will be stored when you save this data source."
+                                    ? "Saving replaces the stored secret with the new value."
                                     : hasConfiguredSecret
                                       ? "A secret is already stored for this data source."
-                                      : "No secret is currently stored for this data source."
+                                      : "No secret is stored for this data source yet."
                               }
                               description={
                                  hasPendingSecretValue
-                                    ? "Save your changes to replace the current password or token with the new value entered here."
+                                    ? "The new password or token replaces the current one when you save."
                                     : hasConfiguredSecret
-                                      ? "Leave Secret Value blank to keep the existing password or token. Enter a new value only when you want to replace it."
-                                      : "Provide a Secret Value before validating if this data source requires a password."
+                                      ? "Leave Secret Value blank to keep the stored password or token. Enter a new value only to replace it."
+                                      : "Enter a Secret Value before validating if this source requires a password."
                               }
                            />
                         )}
