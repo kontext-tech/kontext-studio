@@ -45,6 +45,10 @@ void i18n.use(initReactI18next).init({
    defaultNS: "common",
    fallbackNS: "common",
    interpolation: { escapeValue: false },
+   // Some headings split into fragments where a locale intentionally has no
+   // trailing text (e.g. English `newChat.headingTrail`). i18next v27 returns
+   // the key for empty translations by default; keep empty strings empty.
+   returnEmptyString: true,
    initAsync: false,
    react: { useSuspense: false }
 });

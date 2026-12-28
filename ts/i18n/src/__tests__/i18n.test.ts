@@ -115,4 +115,11 @@ describe("runtime translation", () => {
          "this.key.does.not.exist"
       );
    });
+
+   it("renders intentionally empty translations as empty strings", async () => {
+      await setLocale("en");
+      expect(translate("chat", "newChat.headingTrail")).toBe("");
+      await setLocale("zh-CN");
+      expect(translate("chat", "newChat.headingTrail")).toBe("提问");
+   });
 });
