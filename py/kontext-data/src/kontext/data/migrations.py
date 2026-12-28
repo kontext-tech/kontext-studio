@@ -74,6 +74,7 @@ def _upgrade_local_sqlite_schema(engine) -> None:
         _drop_sqlite_projects_region_code(conn)
         _drop_sqlite_job_triggers_triggered_by(conn)
         _drop_sqlite_agent_skill_schema(conn)
+        _drop_sqlite_agent_harness_state_table(conn)
 
         local_profile_columns = _get_sqlite_table_columns(conn, "local_profile")
         if local_profile_columns:
@@ -147,6 +148,18 @@ def _upgrade_local_sqlite_schema(engine) -> None:
                 table_name="chat_sessions",
                 column_name="last_turn_tokens_outbound",
                 column_sql="last_turn_tokens_outbound BIGINT",
+            )
+            _ensure_sqlite_column(
+                conn,
+                table_name="chat_sessions",
+                column_name="cache_read_tokens",
+                column_sql="cache_read_tokens BIGINT",
+            )
+            _ensure_sqlite_column(
+                conn,
+                table_name="chat_sessions",
+                column_name="last_turn_cache_read_tokens",
+                column_sql="last_turn_cache_read_tokens BIGINT",
             )
         files_columns = _get_sqlite_table_columns(conn, "files")
         if files_columns:
@@ -374,6 +387,11 @@ def _drop_sqlite_job_triggers_triggered_by(conn) -> None:
 
     conn.execute(text('ALTER TABLE "job_triggers" DROP COLUMN "triggered_by"'))
     logger.info("Dropped legacy SQLite column job_triggers.triggered_by")
+
+
+def _drop_sqlite_agent_harness_state_table(conn) -> None:
+    """Drop the retired harness-state table (old blobs are not migrated)."""
+    conn.execute(text('DROP TABLE IF EXISTS "agent_harness_states"'))
 
 
 def _drop_sqlite_agent_skill_schema(conn) -> None:

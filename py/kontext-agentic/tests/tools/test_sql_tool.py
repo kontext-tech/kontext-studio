@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agent import (
+from kontext.agentic.core import (
     KONTEXT_SESSION_NAMESPACE,
     SharedSessionStore,
     create_kontext_session_state,
@@ -35,7 +35,7 @@ from kontext.schema import (
 )
 
 if TYPE_CHECKING:
-    from kontext.agent import RuntimeToolContext
+    from kontext.agentic.core import RuntimeToolContext
 
 
 class TestRuntimeContext:

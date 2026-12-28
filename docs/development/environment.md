@@ -33,7 +33,6 @@ example with copy-paste values; this page is the reference.
 | `KONTEXT_OPEN_ROOTS`, `KONTEXT_WHITELISTED_MODULES`, `KONTEXT_BLACKLISTED_MODULES` | Kernel child open/import policy | Launcher-managed; computed by the supervisor from storage plus `KONTEXT_ALLOWED_PATHS`. |
 | `KONTEXT_PYTHON_RUNTIME_PACKAGES` | Installs packages into the managed Python environment | Pin exact versions; treat these packages as trusted code. |
 | `KONTEXT_JOB_DISCOVERY_PACKAGES` | Imports extra packages to discover jobs | Trusted, installed packages only. |
-| `KONTEXT_AGENT_FRAMEWORK` | Selects the harness adapter plugin | Trusted entry-point distributions only. |
 | `PUBLIC_KONTEXT_API_URL` | Origin the browser sends the launch token and JWTs to | The local server injects `window.location.origin`; override only for a real deployment. |
 | `KONTEXT_LOCAL_DEFAULT_USER_PASSWORD` | Seeded local profile password | Change it by completing setup; do not expose the default. |
 | `KONTEXT_PROJECT_PERMISSION_MAP_PATH` | Overrides the bundled permission-to-role map | Keep the default or protect the override file; it controls project authorization. |
@@ -127,9 +126,6 @@ example with copy-paste values; this page is the reference.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `KONTEXT_AGENT_FRAMEWORK` | `agno` | Harness adapter selected from the `kontext.agent_harnesses` entry-point group. |
-| `KONTEXT_AGENT_FRAMEWORK_LOGGERS` | Unset | Comma-separated logger names owned by the harness. |
-| `KONTEXT_AGENT_STREAM_THREADS` | `8` | Concurrent agent streams in the Agno harness. |
 | `MODEL_PROVIDER` | `lm_studio` | Default provider: `lm_studio`, `ollama`, `openai`, `anthropic`, `openrouter`, `openai_compatible`, `gemini`, `bedrock`, and others listed in `.env.example`. |
 | `SQL_DIALECT` | `DuckDB` | SQL dialect label passed to the model service. |
 | `PROJECT_AGENT_MARKDOWN` | Unset | Agent markdown behavior override. |

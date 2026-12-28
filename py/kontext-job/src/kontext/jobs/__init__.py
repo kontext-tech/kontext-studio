@@ -1,6 +1,6 @@
 """Kontext Jobs package.
 
-One package for the whole job lifecycle: the harness-neutral framework in this
+One package for the whole job lifecycle: the runtime-neutral framework in this
 package (job classes, registry, execution) and the orchestration services that
 create, dispatch, poll and project job/execution runs, former
 ``kontext.execution``, now ``kontext.jobs``.

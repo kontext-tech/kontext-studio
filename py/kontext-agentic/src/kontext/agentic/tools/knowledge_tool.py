@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from kontext.agent import RuntimeToolContext
-from kontext.agent.tools import tool_meta
+from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core.tools import tool_meta
 from kontext.schema import (
     KnowledgeSaveResult,
     KnowledgeSearchResult,

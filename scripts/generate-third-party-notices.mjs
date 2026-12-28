@@ -70,12 +70,20 @@ const pythonPackages = JSON.parse(
    }))
    .sort((a, b) => a.name.localeCompare(b.name));
 
+const cell = (value) =>
+   String(value ?? "")
+      .replace(/\s+/g, " ")
+      .replaceAll("|", "\\|")
+      .trim();
+
+const firstLine = (value) => cell(String(value ?? "").split(/\r?\n/)[0]);
+
 const rows = (packages, withUrl) =>
    packages
       .map(
          (pkg) =>
-            `| ${pkg.name} | ${pkg.version} | ${String(pkg.license).replaceAll("|", "\\|")} |${
-               withUrl ? ` ${pkg.url ? `<${pkg.url}>` : ""} |` : ""
+            `| ${cell(pkg.name)} | ${cell(pkg.version)} | ${firstLine(pkg.license)} |${
+               withUrl ? ` ${pkg.url ? `<${cell(pkg.url)}>` : ""} |` : ""
             }`
       )
       .join("\n");

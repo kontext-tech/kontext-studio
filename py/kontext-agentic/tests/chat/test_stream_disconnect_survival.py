@@ -90,21 +90,7 @@ class _SlowAgentWorkflow:
     ) -> Any:
         return object()
 
-    async def load_session_messages(
-        self,
-        chat_request: ChatRequest,
-        runtime_provider: Any,
-        project: ProjectModel,
-        user_id: str | None = None,
-        session: ChatSessionModel | None = None,
-    ) -> list[Any]:
-        return []
-
-    def resolve_emit_tool_call_events(
-        self,
-        runtime_provider: Any,
-        session: ChatSessionModel | None,
-    ) -> bool:
+    def resolve_emit_tool_call_events(self) -> bool:
         return False
 
     async def stream_agent_response(
@@ -207,7 +193,7 @@ def _session(project_id: uuid.UUID, user_id: uuid.UUID) -> ChatSessionModel:
 
 def _harness_events() -> list[str]:
     return [
-        SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content=c).model_dump_json(
+        SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content=c).model_dump_json(
             by_alias=True, exclude_none=True, ensure_ascii=True
         )
         + "\n"

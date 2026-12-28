@@ -2,6 +2,7 @@ import type { ChatMessage, ChatSessionModel } from "@kontext-tech/schema";
 import { Popover, Progress, Typography, theme } from "antd";
 import React, { useMemo } from "react";
 import {
+   formatCacheHit,
    formatExactTokenCount,
    formatExactTokenPair,
    formatTokenCount,
@@ -106,6 +107,8 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
 
    const sessionIn = chatSession?.tokensInbound ?? 0;
    const sessionOut = chatSession?.tokensOutbound ?? 0;
+   const sessionCacheRead = chatSession?.cacheReadTokens ?? 0;
+   const lastTurnCacheRead = chatSession?.lastTurnCacheReadTokens ?? 0;
    const hasSessionUsage = sessionIn > 0 || sessionOut > 0;
 
    const windowTokens =
@@ -195,6 +198,22 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
             value={formatTokenPair(sessionIn, sessionOut)}
             title={`${formatExactTokenPair(sessionIn, sessionOut)} across all agents and model calls`}
          />
+         {sessionCacheRead > 0 && (
+            <DetailRow
+               label="Cache hit"
+               testId="context-cache-hit"
+               value={formatCacheHit(sessionCacheRead, sessionIn)}
+               title={`${formatExactTokenCount(sessionCacheRead)} cached input tokens across the session`}
+            />
+         )}
+         {lastTurnCacheRead > 0 && (
+            <DetailRow
+               label="Last turn cache"
+               testId="context-last-turn-cache"
+               value={formatCacheHit(lastTurnCacheRead, lastIn ?? 0)}
+               title={`${formatExactTokenCount(lastTurnCacheRead)} cached input tokens in the latest turn`}
+            />
+         )}
          {remaining != null && (
             <DetailRow
                label="Remaining"
@@ -216,14 +235,25 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                            : summary.agentName
                      }
                      testId="context-sub-agent-usage"
-                     value={formatTokenPair(
+                     value={`${formatTokenPair(
                         summary.inputTokens,
                         summary.outputTokens
-                     )}
+                     )}${
+                        summary.cacheReadTokens > 0
+                           ? ` · ${formatCacheHit(
+                                summary.cacheReadTokens,
+                                summary.inputTokens
+                             )} cached`
+                           : ""
+                     }`}
                      title={`${formatExactTokenPair(
                         summary.inputTokens,
                         summary.outputTokens
-                     )} · ${summary.delegations} delegation${
+                     )}${
+                        summary.cacheReadTokens > 0
+                           ? ` · ${formatExactTokenCount(summary.cacheReadTokens)} cached`
+                           : ""
+                     } · ${summary.delegations} delegation${
                         summary.delegations === 1 ? "" : "s"
                      }, separate context per sub-agent`}
                   />

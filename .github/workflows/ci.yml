@@ -31,6 +31,7 @@ jobs:
       generated: ${{ steps.filter.outputs.generated }}
       wheel: ${{ steps.filter.outputs.wheel }}
       docs: ${{ steps.filter.outputs.docs }}
+      validations: ${{ steps.filter.outputs.validations }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -55,6 +56,10 @@ jobs:
               - "pyproject.toml"
               - "uv.lock"
               - "pyrightconfig.json"
+              - "ruff.toml"
+              - "conftest.py"
+              - "scripts/run-pyright.sh"
+              - "scripts/run-python-tests.sh"
               - ".github/workflows/ci.yml"
             generated:
               - "ts/schema/src/**"
@@ -82,6 +87,24 @@ jobs:
               - "uv.lock"
               - "scripts/uv/build-kontext-studio-wheel.py"
               - ".github/workflows/ci.yml"
+            validations:
+              - "AGENTS.md"
+              - ".github/**"
+              - "docs/**"
+              - "py/**"
+              - "pyproject.toml"
+              - "uv.lock"
+              - "pyrightconfig.json"
+              - "ruff.toml"
+              - "conftest.py"
+              - "scripts/**"
+              - "ts/**"
+              - "tools/**"
+              - "package.json"
+              - "pnpm-lock.yaml"
+              - "pnpm-workspace.yaml"
+              - "eslint.config.js"
+              - "tsconfig*.json"
             docs:
               - "docs/**"
               - "docs-site/**"
@@ -94,12 +117,12 @@ jobs:
               - ".github/workflows/ci.yml"
               - ".github/workflows/publish-docs.yml"
 
-  typescript-lint:
-    name: TypeScript lint & validations
+  validations:
+    name: Repository validations
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     needs: changes
-    if: ${{ needs.changes.outputs.typescript == 'true' || github.event_name == 'workflow_dispatch' }}
+    if: ${{ needs.changes.outputs.validations == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -130,6 +153,31 @@ jobs:
 
       - name: Validate environment docs
         run: pnpm run validate:env-docs
+
+  typescript-lint:
+    name: TypeScript lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: changes
+    if: ${{ needs.changes.outputs.typescript == 'true' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.24.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.4
+          cache: "pnpm"
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Lint
         run: pnpm lint
@@ -415,18 +463,16 @@ jobs:
 
           required = [
               "kontext/studio/cli.py",
-              # The harness adapter is discovered through a `kontext.agent_harnesses`
-              # entry point; without both the module and the metadata, `kontext serve`
-              # fails at startup with "Unknown agent framework adapter".
-              "kontext/harness/agno/factory.py",
+              "kontext/agentic/core/runtime/runtime.py",
+              "kontext/llm/model_clients/factory.py",
           ]
           missing = [entry for entry in required if not any(n.startswith(entry) for n in names)]
           if missing:
               print(f"::error::Wheel is missing expected entries: {missing}", file=sys.stderr)
               sys.exit(1)
 
-          if "kontext.agent_harnesses" not in entry_points:
-              print("::error::Wheel metadata is missing the kontext.agent_harnesses entry point", file=sys.stderr)
+          if "kontext = " not in entry_points:
+              print("::error::Wheel metadata is missing the kontext CLI entry point", file=sys.stderr)
               sys.exit(1)
 
           print(f"Wheel contains {len(names)} entries including the local server and app assets.")

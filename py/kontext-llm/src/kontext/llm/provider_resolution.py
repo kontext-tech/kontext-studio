@@ -3,8 +3,8 @@
 This module owns the mapping from a resolved model selection (a
 ``ResolvedModelConfig``) to a *provider name*, plus the environment/credential
 lookups needed to build a provider client. It deliberately contains no
-framework SDK imports: the concrete model objects are constructed by the active
-agent harness adapter (e.g. ``kontext.harness.agno.providers``).
+provider SDK imports: concrete model clients are constructed in
+``kontext.llm.model_clients``.
 
 Provider metadata (adapter, default model id, env var names) comes from
 ``resources/models/model-provider-definitions.json`` via
@@ -14,7 +14,7 @@ Provider metadata (adapter, default model id, env var names) comes from
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.enum_utils import enum_value
@@ -38,7 +38,7 @@ def get_provider_display_name(provider: str) -> str:
 def normalize_reasoning_kwargs(
     provider: str,
     reasoning_effort: ModelReasoningEffort | None,
-) -> dict[str, Any]:
+) -> dict[str, str]:
     """Translate a neutral reasoning effort into provider-specific kwargs."""
     effort_value = enum_value(reasoning_effort)
     if effort_value is None:

@@ -1,7 +1,7 @@
 import { isDelegationTool } from "../utils/toolNameUtils";
 import { RunEvent } from "@kontext-tech/schema";
 import type {
-   ArtifactEventData,
+   ArtifactChangedEventData,
    ChatMessage,
    ChatSessionModel,
    ChatToolCallSegment,
@@ -96,12 +96,11 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
          let nextToolOutputs: ToolCall[] | undefined = undefined;
          let nextRunId: string | undefined = undefined;
          let iteration = 0;
-         // Per-model-call usage events stream mid-run; when present they are
-         // counted live and RunCompleted usage reconciles instead of adding again.
-         let rootUsageStreamed = false;
-         let memberUsageStreamed = false;
+         // Per-model-call usage streams live; run_completed finalizes context
+         // and aggregates metadata without adding token deltas again.
          let streamedRootInbound = 0;
          let streamedRootOutbound = 0;
+         let streamedRootCacheRead = 0;
 
          const getAiMessage = () =>
             get().messages.find((m: ChatMessage) => m.id === aiMessageId);
@@ -126,7 +125,9 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             ...base,
             inputTokens: (base.inputTokens ?? 0) + (delta.inputTokens ?? 0),
             outputTokens: (base.outputTokens ?? 0) + (delta.outputTokens ?? 0),
-            totalTokens: (base.totalTokens ?? 0) + (delta.totalTokens ?? 0)
+            totalTokens: (base.totalTokens ?? 0) + (delta.totalTokens ?? 0),
+            cacheReadTokens:
+               (base.cacheReadTokens ?? 0) + (delta.cacheReadTokens ?? 0)
          });
 
          const withTokenDelta = (
@@ -137,7 +138,10 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             tokensInbound:
                (currentSession.tokensInbound ?? 0) + (usage.inputTokens ?? 0),
             tokensOutbound:
-               (currentSession.tokensOutbound ?? 0) + (usage.outputTokens ?? 0)
+               (currentSession.tokensOutbound ?? 0) + (usage.outputTokens ?? 0),
+            cacheReadTokens:
+               (currentSession.cacheReadTokens ?? 0) +
+               (usage.cacheReadTokens ?? 0)
          });
 
          const withRootTurnUsage = (
@@ -158,29 +162,12 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                   currentSession.lastTurnTokensOutbound ??
                   null,
                contextTokens:
-                  usage.contextTokens ?? currentSession.contextTokens ?? null
+                  usage.contextTokens ?? currentSession.contextTokens ?? null,
+               lastTurnCacheReadTokens:
+                  usage.cacheReadTokens ??
+                  currentSession.lastTurnCacheReadTokens ??
+                  null
             };
-         };
-
-         // Keep the session's displayed totals in step with the backend, which
-         // persists the same per-run deltas when the stream finishes. Member
-         // run completions also count toward the session total, but only the
-         // coordinator's completion defines latest-turn/context usage.
-         const recordRunTokenUsage = (
-            usage: RunTokenUsage | null | undefined,
-            isSubAgent = false
-         ) => {
-            if (!usage) {
-               return;
-            }
-            const currentSession = get().chatSession;
-            if (!currentSession || currentSession.id !== sessionId) {
-               return;
-            }
-            const nextSession = withTokenDelta(currentSession, usage);
-            state.setChatSession(
-               isSubAgent ? nextSession : withRootTurnUsage(nextSession, usage)
-            );
          };
 
          // Stack of tool call IDs that are currently "open" for delegation
@@ -238,18 +225,18 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             }
             const nextSession = withTokenDelta(currentSession, usage);
             if (usageData?.parentRunId) {
-               memberUsageStreamed = true;
                state.setChatSession(nextSession);
                attachSubAgentUsage(usage, usageData.agentName, true);
                return;
             }
-            rootUsageStreamed = true;
             streamedRootInbound += usage.inputTokens ?? 0;
             streamedRootOutbound += usage.outputTokens ?? 0;
+            streamedRootCacheRead += usage.cacheReadTokens ?? 0;
             state.setChatSession(
                withRootTurnUsage(nextSession, {
                   inputTokens: streamedRootInbound,
                   outputTokens: streamedRootOutbound,
+                  cacheReadTokens: streamedRootCacheRead,
                   contextTokens:
                      usage.inputTokens != null && usage.outputTokens != null
                         ? usage.inputTokens + usage.outputTokens
@@ -430,7 +417,9 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             updateAiSegments(updated);
          };
 
-         const handleArtifactEvent = (artifactEventData: ArtifactEventData) => {
+         const handleArtifactEvent = (
+            artifactEventData: ArtifactChangedEventData
+         ) => {
             set((currentState) =>
                reduceArtifactEvent(currentState, artifactEventData)
             );
@@ -466,10 +455,10 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                      ensureStreamingStatus();
 
                      switch (event.eventType) {
-                        case RunEvent.RunContent:
+                        case RunEvent.content_delta:
                            handleRunContent(event);
                            break;
-                        case RunEvent.RunCompleted: {
+                        case RunEvent.run_completed: {
                            const completedData = event.eventData as
                               RunCompletedEventData | null | undefined;
                            if (completedData?.parentRunId) {
@@ -477,17 +466,12 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                                  completedData.usage,
                                  completedData.agentName
                               );
-                              if (!memberUsageStreamed) {
-                                 recordRunTokenUsage(completedData.usage, true);
-                              }
                               break;
                            }
                            state.updateMessage(aiMessageId, {
                               status: "completed"
                            });
-                           if (!rootUsageStreamed) {
-                              recordRunTokenUsage(completedData?.usage);
-                           } else if (completedData?.usage) {
+                           if (completedData?.usage) {
                               const currentSession = get().chatSession;
                               if (
                                  currentSession &&
@@ -503,20 +487,20 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                            }
                            break;
                         }
-                        case RunEvent.RunUsage: {
+                        case RunEvent.run_usage: {
                            accumulateStreamedUsage(
                               event.eventData as
                                  RunUsageEventData | null | undefined
                            );
                            break;
                         }
-                        case RunEvent.RunPaused: {
+                        case RunEvent.run_paused: {
                            const pauseData =
                               event.eventData as RunPausedEventData;
 
                            // Ensure tool-call segments exist for externally-executed tools.
-                           // Depending on backend streaming ordering, ToolCallStarted may not arrive
-                           // before RunPaused, so we render them here as well.
+                           // Depending on streaming order, tool_call_started may not arrive before
+                           // run_paused, so we render missing segments here as well.
                            if (pauseData?.toolCalls?.length) {
                               const currentMessage = getAiMessage();
                               if (currentMessage) {
@@ -624,28 +608,23 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                            }
                            break;
                         }
-                        case RunEvent.RunError:
+                        case RunEvent.run_error:
                            handleRunError(event);
                            break;
-                        case RunEvent.RunCancelled:
-                           state.updateMessage(aiMessageId, {
-                              status: "completed"
-                           });
-                           break;
-                        case RunEvent.ToolCallStarted:
+                        case RunEvent.tool_call_started:
                            handleToolCallStarted(
                               event.eventData as ToolCallStartedEventData
                            );
                            break;
-                        case RunEvent.ToolCallCompleted: {
+                        case RunEvent.tool_call_completed: {
                            const toolCallData =
                               event.eventData as ToolCallCompletedEventData;
                            handleToolCallCompleted(toolCallData);
                            break;
                         }
-                        case RunEvent.ArtifactEvent: {
+                        case RunEvent.artifact_changed: {
                            const artifactEventData =
-                              event.eventData as ArtifactEventData;
+                              event.eventData as ArtifactChangedEventData;
                            if (artifactEventData?.artifact) {
                               handleArtifactEvent(artifactEventData);
                            }

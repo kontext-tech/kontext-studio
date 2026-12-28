@@ -1,67 +1,61 @@
 # Kontext Agentic
 
-Harness-neutral agent application layer: blueprints, domain tools, and the chat workflow for Kontext.
+Agent runtime and application layer for Kontext: the in-repo runtime loop,
+agent blueprints, domain tools, and chat workflows.
 
-## Package Role
+## Package layout
 
-The agent stack is split by direction of dependency; adapters are optional packages.
+- `kontext.agentic.core` — runtime core: `AgentSpec`/`AgentKind`, `AgentRuntime`
+  (model loop, tool execution, delegation, compaction, HITL pause/resume),
+  runtime state document, tool metadata/result parsing/schema rendering,
+  toolkits, execution context and tool-result sidecar, shared session store,
+  client visibility policy, streaming primitives
+- `kontext.agentic.blueprints` — domain blueprint builders (SQL, chart,
+  notebook, Python, coordinator)
+- `kontext.agentic.tools` — Kontext data/artifact tools built on the core tool
+  contracts
+- `kontext.agentic.chat` — chat-session orchestration, streaming, and Python
+  execution
+- `kontext.agentic.chat_handler` / `kontext.agentic.chat_context` — chat
+  workflow functions and agent-creation context assembly
+- `kontext.agentic.adapters` — static `AgentKind -> blueprint` map and
+  `create_agentic_system`
+- `kontext.agentic.utils` — configuration and small AI-specific helpers
 
-- `kontext-agent`: framework-neutral contracts — the harness SPI
-  (`AgentCreationContext`, `AgentFrameworkAdapter`, entry-point registry),
-  `AgentSpec`/`AgentKind`, `BaseAgenticSystem` port, toolkit/tool-metadata
-  registry (`ToolMeta`), execution contexts and the tool-result sidecar port,
-  shared session store, run-state persistence port
-- `kontext-llm`: model/provider registry and resolution
-- `kontext-agentic`: this package — blueprint spec builders, domain tools, chat-session
-  workflows (`kontext.agentic.chat`), and the chat workflow implementation
-  (`ChatHandler`); imports the contracts, never a harness
-- `kontext-harness-agno`: optional Agno adapter distribution registering through the
-  `kontext.agent_harnesses` entry-point group (see `docs/ai/harness-abstraction.md`)
+## Dependencies and boundaries
 
-## Main Areas
+`kontext-agentic` depends on the shared leaves (`kontext-common`,
+`kontext-schema`) and the domain packages it composes. The runtime core
+(`kontext.agentic.core`) may import only the standard library,
+pydantic/docstring-parser, `kontext-common`, `kontext-schema`, and sibling core
+modules — never `kontext-llm`, `kontext-data`, or the application layer.
+Provider model clients live in `kontext-llm` (`kontext.llm.model_clients`) behind
+the `ModelClient` port in `kontext-common` and are the only code importing
+provider SDKs. Both rules are enforced by
+`py/kontext-common/tests/test_architecture_boundaries.py`.
 
-- `kontext.agentic.blueprints`: domain blueprint builders (SQL, chart, notebook, python, coordinator) and the registry wiring (kind -> builder)
-- `kontext.agentic.tools`: Kontext data/artifact tools built on the neutral tool contracts
-- `kontext.agentic.chat`: chat-session orchestration, streaming, and Python execution
-- `kontext.agentic.chat_handler` / `kontext.agentic.chat_context`: the chat workflow
-  implementation and agent-creation context assembly
-- `kontext.agentic.adapters`: blueprint registry and the `create_agentic_system`
-  composition (harness resolution lives in `kontext.agent.harness`)
-- `kontext.agentic.utils`: configuration and small AI-specific helpers
+## Agent runtime configuration
 
-## Agent Runtime Defaults
-
-Use `AgentConfigBuilder` for agent runtime defaults:
+Use `AgentConfigBuilder` for runtime defaults:
 
 ```python
-from kontext.agentic import AgentConfig, AgentConfigBuilder
+from kontext.agentic import AgentConfigBuilder
 
 config = AgentConfigBuilder.from_runtime_provider(
     runtime_provider=runtime_provider,
     task_profile="chat_planning",
     reasoning_effort="high",  # optional; a persisted selection still wins
 )
-
-explicit = AgentConfig(markdown=True, tool_call_limit=20)
 ```
 
 `AgentConfig` is behaviour-only. Model identity lives in a `ModelRuntime`
 (`ResolvedModelConfig` binding + run credentials) resolved by composition and
-carried on `AgentCreationContext.model`. Model/provider construction lives in
-the harness (e.g. `kontext.harness.agno.models`), with provider metadata from
-`kontext-llm`.
+carried on `AgentCreationContext.model`; `create_agentic_system` builds the
+provider client with `kontext.llm.create_model_client`. Provider metadata and
+resolution live in `kontext-llm`.
 
-## Harness Boundary
-
-Only a harness adapter distribution imports a harness SDK (enforced by
-`test_only_the_harness_adapter_imports_a_harness_sdk`): tools are framework-agnostic,
-tool metadata lives in `kontext-agent`, and Agno adaptation happens in
-`kontext-harness-agno`. Future ADK or LangGraph distributions register the same
-entry-point group without touching the neutral layers.
-
-Agno event translation lives in `kontext.harness.agno.event_converters`, where
-framework events are mapped into Kontext `SimpleRunEvent` payloads and
-normalized according to client visibility policy.
+See `docs/ai/harness-abstraction.md` for the runtime architecture, wire event
+vocabulary, delegation contract, and persistence rules.
 
 ## Development
 

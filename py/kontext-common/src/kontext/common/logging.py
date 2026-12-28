@@ -126,9 +126,6 @@ def configure_structured_logging(
         # Also try to align common framework loggers.
         # We force them to propagate to root so they use our single JSON handler.
         # To avoid duplicates, we remove any existing handlers they might have.
-        # Harness-owned loggers are supplied via env (see ModelEnvVars
-        # .AGENT_FRAMEWORK_LOGGERS) so this layer stays framework-neutral and a
-        # harness swap does not require editing kontext-common.
         framework_loggers = [
             "uvicorn",
             "uvicorn.error",
@@ -136,10 +133,6 @@ def configure_structured_logging(
             "httpx",
             "openai",
         ]
-        extra_loggers_env = os.getenv("KONTEXT_AGENT_FRAMEWORK_LOGGERS", "")
-        framework_loggers.extend(
-            name.strip() for name in extra_loggers_env.split(",") if name.strip()
-        )
         for logger_name in framework_loggers:
             framework_logger = logging.getLogger(logger_name)
             framework_logger.setLevel(resolved_level)

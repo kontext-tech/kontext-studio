@@ -1,7 +1,7 @@
 """
 Notebook Agent blueprint for Kontext Agentic.
 
-Builds a harness-neutral :class:`AgentSpec` for notebook operations. No
+Builds a :class:`AgentSpec` for notebook operations. No
 framework-specific code lives here.
 
 Selective composition is flag-based (`allow_python`, `allow_charts`). Chart
@@ -16,7 +16,7 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING
 
-from kontext.agent import AgentDescriptor, AgentKind, AgentSpec, FrameworkToolkit
+from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec, FrameworkToolkit
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.python_execution.policy import whitelisted_modules
 

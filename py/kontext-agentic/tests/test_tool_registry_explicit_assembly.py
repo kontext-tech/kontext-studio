@@ -1,9 +1,9 @@
-from kontext.agent.tools import (
+from kontext.agentic.core.tools import (
     ToolAction,
     ToolResultParser,
     create_tool_registry,
+    create_tool_registry_from_callables,
     get_declared_tool_meta,
-    register_tools_from_callables,
     tool_meta,
 )
 from kontext.schema import ArtifactType, NotebookMutationResult
@@ -19,7 +19,7 @@ def test_explicit_registry_builds_from_declared_callables() -> None:
     def create_notebook():
         return None
 
-    registry = register_tools_from_callables([create_notebook], create_tool_registry())
+    registry = create_tool_registry_from_callables([create_notebook])
 
     meta = registry.get_tool_meta("create_notebook")
     assert meta is not None

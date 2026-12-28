@@ -99,15 +99,14 @@ A system map (processes, layers, data flow, and technology) lives in
   the composition roots. The import graph is acyclic and enforced by
   `py/kontext-common/tests/test_architecture_boundaries.py`
   (see `.github/skills/python-boundaries`).
-- Agent-stack layering: `kontext-agent` is the framework-agnostic contract
-  layer and harness SPI (`AgentSpec`, `AgentKind`, `AgentCreationContext`,
-  `AgentFrameworkAdapter`, tool metadata, session state, run-state port; deps
-  are `kontext-common` + `kontext-schema`);
-  `kontext-agentic` is the application layer (blueprints, blueprint registry,
-  chat handling, domain tools); `kontext-harness-agno` is the pluggable adapter
-  dist discovered through the `kontext.agent_harnesses` entry-point group.
-  Harness dists are plugins, not layers — they import `kontext-agent`, never
-  `kontext-agentic`/`kontext-data`, and the app never imports one statically.
+- Agent-stack layering: `kontext-agentic` is one package with a runtime core
+  (`kontext.agentic.core`: `AgentSpec`, `AgentKind`, `AgentRuntime`, tool
+  metadata, streaming primitives, client policy, delegation, compaction) and the
+  application layer (blueprints, chat handling, domain tools). The core imports
+  only `kontext-common`, `kontext-schema`, and shared dependencies — never
+  `kontext-llm`, `kontext-data`, or the application layer. Model provider
+  clients (`kontext.llm.model_clients`) sit behind the `ModelClient` port in
+  `kontext-common` and are the only code importing provider SDKs.
 - `py/kontext-runtime` selects the deployment profile (local-first; cloud is a
   documented extension point behind the seams, see
   `.github/skills/runtime-composition`).
@@ -122,9 +121,9 @@ A system map (processes, layers, data flow, and technology) lives in
 - API contract conventions: both FastAPI entrypoints call
   `configure_camel_case_params(app)`, local and cloud share router prefixes,
   and `KontextError` / JWT failures surface as structured HTTP errors.
-- Search for contract imports with word boundaries: `rg -w kontext.agent` (or
-  the pattern `kontext\.agent\b`). A fixed-string search for `kontext.agent`
-  also matches `kontext.agentic.*` lines; the longer name never collides.
+- Search for agent-core imports with word boundaries (for example
+  `rg -n "kontext\.agentic\.core\b"`); the boundary tests enforce the core's
+  allowed dependencies.
 - Internal cross-package DTOs (e.g. `QueryEngineRequest`, `PythonRunnerResult`)
   live in `kontext-common`; wire payloads live in the `ts/schema` pipeline.
   Crossing the HTTP boundary is the trigger to add a type to the schema hub.

@@ -6,7 +6,7 @@ import logging
 from typing import TYPE_CHECKING, Protocol
 
 from kontext.schema import (
-    ArtifactEventData,
+    ArtifactChangedEventData,
     ArtifactEventKind,
     ChartResult,
     ChatSessionArtifactModel,
@@ -88,7 +88,7 @@ async def build_artifact_stream_events(
     chat_session_service: ArtifactSessionService,
     known_artifact_ids: MutableSet[str],
 ) -> list[SimpleRunEvent]:
-    """Translate a completed tool call into zero or more ArtifactEvent items."""
+    """Translate a completed tool call into zero or more artifact_changed events."""
     artifact_ids = _extract_artifact_ids(tool_call.result)
     if not artifact_ids:
         return []
@@ -141,9 +141,9 @@ async def build_artifact_stream_events(
 
         events.append(
             SimpleRunEvent(
-                event_type=RunEvent.ARTIFACTEVENT,
+                event_type=RunEvent.ARTIFACTCHANGED,
                 event_data=EventData(
-                    root=ArtifactEventData(
+                    root=ArtifactChangedEventData(
                         kind=kind,
                         artifact=ChatSessionArtifactModel.model_validate(artifact),
                         actions=artifact_actions or [],

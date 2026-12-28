@@ -23,12 +23,12 @@ Architecture, conventions, and design decisions for contributors.
   processes, layers, data flow, and technology choices.
 - [AI architecture](ai/ai-architecture.md) — agents, tools, and the request
   path.
-- [Harness abstraction](ai/harness-abstraction.md) — the swappable agent
+- [Agent runtime architecture](ai/harness-abstraction.md) — the in-repo agent
   framework boundary.
-- [Harness strategy](ai/harness-strategy.md) — the decision record behind
-  staying on Agno and keeping the exit cheap.
+- [Harness strategy](ai/harness-strategy.md) — the superseded decision record
+  from the Agno-era harness abstraction.
 - [Model provider configuration](ai/model-provider-configuration.md) — provider
-  inputs, catalog defaults, and the harness-neutral model object.
+  inputs, catalog defaults, and the neutral model runtime.
 - [Tool result schemas](ai/tool-results-schema.md) — the shared transport schema
   for tool results.
 - [Notebook system](notebook/notebook-system.md) — the block document model and

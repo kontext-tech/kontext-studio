@@ -24,8 +24,8 @@ dependencies = [
     "kontext-job",
     "kontext-project",
     "kontext-api",
-    "kontext-agentic[inprocess]",
-    "kontext-harness-agno",
+    "kontext-agentic",
+    "kontext-llm",
     "kontext-schema",
     "fastapi[standard]>=0.168.3",
     "uvicorn[standard]>=0.58.0",
@@ -44,11 +44,10 @@ telemetry = [
     "opentelemetry-exporter-otlp-proto-http>=1.45.2",
     "opentelemetry-instrumentation-fastapi>=0.46b0",
 ]
-# Provider SDK extras, forwarded to the Agno harness adapter. The base
+# Provider SDK extras, forwarded to kontext-llm's model clients. The base
 # install stays lean; deployments serving those providers opt in here.
-bedrock = ["kontext-harness-agno[bedrock]"]
-gemini = ["kontext-harness-agno[gemini]"]
-mistral = ["kontext-harness-agno[mistral]"]
+bedrock = ["kontext-llm[bedrock]"]
+gemini = ["kontext-llm[gemini]"]
 
 [project.scripts]
 kontext = "kontext.studio.cli:cli"

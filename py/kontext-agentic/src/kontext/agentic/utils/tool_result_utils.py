@@ -2,7 +2,6 @@
 
 import json
 import logging
-from typing import Any
 
 from pydantic import BaseModel
 
@@ -10,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 
 def tool_result_to_str(
-    result: Any,
+    result: object,
     exclude_none: bool = True,
 ) -> str:
     """

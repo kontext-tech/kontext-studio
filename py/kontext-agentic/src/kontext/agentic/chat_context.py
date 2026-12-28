@@ -1,9 +1,9 @@
 """Chat agent context assembly and token-usage accounting.
 
-Split out of the ChatHandler so each concern is independently testable and
-the handler stays a thin orchestration facade:
+Each concern is independently testable while the chat handler stays a thin
+orchestration layer:
 
-- `build_agent_creation_context` — assembles the harness-neutral context
+- `build_agent_creation_context` — assembles the neutral creation context
   (model runtime, attached data) used by agent creation.
 - `build_run_state_store` — the one composition-owned run-state store factory,
   used by agent creation and history reads.
@@ -16,15 +16,16 @@ import logging
 import uuid
 from typing import TYPE_CHECKING
 
-from kontext.agent.harness import AgentCreationContext
 from kontext.agentic.chat import (
     get_chat_session_resource,
 )
+from kontext.agentic.core.runtime import AgentCreationContext
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.datetime_utils import utc_now
 from kontext.common.utils.json_compat import model_validate_stored
 from kontext.data import AgentRunStateDataService, ChatSessionDataService
+from kontext.llm import resolve_context_window
 
 from .model_runtime import build_model_runtime
 from .utils import AgentConfigBuilder
@@ -177,6 +178,7 @@ async def build_agent_creation_context(
         attached_data_sources=attached_data_sources,
         attached_data_summary=attached_data_summary,
         session_persistence=build_run_state_store(project.id),
+        context_window=resolve_context_window(model.binding),
     )
 
 
@@ -190,17 +192,19 @@ async def record_session_token_usage(
     token_usage_service: ChatSessionTokenUsageDataService | None,
     last_turn_tokens_inbound: int | None = None,
     last_turn_tokens_outbound: int | None = None,
+    last_turn_cache_read_tokens: int | None = None,
+    cache_read_delta: int = 0,
     context_tokens: int | None = None,
     logger_: logging.Logger | None = None,
 ) -> None:
     """Record a turn's neutral event usage onto cumulative session totals.
 
-    ``token_delta`` is the sum of ``RunCompleted`` usage reported by the
-    harness during this turn (coordinator and sub-agents). The previous
+    ``token_delta`` is the sum of ``run_completed`` usage reported by the
+    runtime during this turn (coordinator and sub-agents). The previous
     session totals are loaded so the new cumulative values and the time-series
-    delta stay consistent. ``last_turn_tokens_*`` and ``context_tokens``
-    describe the turn that just finished for session-detail displays and are
-    left untouched when not reported.
+    delta stay consistent. ``last_turn_tokens_*``, cache-read totals, and
+    ``context_tokens`` describe the turn that just finished for session-detail
+    displays and are left untouched when not reported.
     """
     log = logger_ or logger
     try:
@@ -214,6 +218,7 @@ async def record_session_token_usage(
         # row-level locking (SELECT FOR UPDATE) or an atomic read-write operation.
         previous_inbound = 0
         previous_outbound = 0
+        previous_cache_read = 0
         session_model_selection_id = None
         if chat_session_service is not None:
             try:
@@ -221,12 +226,14 @@ async def record_session_token_usage(
                 if previous_session is not None:
                     previous_inbound = previous_session.tokens_inbound or 0
                     previous_outbound = previous_session.tokens_outbound or 0
+                    previous_cache_read = previous_session.cache_read_tokens or 0
                     session_model_selection_id = previous_session.model_selection_id
             except Exception as exc:
                 log.warning("Failed to get previous session for delta calculation: %s", exc)
 
         tokens_inbound = previous_inbound + delta_inbound
         tokens_outbound = previous_outbound + delta_outbound
+        cache_read_tokens = previous_cache_read + cache_read_delta
 
         # Record time-series entry with delta
         if token_usage_service is not None:
@@ -252,9 +259,11 @@ async def record_session_token_usage(
                 session_id=session_id,
                 tokens_inbound=tokens_inbound,
                 tokens_outbound=tokens_outbound,
+                cache_read_tokens=cache_read_tokens,
                 context_tokens=context_tokens,
                 last_turn_tokens_inbound=last_turn_tokens_inbound,
                 last_turn_tokens_outbound=last_turn_tokens_outbound,
+                last_turn_cache_read_tokens=last_turn_cache_read_tokens,
             )
     except Exception as exc:
         log.error("Failed to update token usage: %s", exc)

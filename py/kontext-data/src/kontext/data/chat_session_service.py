@@ -75,9 +75,11 @@ def _chat_session_to_response(session: ChatSession) -> ChatSessionModel:
         model_selection_id=session.model_selection_id,
         tokens_inbound=session.tokens_inbound,
         tokens_outbound=session.tokens_outbound,
+        cache_read_tokens=session.cache_read_tokens,
         context_tokens=session.context_tokens,
         last_turn_tokens_inbound=session.last_turn_tokens_inbound,
         last_turn_tokens_outbound=session.last_turn_tokens_outbound,
+        last_turn_cache_read_tokens=session.last_turn_cache_read_tokens,
         owner_id=str(session.owner_id) if session.owner_id else None,
         date_created=normalize_datetime_utc(session.created_at) or utc_now(),
         modified_by_user_id=session.updated_by,
@@ -449,8 +451,8 @@ class ChatSessionDataService(ProjectDataService):
             chat_session.updated_by = user_id
             session.flush()
 
-            # Harness run-state cascade: drop the neutral run-state rows
-            # (message snapshot, harness blob) in this same transaction.
+            # Run-state cascade: drop the neutral run-state rows
+            # (message snapshot, runtime state document) in this same transaction.
             # Keeping them would resurrect history via the store-first read
             # path after the chat session is gone.
             delete_run_state_rows(session, str(chat_session_id))
@@ -526,9 +528,11 @@ class ChatSessionDataService(ProjectDataService):
         tokens_inbound: int,
         tokens_outbound: int,
         *,
+        cache_read_tokens: int | None = None,
         context_tokens: int | None = None,
         last_turn_tokens_inbound: int | None = None,
         last_turn_tokens_outbound: int | None = None,
+        last_turn_cache_read_tokens: int | None = None,
     ) -> None:
         """Update token usage statistics for a chat session."""
         with self._session_scope(commit=True) as session:
@@ -538,12 +542,16 @@ class ChatSessionDataService(ProjectDataService):
             if chat_session:
                 chat_session.tokens_inbound = tokens_inbound
                 chat_session.tokens_outbound = tokens_outbound
+                if cache_read_tokens is not None:
+                    chat_session.cache_read_tokens = cache_read_tokens
                 if context_tokens is not None:
                     chat_session.context_tokens = context_tokens
                 if last_turn_tokens_inbound is not None:
                     chat_session.last_turn_tokens_inbound = last_turn_tokens_inbound
                 if last_turn_tokens_outbound is not None:
                     chat_session.last_turn_tokens_outbound = last_turn_tokens_outbound
+                if last_turn_cache_read_tokens is not None:
+                    chat_session.last_turn_cache_read_tokens = last_turn_cache_read_tokens
                 chat_session.updated_at = utc_now()
 
     async def update_token_usage_async(
@@ -552,9 +560,11 @@ class ChatSessionDataService(ProjectDataService):
         tokens_inbound: int,
         tokens_outbound: int,
         *,
+        cache_read_tokens: int | None = None,
         context_tokens: int | None = None,
         last_turn_tokens_inbound: int | None = None,
         last_turn_tokens_outbound: int | None = None,
+        last_turn_cache_read_tokens: int | None = None,
     ) -> None:
         """Update token usage statistics for a chat session (async wrapper)."""
         await asyncio.to_thread(
@@ -562,9 +572,11 @@ class ChatSessionDataService(ProjectDataService):
             session_id,
             tokens_inbound,
             tokens_outbound,
+            cache_read_tokens=cache_read_tokens,
             context_tokens=context_tokens,
             last_turn_tokens_inbound=last_turn_tokens_inbound,
             last_turn_tokens_outbound=last_turn_tokens_outbound,
+            last_turn_cache_read_tokens=last_turn_cache_read_tokens,
         )
 
     def upsert_artifact_sync(

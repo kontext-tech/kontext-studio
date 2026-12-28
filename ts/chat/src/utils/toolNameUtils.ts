@@ -39,7 +39,7 @@ const toTitleCase = (value: string): string => {
 };
 
 /**
- * Checks if a tool name is a sub-agent delegation tool (canonical harness
+ * Checks if a tool name is a sub-agent delegation tool (canonical runtime
  * contract names and their display titles — see
  * `ts/schema/src/ai/tool-names.ts`).
  * External execution (HITL Python) tools are explicitly not delegation.

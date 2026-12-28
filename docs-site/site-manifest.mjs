@@ -60,9 +60,9 @@ export const developerDocs = [
    {
       source: "ai/harness-abstraction.md",
       route: "develop/ai/harness-abstraction",
-      title: "Agent harness abstraction",
+      title: "Agent runtime architecture",
       description:
-         "How the agent framework stays a swappable adapter behind neutral contracts.",
+         "The in-repo runtime loop, provider model clients, wire events, and run-state persistence.",
       group: "ai",
       order: 2
    },
@@ -71,7 +71,7 @@ export const developerDocs = [
       route: "develop/ai/model-provider-configuration",
       title: "Model provider configuration",
       description:
-         "Provider inputs, catalog defaults, and the harness-neutral model object.",
+         "Provider inputs, catalog defaults, and the neutral model runtime.",
       group: "ai",
       order: 3
    },

@@ -21,7 +21,7 @@ from fastapi import (
 from fastapi.responses import StreamingResponse
 
 from kontext.agentic.chat_handler import (
-    DEFAULT_CHAT_AGENT_WORKFLOW,
+    load_session_messages,
 )
 from kontext.auth import (
     AuthenticationError,
@@ -70,8 +70,6 @@ from ..services.chats import (
     stream_chat_session_service,
     update_chat_session_service,
 )
-from ..services.runtime import build_authorized_runtime_provider
-from ..transport_adapters import build_query_access_context
 
 logger = logging.getLogger(__name__)
 
@@ -343,25 +341,17 @@ async def get_chat_session_messages(
                 detail="Project context not loaded",
             )
 
-        runtime_provider = build_authorized_runtime_provider(
-            project_id=str(project_id),
-            access_context=build_query_access_context(auth_context),
-        )
-
-        # Read persisted harness-session messages without materializing a
+        # Read persisted runtime-session messages without materializing a
         # runnable agent (no model client, tool bindings, or credentials).
-        messages = await DEFAULT_CHAT_AGENT_WORKFLOW.load_session_messages(
+        messages = await load_session_messages(
             ChatRequest(project_id=str(project_id), session_id=str(chat_session_id), message=""),
-            runtime_provider,
             auth_context.project,
-            str(auth_context.user_id),
-            session=chat_session,
         )
 
         # Apply the same tool-call visibility/detail policy used by streaming events.
         # - Non-local: only user-visible tool calls, with args/results stripped.
         # - Local dev: include all tool calls with full details.
-        from kontext.agent.client_policy import (
+        from kontext.agentic.core.client_policy import (
             sanitize_chat_messages_for_client,
         )
 

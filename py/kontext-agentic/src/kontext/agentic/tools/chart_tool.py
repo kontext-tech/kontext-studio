@@ -5,8 +5,8 @@ import os
 from collections.abc import Mapping
 from typing import Any
 
-from kontext.agent import RuntimeToolContext
-from kontext.agent.tools import creates_artifact, reads_artifact, tool_meta, updates_artifact
+from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core.tools import creates_artifact, reads_artifact, tool_meta, updates_artifact
 from kontext.common.jobs.trigger_actor import agent_actor
 from kontext.common.protocols import AIToolkitServiceProviderProtocol
 from kontext.file.charts import ChartEditor, ChartFieldValidator, ChartService
@@ -121,9 +121,8 @@ class ChartTools(KontextToolkit):
             file_service=self.file_service, logger=self.logger, project_id=self.project_id
         )
 
-        # Agno runs tool calls from a single assistant turn concurrently; the
-        # shared ChartEditor persists via load -> mutate -> save cycles, so
-        # serialize editor access to prevent lost updates.
+        # The shared ChartEditor persists via load -> mutate -> save cycles, so
+        # serialize editor access to prevent lost updates if calls overlap.
         self._editor_lock = asyncio.Lock()
 
     async def _get_chart_document_url(self, chart_id: str) -> str:

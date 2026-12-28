@@ -12,10 +12,12 @@ for Kontext.
 | `provider_definitions.py` | Load `resources/models/model-provider-definitions.json` and derive provider lookup tables |
 | `provider_resolution.py` | Resolve provider name, base URL, API key, and reasoning kwargs for a binding |
 | `service.py` | `LanguageModelService`: foundation-model catalog + agent behaviour defaults |
+| `context_window.py` | Curated context-window lookup for the resolved model binding |
+| `model_clients/` | Provider `ModelClient` implementations (OpenAI-compatible, Anthropic, Gemini, Bedrock) and the adapter-type factory |
 | `resources/models/` | Committed foundation-model and provider-definition data |
 
 Import the public surface from `kontext.llm`; import submodules directly only
 when the narrower intent is clearer.
 
 This package has no agent-framework imports. Model objects are constructed by
-the active harness adapter.
+the provider model clients in `kontext.llm.model_clients`.

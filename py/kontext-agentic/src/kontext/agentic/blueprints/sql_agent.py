@@ -1,9 +1,9 @@
 """
 SQL Agent blueprint for Kontext Agentic.
 
-This module builds a harness-neutral :class:`AgentSpec` for SQL query writing,
+This module builds a :class:`AgentSpec` for SQL query writing,
 execution, and result analysis. It contains no framework-specific code; the
-active harness adapter materializes the spec into a concrete agent.
+agent runtime materializes the spec into the concrete agent.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from kontext.agent import AgentDescriptor, AgentKind, AgentSpec, create_kontext_session_state
+from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec, create_kontext_session_state
 from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.schema import QueryEngineType
 

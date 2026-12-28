@@ -1,7 +1,7 @@
 """
 Chart Agent blueprint for Kontext Agentic.
 
-Builds a harness-neutral :class:`AgentSpec` for data visualization. No
+Builds a :class:`AgentSpec` for data visualization. No
 framework-specific code lives here.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from kontext.agent import AgentDescriptor, AgentKind, AgentSpec
+from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec
 
 from ..tools.chart_tool import ChartTools
 from ..tools.kontext_toolkit import ToolkitScope

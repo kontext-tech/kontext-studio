@@ -72,16 +72,13 @@ def resolve_cors_origins(*, is_dev: bool, configured: str) -> list[str]:
 
 
 def configure_runtime_logging(service_name: str) -> None:
-    """Seed harness logging and structured logging exactly once per entrypoint.
+    """Configure structured logging exactly once per entrypoint.
 
-    Every Kontext entrypoint must call this before serving requests: the agent
-    harness installs its own log handlers (or fails fast loudly when no harness
-    is installed), and structured logging owns the root configuration.
+    Every Kontext entrypoint must call this before serving requests;
+    structured logging owns the root configuration.
     """
-    from kontext.agent.harness import seed_harness_logger_env
     from kontext.common.logging import configure_structured_logging
 
-    seed_harness_logger_env()
     configure_structured_logging(service_name=service_name)
 
 

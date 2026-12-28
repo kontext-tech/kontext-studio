@@ -1,6 +1,8 @@
 /// <reference types="jest" />
 
 import {
+   formatCacheHit,
+   formatCacheHitPercent,
    formatExactTokenCount,
    formatTokenCount,
    formatUsagePercent,
@@ -29,6 +31,13 @@ describe("token count formatting", () => {
       expect(formatUsagePercent(4)).toBe("4%");
       expect(formatUsagePercent(48.24)).toBe("48%");
       expect(formatUsagePercent(0)).toBe("0%");
+   });
+
+   it("formats cache hit tokens and percentages", () => {
+      expect(formatCacheHit(240, 1200)).toBe("240 (20%)");
+      expect(formatCacheHit(0, 1200)).toBe("0");
+      expect(formatCacheHitPercent(240, 1200)).toBe("20%");
+      expect(formatCacheHitPercent(240, 0)).toBeNull();
    });
 });
 
@@ -74,6 +83,7 @@ describe("summarizeSubAgentUsage", () => {
             agentName: "SQL Agent",
             inputTokens: 1500,
             outputTokens: 150,
+            cacheReadTokens: 0,
             totalTokens: 1650,
             delegations: 2
          },
@@ -81,6 +91,7 @@ describe("summarizeSubAgentUsage", () => {
             agentName: "Chart Agent",
             inputTokens: 200,
             outputTokens: 20,
+            cacheReadTokens: 0,
             totalTokens: 220,
             delegations: 1
          }
@@ -119,6 +130,35 @@ describe("summarizeSubAgentUsage", () => {
             agentName: "SQL Agent",
             inputTokens: 1000,
             outputTokens: 100,
+            cacheReadTokens: 0,
+            totalTokens: 1100,
+            delegations: 1
+         }
+      ]);
+   });
+});
+
+describe("summarizeSubAgentUsage cache hits", () => {
+   it("aggregates cached input tokens per agent", () => {
+      const summaries = summarizeSubAgentUsage([
+         messageWith([
+            delegationSegment("d1", "SQL Agent", 1000, 100, {
+               usage: {
+                  inputTokens: 1000,
+                  outputTokens: 100,
+                  totalTokens: 1100,
+                  cacheReadTokens: 400
+               }
+            })
+         ])
+      ]);
+
+      expect(summaries).toEqual([
+         {
+            agentName: "SQL Agent",
+            inputTokens: 1000,
+            outputTokens: 100,
+            cacheReadTokens: 400,
             totalTokens: 1100,
             delegations: 1
          }

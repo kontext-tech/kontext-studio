@@ -6,13 +6,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agent import (
+from kontext.agentic.core import (
     AgentContext,
     ToolExecutionContext,
     agent_context_scope,
-    unregister_session_context,
 )
-from kontext.agent.tools import get_declared_tool_meta
+from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.python_tool import PythonTools
 from kontext.common.jobs.trigger_actor import agent_actor
 from kontext.common.protocols import IFileServiceProtocol
@@ -130,60 +129,54 @@ async def test_execute_python_code_runs_draft_execution_without_persisting_noteb
 
     override_code = f"df = await kontext.load_data('{persistent_data_id}')\nprint('executed')"
     session_id = "chat-session-id"
-    try:
-        with agent_context_scope(
-            AgentContext(project_id=str(sample_project.id), session_id=session_id),
-            tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
-        ):
-            result_json = await tools.execute_python_code(
-                notebook_id=notebook_id,
-                block_id=str(code_block.root.id),
-                code=override_code,
-            )
-        payload = json.loads(result_json)
-        assert payload["success"] is True
-        assert payload["notebookId"] == notebook_id
-        assert payload["executionRunId"] == "run-123"
-        assert payload["executionMode"] == "draft"
-        assert payload["targetType"] == "notebook"
-        assert len(payload["actions"]) == 1
-        assert payload["actions"][0]["actionType"] == "upsertBlock"
-        assert payload["actions"][0]["payload"]["cid"] == str(code_block.root.id)
-        assert payload["actions"][0]["payload"]["data"]["outputs"][0]["content"] == "ok"
-        file_service_mock.update_notebook.assert_not_awaited()
+    with agent_context_scope(
+        AgentContext(project_id=str(sample_project.id), session_id=session_id),
+        tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
+    ):
+        result_json = await tools.execute_python_code(
+            notebook_id=notebook_id,
+            block_id=str(code_block.root.id),
+            code=override_code,
+        )
+    payload = json.loads(result_json)
+    assert payload["success"] is True
+    assert payload["notebookId"] == notebook_id
+    assert payload["executionRunId"] == "run-123"
+    assert payload["executionMode"] == "draft"
+    assert payload["targetType"] == "notebook"
+    assert len(payload["actions"]) == 1
+    assert payload["actions"][0]["actionType"] == "upsertBlock"
+    assert payload["actions"][0]["payload"]["cid"] == str(code_block.root.id)
+    assert payload["actions"][0]["payload"]["data"]["outputs"][0]["content"] == "ok"
+    file_service_mock.update_notebook.assert_not_awaited()
 
-        notebook_exec_await_args = (
-            tools.python_execution_service.execute_notebook_code_async.await_args
-        )
-        assert notebook_exec_await_args is not None
-        execute_kwargs = notebook_exec_await_args.kwargs
-        assert execute_kwargs["project_id"] == sample_project.id
-        assert execute_kwargs["notebook_id"] == notebook_id
-        assert execute_kwargs["block_id"] == str(code_block.root.id)
-        assert execute_kwargs["chat_session_id"] == "chat-session-id"
-        assert (
-            execute_kwargs.get("code") == override_code
-            or execute_kwargs.get("code_override") == override_code
-        )
-        assert execute_kwargs["data_sources"] == {
-            persistent_data_id: persistent_data_id,
-            "df_1": persistent_data_id,
-        }
+    notebook_exec_await_args = tools.python_execution_service.execute_notebook_code_async.await_args
+    assert notebook_exec_await_args is not None
+    execute_kwargs = notebook_exec_await_args.kwargs
+    assert execute_kwargs["project_id"] == sample_project.id
+    assert execute_kwargs["notebook_id"] == notebook_id
+    assert execute_kwargs["block_id"] == str(code_block.root.id)
+    assert execute_kwargs["chat_session_id"] == "chat-session-id"
+    assert (
+        execute_kwargs.get("code") == override_code
+        or execute_kwargs.get("code_override") == override_code
+    )
+    assert execute_kwargs["data_sources"] == {
+        persistent_data_id: persistent_data_id,
+        "df_1": persistent_data_id,
+    }
 
-        saved_notebook = NotebookDocument.model_validate_json(stored_content["value"])
-        saved_code_block = next(
-            (
-                block.root
-                for block in saved_notebook.blocks
-                if isinstance(block.root, CodeBlock)
-                and str(block.root.id) == str(code_block.root.id)
-            ),
-            None,
-        )
-        assert saved_code_block is not None
-        assert saved_code_block.data.code == "print('old')"
-    finally:
-        unregister_session_context(session_id)
+    saved_notebook = NotebookDocument.model_validate_json(stored_content["value"])
+    saved_code_block = next(
+        (
+            block.root
+            for block in saved_notebook.blocks
+            if isinstance(block.root, CodeBlock) and str(block.root.id) == str(code_block.root.id)
+        ),
+        None,
+    )
+    assert saved_code_block is not None
+    assert saved_code_block.data.code == "print('old')"
 
 
 @pytest.mark.asyncio

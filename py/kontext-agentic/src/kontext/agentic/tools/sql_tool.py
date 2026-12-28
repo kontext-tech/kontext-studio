@@ -5,8 +5,8 @@ import re
 from io import StringIO
 from typing import Any
 
-from kontext.agent import RuntimeToolContext, SharedSessionStore, get_session_state
-from kontext.agent.tools import reads_artifact, tool_meta
+from kontext.agentic.core import RuntimeToolContext, SharedSessionStore, get_session_state
+from kontext.agentic.core.tools import reads_artifact, tool_meta
 from kontext.common.artifacts.sequencing import MonotonicActionSequencer
 from kontext.common.constants import QueryConstants
 from kontext.common.jobs.trigger_actor import agent_actor, chat_session_actor

@@ -1,10 +1,9 @@
-"""Neutral harness run-state persistence (`kontext-agent.SessionPersistence`).
+"""Neutral run-state persistence (`kontext.common.protocols.SessionPersistence`).
 
 This service is the *storage implementation* of the neutral persistence port:
-agent harness adapters stay stateless compute, and the platform stores the
-wire-shaped conversation snapshot plus the opaque harness-internal blob here.
-See `kontext.agent.persistence` for the contract and
-`docs/ai/harness-strategy.md` for the decision record.
+the agent runtime stays stateless compute, and the platform stores the
+wire-shaped conversation snapshot plus the runtime's state document here.
+See `kontext.common.protocols.persistence` for the contract.
 """
 
 from __future__ import annotations
@@ -14,10 +13,10 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import uuid4
 
-from kontext.agent.persistence import MessageRecord
+from kontext.common.protocols import MessageRecord
 
 from .base_service import ProjectDataService
-from .models import AgentHarnessState, AgentRunMessage
+from .models import AgentRunMessage, AgentRuntimeState
 
 
 class AgentRunStateDataService(ProjectDataService):
@@ -36,14 +35,14 @@ class AgentRunStateDataService(ProjectDataService):
         return await asyncio.to_thread(self._list_messages_sync, session_id)
 
     # ------------------------------------------------------------------
-    # Harness-internal state (opaque blob)
+    # Runtime state document (versioned JSON)
     # ------------------------------------------------------------------
 
-    async def save_harness_state(self, session_id: str, state_json: str) -> None:
-        await asyncio.to_thread(self._save_harness_state_sync, session_id, state_json)
+    async def save_runtime_state(self, session_id: str, state_json: str) -> None:
+        await asyncio.to_thread(self._save_runtime_state_sync, session_id, state_json)
 
-    async def load_harness_state(self, session_id: str) -> str | None:
-        return await asyncio.to_thread(self._load_harness_state_sync, session_id)
+    async def load_runtime_state(self, session_id: str) -> str | None:
+        return await asyncio.to_thread(self._load_runtime_state_sync, session_id)
 
     # ------------------------------------------------------------------
     # Sync internals
@@ -79,18 +78,18 @@ class AgentRunStateDataService(ProjectDataService):
                 for row in rows
             ]
 
-    def _save_harness_state_sync(self, session_id: str, state_json: str) -> None:
+    def _save_runtime_state_sync(self, session_id: str, state_json: str) -> None:
         with self._session_scope() as session:
-            row = session.get(AgentHarnessState, session_id)
+            row = session.get(AgentRuntimeState, session_id)
             if row is None:
-                row = AgentHarnessState(session_id=session_id, state_json=state_json)
+                row = AgentRuntimeState(session_id=session_id, state_json=state_json)
                 session.add(row)
             else:
                 row.state_json = state_json
 
-    def _load_harness_state_sync(self, session_id: str) -> str | None:
+    def _load_runtime_state_sync(self, session_id: str) -> str | None:
         with self._session_scope() as session:
-            row = session.get(AgentHarnessState, session_id)
+            row = session.get(AgentRuntimeState, session_id)
             return row.state_json if row else None
 
 
@@ -103,6 +102,6 @@ def delete_run_state_rows(session: Any, session_id: str) -> None:
     session.query(AgentRunMessage).filter(AgentRunMessage.session_id == session_id).delete(
         synchronize_session=False
     )
-    harness_row = session.get(AgentHarnessState, session_id)
-    if harness_row is not None:
-        session.delete(harness_row)
+    runtime_row = session.get(AgentRuntimeState, session_id)
+    if runtime_row is not None:
+        session.delete(runtime_row)

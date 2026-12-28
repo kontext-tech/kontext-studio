@@ -1,7 +1,7 @@
 import type {
    Artifact,
    ArtifactAction,
-   ArtifactEventData
+   ArtifactChangedEventData
 } from "@kontext-tech/schema";
 import { ArtifactType } from "@kontext-tech/schema";
 
@@ -46,7 +46,7 @@ const getLastSequence = (
 
 export function reduceArtifactEvent(
    state: ArtifactRuntimeReducerState,
-   eventData: ArtifactEventData
+   eventData: ArtifactChangedEventData
 ): ArtifactRuntimeReducerState {
    const artifact = eventData.artifact;
    const existingArtifactIndex = state.artifacts.findIndex(

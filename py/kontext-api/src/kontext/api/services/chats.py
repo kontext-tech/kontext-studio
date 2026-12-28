@@ -8,6 +8,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, Request
 
+from kontext.agentic import chat_handler as chat_workflow
 from kontext.agentic.chat import (
     ChatRuntimeProviderFactoryProtocol,
     ChatServiceError,
@@ -40,7 +41,6 @@ from kontext.agentic.chat import (
 from kontext.agentic.chat import (
     update_chat_session as update_chat_session_impl,
 )
-from kontext.agentic.chat_handler import DEFAULT_CHAT_AGENT_WORKFLOW
 from kontext.catalog import CatalogManagementService
 from kontext.common.constants import DataLakeConstants
 from kontext.common.jobs.trigger_actor import chat_session_actor
@@ -599,7 +599,7 @@ async def stream_chat_session_service(
                     access_context=build_query_access_context(auth_context),
                 )
             ),
-            agent_workflow=DEFAULT_CHAT_AGENT_WORKFLOW,
+            agent_workflow=chat_workflow,
             execution_tracker=EXECUTION_RUN_TRACKER,
         )
     except ChatServiceError as exc:

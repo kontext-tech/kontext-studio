@@ -104,22 +104,7 @@ class _AgentWorkflow:
         )
         return object()
 
-    async def load_session_messages(
-        self,
-        chat_request: ChatRequest,
-        runtime_provider: Any,
-        project: ProjectModel,
-        user_id: str | None = None,
-        session: ChatSessionModel | None = None,
-    ) -> list[Any]:
-        return []
-
-    def resolve_emit_tool_call_events(
-        self,
-        runtime_provider: Any,
-        session: ChatSessionModel | None,
-    ) -> bool:
-        _ = runtime_provider, session
+    def resolve_emit_tool_call_events(self) -> bool:
         return True
 
     async def stream_agent_response(
@@ -276,7 +261,7 @@ async def test_stream_chat_session_prepares_and_persists_events(monkeypatch):
     runtime_factory = _RuntimeFactory(runtime_provider)
     agent_workflow = _AgentWorkflow(
         [
-            SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="hello"),
+            SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="hello"),
             SimpleRunEvent(event_type=RunEvent.RUNCOMPLETED, content="done"),
         ]
     )
@@ -402,7 +387,7 @@ async def test_stream_delivers_events_when_persistence_fails(monkeypatch):
     execution_tracker.persist_event = _failing_persist_event  # type: ignore[method-assign]
     agent_workflow = _AgentWorkflow(
         [
-            SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="hello"),
+            SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="hello"),
             SimpleRunEvent(event_type=RunEvent.RUNCOMPLETED, content="done"),
         ]
     )

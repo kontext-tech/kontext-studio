@@ -101,9 +101,11 @@ class ChatSession(Base):
     # Token usage stats
     tokens_inbound: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=0)
     tokens_outbound: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=0)
+    cache_read_tokens: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=0)
     context_tokens: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     last_turn_tokens_inbound: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     last_turn_tokens_outbound: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    last_turn_cache_read_tokens: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     # AuditableEntity fields
     created_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -841,9 +843,9 @@ class JobRunLog(Base):
 
 
 # =============================================================================
-# Harness run-state models (neutral SessionPersistence storage; see
-# kontext-agent.persistence — harness adapters stay stateless, these tables are
-# the platform-owned store swapped in place of harness-owned databases)
+# Runtime run-state models (neutral SessionPersistence storage; see
+# kontext.common.protocols — the agent runtime stays stateless, these tables are
+# the platform-owned store swapped in place of agent-framework-owned databases)
 # =============================================================================
 
 
@@ -867,15 +869,16 @@ class AgentRunMessage(Base):
     message_json: Mapped[str] = mapped_column(Text, nullable=False)
 
 
-class AgentHarnessState(Base):
-    """Harness-internal per-session payload (opaque JSON), platform-stored.
+class AgentRuntimeState(Base):
+    """Per-session runtime state document (versioned JSON), platform-stored.
 
-    Table: agent_harness_states. Harness adapters serialize private session
-    mechanics here so they never own a database/schema of their own; the
-    platform stores the blob without interpreting it.
+    Table: agent_runtime_states. The agent runtime persists its own session
+    document (conversation with opaque provider continuation, pause state,
+    delegation traces, usage snapshot) here; the platform stores it without
+    interpreting it.
     """
 
-    __tablename__ = "agent_harness_states"
+    __tablename__ = "agent_runtime_states"
     __table_args__ = {"schema": "project"}
 
     session_id: Mapped[str] = mapped_column(String(64), primary_key=True)

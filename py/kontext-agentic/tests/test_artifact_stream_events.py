@@ -8,7 +8,7 @@ import pytest
 from kontext.agentic.artifact_stream_events import build_artifact_stream_events
 from kontext.schema import (
     ArtifactAction,
-    ArtifactEventData,
+    ArtifactChangedEventData,
     ArtifactEventKind,
     ArtifactType,
     ChartResult,
@@ -139,10 +139,10 @@ async def test_build_artifact_stream_events_supports_artifact_tool_results(
     )
 
     assert len(events) == 1
-    assert events[0].event_type == RunEvent.ARTIFACTEVENT
+    assert events[0].event_type == RunEvent.ARTIFACTCHANGED
     assert events[0].event_data is not None
     artifact_event = events[0].event_data.root
-    assert isinstance(artifact_event, ArtifactEventData)
+    assert isinstance(artifact_event, ArtifactChangedEventData)
     assert artifact_event.kind.value == "created"
     assert artifact_event.artifact.artifact_id == artifact_id
     assert artifact_event.artifact.artifact_type == artifact_type
@@ -181,7 +181,7 @@ async def test_build_artifact_stream_events_marks_existing_artifacts_as_updated(
     assert len(events) == 1
     assert events[0].event_data is not None
     artifact_event = events[0].event_data.root
-    assert isinstance(artifact_event, ArtifactEventData)
+    assert isinstance(artifact_event, ArtifactChangedEventData)
     assert artifact_event.kind.value == "updated"
     assert artifact_event.artifact.artifact_id == artifact_id
 
@@ -268,7 +268,7 @@ async def test_build_artifact_stream_events_emits_created_for_saved_tables() -> 
     for event in events:
         assert event.event_data is not None
         event_data = event.event_data.root
-        assert isinstance(event_data, ArtifactEventData)
+        assert isinstance(event_data, ArtifactChangedEventData)
         kinds.append(event_data.kind)
         artifact_ids.append(event_data.artifact.artifact_id)
 

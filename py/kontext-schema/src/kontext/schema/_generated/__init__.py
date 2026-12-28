@@ -11,12 +11,11 @@ from .aggregate_method import AggregateMethod
 from .area_chart_config import AreaChartConfig
 from .artifact_action import ArtifactAction
 from .artifact_action_type import ArtifactActionType
-from .artifact_event_data import ArtifactEventData
+from .artifact_changed_event_data import ArtifactChangedEventData
 from .artifact_event_kind import ArtifactEventKind
 from .artifact_list_response import ArtifactListResponse
 from .artifact_origin import ArtifactOrigin
 from .artifact_provenance import ArtifactProvenance
-from .artifact_state_entry import ArtifactStateEntry
 from .artifact_type import ArtifactType
 from .attached_data_source import AttachedDataSource
 from .attached_data_table import AttachedDataTable
@@ -120,8 +119,6 @@ from .create_query_session_response import CreateQuerySessionResponse
 from .data_column import DataColumn
 from .data_lake_column import DataLakeColumn
 from .data_ref import DataRef
-from .data_state_entry import DataStateEntry
-from .data_state_type import DataStateType
 from .data_table import DataTable
 from .data_table_open_action import DataTableOpenAction
 from .data_table_open_action_payload import DataTableOpenActionPayload
@@ -143,7 +140,6 @@ from .execution_run_input_request import ExecutionRunInputRequest
 from .execution_run_kind import ExecutionRunKind
 from .execution_run_model import ExecutionRunModel
 from .execution_run_status import ExecutionRunStatus
-from .external_execution_requirement import ExternalExecutionRequirement
 from .file_access_settings import FileAccessSettings
 from .file_created_event_data import FileCreatedEventData
 from .file_deleted_event_data import FileDeletedEventData
@@ -295,13 +291,9 @@ from .quote_block import QuoteBlock
 from .quote_block_data import QuoteBlockData
 from .radar_chart_config import RadarChartConfig
 from .radar_coordinate_type import RadarCoordinateType
-from .reasoning_event_data import ReasoningEventData
 from .reset_job_runs_request import ResetJobRunsRequest
-from .run_completed_event_data import RunCompletedEventData
-from .run_content_event_data import RunContentEventData
 from .run_event import RunEvent
 from .run_paused_event_data import RunPausedEventData
-from .run_started_event_data import RunStartedEventData
 from .run_token_usage import RunTokenUsage
 from .run_usage_event_data import RunUsageEventData
 from .scatter_chart_config import ScatterChartConfig
@@ -342,7 +334,6 @@ from .tool_call_result_type import ToolCallResultType
 from .tool_call_started_event_data import ToolCallStartedEventData
 from .tool_call_state import ToolCallState
 from .tool_call_status import ToolCallStatus
-from .tool_execution import ToolExecution
 from .trigger_actor_model import TriggerActorModel
 from .trigger_actor_type import TriggerActorType
 from .type_promotion_info_model import TypePromotionInfoModel
@@ -378,12 +369,11 @@ __all__ = [
     "AreaChartConfig",
     "ArtifactAction",
     "ArtifactActionType",
-    "ArtifactEventData",
+    "ArtifactChangedEventData",
     "ArtifactEventKind",
     "ArtifactListResponse",
     "ArtifactOrigin",
     "ArtifactProvenance",
-    "ArtifactStateEntry",
     "ArtifactType",
     "AttachedDataSource",
     "AttachedDataTable",
@@ -487,8 +477,6 @@ __all__ = [
     "DataColumn",
     "DataLakeColumn",
     "DataRef",
-    "DataStateEntry",
-    "DataStateType",
     "DataTable",
     "DataTableOpenAction",
     "DataTableOpenActionPayload",
@@ -510,7 +498,6 @@ __all__ = [
     "ExecutionRunKind",
     "ExecutionRunModel",
     "ExecutionRunStatus",
-    "ExternalExecutionRequirement",
     "FileAccessSettings",
     "FileCreatedEventData",
     "FileDeletedEventData",
@@ -656,13 +643,9 @@ __all__ = [
     "QuoteBlockData",
     "RadarChartConfig",
     "RadarCoordinateType",
-    "ReasoningEventData",
     "ResetJobRunsRequest",
-    "RunCompletedEventData",
-    "RunContentEventData",
     "RunEvent",
     "RunPausedEventData",
-    "RunStartedEventData",
     "RunTokenUsage",
     "RunUsageEventData",
     "ScatterChartConfig",
@@ -703,7 +686,6 @@ __all__ = [
     "ToolCallStartedEventData",
     "ToolCallState",
     "ToolCallStatus",
-    "ToolExecution",
     "TriggerActorModel",
     "TriggerActorType",
     "TypePromotionInfoModel",

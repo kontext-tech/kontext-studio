@@ -9,4 +9,7 @@ from ._generated import *  # noqa: F403
 from ._generated import __all__ as _generated_all
 from .base import SchemaModel
 
-__all__ = [*_generated_all, "SchemaModel"]  # pyright: ignore[reportUnsupportedDunderAll]
+__all__ = [  # pyright: ignore[reportUnsupportedDunderAll]
+    *_generated_all,
+    "SchemaModel",
+]

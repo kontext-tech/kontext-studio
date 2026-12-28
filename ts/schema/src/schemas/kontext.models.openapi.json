@@ -5793,103 +5793,6 @@
     "additionalProperties": false,
     "description": "Query model"
    },
-   "DataStateType": {
-    "type": "string",
-    "enum": [
-     "persistent",
-     "transient"
-    ],
-    "x-enumValues": [
-     {
-      "name": "Persistent",
-      "pythonName": "PERSISTENT",
-      "value": 0,
-      "wireValue": "persistent"
-     },
-     {
-      "name": "Transient",
-      "pythonName": "TRANSIENT",
-      "value": 1,
-      "wireValue": "transient"
-     }
-    ],
-    "x-enum-varnames": [
-     "PERSISTENT",
-     "TRANSIENT"
-    ],
-    "description": "Type of data entry in session state"
-   },
-   "DataStateEntry": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "description": "Data ID (persistent file ID or transient UUID)"
-     },
-     "type": {
-      "description": "Whether this is a persistent file or transient in-memory data table",
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/DataStateType"
-       }
-      ]
-     },
-     "persistentId": {
-      "description": "Persistent file ID after promotion (if this data table was promoted from transient)",
-      "nullable": true,
-      "type": "string"
-     },
-     "sql": {
-      "description": "SQL query that generated this data table (if applicable)",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "type"
-    ],
-    "additionalProperties": false,
-    "description": "Data-state entry in Agno session state for cross-agent coordination"
-   },
-   "ArtifactStateEntry": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string",
-      "description": "Artifact ID (file ID)"
-     },
-     "type": {
-      "description": "Type of artifact (Notebook, Chart)",
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/ArtifactType"
-       }
-      ]
-     },
-     "title": {
-      "type": "string",
-      "description": "Display title of the artifact"
-     },
-     "createdAt": {
-      "type": "string",
-      "description": "ISO timestamp of creation"
-     },
-     "modifiedAt": {
-      "description": "ISO timestamp of last modification",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "type",
-     "title",
-     "createdAt"
-    ],
-    "additionalProperties": false,
-    "description": "Artifact entry in Agno session state for cross-agent coordination"
-   },
    "SharedArtifactDescriptor": {
     "type": "object",
     "properties": {
@@ -6415,6 +6318,16 @@
       "nullable": true,
       "type": "integer",
       "format": "int64"
+     },
+     "cacheReadTokens": {
+      "nullable": true,
+      "description": "Cached input tokens read across all agents and model calls in the session",
+      "type": "integer"
+     },
+     "lastTurnCacheReadTokens": {
+      "nullable": true,
+      "description": "Cached input tokens read by the latest turn",
+      "type": "integer"
      },
      "contextTokens": {
       "nullable": true,
@@ -10675,51 +10588,6 @@
     "additionalProperties": false,
     "description": "Result for unified discovery across tables, curated knowledge, and documents"
    },
-   "ExternalExecutionRequirement": {
-    "type": "object",
-    "properties": {
-     "toolExecution": {
-      "nullable": true,
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/ToolExecution"
-       }
-      ]
-     },
-     "externalExecutionResult": {
-      "nullable": true
-     }
-    },
-    "additionalProperties": false,
-    "description": "Requirement for an external execution result to resume an agent run"
-   },
-   "ToolExecution": {
-    "type": "object",
-    "properties": {
-     "toolName": {
-      "nullable": true,
-      "type": "string"
-     },
-     "toolArgs": {
-      "nullable": true,
-      "type": "object",
-      "additionalProperties": true
-     },
-     "toolCallId": {
-      "nullable": true,
-      "type": "string"
-     },
-     "externalExecutionRequired": {
-      "default": true,
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "externalExecutionRequired"
-    ],
-    "additionalProperties": false,
-    "description": "Execution record for a tool call requiring external processing"
-   },
    "ToolCallResult": {
     "anyOf": [
      {
@@ -11172,138 +11040,74 @@
    "RunEvent": {
     "type": "string",
     "enum": [
-     "RunStarted",
-     "RunContent",
-     "RunIntermediateContent",
-     "RunCompleted",
-     "RunUsage",
-     "RunError",
-     "RunCancelled",
-     "RunPaused",
-     "RunContinued",
-     "ToolCallStarted",
-     "ToolCallCompleted",
-     "ReasoningStarted",
-     "ReasoningStep",
-     "ReasoningCompleted",
-     "ArtifactEvent",
-     "CustomEvent"
+     "run_completed",
+     "run_error",
+     "run_paused",
+     "content_delta",
+     "run_usage",
+     "tool_call_started",
+     "tool_call_completed",
+     "artifact_changed"
     ],
     "x-enumValues": [
      {
-      "name": "RunStarted",
-      "pythonName": "RUNSTARTED",
-      "value": 0,
-      "wireValue": "RunStarted"
-     },
-     {
-      "name": "RunContent",
-      "pythonName": "RUNCONTENT",
-      "value": 1,
-      "wireValue": "RunContent"
-     },
-     {
-      "name": "RunIntermediateContent",
-      "pythonName": "RUNINTERMEDIATECONTENT",
-      "value": 2,
-      "wireValue": "RunIntermediateContent"
-     },
-     {
       "name": "RunCompleted",
       "pythonName": "RUNCOMPLETED",
+      "value": 0,
+      "wireValue": "run_completed"
+     },
+     {
+      "name": "RunError",
+      "pythonName": "RUNERROR",
+      "value": 1,
+      "wireValue": "run_error"
+     },
+     {
+      "name": "RunPaused",
+      "pythonName": "RUNPAUSED",
+      "value": 2,
+      "wireValue": "run_paused"
+     },
+     {
+      "name": "ContentDelta",
+      "pythonName": "CONTENTDELTA",
       "value": 3,
-      "wireValue": "RunCompleted"
+      "wireValue": "content_delta"
      },
      {
       "name": "RunUsage",
       "pythonName": "RUNUSAGE",
       "value": 4,
-      "wireValue": "RunUsage"
-     },
-     {
-      "name": "RunError",
-      "pythonName": "RUNERROR",
-      "value": 4,
-      "wireValue": "RunError"
-     },
-     {
-      "name": "RunCancelled",
-      "pythonName": "RUNCANCELLED",
-      "value": 5,
-      "wireValue": "RunCancelled"
-     },
-     {
-      "name": "RunPaused",
-      "pythonName": "RUNPAUSED",
-      "value": 6,
-      "wireValue": "RunPaused"
-     },
-     {
-      "name": "RunContinued",
-      "pythonName": "RUNCONTINUED",
-      "value": 7,
-      "wireValue": "RunContinued"
+      "wireValue": "run_usage"
      },
      {
       "name": "ToolCallStarted",
       "pythonName": "TOOLCALLSTARTED",
-      "value": 8,
-      "wireValue": "ToolCallStarted"
+      "value": 5,
+      "wireValue": "tool_call_started"
      },
      {
       "name": "ToolCallCompleted",
       "pythonName": "TOOLCALLCOMPLETED",
-      "value": 9,
-      "wireValue": "ToolCallCompleted"
+      "value": 6,
+      "wireValue": "tool_call_completed"
      },
      {
-      "name": "ReasoningStarted",
-      "pythonName": "REASONINGSTARTED",
-      "value": 10,
-      "wireValue": "ReasoningStarted"
-     },
-     {
-      "name": "ReasoningStep",
-      "pythonName": "REASONINGSTEP",
-      "value": 11,
-      "wireValue": "ReasoningStep"
-     },
-     {
-      "name": "ReasoningCompleted",
-      "pythonName": "REASONINGCOMPLETED",
-      "value": 12,
-      "wireValue": "ReasoningCompleted"
-     },
-     {
-      "name": "ArtifactEvent",
-      "pythonName": "ARTIFACTEVENT",
-      "value": 19,
-      "wireValue": "ArtifactEvent"
-     },
-     {
-      "name": "CustomEvent",
-      "pythonName": "CUSTOMEVENT",
-      "value": 21,
-      "wireValue": "CustomEvent"
+      "name": "ArtifactChanged",
+      "pythonName": "ARTIFACTCHANGED",
+      "value": 7,
+      "wireValue": "artifact_changed"
      }
     ],
     "x-enum-varnames": [
-     "RUNSTARTED",
-     "RUNCONTENT",
-     "RUNINTERMEDIATECONTENT",
      "RUNCOMPLETED",
-     "RUNUSAGE",
      "RUNERROR",
-     "RUNCANCELLED",
      "RUNPAUSED",
-     "RUNCONTINUED",
+     "CONTENTDELTA",
+     "RUNUSAGE",
      "TOOLCALLSTARTED",
      "TOOLCALLCOMPLETED",
-     "REASONINGSTARTED",
-     "REASONINGSTEP",
-     "REASONINGCOMPLETED",
-     "ARTIFACTEVENT",
-     "CUSTOMEVENT"
+     "ARTIFACTCHANGED"
     ]
    },
    "ToolCall": {
@@ -11342,93 +11146,11 @@
     },
     "additionalProperties": false
    },
-   "RunStartedEventData": {
-    "type": "object",
-    "properties": {
-     "model": {
-      "description": "Model name",
-      "nullable": true,
-      "type": "string"
-     },
-     "modelSelectionId": {
-      "description": "Executable model selection",
-      "nullable": true,
-      "type": "string"
-     },
-     "canonicalModelId": {
-      "description": "Canonical model identifier",
-      "nullable": true,
-      "type": "string"
-     },
-     "adapterType": {
-      "description": "Model adapter type",
-      "nullable": true,
-      "type": "string"
-     },
-     "connectionKind": {
-      "description": "Connection kind",
-      "nullable": true,
-      "type": "string"
-     },
-     "sessionId": {
-      "description": "Chat session ID",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
-   "RunContentEventData": {
-    "type": "object",
-    "properties": {
-     "contentType": {
-      "description": "Type of content",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
-   "RunCompletedEventData": {
-    "type": "object",
-    "properties": {
-     "contentType": {
-      "description": "Type of content",
-      "nullable": true,
-      "type": "string"
-     },
-     "usage": {
-      "description": "Token usage for the completed run",
-      "nullable": true,
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/RunTokenUsage"
-       }
-      ]
-     },
-     "agentId": {
-      "description": "Sub-agent identifier when a delegated member run completed",
-      "nullable": true,
-      "type": "string"
-     },
-     "agentName": {
-      "description": "Sub-agent display name when a delegated member run completed",
-      "nullable": true,
-      "type": "string"
-     },
-     "parentRunId": {
-      "description": "Coordinator run that spawned this delegated member run",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
    "RunUsageEventData": {
     "type": "object",
     "properties": {
      "usage": {
-      "description": "Token usage for one completed model call",
+      "description": "Token usage for a model call or completed run",
       "nullable": true,
       "allOf": [
        {
@@ -11437,12 +11159,12 @@
       ]
      },
      "agentId": {
-      "description": "Sub-agent identifier when the model call belongs to a delegated member",
+      "description": "Sub-agent identifier when the event belongs to a delegated member",
       "nullable": true,
       "type": "string"
      },
      "agentName": {
-      "description": "Sub-agent display name when the model call belongs to a delegated member",
+      "description": "Sub-agent display name when the event belongs to a delegated member",
       "nullable": true,
       "type": "string"
      },
@@ -11495,11 +11217,6 @@
    "RunPausedEventData": {
     "type": "object",
     "properties": {
-     "model": {
-      "description": "Model name",
-      "nullable": true,
-      "type": "string"
-     },
      "runId": {
       "description": "Run identifier",
       "nullable": true,
@@ -11511,14 +11228,6 @@
       "type": "string",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "activeRequirements": {
-      "description": "Active requirements for resuming the run",
-      "nullable": true,
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/ExternalExecutionRequirement"
-      }
      },
      "toolCalls": {
       "description": "Tool calls that require external execution",
@@ -11561,18 +11270,7 @@
     },
     "additionalProperties": false
    },
-   "ReasoningEventData": {
-    "type": "object",
-    "properties": {
-     "content": {
-      "description": "Reasoning content",
-      "nullable": true,
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
-   "ArtifactEventData": {
+   "ArtifactChangedEventData": {
     "type": "object",
     "properties": {
      "kind": {
@@ -11612,15 +11310,6 @@
    "EventData": {
     "anyOf": [
      {
-      "$ref": "#/components/schemas/RunStartedEventData"
-     },
-     {
-      "$ref": "#/components/schemas/RunContentEventData"
-     },
-     {
-      "$ref": "#/components/schemas/RunCompletedEventData"
-     },
-     {
       "$ref": "#/components/schemas/RunUsageEventData"
      },
      {
@@ -11633,10 +11322,7 @@
       "$ref": "#/components/schemas/ToolCallCompletedEventData"
      },
      {
-      "$ref": "#/components/schemas/ReasoningEventData"
-     },
-     {
-      "$ref": "#/components/schemas/ArtifactEventData"
+      "$ref": "#/components/schemas/ArtifactChangedEventData"
      }
     ]
    },

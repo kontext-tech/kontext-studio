@@ -19,7 +19,6 @@
          "root": "py",
          "extraPaths": [
             "py/kontext-account/src",
-            "py/kontext-agent/src",
             "py/kontext-agentic/src",
             "py/kontext-api/src",
             "py/kontext-auth/src",
@@ -28,7 +27,6 @@
             "py/kontext-data/src",
             "py/kontext-engine/src",
             "py/kontext-file/src",
-            "py/kontext-harness-agno/src",
             "py/kontext-job/src",
             "py/kontext-studio/src",
             "py/kontext-llm/src",

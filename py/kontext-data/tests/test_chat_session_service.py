@@ -77,6 +77,7 @@ def test_chat_session_to_response_includes_context_and_latest_turn_usage():
         session_name="Session",
         tokens_inbound=1200,
         tokens_outbound=300,
+        cache_read_tokens=450,
         context_tokens=900,
         last_turn_tokens_inbound=250,
         last_turn_tokens_outbound=60,
@@ -85,6 +86,7 @@ def test_chat_session_to_response_includes_context_and_latest_turn_usage():
 
     model = _chat_session_to_response(session)
 
+    assert model.cache_read_tokens == 450
     assert model.context_tokens == 900
     assert model.last_turn_tokens_inbound == 250
     assert model.last_turn_tokens_outbound == 60
@@ -100,9 +102,11 @@ def test_update_token_usage_persists_latest_turn_and_context_fields():
         is_deleted=False,
         tokens_inbound=10,
         tokens_outbound=5,
+        cache_read_tokens=3,
         context_tokens=50,
         last_turn_tokens_inbound=4,
         last_turn_tokens_outbound=2,
+        last_turn_cache_read_tokens=1,
     )
 
     class FakeResult:
@@ -123,20 +127,26 @@ def test_update_token_usage_persists_latest_turn_and_context_fields():
         session_id=session_id,
         tokens_inbound=100,
         tokens_outbound=40,
+        cache_read_tokens=35,
         context_tokens=900,
         last_turn_tokens_inbound=25,
         last_turn_tokens_outbound=7,
+        last_turn_cache_read_tokens=12,
     )
 
     assert (session.tokens_inbound, session.tokens_outbound) == (100, 40)
+    assert session.cache_read_tokens == 35
     assert session.context_tokens == 900
     assert (session.last_turn_tokens_inbound, session.last_turn_tokens_outbound) == (25, 7)
+    assert session.last_turn_cache_read_tokens == 12
 
     # Omitted detail fields leave the stored snapshot untouched.
     service.update_token_usage(session_id=session_id, tokens_inbound=110, tokens_outbound=45)
 
+    assert session.cache_read_tokens == 35
     assert session.context_tokens == 900
     assert (session.last_turn_tokens_inbound, session.last_turn_tokens_outbound) == (25, 7)
+    assert session.last_turn_cache_read_tokens == 12
 
 
 def test_create_session_infers_engine_type_from_catalog_connection():

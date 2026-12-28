@@ -4,14 +4,8 @@ Test script to validate event buffering optimization.
 
 import asyncio
 
-from kontext.agent.streaming import EventBuffer
-from kontext.schema import (
-    EventData,
-    ReasoningEventData,
-    RunContentEventData,
-    RunEvent,
-    SimpleRunEvent,
-)
+from kontext.agentic.core.streaming import EventBuffer
+from kontext.schema import RunEvent, SimpleRunEvent
 
 
 async def test_event_buffering():
@@ -22,21 +16,22 @@ async def test_event_buffering():
 
     # Test 1: Buffer consecutive RunContentEvents
     events = [
-        SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="Hello "),
-        SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="world "),
-        SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="from "),
-        SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="AI!"),
+        SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="Hello "),
+        SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="world "),
+        SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="from "),
+        SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="AI!"),
     ]
 
     buffered_results = []
     for i, event in enumerate(events):
         content_len = len(event.content) if event.content else 0
         print(f"Processing event {i}: '{event.content}' (len={content_len})")
-        result = buffer.add_event(event)
-        if result:
+        added = buffer.add_event(event)
+        buffered_results.extend(added)
+        if added:
+            result = added[-1]
             result_len = len(result.content) if result.content else 0
             print(f"  -> Flushed: '{result.content}' (len={result_len})")
-            buffered_results.append(result)
         else:
             print("  -> Buffered (not flushed)")
 
@@ -61,13 +56,16 @@ async def test_event_buffering():
     buffer2 = EventBuffer(max_buffer_size=100, enabled=True)
 
     # Add some content events
-    buffer2.add_event(SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="Buffered "))
-    buffer2.add_event(SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="content "))
+    buffer2.add_event(SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="Buffered "))
+    buffer2.add_event(SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="content "))
 
-    # Different event type should trigger flush
-    flush_result = buffer2.flush_on_event_type_change(RunEvent.TOOLCALLSTARTED)
-    assert flush_result is not None
-    assert flush_result.content == "Buffered content "
+    # Different event type should flush buffered content and preserve the new event.
+    flushed_events = buffer2.add_event(
+        SimpleRunEvent(event_type=RunEvent.TOOLCALLSTARTED, content="Tool started")
+    )
+    assert len(flushed_events) == 2
+    assert flushed_events[0].content == "Buffered content "
+    assert flushed_events[1].event_type == RunEvent.TOOLCALLSTARTED
     print("✓ Test 2 passed: Event type change triggers buffer flush")
 
     # Test 3: Non-buffering events pass through immediately
@@ -77,7 +75,7 @@ async def test_event_buffering():
     result = buffer3.add_event(tool_event)
 
     # Should return the event immediately (not buffer it)
-    assert result == tool_event
+    assert result == [tool_event]
     print("✓ Test 3 passed: Non-buffering events pass through immediately")
 
     # Test 4: Buffer size limit triggers flush
@@ -85,10 +83,10 @@ async def test_event_buffering():
 
     # Add content that exceeds buffer size
     result = buffer4.add_event(
-        SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="Hello world!")
+        SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="Hello world!")
     )
-    assert result is not None
-    assert result.content == "Hello world!"
+    assert len(result) == 1
+    assert result[0].content == "Hello world!"
     print("✓ Test 4 passed: Buffer size limit triggers flush")
 
     print("\n🎉 All tests passed! Event buffering optimization is working correctly.")
@@ -103,27 +101,22 @@ async def test_reasoning_buffering():
     # Test: Buffer consecutive RunContentEvents with reasoning
     events = [
         SimpleRunEvent(
-            event_type=RunEvent.RUNCONTENT,
+            event_type=RunEvent.CONTENTDELTA,
             reasoning="Thinking ",
-            event_data=EventData(root=RunContentEventData(content_type="str")),
         ),
         SimpleRunEvent(
-            event_type=RunEvent.RUNCONTENT,
+            event_type=RunEvent.CONTENTDELTA,
             reasoning="about ",
-            event_data=EventData(root=RunContentEventData(content_type="str")),
         ),
         SimpleRunEvent(
-            event_type=RunEvent.RUNCONTENT,
+            event_type=RunEvent.CONTENTDELTA,
             reasoning="Life...",
-            event_data=EventData(root=RunContentEventData(content_type="str")),
         ),
     ]
 
     buffered_results = []
     for event in events:
-        result = buffer.add_event(event)
-        if result:
-            buffered_results.append(result)
+        buffered_results.extend(buffer.add_event(event))
 
     # Manually flush
     final_flush = buffer.flush()
@@ -140,16 +133,14 @@ async def test_reasoning_buffering():
     buffer_mixed = EventBuffer(max_buffer_size=50, enabled=True)
     events_mixed = [
         SimpleRunEvent(
-            event_type=RunEvent.RUNCONTENT,
+            event_type=RunEvent.CONTENTDELTA,
             content="Hello ",
             reasoning="Start ",
-            event_data=EventData(root=RunContentEventData(content_type="str")),
         ),
         SimpleRunEvent(
-            event_type=RunEvent.RUNCONTENT,
+            event_type=RunEvent.CONTENTDELTA,
             content="World",
             reasoning="End",
-            event_data=EventData(root=RunContentEventData(content_type="str")),
         ),
     ]
 
@@ -163,35 +154,29 @@ async def test_reasoning_buffering():
     print("✓ Test: Mixed Content and Reasoning consolidated")
 
 
-async def test_reasoning_step_buffering():
-    """Test the EventBuffer functionality with ReasoningStep events."""
+async def test_reasoning_delta_buffering():
+    """Reasoning deltas buffer on content_delta.reasoning."""
 
-    # Create buffer
     buffer = EventBuffer(max_buffer_size=50, enabled=True)
 
-    # Test: Buffer consecutive ReasoningStep events
     events = [
-        SimpleRunEvent(event_type=RunEvent.REASONINGSTEP, content="Step 1 "),
-        SimpleRunEvent(
-            event_type=RunEvent.REASONINGSTEP,
-            event_data=EventData(root=ReasoningEventData(content="Step 2")),
-        ),
+        SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="", reasoning="Step 1 "),
+        SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="", reasoning="Step 2"),
     ]
 
     for event in events:
-        buffer.add_event(event)
+        assert buffer.add_event(event) == []
 
     res = buffer.flush()
     assert res is not None
-    assert res.event_type == RunEvent.RUNCONTENT
+    assert res.event_type == RunEvent.CONTENTDELTA
     assert res.reasoning == "Step 1 Step 2"
-    print("✓ Test: ReasoningStep consolidated into RunContent")
 
 
 async def main():
     await test_event_buffering()
     await test_reasoning_buffering()
-    await test_reasoning_step_buffering()
+    await test_reasoning_delta_buffering()
 
 
 if __name__ == "__main__":

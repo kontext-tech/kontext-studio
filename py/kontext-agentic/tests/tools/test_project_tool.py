@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agent.tools import get_declared_tool_meta
+from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.project_tool import ProjectTools
 from kontext.common.protocols import IFileServiceProtocol
 from kontext.file.notebook.editor import NotebookEditor

@@ -4,17 +4,18 @@ import json
 
 import pytest
 
-from kontext.agent import AgentKind, FrameworkToolkit, InMemorySessionPersistence
 from kontext.agentic.adapters import AgentCreationContext
 from kontext.agentic.blueprints.chart_agent import build_chart_spec
 from kontext.agentic.blueprints.coordinator import build_coordinator_spec
 from kontext.agentic.blueprints.notebook_agent import build_notebook_spec
 from kontext.agentic.blueprints.python_agent import build_python_spec
 from kontext.agentic.blueprints.sql_agent import build_sql_spec
+from kontext.agentic.core import AgentKind, FrameworkToolkit
 from kontext.agentic.tools.notebook_tool import NotebookTools
 from kontext.agentic.tools.python_tool import NotebookPythonTools
 from kontext.agentic.utils import AgentConfigBuilder
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
+from kontext.common.protocols import InMemorySessionPersistence
 from kontext.schema import (
     AttachedDataSource,
     AttachedDataTable,
@@ -117,10 +118,6 @@ async def test_coordinator_spec_composes_specialists_by_members(
         AgentKind.NOTEBOOK,
         AgentKind.PYTHON,
     ]
-    assert spec.delegation.stream_member_events is True
-    assert spec.delegation.member_history == "none"
-    assert spec.delegation.persist_traces is True
-    assert spec.delegation.share_session_state is True
 
     instructions = _instructions(spec)
     assert "notebooks and their Python blocks to Notebook Agent" in instructions
@@ -413,7 +410,7 @@ async def test_agent_tool_schemas_stay_within_budget(
     budgets below are the regression line after replacing the typed block-edit
     and chart-update unions with server-validated flat payloads.
     """
-    from kontext.agent import render_tool_schema
+    from kontext.agentic.core import render_tool_schema
 
     monkeypatch.setattr(
         AgentConfigBuilder, "with_task_profile", staticmethod(lambda config, **_kwargs: config)

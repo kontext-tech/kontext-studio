@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from collections.abc import AsyncIterable, Awaitable, Callable
 from dataclasses import dataclass
 from types import SimpleNamespace
 from uuid import UUID
 
-from kontext.common.constants import ModelEnvVars
 from kontext.common.jobs.trigger_actor import format_trigger_actor
 from kontext.data import (
     ExecutionRunContextDataService,
@@ -31,6 +29,7 @@ from kontext.schema import (
     LogLevel,
     RunEvent,
     RunPausedEventData,
+    RunUsageEventData,
     SimpleRunEvent,
     TriggerActorModel,
 )
@@ -48,14 +47,8 @@ _RUN_STATUS_WAITING_INPUT = ExecutionRunStatus("waiting_input")
 # enumerating *registered* job types must exclude it.
 _AGENT_CHAT_JOB_TYPE = "python.agent.ChatSessionRun"
 _AGENT_CHAT_JOB_NAME = "Agent Chat Session Run"
-# Harness that runs agent chat jobs. The default is resolved from
-# KONTEXT_AGENT_FRAMEWORK so the recorded engine label follows the configured
-# harness rather than hardcoding a framework here.
-_DEFAULT_AGENT_ENGINE_NAME = "agno"
-
-
-def _resolve_agent_engine_name() -> str:
-    return os.getenv(ModelEnvVars.AGENT_FRAMEWORK, _DEFAULT_AGENT_ENGINE_NAME)
+# Engine label recorded for agent chat execution runs.
+_AGENT_ENGINE_NAME = "kontext"
 
 
 @dataclass(slots=True)
@@ -149,7 +142,7 @@ class ExecutionLifecycleService:
             parent_run_id=parent_run_id,
             root_run_id=workflow_root_run_id,
             waiting_for_input=False,
-            engine_name=_resolve_agent_engine_name(),
+            engine_name=_AGENT_ENGINE_NAME,
             engine_metadata_json=engine_metadata_json,
         )
         await log_service.add_log_async(
@@ -267,6 +260,8 @@ class ExecutionLifecycleService:
             return _with_platform_run_id(event, platform_run_id)
 
         if event.event_type == RunEvent.RUNCOMPLETED:
+            if _is_member_run_completion(event):
+                return event
             payload = {
                 "status": "succeeded",
                 "content": event.content,
@@ -317,34 +312,6 @@ class ExecutionLifecycleService:
                 job_run_id=platform_run_id,
                 level=LogLevel.ERROR,
                 message=event.error_details or event.content or "Execution run failed",
-                data=json.dumps(payload),
-            )
-            await WorkflowOrchestrationService().handle_run_status_change_async(
-                project_id=project_id,
-                run_id=platform_run_id,
-            )
-            return event
-
-        if event.event_type == RunEvent.RUNCANCELLED:
-            payload = {
-                "status": "cancelled",
-                "chatSessionId": str(chat_session_id),
-                "platformRunId": str(platform_run_id),
-            }
-            await run_service.update_status_async(
-                platform_run_id,
-                status="Canceled",
-                error_message=event.error_details or "Run cancelled",
-                result_data=json.dumps(payload),
-            )
-            await context_service.upsert_context_async(
-                run_id=platform_run_id,
-                waiting_for_input=False,
-            )
-            await log_service.add_log_async(
-                job_run_id=platform_run_id,
-                level=LogLevel.WARNING,
-                message="Execution run cancelled",
                 data=json.dumps(payload),
             )
             await WorkflowOrchestrationService().handle_run_status_change_async(
@@ -517,6 +484,8 @@ class ExecutionLifecycleService:
                 data=payload,
             )
         elif event.event_type == RunEvent.RUNCOMPLETED:
+            if _is_member_run_completion(event):
+                return
             payload = {
                 "status": "succeeded",
                 "content": event.content,
@@ -564,32 +533,6 @@ class ExecutionLifecycleService:
                 run_id=run_id,
                 message=event.error_details or event.content or "Execution run failed",
                 level=LogLevel.ERROR,
-                data=payload,
-            )
-            await WorkflowOrchestrationService().handle_run_status_change_async(
-                project_id=project_id,
-                run_id=run_id,
-            )
-        elif event.event_type == RunEvent.RUNCANCELLED:
-            payload = {
-                "status": "cancelled",
-                "chatSessionId": str(chat_session_id),
-            }
-            await run_service.update_status_async(
-                run_id,
-                status="Canceled",
-                error_message=event.error_details or "Run cancelled",
-                result_data=json.dumps(payload, default=str),
-            )
-            await context_service.upsert_context_async(
-                run_id=run_id,
-                waiting_for_input=False,
-            )
-            await self._append_run_log(
-                project_id=project_id,
-                run_id=run_id,
-                message="Execution run cancelled after external input",
-                level=LogLevel.WARNING,
                 data=payload,
             )
             await WorkflowOrchestrationService().handle_run_status_change_async(
@@ -701,6 +644,13 @@ class ExecutionLifecycleService:
             logger.exception("Failed to update run status for %s", run_id)
 
 
+def _is_member_run_completion(event: SimpleRunEvent) -> bool:
+    if event.event_data is None:
+        return False
+    event_data = event.event_data.root
+    return isinstance(event_data, RunUsageEventData) and bool(event_data.parent_run_id)
+
+
 def _as_run_paused_event_data(event: SimpleRunEvent) -> RunPausedEventData | None:
     if not event.event_data:
         return None
@@ -722,10 +672,8 @@ def _with_platform_run_id(event: SimpleRunEvent, platform_run_id: UUID) -> Simpl
         event_id=event.event_id,
         event_data=EventData(
             RunPausedEventData(
-                model=pause_data.model,
                 run_id=pause_data.run_id,
                 platform_run_id=str(platform_run_id),
-                active_requirements=pause_data.active_requirements,
                 tool_calls=pause_data.tool_calls,
             )
         ),

@@ -1,5 +1,5 @@
 """
-Tests for ChatHandler service.
+Tests for the chat handler module.
 """
 
 import json
@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from kontext.agentic.chat_handler import ChatHandler
+from kontext.agentic import chat_handler as chat_handler_module
 from kontext.common.utils.datetime_utils import utc_now
 from kontext.schema import (
     ArtifactAction,
@@ -27,9 +27,9 @@ from kontext.schema import (
     NotebookUpsertBlockAction,
     NotebookUpsertBlockActionPayload,
     PythonExecutionApprovalMode,
-    RunCompletedEventData,
     RunEvent,
     RunTokenUsage,
+    RunUsageEventData,
     SimpleRunEvent,
     ToolCall,
     ToolCallCompletedEventData,
@@ -42,8 +42,8 @@ class TestStreamAgentResponse:
 
     @pytest.fixture
     def chat_handler(self):
-        """ChatHandler instance for testing."""
-        return ChatHandler()
+        """Chat handler module under test."""
+        return chat_handler_module
 
     @pytest.fixture
     def mock_agent(self):
@@ -59,8 +59,8 @@ class TestStreamAgentResponse:
     def sample_events(self):
         """Sample neutral run events for testing."""
         return [
-            SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="Hello "),
-            SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="world!"),
+            SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="Hello "),
+            SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="world!"),
             SimpleRunEvent(event_type=RunEvent.RUNCOMPLETED, content="Stream complete"),
         ]
 
@@ -83,8 +83,8 @@ class TestStreamAgentResponse:
 
         # Should have content events and completion event
         assert len(events) >= 2
-        assert any(e.get("eventType") == "RunContent" for e in events)
-        assert any(e.get("eventType") == "RunCompleted" for e in events)
+        assert any(e.get("eventType") == "content_delta" for e in events)
+        assert any(e.get("eventType") == "run_completed" for e in events)
 
     @pytest.mark.asyncio
     async def test_streaming_with_session_and_user(self, chat_handler, mock_agent):
@@ -123,7 +123,7 @@ class TestStreamAgentResponse:
 
         # Should have error event
         assert len(events) > 0
-        assert any(e.get("eventType") == "RunError" for e in events)
+        assert any(e.get("eventType") == "run_error" for e in events)
 
     @pytest.mark.asyncio
     async def test_emits_artifact_event_immediately_after_tool_completion(
@@ -200,9 +200,9 @@ class TestStreamAgentResponse:
             events.append(json.loads(event_json.strip()))
 
         assert [event["eventType"] for event in events] == [
-            "ToolCallCompleted",
-            "ArtifactEvent",
-            "RunCompleted",
+            "tool_call_completed",
+            "artifact_changed",
+            "run_completed",
         ]
         assert events[1]["eventData"]["artifact"]["artifactId"] == artifact_id
 
@@ -217,8 +217,7 @@ class TestStreamAgentResponse:
             yield SimpleRunEvent(
                 event_type=RunEvent.RUNCOMPLETED,
                 event_data=EventData(
-                    root=RunCompletedEventData(
-                        content_type="str",
+                    root=RunUsageEventData(
                         agent_id="sql-agent",
                         agent_name="SQL Agent",
                         parent_run_id="root-run",
@@ -226,6 +225,7 @@ class TestStreamAgentResponse:
                             input_tokens=100,
                             output_tokens=20,
                             total_tokens=120,
+                            cache_read_tokens=10,
                         ),
                     )
                 ),
@@ -233,12 +233,12 @@ class TestStreamAgentResponse:
             yield SimpleRunEvent(
                 event_type=RunEvent.RUNCOMPLETED,
                 event_data=EventData(
-                    root=RunCompletedEventData(
-                        content_type="str",
+                    root=RunUsageEventData(
                         usage=RunTokenUsage(
                             input_tokens=250,
                             output_tokens=60,
                             total_tokens=310,
+                            cache_read_tokens=40,
                             context_tokens=4200,
                         ),
                     )
@@ -253,6 +253,7 @@ class TestStreamAgentResponse:
                 return SimpleNamespace(
                     tokens_inbound=1000,
                     tokens_outbound=300,
+                    cache_read_tokens=120,
                     model_selection_id=None,
                 )
 
@@ -276,6 +277,8 @@ class TestStreamAgentResponse:
         assert recorded["context_tokens"] == 4200
         assert recorded["last_turn_tokens_inbound"] == 250
         assert recorded["last_turn_tokens_outbound"] == 60
+        assert recorded["cache_read_tokens"] == 170
+        assert recorded["last_turn_cache_read_tokens"] == 40
 
 
 class TestCreateAgent:
@@ -283,8 +286,8 @@ class TestCreateAgent:
 
     @pytest.fixture
     def chat_handler(self):
-        """ChatHandler instance for testing."""
-        return ChatHandler()
+        """Chat handler module under test."""
+        return chat_handler_module
 
     @pytest.fixture
     def chat_request(self):

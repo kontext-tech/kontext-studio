@@ -27,7 +27,7 @@ from kontext.schema import (
 )
 
 if TYPE_CHECKING:
-    from kontext.agent import RuntimeToolContext
+    from kontext.agentic.core import RuntimeToolContext
 
 from .conftest import TestRuntimeContext
 

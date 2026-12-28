@@ -9,7 +9,6 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
-from .external_execution_requirement import ExternalExecutionRequirement
 from .tool_call import ToolCall
 
 
@@ -17,7 +16,6 @@ class RunPausedEventData(SchemaModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    model: Annotated[str | None, Field(description="Model name")] = None
     run_id: Annotated[str | None, Field(alias="runId", description="Run identifier")] = None
     platform_run_id: Annotated[
         str | None,
@@ -25,13 +23,6 @@ class RunPausedEventData(SchemaModel):
             alias="platformRunId",
             description="Platform execution run identifier",
             pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
-    active_requirements: Annotated[
-        list[ExternalExecutionRequirement] | None,
-        Field(
-            alias="activeRequirements",
-            description="Active requirements for resuming the run",
         ),
     ] = None
     tool_calls: Annotated[

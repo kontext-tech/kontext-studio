@@ -1,0 +1,230 @@
+"""Neutral run-event builders and streaming helpers for the runtime.
+
+The runtime's internal events (text delta, reasoning delta, tool call, usage,
+completion, failure, pause) are mapped to wire ``SimpleRunEvent``s here through
+one place, so a wire-vocabulary change touches only this module.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from typing import Any
+
+from pydantic import BaseModel
+
+from kontext.agentic.core.client_policy import (
+    should_emit_reasoning_to_client,
+    should_emit_tool_call_to_client,
+    should_include_tool_call_details_for_client,
+)
+from kontext.agentic.core.streaming import EventBuffer
+from kontext.agentic.core.tools import (
+    ToolMeta,
+    ToolResultParser,
+    get_tool_meta,
+    get_tool_meta_by_display_name,
+    tool_result_failure_message,
+    wrap_tool_result,
+)
+from kontext.schema import (
+    EventData,
+    RunEvent,
+    RunPausedEventData,
+    RunTokenUsage,
+    RunUsageEventData,
+    SimpleRunEvent,
+    ToolCall,
+    ToolCallCompletedEventData,
+    ToolCallResult,
+    ToolCallStartedEventData,
+)
+
+__all__ = [
+    "RunAttribution",
+    "buffer_events",
+    "content_event",
+    "run_completed_event",
+    "run_error_event",
+    "run_paused_event",
+    "run_usage_event",
+    "tool_call_completed_event",
+    "tool_call_for_wire",
+    "tool_call_started_event",
+]
+
+
+RunAttribution = dict[str, str]
+
+
+def attribution_fields(attribution: RunAttribution | None) -> dict[str, str]:
+    """Wire attribution fields for delegated member usage/completion events."""
+    if not attribution:
+        return {}
+    agent_id = attribution.get("agent_id")
+    parent_run_id = attribution.get("parent_run_id")
+    if not agent_id or not parent_run_id:
+        return {}
+    fields: dict[str, str] = {"agent_id": agent_id, "parent_run_id": parent_run_id}
+    agent_name = attribution.get("agent_name")
+    if agent_name:
+        fields["agent_name"] = agent_name
+    return fields
+
+
+def content_event(*, content: str | None = None, reasoning: str | None = None) -> SimpleRunEvent:
+    """Incremental assistant output (text and/or reasoning)."""
+    return SimpleRunEvent(
+        event_type=RunEvent.CONTENTDELTA,
+        content=content,
+        reasoning=reasoning if should_emit_reasoning_to_client() else None,
+    )
+
+
+def tool_call_for_wire(
+    *,
+    tool_parser: ToolResultParser,
+    tool_name: str,
+    tool_args: dict[str, Any] | None,
+    tool_call_id: str,
+    result_text: str | None = None,
+    tool_call_error: str | None = None,
+) -> ToolCall:
+    """Build a wire ``ToolCall`` with display name, parsed result and policy gating."""
+    include_details = should_include_tool_call_details_for_client()
+    meta = _tool_meta(tool_name)
+    is_external = bool(meta and meta.external_execution)
+    explicit_emit_result = bool(meta and meta.emit_result)
+    display_name = tool_parser.get_display_name(tool_name)
+
+    parsed_result: BaseModel | None = None
+    if tool_name and result_text is not None:
+        try:
+            parsed_result = tool_parser.parse_tool_result(tool_name, result_text)
+        except Exception:
+            parsed_result = None
+
+    # `parse_tool_result` returns a typed result model directly for registered
+    # tools and a `ToolCallResult` root wrapper for untyped payloads.
+    error_message = tool_call_error
+    if not error_message:
+        error_message = tool_result_failure_message(
+            parsed_result if parsed_result is not None else result_text
+        )
+
+    include_result = (include_details or is_external or explicit_emit_result) and (
+        not error_message or include_details
+    )
+    final_result: ToolCallResult | None = None
+    if include_result:
+        if parsed_result is not None:
+            final_result = wrap_tool_result(parsed_result)
+        elif result_text is not None:
+            final_result = wrap_tool_result(result_text)
+
+    include_args = (include_details or is_external) and (not error_message or include_details)
+    return ToolCall(
+        tool_call_id=tool_call_id,
+        tool_name=display_name,
+        tool_args=tool_args if include_args else None,
+        tool_call_error=error_message,
+        result=final_result,
+    )
+
+
+def _tool_meta(tool_name: str) -> ToolMeta | None:
+    return get_tool_meta(tool_name) or get_tool_meta_by_display_name(tool_name)
+
+
+def should_emit_tool_name(tool_name: str) -> bool:
+    return should_emit_tool_call_to_client(tool_name)
+
+
+def tool_call_started_event(tool_call: ToolCall) -> SimpleRunEvent:
+    return SimpleRunEvent(
+        event_type=RunEvent.TOOLCALLSTARTED,
+        event_data=EventData(root=ToolCallStartedEventData(tool=tool_call)),
+    )
+
+
+def tool_call_completed_event(
+    tool_call: ToolCall, *, error_details: str | None = None
+) -> SimpleRunEvent:
+    return SimpleRunEvent(
+        event_type=RunEvent.TOOLCALLCOMPLETED,
+        event_data=EventData(root=ToolCallCompletedEventData(tool=tool_call)),
+        error_details=error_details,
+    )
+
+
+def run_usage_event(
+    usage: RunTokenUsage, *, attribution: RunAttribution | None = None
+) -> SimpleRunEvent:
+    return SimpleRunEvent(
+        event_type=RunEvent.RUNUSAGE,
+        event_data=EventData(
+            root=RunUsageEventData(usage=usage, **attribution_fields(attribution))
+        ),
+    )
+
+
+def run_completed_event(
+    *,
+    content: str | None,
+    usage: RunTokenUsage | None,
+    attribution: RunAttribution | None = None,
+    reasoning: str | None = None,
+) -> SimpleRunEvent:
+    return SimpleRunEvent(
+        event_type=RunEvent.RUNCOMPLETED,
+        content=content,
+        reasoning=reasoning if should_emit_reasoning_to_client() else None,
+        done=True,
+        event_data=EventData(
+            root=RunUsageEventData(
+                usage=usage,
+                **attribution_fields(attribution),
+            )
+        ),
+    )
+
+
+def run_error_event(message: str) -> SimpleRunEvent:
+    return SimpleRunEvent(
+        event_type=RunEvent.RUNERROR,
+        content=message,
+        error_details=message,
+        done=True,
+    )
+
+
+def run_paused_event(*, run_id: str, tool_calls: list[ToolCall]) -> SimpleRunEvent:
+    return SimpleRunEvent(
+        event_type=RunEvent.RUNPAUSED,
+        content="Run paused for external execution",
+        done=False,
+        event_data=EventData(root=RunPausedEventData(run_id=run_id, tool_calls=tool_calls)),
+    )
+
+
+def paused_tool_call(
+    *, tool_call_id: str, tool_name: str, tool_args: dict[str, Any] | None
+) -> ToolCall:
+    """Pending external-execution tool call as carried by ``RunPaused``."""
+    return ToolCall(
+        tool_call_id=tool_call_id,
+        tool_name=tool_name,
+        tool_args=tool_args,
+    )
+
+
+async def buffer_events(
+    events: AsyncIterator[SimpleRunEvent], *, max_buffer_size: int = 128
+) -> AsyncIterator[SimpleRunEvent]:
+    """Merge small content chunks at markdown-safe boundaries (neutral policy)."""
+    event_buffer = EventBuffer(max_buffer_size=max_buffer_size)
+    async for event in events:
+        for buffered in event_buffer.add_event(event):
+            yield buffered
+    final = event_buffer.flush()
+    if final is not None:
+        yield final

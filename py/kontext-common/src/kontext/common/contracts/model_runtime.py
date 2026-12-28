@@ -1,7 +1,7 @@
 """Resolved model runtime: the binding plus the credentials for one run.
 
 Composition resolves this once (selection -> binding -> credentials) and passes
-it through the harness context. Adapters therefore never reach into the
+it through the runtime creation context. The runtime therefore never reaches into the
 process-global model-connection store to build a model client.
 """
 

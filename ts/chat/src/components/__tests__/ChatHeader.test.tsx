@@ -162,6 +162,54 @@ describe("ChatHeader context usage", () => {
       expect(subAgents).toHaveTextContent("40.2K in · 3.2K out");
    });
 
+   it("shows cache hits for the session and latest turn", async () => {
+      renderHeader(
+         makeSession({
+            tokensInbound: 12_400,
+            tokensOutbound: 3_100,
+            cacheReadTokens: 6_200,
+            lastTurnCacheReadTokens: 1_200,
+            lastTurnTokensInbound: 2_500,
+            lastTurnTokensOutbound: 400,
+            contextTokens: 2_900
+         }),
+         500_000,
+         [
+            {
+               id: "assistant-1",
+               type: "assistant",
+               status: "completed",
+               segments: [
+                  {
+                     segmentType: "tool_call",
+                     toolCallId: "delegation-1",
+                     toolName: "delegate_task_to_member",
+                     agentName: "SQL Agent",
+                     usage: {
+                        inputTokens: 1_000,
+                        outputTokens: 100,
+                        cacheReadTokens: 400,
+                        totalTokens: 1_100
+                     }
+                  }
+               ]
+            } as ChatMessage
+         ]
+      );
+
+      fireEvent.mouseEnter(screen.getByTestId("chat-context-usage"));
+
+      expect(await screen.findByTestId("context-cache-hit")).toHaveTextContent(
+         "6.2K (50%)"
+      );
+      expect(screen.getByTestId("context-last-turn-cache")).toHaveTextContent(
+         "1.2K (48%)"
+      );
+      expect(screen.getByTestId("context-sub-agent-usage")).toHaveTextContent(
+         "400 (40%) cached"
+      );
+   });
+
    it("falls back to token totals when the context window is unknown", () => {
       renderHeader(
          makeSession({

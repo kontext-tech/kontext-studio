@@ -1,10 +1,9 @@
 """
 Coordinator agent blueprint for Kontext Agentic.
 
-Builds a harness-neutral :class:`AgentSpec` whose ``members`` are the specialist
-agent specs (SQL, Chart, Notebook, Python). How the coordinator delegates is a
-harness detail: each adapter materializes the same delegation policy with its
-own sub-agent mechanism. No framework-specific code lives here.
+Builds an :class:`AgentSpec` whose ``members`` are the specialist agent specs
+(SQL, Chart, Notebook, Python). The runtime delegates to them through its
+explicit delegation tool; no framework-specific code lives here.
 """
 
 from __future__ import annotations
@@ -12,11 +11,10 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from kontext.agent import (
+from kontext.agentic.core import (
     AgentDescriptor,
     AgentKind,
     AgentSpec,
-    DelegationPolicy,
     create_kontext_session_state,
 )
 
@@ -127,12 +125,6 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
         role="Coordinator: decide the deliverable and delegate to specialists (SQL/Chart/Notebook/Python).",
         tools=tools,
         members=(sql_spec, chart_spec, notebook_spec, python_spec),
-        delegation=DelegationPolicy(
-            stream_member_events=True,
-            member_history="none",
-            persist_traces=True,
-            share_session_state=True,
-        ),
         session_state=coordinator_session_state,
         add_session_state_to_context=True,
         config=context.config,

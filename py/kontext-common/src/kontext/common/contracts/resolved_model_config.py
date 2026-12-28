@@ -5,9 +5,9 @@ connection, adapter, canonical model, runtime model name, endpoint, and
 reasoning default. It is resolved once by composition and passed down; it is
 never a wire payload and never contains secret values.
 
-It lives in the shared contract layer because chat, llm, agent, and harness
-distributions all carry the same persisted snapshot. Keeping it in
-``kontext-llm`` would force the framework-neutral contract layer to depend on
+It lives in the shared contract layer because the chat, LLM, and agent layers
+all carry the same persisted snapshot. Keeping it in
+``kontext-llm`` would force the shared contract layer to depend on
 the model-resolution service just to name a type.
 """
 

@@ -6706,6 +6706,18 @@
             "type": "integer",
             "nullable": true
           },
+          "cacheReadTokens": {
+            "title": "Cachereadtokens",
+            "description": "Cached input tokens read across all agents and model calls in the session",
+            "type": "integer",
+            "nullable": true
+          },
+          "lastTurnCacheReadTokens": {
+            "title": "Lastturncachereadtokens",
+            "description": "Cached input tokens read by the latest turn",
+            "type": "integer",
+            "nullable": true
+          },
           "contextTokens": {
             "title": "Contexttokens",
             "description": "Tokens currently occupying the model context window after the latest turn",

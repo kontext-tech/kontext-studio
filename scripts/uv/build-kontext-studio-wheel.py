@@ -139,8 +139,8 @@ def aggregate_entry_points(py_dir: Path) -> dict[str, dict[str, str]]:
     Collect entry points declared across all py/*/pyproject.toml files.
 
     The unified wheel vendors every workspace package into one distribution, so
-    an entry point declared by a member (the agent harness plugin, for example)
-    only exists if the staged metadata repeats it.
+    an entry point declared by a member (the ``kontext`` CLI, for example) only
+    exists if the staged metadata repeats it.
     """
     groups: dict[str, dict[str, str]] = {}
 
@@ -271,8 +271,8 @@ def main() -> None:
             f"🪶 Desktop profile: dropped {before - len(aggregated_deps)} "
             "warehouse-driver dependencies."
         )
-    # Merge entry points from every member so plugins such as the agent harness
-    # stay discoverable in the unified distribution.
+    # Merge entry points from every member so CLI commands stay discoverable in
+    # the unified distribution.
     aggregated_entry_points = aggregate_entry_points(py_dir)
 
     staging_dir = Path(tempfile.mkdtemp(prefix="kontext_studio_build_"))

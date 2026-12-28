@@ -1,259 +1,202 @@
-# Agent Harness Abstraction
+# Agent runtime architecture
 
-Kontext's agent runtime is built on an abstraction layer so the AI framework
-("harness") is a swappable implementation detail. Agno is the current default.
-The seam is proven by the fact that no neutral package imports a harness SDK, so
-a future adapter (e.g. Google ADK) can be added without touching domain code.
+Kontext's agent runtime is owned in-repo. `kontext-agentic/core` contains the
+model loop, agent specs, tool primitives, streaming, client policy, and the
+runtime state document; `kontext-llm/model_clients` contains the provider
+clients behind the neutral `ModelClient` port. There is no third-party agent
+framework and no adapter-plugin layer.
 
-## The one rule
+## Boundary rules
 
-Only an adapter directory may import a harness SDK. Today that is:
-
-- `py/kontext-harness-agno/src/kontext/harness/agno/` (Agno)
-
-Every other package talks to the neutral contracts in `kontext-agent` and the
-neutral wire schema in `kontext-schema`. This is enforced by
-`py/kontext-common/tests/test_architecture_boundaries.py`
-(`test_only_the_harness_adapter_imports_a_harness_sdk`).
+1. **Provider SDKs stay in model clients.** `openai`, `anthropic`,
+   `google.genai`, and `boto3` may only be imported under
+   `py/kontext-llm/src/kontext/llm/model_clients/` (and its tests). Enforced by
+   `test_only_model_clients_import_provider_sdks` and
+   `test_only_model_client_tests_import_provider_sdks` in
+   `py/kontext-common/tests/test_architecture_boundaries.py`.
+2. **The runtime core depends only on shared leaves.** Files under
+   `py/kontext-agentic/src/kontext/agentic/core/` may import only the standard
+   library, pydantic/docstring-parser, `kontext-schema`, `kontext-common`, and
+   sibling core modules — never `kontext-llm`, `kontext-data`, or the
+   application layer (blueprints, chat workflows, domain tools). Enforced by
+   `test_core_modules_depend_only_on_shared_leaves`.
+3. **One agent package.** Blueprints, domain tools, chat workflows, and the
+   runtime core all live in `kontext-agentic`, split by module: `core/` vs the
+   application layer.
 
 ## Layers
 
 ```mermaid
 flowchart BT
-    subgraph neutral["Neutral packages — no harness imports"]
-        agentic["kontext-agentic<br/>blueprints + domain tools"]
-        llm["kontext-llm<br/>model catalog + resolution"]
-        agent["kontext-agent<br/>core contracts + harness SPI"]
-        schema["kontext-schema<br/>neutral wire events"]
+    subgraph leaves["Shared contract leaves"]
+        schema["kontext-schema<br/>wire events + tool-result models"]
+        common["kontext-common<br/>ModelClient + SessionPersistence ports"]
     end
 
-    subgraph harness["Harness adapter"]
-        agno["kontext-harness-agno<br/>Agno adapter: spec → Agent + delegation tools"]
+    subgraph agentic["kontext-agentic"]
+        core["core/: AgentSpec, runtime loop, tools, streaming, client policy"]
+        app["blueprints · chat workflows · domain tools"]
+        app --> core
     end
 
-    runtime["kontext-runtime / entry points<br/>select the default harness"]
+    subgraph llm["kontext-llm"]
+        resolution["provider catalog + resolution"]
+        clients["model_clients/: OpenAI-compatible, Anthropic, Gemini, Bedrock"]
+        resolution --> clients
+    end
 
-    agentic --> agent
-    agentic --> llm
-    agent --> schema
-    agno --> agent
-    runtime --> agno
+    data["kontext-data<br/>agent_run_messages + agent_runtime_states"]
+    api["kontext-api / kontext-studio"]
+
+    core --> schema
+    core --> common
+    clients --> common
+    app --> llm
+    core -. "ModelClient port" .-> common
+    core -. "SessionPersistence port" .-> common
+    clients --> providers[("Provider APIs")]
+    api --> app
 ```
 
 ## Composition is a field, not a type
 
-`AgentSpec` (`py/kontext-agent/src/kontext/agent/spec.py`) describes an agent
-declaratively and carries its members:
+`AgentSpec` (`py/kontext-agentic/src/kontext/agentic/core/spec.py`) describes an
+agent declaratively and carries its members:
 
 - `members == ()` -> leaf agent
-- `members != ()` -> coordinating agent that delegates to its members according
-  to its `DelegationPolicy`
+- `members != ()` -> coordinating agent that delegates to its members through
+  the runtime's explicit `delegate_task_to_member(member_id, task)` tool
 
-There is no separate coordinator runtime type. `AgentKind.COORDINATOR` is a
-*blueprint selector* only; it does not imply a distinct runtime type. The Agno
-adapter materializes the coordinator as a plain `Agent` whose tools include an
-explicit delegation tool that runs each member `Agent`; another harness (e.g.
-Google ADK) can map the same policy to its own sub-agent mechanism.
+`AgentKind.COORDINATOR` is a blueprint selector only; `AgentRuntime` is the one
+runtime type for leaves and coordinators. `kontext-agentic/adapters.py` maps
+each `AgentKind` to a blueprint builder in a static dictionary, and
+`create_agentic_system` resolves blueprint -> `AgentSpec`, builds the provider
+client with `kontext.llm.create_model_client`, and returns an `AgentRuntime`.
+Composition also supplies `context_window` (curated catalog lookup) on
+`AgentCreationContext`; the runtime core never imports `kontext-llm`.
 
-## Registries
+## Runtime loop
 
-Two registries, deliberately in different packages:
+The async-native loop (`core/runtime/`) owns:
 
-- **Harnesses** (`kontext.agent.harness`): `AgentFrameworkAdapter` implementations
-  materialize an `AgentSpec` into a `BaseAgenticSystem`. They register through
-  the `kontext.agent_harnesses` entry-point group. This is the plugin boundary:
-  an adapter imports `kontext-agent`, never `kontext-agentic`.
-- **Blueprints** (`py/kontext-agentic/src/kontext/agentic/adapters.py`):
-  `AgentKind -> Callable[[AgentCreationContext], AgentSpec]`, registered in
-  `py/kontext-agentic/src/kontext/agentic/blueprints/`. This is application
-  policy (instructions and tools), so it stays in the application layer.
+- model calls through the `ModelClient` port (streamed `TextDelta`,
+  `ReasoningDelta`, `ToolCallCompleted`, `ModelUsage`, `ModelCompleted`,
+  `ModelFailed`);
+- tool argument validation (`Missing required arguments ...` becomes a
+  structured tool error result), invocation, result parsing, and the
+  `AgentConfig.tool_call_limit` budget;
+- explicit delegation, HITL pauses/resumes, compaction, history windows, and the
+  wire conversation snapshot;
+- a fresh `ToolExecutionContext`/sidecar per streaming turn, installed via
+  `agent_context_scope` so tools resolve the sidecar and session state through
+  contextvars.
 
-`create_agentic_system` (application layer) resolves harness -> blueprint ->
-spec -> materialize. Swapping harnesses therefore changes no blueprint, tool,
-chat, execution, or API code.
+Provider-native continuation data (Anthropic thinking blocks with signatures,
+Gemini parts with thought signatures) round-trips in an opaque `provider_state`
+blob on the assistant message; the loop persists it without interpreting it.
 
-## Selecting a harness
+## Wire event vocabulary
 
-- `KONTEXT_AGENT_FRAMEWORK` names the default harness (`agno`).
-- Out-of-repo harness distributions register through the
-  `kontext.agent_harnesses` entry-point group.
-- Composition roots call `seed_harness_logger_env()` before
-  `configure_structured_logging()` so harness-owned loggers (e.g. `agno`) are
-  normalized without hardcoding a framework in `kontext-common`.
+Run events use lower_snake_case values from the `RunEvent` enum in
+`ts/schema/src/ai/streaming.ts`:
 
-## Composition contract (coordinator & members)
+| Event | Payload |
+| --- | --- |
+| `content_delta` | text in `content`, reasoning in `reasoning` |
+| `tool_call_started` / `tool_call_completed` | `ToolCallStartedEventData` / `ToolCallCompletedEventData` |
+| `run_paused` | `RunPausedEventData` (run id + pending external tool calls) |
+| `run_usage` / `run_completed` | shared `RunUsageEventData` (per-call deltas vs run totals + context tokens, with member attribution) |
+| `run_error` | failure details |
+| `artifact_changed` | `ArtifactChangedEventData` (derived by `chat_handler` from tool results) |
 
-`AgentSpec` intents must produce the same *observable* behavior regardless of
-the harness's internal primitive (delegation tools, sub-agent hierarchies, or
-plain loops):
+Reasoning streams on `content_delta.reasoning` (no separate reasoning events).
 
-- **`members == ()`** — leaf agent. **`members != ()`** — coordinating agent
-  exposing a delegation tool `delegate_task_to_member(member_id, task)`
-  (display metadata is pre-registered in the `ToolRegistry`).
-- **`delegation.stream_member_events=True`** — member tool calls and text reach
-  the client stream inline (in run order); the coordinator's UI shows member
-  activity as it happens. This is a presentation intent only.
-- **`delegation.member_history="none"`** — every delegation starts from the task
-  plus shared session state. `"session"` gives a member its own prior messages
-  for the session. Coordinator history is never implicitly copied into member
-  tasks; the coordinator carries what it puts in the delegation.
-- **`delegation.persist_traces=True`** — the persisted wire snapshot contains
-  the coordinator's delegation call, the member's final output (the delegation
-  tool result), and the nested member tool calls and usage under the delegation
-  segment (`parentId` = delegation tool call id).
-- **`delegation.share_session_state=True`** / **`session_state`
-  (`SharedSessionStore`)** — the same mutable store is observable across the
-  coordinator and all members within a session: artifacts and aliases written
-  by a member are visible to the coordinator's subsequent tool calls.
+`EventBuffer` (`core/streaming.py`) merges small content chunks at
+markdown-safe line boundaries and flushes on text/reasoning switches so event
+order is preserved. Client-visibility policy (`core/client_policy.py`) gates
+tool-call and reasoning output.
 
-External-execution pauses raised inside a member run propagate through the
-delegation call: the paused wire event carries the member's pending external
-tool call (with its own `toolCallId`), and resuming with the client result
-continues the member and then the coordinator.
+## Session state and persistence
 
-Harnesses realize these intents however they like; conformance scenarios pin
-the observable outcomes above (see `assert_coordinator_delegation_contract` and
-`assert_coordinator_delegation_hitl_contract`: delegation on the wire, real
-member tool execution and live visibility, cross-member shared state, member
-output in history, delegated pause/resume).
-
-## Streaming contract
-
-Adapters stream `SimpleRunEvent`s to the client with neutral, adapter-shared
-primitives:
-
-- `EventBuffer` (`kontext.agent.streaming`) merges small content chunks
-  (markdown-table-safe line-boundary flushes) before they reach the client.
-- `BoundedEventQueue` (`kontext.agent.streaming`) bounds memory for abandoned
-  consumers, appends the end-of-stream sentinel last so it is never evicted,
-  and never evicts critical events (a pause or an error) — a pause can never
-  be lost behind a burst of stream events. Overflow is reported once per
-  drain.
-- Adapters are expected to produce events asynchronously (thread-offloaded
-  producers bridge via `call_soon_threadsafe` into `offer`); the consumer-side
-  policy is identical for every harness.
-- Tool-call and reasoning event visibility is additionally governed by the
-  client-policy layer (`kontext.agent.client_policy`).
-
-## Session usage and history capabilities
-
-Live runs report neutral `RunTokenUsage` on the `RunCompleted` event. The
-platform treats those completion events as the source of truth for session
-totals rather than reading harness session metrics. While a run streams,
-adapters also emit a `RunUsage` event after each completed model call
-(input/output/cache/reasoning tokens, attributed with `agentId`/`agentName`/
-`parentRunId` when the call belongs to a delegated member), so the client can
-show live token usage; the `RunCompleted` usage then reconciles the final
-turn and context figures instead of being added again. The coordinator
-completion carries `contextTokens` for the latest model call; sub-agent
-completions carry `agentId`, `agentName`, and `parentRunId` so the client
-attaches their usage to the open delegation step while session totals include
-every agent and call.
-
-An optional, runtime-checkable capability lets application code recover
-detail from the opaque harness state without interpreting it:
-
-- `SessionUsageExtractor.extract_session_usage(state_json)` returns a
-  `SessionUsageSnapshot` (`last_turn_input_tokens`, `last_turn_output_tokens`,
-  `context_tokens`) for sessions recorded before usage fields were stored.
-
-Adapters that do not implement the capability still stream and persist history;
-the platform simply has fewer recovered usage details. The platform calls it
-through the active adapter (never through a harness SDK). Delegated-run traces
-are written directly into the wire snapshot at snapshot time, so history reads
-never need to interpret the harness blob.
-
-## Context compaction
-
-`AgentConfig.compaction` (`CompactionSettings` in `kontext-common`) is the
-harness-neutral policy: `enabled` (default true), proactive `trigger_ratio`
-(default 0.8), `retain_turns` (default 3), and `recover_on_overflow` (default
-true). Harnesses that support compaction summarize older turns in the replayed
-context when the model approaches its context window, leave the stored
-conversation untouched, and prefer compaction over rolling session summaries
-(`AgentConfig.summary`) so the context carries one summary. Harnesses without
-compaction ignore the settings.
-
-The Agno adapter derives the proactive threshold from the curated
-`contextWindow` of the resolved model and relies on overflow recovery when the
-window is unknown. Compaction records are harness-internal and live in the
-opaque session blob (a sidecar in `NeutralBackedDb`), not in platform tables.
-
-## Adding a harness
-
-1. Create `<package-or-dir>/` that imports the harness SDK.
-2. Implement `kontext.agent.harness.AgentFrameworkAdapter` (`name`, `loggers()`,
-   `create_agentic_system(spec, context)`), mapping `spec.members` to the
-   harness's composition primitive and emitting `SimpleRunEvent`s. Read the
-   run-state store from `context.session_persistence` and build the model from
-   `context.model.binding` + `context.model.credentials`; never read
-   `MODEL_PROVIDER` or the process-global credential store, and do not import
-   `kontext-data` or `kontext-agentic`. Implement the optional
-   `SessionUsageExtractor` capability when the harness can recover usage from
-   its state blob.
-3. Register it via the `kontext.agent_harnesses` entry-point group (also used
-   by the in-repo Agno adapter; no in-repo code hardcodes adapters).
-4. Add the adapter directory to `_HARNESS_ADAPTER_DIRS` in the boundary test.
-5. No changes to blueprints, tools, chat, execution, or API.
-
-## Storage: adapters never own a database
-
-The harness is stateless compute. All run state persists through the neutral
-`SessionPersistence` port (`kontext.agent.persistence`), implemented by
-platform storage (`kontext-data`, project-scoped tables):
+The runtime is stateless compute; all state persists through the
+`SessionPersistence` port (`kontext-common/protocols/persistence.py`),
+implemented by `kontext-data`'s `AgentRunStateDataService`:
 
 | Port method | Table | Shape |
 | --- | --- | --- |
-| `replace_session_messages` / `list_messages` | `agent_run_messages` | wire `ChatMessage` JSON |
-| `save_harness_state` / `load_harness_state` | `agent_harness_states` | opaque per-session harness blob |
+| `replace_session_messages` / `list_messages` | `agent_run_messages` | wire `ChatMessage` JSON snapshot |
+| `save_runtime_state` / `load_runtime_state` | `agent_runtime_states` | versioned runtime state document |
 
-Two payload shapes on purpose: **wire shape** (schema-stable across harness
-swaps; serves the platform-facing read — UI history) and the
-**harness-internal blob** (what the harness needs to run its own mechanics;
-opaque to the platform). Agno mechanics — history windows, summaries, metrics,
-pause-state rehydration — read the blob through `NeutralBackedDb`
-(`py/kontext-harness-agno`), an `InMemoryDb` subclass that is write-through
-(ordered, so a slow write can never overwrite a newer snapshot) and hydrates
-on preload. The per-project harness-owned file (Agno SQLite) is retired;
-nothing creates a database file for the agent.
+The state document carries canonical messages (with opaque provider
+continuation), pause state (flat agent or delegation checkpoint), delegation
+traces, the shared session state (`SharedSessionStore`), usage snapshot, and
+compaction/summary state. Writes follow the persist-before-surface rule: the
+state document is durable before `run_paused` is yielded, and the snapshot plus
+state document are written after every terminal event (including paused partial
+conversations). History reads use the wire snapshot only.
 
-Deleting a chat session cascades both tables in the session-delete
-transaction (`ChatSessionDataService`), so history can never be resurrected
-for a deleted chat. The harness facade deliberately does not own deletion: a
-harness-side delete must never wipe platform history.
+Old Agno session blobs (`agent_harness_states`) are not migrated; the local
+SQLite migration drops that table and `create_all` creates
+`agent_runtime_states`. Deleting a chat session cascades both tables in the
+session-delete transaction (`ChatSessionDataService`).
 
-History reads are platform-owned end to end: `ChatHandler.load_session_messages`
-reads `list_messages` without materializing an agent tree or loading
-credentials and without parsing the harness blob. Paused turns snapshot their
-partial conversation post-stream (`include_paused`), so a mid-pause history
-reload still returns the run's messages. There is no harness-side fallback path
-and no second read surface.
+## Model provider clients
 
-Explicit delegation keeps delegated member runs as child sessions inside the
-coordinator's opaque blob (`__member_sessions__`), and the nested wire traces in
-a sidecar list (`__delegation_traces__`). The member session exists only while a
-delegation is in flight (needed for pause/resume) and is dropped once the
-member completes, unless the policy keeps per-member session history; traces
-are written into the wire snapshot when the turn is snapshotted.
+`kontext-common/contracts/model_client.py` defines the neutral request and
+stream-event DTOs; `kontext-common/protocols/model_client.py` defines the
+`ModelClient` protocol. `kontext-llm/model_clients/` implements one client per
+`adapterType`:
 
-Loop-safety rules the facade guarantees (see `storage.py`):
+- OpenAI-compatible chat completions (`openai` SDK): `openai_native`,
+  `azure_native`, `openai_compatible` (OpenRouter, DeepSeek, Mistral, Ollama,
+  LM Studio, custom endpoints), and `ollama_native` (Ollama Cloud `/v1`);
+- Anthropic Messages (`anthropic` SDK): thinking blocks, signatures, cache
+  usage, native content-block replay in `provider_state`;
+- Google GenAI (`google-genai` SDK, extra): Gemini and Vertex AI;
+- AWS Bedrock Converse streaming (`boto3`, extra).
 
-- `preload(session_id)` runs before each streaming turn → agno's sync db
-  reads on the event loop serve warm memory and never block;
-- sync reads on worker threads (`asyncio.to_thread`) load durably from the
-  port via `asyncio.run`;
-- writes are write-through; on the event loop the port write is scheduled
-  (write-behind, non-blocking) — the pause seam additionally awaits
-  `persist_now` so the persist-before-surface rule covers the harness blob.
-- cold sync reads on the event loop (metrics-only callers) degrade to
-  in-memory state; they never block and never write.
+Clients normalize finish reasons and usage, classify failures (including a
+distinguishable `context_overflow` kind) as a terminal `ModelFailed` event, and
+own retries/timeouts (model calls only, never tool execution). Provider SDKs
+for Gemini and Bedrock are optional extras on `kontext-llm` (forwarded by
+`kontext-studio` extras). Provider configuration is documented in
+[Model provider configuration](model-provider-configuration.md).
 
-## What stayed neutral
+## Delegation contract
 
-- `kontext-llm` no longer depends on `agno`; provider resolution lives in
-  `kontext.llm.provider_resolution` and model construction moved into the adapter
-  (`kontext/harness/agno/models.py`). Provider/user configuration is documented in
-  [Model Provider Configuration](model-provider-configuration.md).
-- `BaseAgenticSystem` dropped the Agno-isms `arun` and `aprint_response`.
-- `kontext-job` resolves the recorded engine name from
-  `KONTEXT_AGENT_FRAMEWORK` rather than a hardcoded `"agno"`.
+- The coordinator exposes `delegate_task_to_member(member_id, task)`; the
+  runtime builds member ids as `<project_id>-<AgentKind>`.
+- Member events stream inline while the delegation tool call is open (the UI's
+  delegation stack relies on that order); member usage/completion events carry
+  `agentId`, `agentName`, and `parentRunId`.
+- Members receive the task plus the coordinator's live shared session state
+  (`SharedSessionStore`); coordinator history is not copied into the member.
+- A member's external-execution pause propagates as one coordinator pause
+  carrying the member's pending call; resume continues the member and then the
+  coordinator, including across process restarts.
+- The persisted snapshot embeds nested member tool calls and usage under the
+  delegation call (`parentId` = delegation call id).
+
+## Usage and compaction
+
+Per-model-call `run_usage` events update live totals; `run_completed` carries
+the run's aggregated `RunTokenUsage` with `context_tokens` from the last root
+model call (input + output). Missing provider usage is omitted. The platform
+records session token usage from these completion events.
+
+`AgentConfig.compaction` (`CompactionSettings` in `kontext-common`) controls
+proactive folding at `trigger_ratio` of the curated `contextWindow` (supplied
+as `AgentCreationContext.context_window`), keeping `retain_turns` verbatim and
+summarizing older turns with a one-shot model call; overflow failures fold and
+retry once when `recover_on_overflow` is enabled. When compaction is disabled,
+`AgentConfig.summary` enables rolling summaries. Stored messages are never
+mutated.
+
+## Tests
+
+The runtime conformance suite lives in
+`py/kontext-agentic/tests/core/runtime/` and drives `AgentRuntime` through a
+scripted `ModelClient` (streaming, tool-call roundtrip, missing arguments,
+budget, HITL pause/resume, persistence reflection, delegation, delegation HITL,
+restart recovery). Provider clients have translation/fixture tests in
+`py/kontext-llm/tests/model_clients/`, and tool schemas have a snapshot test.

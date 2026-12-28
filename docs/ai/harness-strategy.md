@@ -1,9 +1,9 @@
 # Harness strategy: decision record
 
-Status: **stay on Agno as the default harness.** Evaluated in 2026-10/11 as a
-preemptive review, not a response to an incident. The mechanics of the
-abstraction live in [Harness abstraction](harness-abstraction.md); this record
-keeps the decision and the conditions that would reopen it.
+Status: **superseded.** The agent harness abstraction and the Agno adapter
+were replaced by the in-repo agent runtime in `kontext-agentic/core` (see
+[Agent runtime architecture](harness-abstraction.md)). Kept as the historical
+record of the 2026-10/11 review and its re-trigger conditions.
 
 ## Why the decision was worth reviewing
 

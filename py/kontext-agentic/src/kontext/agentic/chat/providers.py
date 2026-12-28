@@ -6,11 +6,10 @@ from collections.abc import AsyncGenerator, Mapping
 from typing import Protocol
 from uuid import UUID
 
-from kontext.agent import BaseAgenticSystem
+from kontext.agentic.core.runtime import AgentRuntime
 from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
 from kontext.data import ChatSessionTokenUsageDataService
 from kontext.schema import (
-    ChatMessage,
     ChatRequest,
     ChatSessionModel,
     ProjectModel,
@@ -41,26 +40,13 @@ class ChatAgentWorkflowProtocol(Protocol):
         project: ProjectModel,
         user_id: str | None = None,
         session: ChatSessionModel | None = None,
-    ) -> BaseAgenticSystem: ...
+    ) -> AgentRuntime: ...
 
-    async def load_session_messages(
-        self,
-        chat_request: ChatRequest,
-        runtime_provider: RuntimeProviderProtocol,
-        project: ProjectModel,
-        user_id: str | None = None,
-        session: ChatSessionModel | None = None,
-    ) -> list[ChatMessage]: ...
-
-    def resolve_emit_tool_call_events(
-        self,
-        runtime_provider: RuntimeProviderProtocol,
-        session: ChatSessionModel | None,
-    ) -> bool: ...
+    def resolve_emit_tool_call_events(self) -> bool: ...
 
     def stream_agent_response(
         self,
-        agent: BaseAgenticSystem,
+        agent: AgentRuntime,
         message: str,
         session_id: str | None = None,
         user_id: str | None = None,

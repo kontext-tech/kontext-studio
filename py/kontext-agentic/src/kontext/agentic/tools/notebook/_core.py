@@ -5,7 +5,7 @@ import asyncio
 from contextlib import suppress
 from uuid import uuid4
 
-from kontext.agent import RuntimeToolContext
+from kontext.agentic.core import RuntimeToolContext
 from kontext.common.protocols import (
     IFileServiceProtocol,
     IQuerySessionServiceProtocol,

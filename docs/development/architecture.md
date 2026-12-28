@@ -78,10 +78,10 @@ described in the [security model](security-model.md).
 - **UI request / query**: React route → API router → `require_project_authorization`
   → application service → query runtime provider → DuckDB engine → lake/storage.
   The query engine never imports query/catalog orchestration.
-- **Agent chat**: API → `kontext-agentic` (chat workflows + blueprints) → harness
-  adapter (`kontext-harness-agno`) → domain tools (SQL, chart, notebook, Python)
-  → query/job services. Tool results cross the boundary through the shared
-  schema. See [AI architecture](../ai/ai-architecture.md).
+- **Agent chat**: API → `kontext-agentic` (chat workflows + blueprints) →
+  `kontext.agentic.core` runtime loop → domain tools (SQL, chart, notebook,
+  Python) → query/job services. Tool results cross the boundary through the
+  shared schema. See [AI architecture](../ai/ai-architecture.md).
 - **Jobs**: API creates a durable run → worker claims it → kernel executes it →
   platform capabilities come back through `host_call` → results and events are
   persisted. Cancellation is carried by the run's persisted status, not an
@@ -111,7 +111,7 @@ Paths and limits are configuration, not constants; see the
 | API and contracts | FastAPI, Pydantic v2, OpenAPI, generated TypeScript types and Python models. |
 | Persistence and analytics | SQLAlchemy, SQLite, DuckDB, LanceDB, fastembed. |
 | Auth | Local JWTs via PyJWT; the local profile and session cookie; JWT seam for hosted deployments. |
-| AI | Harness-neutral `kontext-agent` contracts, `kontext-agentic` blueprints/tools, Agno via `kontext-harness-agno`. |
+| AI | In-repo runtime in `kontext-agentic/core`, provider clients in `kontext-llm`, blueprints and domain tools in `kontext-agentic`. |
 | Execution | Separate-process kernel with a stdlib-only harness, loopback wire protocol, resource limits. |
 | Observability | Structured logging and optional OpenTelemetry OTLP export. |
 | Tooling | pnpm + uv workspaces, pytest, pyright, ruff, ESLint, Prettier, pre-commit. |
@@ -136,7 +136,7 @@ Profile selection and process topology are separate axes; see
 | --- | --- |
 | Package matrix, import rules, runtime/engine/execution placement | [Python package boundaries](python-package-boundaries.md) |
 | Agents, delegation, tools, SQL validation | [AI architecture](../ai/ai-architecture.md) |
-| Harness contracts and plugin selection | [Harness abstraction](../ai/harness-abstraction.md), [Harness strategy](../ai/harness-strategy.md) |
+| Agent runtime and model clients | [Agent runtime architecture](../ai/harness-abstraction.md), [Model provider configuration](../ai/model-provider-configuration.md) |
 | Model providers and credentials | [Model provider configuration](../ai/model-provider-configuration.md) |
 | Notebook document model and execution | [Notebook system](../notebook/notebook-system.md) |
 | Trust boundaries and residual risk | [Security model](security-model.md) |
