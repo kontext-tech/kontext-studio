@@ -24,7 +24,7 @@ import { useProject } from "@kontext-tech/project";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import { Alert, Button, Flex, Layout, theme, Typography } from "antd";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 
 const { Content } = Layout;
@@ -42,7 +42,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
 
    const [isScopeCustomizationOpen, setIsScopeCustomizationOpen] =
       useState(false);
-   const [isPromptSubmitting, setIsPromptSubmitting] = useState(false);
 
    const gradientStyle = {
       ["--gradient-start"]: token.colorPrimary,
@@ -194,48 +193,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
    };
 
    const dataSummary = useProjectDataSummary(project.id);
-   const canAsk = modelCatalog.length > 0;
-
-   const suggestedQuestions = useMemo(() => {
-      const entityName =
-         selectedEntity?.displayName || selectedEntity?.entityName;
-      const connectionName = selectedConnection?.displayName;
-
-      if (entityName) {
-         return [
-            `Summarize ${entityName}: what it contains and how many rows.`,
-            `Profile ${entityName}: row count, nulls, and key columns.`,
-            `Show the first 10 rows of ${entityName}.`
-         ];
-      }
-
-      if (connectionName) {
-         return [
-            `What tables are available in ${connectionName}?`,
-            `Profile the largest table in ${connectionName}: row count, nulls, and key columns.`,
-            `Which columns in ${connectionName} look like dates, categories, and measures?`
-         ];
-      }
-
-      return [
-         "What data do I have? List the tables and what each one contains.",
-         "Which table is the best starting point for analysis?",
-         "Profile my data: row counts, key columns, and gaps."
-      ];
-   }, [selectedConnection?.displayName, selectedEntity]);
-
-   const handleSuggestedQuestion = async (question: string) => {
-      if (!canAsk || isPromptSubmitting) {
-         return;
-      }
-
-      setIsPromptSubmitting(true);
-      try {
-         await handleSendMessage(question);
-      } finally {
-         setIsPromptSubmitting(false);
-      }
-   };
 
    const isInitialCatalogLoad = isCatalogLoading && connections.length === 0;
    const scopeSummaryParts = [
@@ -265,48 +222,24 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
    ) : null;
 
    const showSuggestions = !isInitialCatalogLoad && !dataSummary.isLoading;
-   const suggestionsBlock = !showSuggestions ? null : !dataSummary.isError &&
-     !dataSummary.hasData ? (
-      <Alert
-         type="info"
-         showIcon
-         style={{ maxWidth: 720, margin: "20px auto 0" }}
-         message="This project has no data yet"
-         description="Add a file or connect a database, then ask your first question."
-         action={
-            <Button
-               size="small"
-               onClick={() => navigate(getProjectCatalogsPath(project))}
-            >
-               Add data
-            </Button>
-         }
-      />
-   ) : (
-      <Flex vertical gap={8} style={{ maxWidth: 720, margin: "20px auto 0" }}>
-         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {canAsk
-               ? "Try one of these to get started"
-               : "Connect an AI model to ask these questions"}
-         </Typography.Text>
-         {suggestedQuestions.map((question) => (
-            <Button
-               key={question}
-               block
-               disabled={!canAsk || isPromptSubmitting}
-               onClick={() => void handleSuggestedQuestion(question)}
-               style={{
-                  height: "auto",
-                  padding: "10px 14px",
-                  textAlign: "left",
-                  whiteSpace: "normal"
-               }}
-            >
-               {question}
-            </Button>
-         ))}
-      </Flex>
-   );
+   const suggestionsBlock =
+      showSuggestions && !dataSummary.isError && !dataSummary.hasData ? (
+         <Alert
+            type="info"
+            showIcon
+            style={{ maxWidth: 720, margin: "20px auto 0" }}
+            message="This project has no data yet"
+            description="Add a file or connect a database, then ask your first question."
+            action={
+               <Button
+                  size="small"
+                  onClick={() => navigate(getProjectCatalogsPath(project))}
+               >
+                  Add data
+               </Button>
+            }
+         />
+      ) : null;
 
    return (
       <>
