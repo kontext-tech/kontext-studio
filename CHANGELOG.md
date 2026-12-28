@@ -1,3 +1,9 @@
+## ts-packages-v0.269.2 (2026-12-28)
+
+### Refactor
+
+- **agent**: replace Agno with in-repo agent runtime (#133)
+
 ## ts-packages-v0.269.1 (2026-12-27)
 
 ### Fix
