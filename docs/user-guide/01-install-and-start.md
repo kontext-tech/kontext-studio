@@ -58,9 +58,9 @@ python -m pip install kontext-studio
 To pin a specific release, add the version number to any install command:
 
 ```bash
-uv tool install "kontext-studio==0.261.0"
-pipx install "kontext-studio==0.261.0"
-python -m pip install "kontext-studio==0.261.0"
+uv tool install "kontext-studio==0.269.2"
+pipx install "kontext-studio==0.269.2"
+python -m pip install "kontext-studio==0.269.2"
 ```
 
 To upgrade later:
@@ -72,8 +72,8 @@ python -m pip install --upgrade kontext-studio
 ```
 
 > Pip installs into the active Python environment; use a virtual environment.
-> If the server reports an unsupported SQLite version, use a Python build with
-> SQLite 3.51.2 or newer, or uv's managed Python.
+> If the server refuses to start because of SQLite 3.51.0 or 3.51.1, use a
+> Python build with another SQLite version, such as uv's managed Python.
 
 ## Start the server
 
@@ -82,9 +82,10 @@ kontext serve
 ```
 
 The first start creates a workspace in `~/.kontext/` and prints the URL to open.
-Kontext seeds a placeholder profile called **Local Admin** and one project
-called **Local Project**, so you can start working immediately. If the server
-reports a missing launch token, a Host/Origin error, or a port conflict, see
+Opening it takes you to the setup page, where you create your local profile.
+Kontext also creates a **Local Project**, so you can start working once you sign
+in. If the server reports a missing launch token, a Host/Origin error, or a port
+conflict, see
 [local operations and troubleshooting](../development/local-operations.md).
 
 To open the browser automatically:
@@ -96,21 +97,22 @@ kontext serve --open
 Use `--host`, `--port`, or `--lake-path` to bind a different address, change
 the port, or keep the workspace somewhere other than `~/.kontext/`.
 
-## Replace the placeholder profile
+## Create your local profile
 
-The placeholder profile is enough to get started, but it is worth replacing
-before you add data. The setup page is available at `/setup` on the same address
-as the app, for example <http://localhost:8000/setup>.
+On first launch, Kontext opens the setup page at `/setup` on the same address as
+the app, for example <http://localhost:8000/setup>. Enter a name and email
+address to create a local profile; it is stored on this machine and signs you
+in on later launches.
 
-<!-- docs:capture 01-install-and-start hash=2b1d05217f0f -->
-1. Kontext starts with a placeholder profile. Open `/setup` before you add any data to replace it with your own name and email.
-   ![Kontext starts with a placeholder profile. Open /setup before you add any data to replace it with your own name and email.](assets/01-install-and-start/setup-page.png)
+<!-- docs:capture 01-install-and-start hash=ac19b9bbaf78 -->
+1. On first launch, Kontext opens the setup page to create your local profile.
+   ![On first launch, Kontext opens the setup page to create your local profile.](assets/01-install-and-start/setup-page.png)
 2. Enter a first name, an optional last name, and an email address.
    ![Enter a first name, an optional last name, and an email address.](assets/01-install-and-start/profile.png)
 3. Select **Create local profile**. Kontext stores the profile on this machine and signs you in.
    ![Select Create local profile. Kontext stores the profile on this machine and signs you in.](assets/01-install-and-start/finish.png)
-4. Kontext opens your workspace with one project and the local profile you created.
-   ![Kontext opens your workspace with one project and the local profile you created.](assets/01-install-and-start/landing.png)
+4. Kontext opens your workspace with the Local Project already created.
+   ![Kontext opens your workspace with the Local Project already created.](assets/01-install-and-start/landing.png)
 <!-- /docs:capture -->
 
 ## Connect an AI model
@@ -123,7 +125,7 @@ providers and settings.
 
 ## CLI commands
 
-Most work happens in the browser, but `kontext-studio` also exposes the local
+Most work happens in the browser, but `kontext` also exposes the local
 workspace from the terminal:
 
 | Command | Description |

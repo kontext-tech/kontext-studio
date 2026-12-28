@@ -13,7 +13,7 @@ configuration and data together, so a chart reopens exactly as you left it.
 | Area | Volume or a running total |
 | Pie | Composition across a few slices |
 | Scatter | The relationship between two numeric measures |
-| Dual axes | Two measures with different scales |
+| Mixed (dual axes) | Two measures with different scales |
 | Funnel | Stages or segments ranked by size |
 | Heatmap | Intensity across two categories |
 | Histogram | The distribution of one numeric field |
@@ -23,11 +23,12 @@ configuration and data together, so a chart reopens exactly as you left it.
 
 ## Adjust a chart
 
-Select **Edit** on a `.chart` file, or the pencil on a notebook chart block. The
-editor exposes the chart type, the color palette, the number format, and the
-field mapping: category and value, aggregation, series grouping, stacking, and
-grouping of side-by-side series. The preview updates as you change a setting, and
-**Save to File** persists the choice.
+Select **Edit** on a `.chart` file, or **Configure Chart** on a notebook chart
+block. The editor exposes the chart type, the color palette, the number format,
+and the field mapping: category and value, aggregation, series grouping,
+stacking, and grouping of side-by-side series. The preview updates as you change
+a setting; **Save to File** saves a `.chart` file and **Save Chart** saves a
+notebook chart block.
 
 Charts read either embedded data or a saved data table, and a chart built from a
 notebook query points at that result table.
@@ -69,12 +70,13 @@ menu:
 
 The data options are disabled when the chart has no rows to export.
 
-## Every chart type
+## Chart gallery
 
-The gallery below uses the Chinook store data. Each block keeps its own data
-table, so the chart is readable without running the notebook.
+The gallery below shows the main chart types using the Chinook store data. Each
+block keeps its own data table, so the charts are readable without running the
+notebook.
 
-<!-- docs:capture 06-chart-results hash=0fa80ad6dc3a -->
+<!-- docs:capture 06-chart-results hash=aef037606f5a -->
 1. Open the chart gallery notebook from the project files.
    ![Open the chart gallery notebook from the project files.](assets/06-chart-results/open-gallery.png)
 2. A **line** chart shows a measure over time; use it for trends.
@@ -89,8 +91,8 @@ table, so the chart is readable without running the notebook.
    ![A pie chart shows composition; keep it to a handful of slices.](assets/06-chart-results/pie-chart.png)
 7. A **scatter** chart shows the relationship between two numeric measures.
    ![A scatter chart shows the relationship between two numeric measures.](assets/06-chart-results/scatter-chart.png)
-8. A **dual-axes** chart plots two measures with different scales.
-   ![A dual-axes chart plots two measures with different scales.](assets/06-chart-results/dualAxes-chart.png)
+8. A **mixed** chart plots two measures with different scales.
+   ![A mixed chart plots two measures with different scales.](assets/06-chart-results/dualAxes-chart.png)
 9. A **funnel** chart ranks stages or segments by size.
    ![A funnel chart ranks stages or segments by size.](assets/06-chart-results/funnel-chart.png)
 10. A **heatmap** shows intensity across two categories.

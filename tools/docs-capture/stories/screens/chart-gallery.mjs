@@ -7,7 +7,7 @@ const charts = [
    ["area", "An **area** chart emphasizes volume or a running total."],
    ["pie", "A **pie** chart shows composition; keep it to a handful of slices."],
    ["scatter", "A **scatter** chart shows the relationship between two numeric measures."],
-   ["dualAxes", "A **dual-axes** chart plots two measures with different scales."],
+   ["dualAxes", "A **mixed** chart plots two measures with different scales."],
    ["funnel", "A **funnel** chart ranks stages or segments by size."],
    ["heatmap", "A **heatmap** shows intensity across two categories."],
    ["histogram", "A **histogram** shows the distribution of one numeric field."],

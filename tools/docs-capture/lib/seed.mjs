@@ -191,6 +191,9 @@ export async function startServer({ apiPort, appPort } = {}) {
       KONTEXT_LAKE_PATH: lakeDir,
       KONTEXT_JWT_SECRET_KEY: FIXED_JWT_SECRET,
       KONTEXT_LOCAL_MODE: "true",
+      // Local installs run in the development environment: full tool-call
+      // details are shown in chat history instead of the cloud-safe subset.
+      ENVIRONMENT: "development",
       KONTEXT_LOG_LEVEL: "warning",
       STORAGE_PROVIDER: "local"
    };

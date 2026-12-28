@@ -55,7 +55,7 @@ export default {
          before: async (page, { click, pause }) => {
             await click(page.getByTitle("Show artifacts"));
             await page
-               .getByRole("tab", { name: /Revenue by country/ })
+               .getByRole("tab", { name: "Revenue by country", exact: true })
                .waitFor({ state: "visible" });
             // The chart renders asynchronously inside the selected tab; hold
             // long enough for the panel to finish laying out.

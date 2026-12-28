@@ -7,13 +7,13 @@ one project at a time.
 ## Open a project
 
 The home page lists the projects you can access. Select a project name to open
-the project workspace, starting on **New Chat**. Project navigation gives you
-access to data sources, files, notebooks, and chats; edit project settings from
-the gear icon in the project switcher or on a project card.
+the project workspace, starting on **New Chat**. Use the sidebar to open chats,
+files, data sources, and knowledge. Edit project settings from the gear icon on
+a project card or in the project switcher.
 
 ## Find a project
 
-The search box matches project names. **Clear** clears the search.
+The search box matches project names. **Clear** resets the search.
 
 ## Create another project
 

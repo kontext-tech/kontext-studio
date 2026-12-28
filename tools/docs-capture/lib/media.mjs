@@ -37,10 +37,13 @@ function relativeRepo(file) {
 
 function mediaPaths(story) {
    const slug = mediaSlug(story);
+   const destination = story.destination ?? "docs";
    const base =
-      (story.destination ?? "docs") === "site"
+      destination === "site"
          ? path.join(repoRoot, "docs-site", "public", "media")
-         : path.join(assetsDir, story.page);
+         : destination === "readme"
+           ? path.join(repoRoot, ".github", "assets")
+           : path.join(assetsDir, story.page);
    return {
       base,
       gif: path.join(base, `${slug}.gif`),
@@ -397,28 +400,34 @@ async function recordStory({ browser, server, story, launchToken }) {
 
    const outputs = mediaPaths(story);
    fs.mkdirSync(outputs.base, { recursive: true });
-   encodeMp4(webm, outputs.mp4, { fps, width, trimStart });
-   const encoder = formats.has("gif") ? encodeGif(outputs.mp4, outputs.gif, { fps, width }) : null;
+   const wantsMp4 = formats.has("mp4");
+   // GIF-only clips (the README demo) still encode through an intermediate
+   // MP4, but it is a build artifact rather than a committed file.
+   const mp4 = wantsMp4
+      ? outputs.mp4
+      : path.join(videoDir, `${mediaSlug(story)}.mp4`);
+   encodeMp4(webm, mp4, { fps, width, trimStart });
+   const encoder = formats.has("gif") ? encodeGif(mp4, outputs.gif, { fps, width }) : null;
    let poster = null;
    if ((story.destination ?? "docs") === "site" && story.poster !== false) {
       poster = outputs.poster;
       writePoster(outputs.mp4, poster, story.posterAt ?? 1);
    }
-   const info = probeVideo(outputs.mp4);
+   const info = probeVideo(mp4);
    const record = {
       id: story.id,
       page: story.page,
       destination: story.destination ?? "docs",
       formats: [...formats].sort(),
       gif: formats.has("gif") ? relativeRepo(outputs.gif) : null,
-      mp4: relativeRepo(outputs.mp4),
+      mp4: wantsMp4 ? relativeRepo(outputs.mp4) : null,
       poster: poster ? relativeRepo(poster) : null,
       width: info.width,
       height: info.height,
       fps,
       durationSeconds: Number(info.durationSeconds.toFixed(2)),
       gifBytes: formats.has("gif") ? fs.statSync(outputs.gif).size : 0,
-      mp4Bytes: fs.statSync(outputs.mp4).size,
+      mp4Bytes: wantsMp4 ? fs.statSync(outputs.mp4).size : 0,
       encoder
    };
 

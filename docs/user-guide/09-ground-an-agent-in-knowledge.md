@@ -34,8 +34,8 @@ schema and concepts for meaning, rules, and trust.
 ## Browse concepts
 
 Open **Knowledge** in the project sidebar. Concepts are grouped by folder (the
-first segment of the concept ID) and each row shows the type, lifecycle status,
-trust tier, tags, and last verification date.
+first segment of the concept ID). Each row shows the type, lifecycle status,
+trust tier, and tags; verified concepts also show the last verification date.
 
 The filter above the list switches between **All**, **Needs review**, and
 **Agent-visible**. Draft concepts and stale concepts appear in a **Needs
@@ -44,9 +44,9 @@ not receive them until a person verifies them. **Agent-visible** shows exactly
 what retrieval can serve right now. The search box filters by title, id, type,
 description, tags, and body.
 
-<!-- docs:capture 09-ground-an-agent-in-knowledge hash=b734c17a101c -->
-1. **Knowledge** holds the curated concepts an agent can cite: metric definitions, entities, joins, and golden queries. Each concept carries a type, status, tags, and the last verification date.
-   ![Knowledge holds the curated concepts an agent can cite: metric definitions, entities, joins, and golden queries. Each concept carries a type, status, tags, and the last verification date.](assets/09-ground-an-agent-in-knowledge/knowledge-list.png)
+<!-- docs:capture 09-ground-an-agent-in-knowledge hash=7bbad1ce759d -->
+1. **Knowledge** holds the curated concepts an agent can cite: metric definitions, entities, joins, and golden queries. Each concept shows its type, status, and trust tier; verified concepts also show the last verification date.
+   ![Knowledge holds the curated concepts an agent can cite: metric definitions, entities, joins, and golden queries. Each concept shows its type, status, and trust tier; verified concepts also show the last verification date.](assets/09-ground-an-agent-in-knowledge/knowledge-list.png)
 <!-- /docs:capture -->
 
 ## Create or edit a concept

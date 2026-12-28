@@ -59,9 +59,10 @@ Only do this for an app downloaded from this repository's Releases page.
 
 ## First run
 
-The app starts its local server and opens the workspace. Create the local
-profile, then create a project. The app works offline. Model providers and the
-semantic search model may download data the first time you use them.
+The app starts its local server and opens the setup page. Create your local
+profile; Kontext also creates a **Local Project**, so you can start working
+right away. The app works offline. Model providers and the semantic search model
+may download data the first time you use them.
 
 ## Where your work lives
 
@@ -88,14 +89,17 @@ deletes projects, files, chats, and settings.
 
 ## Troubleshooting
 
-- **The app does not start.** Open **Help → Open Logs** and check
+- **The app does not start.** Open **File → Open Logs** and check
   `desktop.log`. Include the last lines when reporting an issue.
-- **A download did not appear.** The app asks where to save it. Check the
-  folder you chose.
+- **A download did not appear.** Check the folder you chose in the save dialog,
+  or your Downloads folder.
 - **The window is blank after an update.** Quit and reopen the app. If it
   persists, open the logs and report the issue.
 - **An external database is missing.** The first desktop release includes local
   files, DuckDB, notebooks, and agents. External warehouse connectors are not
   bundled yet.
 
-![Kontext Studio desktop app](assets/16-desktop-app/desktop.png)
+<!-- docs:capture 16-desktop-app hash=398377988cb5 -->
+1. The desktop app opens the same workspace, projects, and settings as the local server.
+   ![The desktop app opens the same workspace, projects, and settings as the local server.](assets/16-desktop-app/desktop.png)
+<!-- /docs:capture -->

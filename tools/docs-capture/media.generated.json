@@ -1,5 +1,5 @@
 {
-   "generatedAt": "2026-11-08T00:39:57.195Z",
+   "generatedAt": "2026-12-28T04:27:46.741Z",
    "items": [
       {
          "id": "media:chart-types",
@@ -15,9 +15,9 @@
          "width": 1200,
          "height": 750,
          "fps": 15,
-         "durationSeconds": 10.67,
-         "gifBytes": 1411292,
-         "mp4Bytes": 218471,
+         "durationSeconds": 11.2,
+         "gifBytes": 1262290,
+         "mp4Bytes": 201122,
          "encoder": "ffmpeg"
       },
       {
@@ -34,9 +34,27 @@
          "width": 1200,
          "height": 750,
          "fps": 15,
-         "durationSeconds": 9.8,
-         "gifBytes": 1045743,
-         "mp4Bytes": 187061,
+         "durationSeconds": 9.73,
+         "gifBytes": 958086,
+         "mp4Bytes": 173399,
+         "encoder": "ffmpeg"
+      },
+      {
+         "id": "media:chat-notebook-demo",
+         "page": "08-chat-with-an-agent",
+         "destination": "readme",
+         "formats": [
+            "gif"
+         ],
+         "gif": ".github/assets/chat-notebook-demo.gif",
+         "mp4": null,
+         "poster": null,
+         "width": 960,
+         "height": 720,
+         "fps": 12,
+         "durationSeconds": 13.42,
+         "gifBytes": 1521625,
+         "mp4Bytes": 0,
          "encoder": "ffmpeg"
       },
       {
@@ -53,9 +71,9 @@
          "width": 1200,
          "height": 750,
          "fps": 15,
-         "durationSeconds": 7.47,
-         "gifBytes": 960269,
-         "mp4Bytes": 160684,
+         "durationSeconds": 6.93,
+         "gifBytes": 1008474,
+         "mp4Bytes": 155391,
          "encoder": "ffmpeg"
       },
       {
@@ -72,9 +90,9 @@
          "width": 1200,
          "height": 750,
          "fps": 15,
-         "durationSeconds": 8.13,
-         "gifBytes": 1209101,
-         "mp4Bytes": 197194,
+         "durationSeconds": 7.53,
+         "gifBytes": 1070781,
+         "mp4Bytes": 183233,
          "encoder": "ffmpeg"
       }
    ]

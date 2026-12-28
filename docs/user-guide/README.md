@@ -11,7 +11,7 @@ jump to the page for the task you are doing.
 
 ## Get started
 
-- [Install and start Kontext Studio](01-install-and-start.md) — Install the released wheel, start the local server, and replace the placeholder profile.
+- [Install and start Kontext Studio](01-install-and-start.md) — Install the released wheel, start the local server, and create your local profile.
 - [Open or create a project](02-create-a-project.md) — Projects hold data sources, files, chats, and settings.
 - [Use the desktop app](16-desktop-app.md) — Download, install, and update the desktop app with a bundled Python runtime.
 
@@ -23,7 +23,7 @@ jump to the page for the task you are doing.
 ## Notebooks
 
 - [Work with notebooks](05-work-with-notebooks.md) — Use text, table, SQL, code, chart, diagram, and image blocks in one document.
-- [Chart query results](06-chart-results.md) — Every chart type, with the data and configuration saved in the document.
+- [Chart query results](06-chart-results.md) — Chart types, with the data and configuration saved in the document.
 - [Python and data frames](07-python-and-data-frames.md) — Run Python blocks and load SQL results with kontext.load_data, without re-querying.
 
 ## Chat and models

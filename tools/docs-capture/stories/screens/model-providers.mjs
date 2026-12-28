@@ -27,7 +27,7 @@ export default {
       {
          id: "add-provider",
          caption:
-            "**Add Provider** chooses a provider type, a curated model, a display name, and the credentials or endpoint it needs. **Add Provider** in the dialog validates the connection before it becomes available.",
+            "**Add Provider** chooses a provider, a curated model, a display name, and the credentials or endpoint it needs. **Add Provider** in the dialog checks the required fields before saving.",
          before: async (page) => {
             await page.getByRole("button", { name: "Add Provider" }).click();
             await page.getByRole("dialog").waitFor({ state: "visible" });
@@ -53,7 +53,7 @@ export default {
       {
          id: "provider-validation",
          caption:
-            "Saving without a model or display name reports the missing fields in place, so nothing is stored until the connection is valid.",
+            "Saving without a required field reports it in place, so nothing is stored until the form is valid.",
          before: async (page) => {
             await page.getByRole("button", { name: "Add Provider" }).click();
             const dialog = page.getByRole("dialog");

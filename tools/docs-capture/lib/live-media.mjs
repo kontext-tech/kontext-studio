@@ -49,7 +49,7 @@ const VIEWPORT = { width: 1200, height: 900 };
 const FPS = 25;
 // The good takes reach a shaded map 15-25s after the notebook panel opens.
 const WANDER_LIMIT_SECONDS = 120;
-const COMPOSER_PLACEHOLDER = "Ask me anything about your project...";
+const COMPOSER_PLACEHOLDER = "Ask a question about your data…";
 
 function secondsSince(start) {
    return (Date.now() - start) / 1000;

@@ -15,7 +15,7 @@ export default {
       {
          id: "landing",
          caption:
-            "Kontext opens your workspace with one project and the local profile you created.",
+            "Kontext opens your workspace with the Local Project already created.",
          target: (page) => page.getByRole("heading", { name: /^Hello, / })
       }
    ]

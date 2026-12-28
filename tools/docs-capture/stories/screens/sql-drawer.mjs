@@ -4,7 +4,7 @@ import { blockIds } from "../../fixtures/notebooks.mjs";
  * Screen: the SQL block's full editor drawer.
  *
  * The inline block shows the query summary and result; the code icon opens the
- * full editor with the SQL, the catalog scope, and the run controls.
+ * full editor with the SQL and run controls.
  */
 export default {
    id: "screen:sql-drawer",
@@ -18,7 +18,7 @@ export default {
       {
          id: "sql-drawer",
          caption:
-            "Select the code icon on a SQL block to open the full editor. It shows the query, the catalog scope, and the run controls.",
+            "Select **Open in full editor** on a SQL block to expand it. It shows the query, the **Execute** action, and an **Output** tab with the result grid and column types.",
          before: async (page) => {
             await page.getByText("notebook-block-types.kontext").first().click();
             await page.waitForURL((url) => url.pathname.includes("/notebook/"));

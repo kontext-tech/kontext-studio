@@ -15,7 +15,7 @@ export default {
       {
          id: "knowledge-list",
          caption:
-            "**Knowledge** holds the curated concepts an agent can cite: metric definitions, entities, joins, and golden queries. Each concept carries a type, status, tags, and the last verification date.",
+            "**Knowledge** holds the curated concepts an agent can cite: metric definitions, entities, joins, and golden queries. Each concept shows its type, status, and trust tier; verified concepts also show the last verification date.",
          before: async (page) => {
             await page.getByRole("heading", { name: "Knowledge" }).waitFor();
             await page.getByText("Revenue", { exact: true }).first().waitFor();

@@ -41,7 +41,7 @@ export default {
       {
          id: "python-run-details",
          caption:
-            "**Run details** reports the execution status, timing, actor, and parameters for the block run.",
+            "**Run details** reports the execution status, timing, trigger, attempt count, execution ID, and worker for the block run.",
          before: async (page) => {
             await codeBlock(page)
                .getByText("Run details", { exact: true })

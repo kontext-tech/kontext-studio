@@ -189,8 +189,10 @@ export function validateStories(stories) {
          if (story.stage !== "configured") {
             problems.push(`${story.source}: media stories must use stage configured.`);
          }
-         if (!["docs", "site"].includes(story.destination ?? "docs")) {
-            problems.push(`${story.source}: destination must be docs or site.`);
+         if (!["docs", "site", "readme"].includes(story.destination ?? "docs")) {
+            problems.push(
+               `${story.source}: destination must be docs, site, or readme.`
+            );
          }
          if (!story.goto) {
             problems.push(`${story.source}: media story ${story.id} needs a goto route.`);

@@ -23,7 +23,7 @@ export default {
       {
          id: "insert-menu",
          caption:
-            "Hover a block and select **+** to insert another block. The menu lists text, table, SQL, Python, chart, diagram, and image blocks.",
+            "Hover a block and select **+** to insert another block, such as text, a table, SQL, Python code, a chart, a diagram, or an image.",
          before: async (page) => {
             await page.getByText("notebook-block-types.kontext").first().click();
             await page.waitForURL((url) => url.pathname.includes("/notebook/"));
@@ -47,7 +47,7 @@ export default {
       {
          id: "preview-mode",
          caption:
-            "**Preview** hides the editing controls and renders the notebook as a reader would see it. Select the pencil to return to editing.",
+            "Select the eye icon to preview the notebook without editing controls; select the pencil to return to editing.",
          before: async (page) => {
             await page.keyboard.press("Escape");
             const header = page

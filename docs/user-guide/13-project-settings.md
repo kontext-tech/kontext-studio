@@ -1,6 +1,6 @@
 # Project settings
 
-A project owns its data sources, files, chats, knowledge, and jobs. Creating and
+A project owns its data sources, files, chats, and knowledge. Creating and
 opening projects is covered in [Open or create a project](02-create-a-project.md);
 this page covers the settings that apply to the project you are already in.
 

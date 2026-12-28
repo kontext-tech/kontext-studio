@@ -18,7 +18,7 @@ export default {
       {
          id: "chat-detail",
          caption:
-            "A session keeps the question, the answer, and the tool calls that produced it. Expand **Run Sub Agent** to see what the agent delegated and what came back.",
+            "A session keeps the question, the answer, and the tool calls that produced it. Expand a delegation call to see the specialist's response.",
          before: async (page) => {
             await page.getByText("Revenue by country").first().waitFor({
                timeout: 60_000
