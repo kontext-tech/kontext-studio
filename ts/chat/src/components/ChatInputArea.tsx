@@ -13,6 +13,7 @@ import type { ChatNavigationAdapter } from "../types/chatHost";
 import { usePythonExecutionApprovalModal } from "../hooks/usePythonExecutionApprovalModal";
 import { useChat, type UseChatReturn } from "../useChat";
 import { useChatSessionStore } from "../stores/chatSessionStore";
+import { buildSeedSessionTitle } from "../utils/sessionTitle";
 
 const { useToken } = theme;
 
@@ -190,7 +191,7 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
          try {
             const defaultSessionName = onCreateSessionName
                ? onCreateSessionName(messageToSend)
-               : `Chat - ${new Date().toLocaleString()}`;
+               : buildSeedSessionTitle(messageToSend);
             const newSession = await createChatSession(
                defaultSessionName,
                undefined,

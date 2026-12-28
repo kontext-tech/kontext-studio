@@ -9,6 +9,7 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.policies import OmitOnlyUpdateModel
 
+from .chat_session_title_source import ChatSessionTitleSource
 from .python_execution_approval_mode import PythonExecutionApprovalMode
 
 
@@ -27,6 +28,13 @@ class UpdateChatSessionRequest(OmitOnlyUpdateModel):
             description="Updated name of the chat session",
             max_length=256,
             min_length=1,
+        ),
+    ] = None
+    title_source: Annotated[
+        ChatSessionTitleSource | None,
+        Field(
+            alias="titleSource",
+            description="Title source recorded with a sessionName update; omitted renames are recorded as user, automatic titles send auto",
         ),
     ] = None
     model_selection_id: Annotated[

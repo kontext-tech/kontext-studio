@@ -49,3 +49,4 @@ export { useChat } from "./useChat";
 export type { PythonExecutionApprovalDecision } from "./hooks/usePythonExecutionApprovalModal";
 export { usePythonExecutionApprovalModal } from "./hooks/usePythonExecutionApprovalModal";
 export * from "./utils/toolNameUtils";
+export { buildSeedSessionTitle } from "./utils/sessionTitle";

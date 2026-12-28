@@ -20,11 +20,20 @@ export type PythonExecutionApprovalMode = z.infer<
 export const PythonExecutionApprovalMode =
    PythonExecutionApprovalModeSchema.enum;
 
+export const ChatSessionTitleSourceSchema = z.enum(["seed", "auto", "user"]);
+export type ChatSessionTitleSource = z.infer<
+   typeof ChatSessionTitleSourceSchema
+>;
+export const ChatSessionTitleSource = ChatSessionTitleSourceSchema.enum;
+
 export const ChatSessionModelSchema = z
    .object({
       id: z.guid().describe("Unique chat session identifier"),
       projectId: z.guid().describe("Project ID"),
       sessionName: z.string().describe("Name of the chat session"),
+      titleSource: ChatSessionTitleSourceSchema.default("seed").describe(
+         "How the session title was set: seed (provisional), auto (generated from the first reply), or user (manually renamed)"
+      ),
       modelSelectionId: z
          .string()
          .optional()
@@ -179,6 +188,9 @@ export const UpdateChatSessionRequestSchema = z
          .max(256)
          .optional()
          .describe("Updated name of the chat session"),
+      titleSource: ChatSessionTitleSourceSchema.optional().describe(
+         "Title source recorded with a sessionName update; omitted renames are recorded as user, automatic titles send auto"
+      ),
       modelSelectionId: z
          .string()
          .optional()

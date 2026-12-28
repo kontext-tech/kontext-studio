@@ -2506,6 +2506,11 @@ export interface components {
              */
             sessionName: string;
             /**
+             * @description How the session title was set: seed (provisional), auto (generated from the first reply), or user (manually renamed)
+             * @default seed
+             */
+            titleSource: components["schemas"]["ChatSessionTitleSource"];
+            /**
              * Modelselectionid
              * @description Executable model selection used for this session
              */
@@ -2603,6 +2608,11 @@ export interface components {
              */
             dateDeleted?: string | null;
         };
+        /**
+         * ChatSessionTitleSource
+         * @enum {string}
+         */
+        ChatSessionTitleSource: "seed" | "auto" | "user";
         /** ChatTextSegment */
         ChatTextSegment: {
             /**
@@ -6734,6 +6744,8 @@ export interface components {
              * @description Updated name of the chat session
              */
             sessionName?: string | null;
+            /** @description Title source recorded with a sessionName update; omitted renames are recorded as user, automatic titles send auto */
+            titleSource?: components["schemas"]["ChatSessionTitleSource"] | null;
             /**
              * Modelselectionid
              * @description Updated executable model selection

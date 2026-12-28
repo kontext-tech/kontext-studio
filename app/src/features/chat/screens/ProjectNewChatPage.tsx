@@ -15,6 +15,7 @@ import { RouteNames } from "@/types";
 import { FileCard } from "@ant-design/x";
 import { useFoundationModels } from "@kontext-tech/account";
 import {
+   buildSeedSessionTitle,
    useChat,
    useChatSessionStore,
    usePythonExecutionApprovalModal
@@ -141,7 +142,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
       }
 
       if (!chatSession?.id) {
-         const sessionName = `Chat - ${new Date().toLocaleString()}`;
+         const sessionName = buildSeedSessionTitle(message);
          if (areAttachmentsStaged) {
             await startPreparedChatSession(attachmentDeps, {
                sessionName,

@@ -6304,6 +6304,15 @@
       "type": "string",
       "description": "Name of the chat session"
      },
+     "titleSource": {
+      "default": "seed",
+      "description": "How the session title was set: seed (provisional), auto (generated from the first reply), or user (manually renamed)",
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/ChatSessionTitleSource"
+       }
+      ]
+     },
      "modelSelectionId": {
       "nullable": true,
       "description": "Executable model selection used for this session",
@@ -6423,12 +6432,46 @@
      "id",
      "projectId",
      "sessionName",
+     "titleSource",
      "dateCreated",
      "pythonExecutionApprovalMode",
      "isDeleted"
     ],
     "additionalProperties": false,
     "description": "Chat session model"
+   },
+   "ChatSessionTitleSource": {
+    "type": "string",
+    "enum": [
+     "seed",
+     "auto",
+     "user"
+    ],
+    "x-enumValues": [
+     {
+      "name": "Seed",
+      "pythonName": "SEED",
+      "value": 0,
+      "wireValue": "seed"
+     },
+     {
+      "name": "Auto",
+      "pythonName": "AUTO",
+      "value": 1,
+      "wireValue": "auto"
+     },
+     {
+      "name": "User",
+      "pythonName": "USER",
+      "value": 2,
+      "wireValue": "user"
+     }
+    ],
+    "x-enum-varnames": [
+     "SEED",
+     "AUTO",
+     "USER"
+    ]
    },
    "CreateChatSessionRequest": {
     "type": "object",
@@ -6498,6 +6541,14 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 256
+     },
+     "titleSource": {
+      "description": "Title source recorded with a sessionName update; omitted renames are recorded as user, automatic titles send auto",
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/ChatSessionTitleSource"
+       }
+      ]
      },
      "modelSelectionId": {
       "description": "Updated executable model selection",
@@ -11084,7 +11135,8 @@
      "run_usage",
      "tool_call_started",
      "tool_call_completed",
-     "artifact_changed"
+     "artifact_changed",
+     "session_title_changed"
     ],
     "x-enumValues": [
      {
@@ -11134,6 +11186,12 @@
       "pythonName": "ARTIFACTCHANGED",
       "value": 7,
       "wireValue": "artifact_changed"
+     },
+     {
+      "name": "SessionTitleChanged",
+      "pythonName": "SESSIONTITLECHANGED",
+      "value": 8,
+      "wireValue": "session_title_changed"
      }
     ],
     "x-enum-varnames": [
@@ -11144,7 +11202,8 @@
      "RUNUSAGE",
      "TOOLCALLSTARTED",
      "TOOLCALLCOMPLETED",
-     "ARTIFACTCHANGED"
+     "ARTIFACTCHANGED",
+     "SESSIONTITLECHANGED"
     ]
    },
    "ToolCall": {
@@ -11344,6 +11403,28 @@
     ],
     "additionalProperties": false
    },
+   "SessionTitleChangedEventData": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "New chat session title"
+     },
+     "usage": {
+      "description": "Token usage of the title-generation model call",
+      "nullable": true,
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/RunTokenUsage"
+       }
+      ]
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false
+   },
    "EventData": {
     "anyOf": [
      {
@@ -11360,6 +11441,9 @@
      },
      {
       "$ref": "#/components/schemas/ArtifactChangedEventData"
+     },
+     {
+      "$ref": "#/components/schemas/SessionTitleChangedEventData"
      }
     ]
    },

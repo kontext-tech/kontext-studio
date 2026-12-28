@@ -17,7 +17,6 @@ export interface ArtifactsSidebarProps {
    artifacts: Artifact[];
    onClose?: () => void;
    onRemoveArtifact?: (artifactId: string) => void;
-   onAutoRename?: (title: string) => void;
    renderArtifactContent: (
       params: ArtifactsSidebarRenderParams
    ) => React.ReactNode;
@@ -42,23 +41,16 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
    artifacts,
    onClose,
    onRemoveArtifact,
-   onAutoRename,
    renderArtifactContent
 }) => {
    const { token } = theme.useToken();
    const [tabTitles, setTabTitles] = React.useState<Record<string, string>>({});
-   const [autoRenameCandidate, setAutoRenameCandidate] = React.useState<{
-      artifactId: string;
-      title: string;
-   } | null>(null);
    const activeArtifactId = useChatSessionStore(
       (state) => state.activeArtifactId
    );
    const setActiveArtifact = useChatSessionStore(
       (state) => state.setActiveArtifact
    );
-   const chatSession = useChatSessionStore((state) => state.chatSession);
-   const hasAutoRenamedRef = React.useRef(false);
    const chromeRowHeight = "var(--app-chrome-row-height, 56px)";
 
    React.useEffect(() => {
@@ -66,28 +58,6 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
          setActiveArtifact(artifacts[0].artifactId);
       }
    }, [artifacts, activeArtifactId, setActiveArtifact]);
-
-   React.useEffect(() => {
-      if (
-         !onAutoRename ||
-         hasAutoRenamedRef.current ||
-         !autoRenameCandidate ||
-         artifacts.length === 0 ||
-         !chatSession ||
-         !chatSession.sessionName.startsWith("Chat - ")
-      ) {
-         return;
-      }
-
-      if (
-         artifacts[0].artifactId === autoRenameCandidate.artifactId &&
-         autoRenameCandidate.title &&
-         autoRenameCandidate.title !== "Untitled"
-      ) {
-         onAutoRename(autoRenameCandidate.title);
-         hasAutoRenamedRef.current = true;
-      }
-   }, [artifacts, autoRenameCandidate, chatSession, onAutoRename]);
 
    const visibleTabTitles = React.useMemo(() => {
       const currentArtifactIds = new Set(
@@ -110,7 +80,6 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
 
             return { ...prev, [artifactId]: title };
          });
-         setAutoRenameCandidate({ artifactId, title });
       },
       []
    );

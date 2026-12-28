@@ -52,6 +52,7 @@ import {
    ArtifactListResponseSchema,
    ChatSessionArtifactModelSchema,
    ChatSessionModelSchema,
+   ChatSessionTitleSourceSchema,
    CreateChatSessionRequestSchema,
    PaginatedChatSessionResponseSchema,
    PythonExecutionApprovalModeSchema,
@@ -87,6 +88,7 @@ import {
    RunPausedEventDataSchema,
    RunTokenUsageSchema,
    RunUsageEventDataSchema,
+   SessionTitleChangedEventDataSchema,
    SimpleRunEventSchema,
    ToolCallCompletedEventDataSchema,
    ToolCallSchema,
@@ -424,6 +426,9 @@ function registerDefinitions() {
 
    z.globalRegistry.add(ChatSessionModelSchema, {
       id: "ChatSessionModel"
+   });
+   z.globalRegistry.add(ChatSessionTitleSourceSchema, {
+      id: "ChatSessionTitleSource"
    });
    z.globalRegistry.add(CreateChatSessionRequestSchema, {
       id: "CreateChatSessionRequest"
@@ -781,6 +786,9 @@ function registerDefinitions() {
    z.globalRegistry.add(ArtifactTypeSchema, { id: "ArtifactType" });
    z.globalRegistry.add(ArtifactChangedEventDataSchema, {
       id: "ArtifactChangedEventData"
+   });
+   z.globalRegistry.add(SessionTitleChangedEventDataSchema, {
+      id: "SessionTitleChangedEventData"
    });
    z.globalRegistry.add(EventDataSchema, { id: "EventData" });
    z.globalRegistry.add(SimpleRunEventSchema, { id: "SimpleRunEvent" });

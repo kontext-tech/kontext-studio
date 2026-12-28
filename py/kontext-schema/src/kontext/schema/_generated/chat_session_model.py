@@ -10,6 +10,7 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
+from .chat_session_title_source import ChatSessionTitleSource
 from .python_execution_approval_mode import PythonExecutionApprovalMode
 
 
@@ -37,6 +38,13 @@ class ChatSessionModel(SchemaModel):
         ),
     ]
     session_name: Annotated[str, Field(alias="sessionName", description="Name of the chat session")]
+    title_source: Annotated[
+        ChatSessionTitleSource,
+        Field(
+            alias="titleSource",
+            description="How the session title was set: seed (provisional), auto (generated from the first reply), or user (manually renamed)",
+        ),
+    ] = "seed"
     model_selection_id: Annotated[
         str | None,
         Field(

@@ -82,6 +82,7 @@ from .chat_reasoning_segment import ChatReasoningSegment
 from .chat_request import ChatRequest
 from .chat_session_artifact_model import ChatSessionArtifactModel
 from .chat_session_model import ChatSessionModel
+from .chat_session_title_source import ChatSessionTitleSource
 from .chat_text_segment import ChatTextSegment
 from .chat_tool_call_segment import ChatToolCallSegment
 from .chat_upload_preparation_accepted_file import ChatUploadPreparationAcceptedFile
@@ -305,6 +306,7 @@ from .schema_info import SchemaInfo
 from .seed_chat_attachment_context_request import SeedChatAttachmentContextRequest
 from .session_init_request import SessionInitRequest
 from .session_init_response import SessionInitResponse
+from .session_title_changed_event_data import SessionTitleChangedEventData
 from .setup_request import SetupRequest
 from .setup_status_response import SetupStatusResponse
 from .shared_artifact_descriptor import SharedArtifactDescriptor
@@ -442,6 +444,7 @@ __all__ = [
     "ChatRequest",
     "ChatSessionArtifactModel",
     "ChatSessionModel",
+    "ChatSessionTitleSource",
     "ChatTextSegment",
     "ChatToolCallSegment",
     "ChatUploadPreparationAcceptedFile",
@@ -659,6 +662,7 @@ __all__ = [
     "SeedChatAttachmentContextRequest",
     "SessionInitRequest",
     "SessionInitResponse",
+    "SessionTitleChangedEventData",
     "SetupRequest",
     "SetupStatusResponse",
     "SharedArtifactDescriptor",

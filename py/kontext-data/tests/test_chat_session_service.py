@@ -14,6 +14,7 @@ from kontext.schema import (
     ChatAttachmentContext,
     ChatAttachmentContextFile,
     ChatAttachmentContextTable,
+    ChatSessionTitleSource,
     CreateChatSessionRequest,
     FileFormatType,
     PythonExecutionApprovalMode,
@@ -198,6 +199,67 @@ def test_create_session_infers_engine_type_from_catalog_connection():
     )
 
     assert session.engine_type == "DuckDB"
+    assert session.title_source == ChatSessionTitleSource.SEED
+
+
+def test_update_session_records_title_source_for_renames():
+    project_id = "c1658a20-3558-4f89-b719-9573ef5e271b"
+    chat_session_id = "c5dcdeff-aba0-43e0-95a4-b60074a01381"
+    service = ChatSessionDataService(project_id)
+    persisted = ChatSession(
+        id=UUID(chat_session_id),
+        project_id=UUID(project_id),
+        session_name="Seed title",
+        title_source="seed",
+        is_deleted=False,
+    )
+
+    class FakeResult:
+        def scalar_one_or_none(self):
+            return persisted
+
+    class FakeSession:
+        def execute(self, _stmt):
+            return FakeResult()
+
+        def flush(self):
+            return None
+
+        def expunge(self, _entity):
+            return None
+
+    @contextmanager
+    def fake_session_scope(*, commit: bool = True):
+        _ = commit
+        yield FakeSession()
+
+    service._session_scope = fake_session_scope  # type: ignore[method-assign]
+
+    renamed = service._update_session_sync(
+        chat_session_id,
+        UpdateChatSessionRequest(session_name="My analysis"),
+        user_id=None,
+    )
+    assert renamed.title_source == ChatSessionTitleSource.USER
+
+    persisted.title_source = "seed"
+    auto_titled = service._update_session_sync(
+        chat_session_id,
+        UpdateChatSessionRequest(
+            session_name="Sales overview",
+            title_source=ChatSessionTitleSource.AUTO,
+        ),
+        user_id=None,
+    )
+    assert auto_titled.title_source == ChatSessionTitleSource.AUTO
+
+    persisted.title_source = "user"
+    untouched = service._update_session_sync(
+        chat_session_id,
+        UpdateChatSessionRequest(default_namespace="finance"),
+        user_id=None,
+    )
+    assert untouched.title_source == ChatSessionTitleSource.USER
 
 
 def test_update_session_infers_engine_type_when_connection_changes():

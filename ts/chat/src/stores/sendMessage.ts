@@ -9,6 +9,7 @@ import type {
    RunPausedEventData,
    RunTokenUsage,
    RunUsageEventData,
+   SessionTitleChangedEventData,
    SimpleRunEvent,
    ToolCall,
    ToolCallCompletedEventData,
@@ -628,6 +629,43 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                            if (artifactEventData?.artifact) {
                               handleArtifactEvent(artifactEventData);
                            }
+                           break;
+                        }
+                        case RunEvent.session_title_changed: {
+                           const titleData = event.eventData as
+                              SessionTitleChangedEventData | null | undefined;
+                           if (!titleData?.title) {
+                              break;
+                           }
+                           const currentSession = get().chatSession;
+                           if (
+                              currentSession &&
+                              currentSession.id === sessionId
+                           ) {
+                              const nextSession = titleData.usage
+                                 ? withTokenDelta(
+                                      currentSession,
+                                      titleData.usage
+                                   )
+                                 : currentSession;
+                              state.setChatSession({
+                                 ...nextSession,
+                                 sessionName: titleData.title,
+                                 titleSource: "auto"
+                              });
+                           }
+                           set({
+                              recentSessions: get().recentSessions.map(
+                                 (session) =>
+                                    session.id === sessionId
+                                       ? {
+                                            ...session,
+                                            sessionName: titleData.title,
+                                            titleSource: "auto"
+                                         }
+                                       : session
+                              )
+                           });
                            break;
                         }
                         default:

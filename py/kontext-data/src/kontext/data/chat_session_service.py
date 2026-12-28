@@ -29,6 +29,7 @@ from kontext.schema import (
     ChatAttachmentContextTable,
     ChatSessionArtifactModel,
     ChatSessionModel,
+    ChatSessionTitleSource,
     CreateChatSessionRequest,
     PaginatedChatSessionResponse,
     PythonExecutionApprovalMode,
@@ -72,6 +73,7 @@ def _chat_session_to_response(session: ChatSession) -> ChatSessionModel:
         id=str(session.id),
         project_id=str(session.project_id),
         session_name=str(session.session_name or ""),
+        title_source=ChatSessionTitleSource(session.title_source or "seed"),
         model_selection_id=session.model_selection_id,
         tokens_inbound=session.tokens_inbound,
         tokens_outbound=session.tokens_outbound,
@@ -250,6 +252,7 @@ class ChatSessionDataService(ProjectDataService):
             new_session = ChatSession(
                 project_id=ensure_uuid(request.project_id),
                 session_name=request.session_name,
+                title_source=ChatSessionTitleSource.SEED.value,
                 model_selection_id=request.model_selection_id,
                 resolved_model_config=resolved_model_config,
                 default_catalog_connection_id=ensure_uuid(request.default_catalog_connection_id)
@@ -380,6 +383,10 @@ class ChatSessionDataService(ProjectDataService):
             chat_session.updated_by = user_id
             if request.session_name is not None:
                 chat_session.session_name = request.session_name
+                title_source = request.title_source or ChatSessionTitleSource.USER
+                chat_session.title_source = ChatSessionTitleSource(title_source).value
+            elif request.title_source is not None:
+                chat_session.title_source = ChatSessionTitleSource(request.title_source).value
             if request.query_session_id is not None:
                 chat_session.query_session_id = ensure_uuid(request.query_session_id)
             if request.model_selection_id is not None:

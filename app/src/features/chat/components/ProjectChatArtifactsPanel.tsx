@@ -25,14 +25,12 @@ interface ProjectChatArtifactsPanelProps {
    artifacts: Artifact[];
    onClose?: () => void;
    onRemoveArtifact?: (artifactId: string) => void;
-   onAutoRename?: (title: string) => void;
 }
 
 const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
    artifacts,
    onClose,
-   onRemoveArtifact,
-   onAutoRename
+   onRemoveArtifact
 }) => {
    const { currentProject } = useProject();
    const apiErrorHandler = useApiErrorHandler();
@@ -159,7 +157,6 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
             renderArtifactContent={renderArtifactContent}
             onClose={onClose}
             onRemoveArtifact={onRemoveArtifact}
-            onAutoRename={onAutoRename}
          />
          {currentProject?.id ? (
             <JobRunDetailsDrawerHost

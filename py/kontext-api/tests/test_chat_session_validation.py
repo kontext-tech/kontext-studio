@@ -11,6 +11,7 @@ from kontext.api.routers.chats import CHAT_SESSION_CREATE_AUTH, CHAT_SESSION_UPD
 from kontext.schema import (
     AccessLevel,
     ChatSessionModel,
+    ChatSessionTitleSource,
     ProjectConfiguration,
     ProjectModel,
     PythonExecutionApprovalMode,
@@ -55,6 +56,7 @@ def test_create_chat_session_resolves_model_without_project_allowlist(client):
                 id=str(uuid.uuid4()),
                 project_id=project_id,
                 session_name="Test Session",
+                title_source=ChatSessionTitleSource.SEED,
                 model_selection_id="allowed-model-1",
                 date_created=datetime(2023, 1, 1, tzinfo=UTC),
                 python_execution_approval_mode=PythonExecutionApprovalMode.ALWAYSASK,
@@ -117,6 +119,7 @@ def test_update_chat_session_forbidden_model(client):
             id=str(session_id),
             project_id=project_id,
             session_name="Test Session",
+            title_source=ChatSessionTitleSource.SEED,
             model_selection_id="allowed-model-1",
             date_created=datetime.now(UTC),
             python_execution_approval_mode=PythonExecutionApprovalMode.ALWAYSASK,

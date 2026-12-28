@@ -8,6 +8,7 @@ from pydantic import RootModel
 from .artifact_changed_event_data import ArtifactChangedEventData
 from .run_paused_event_data import RunPausedEventData
 from .run_usage_event_data import RunUsageEventData
+from .session_title_changed_event_data import SessionTitleChangedEventData
 from .tool_call_completed_event_data import ToolCallCompletedEventData
 from .tool_call_started_event_data import ToolCallStartedEventData
 
@@ -19,6 +20,7 @@ class EventData(
         | ToolCallStartedEventData
         | ToolCallCompletedEventData
         | ArtifactChangedEventData
+        | SessionTitleChangedEventData
     ]
 ):
     root: (
@@ -27,4 +29,5 @@ class EventData(
         | ToolCallStartedEventData
         | ToolCallCompletedEventData
         | ArtifactChangedEventData
+        | SessionTitleChangedEventData
     )
