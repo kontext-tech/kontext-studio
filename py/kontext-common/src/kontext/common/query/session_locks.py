@@ -12,8 +12,7 @@ Locking has two tiers:
   first touched them, so a lock must not be shared across loops.
 - A per-session :class:`threading.Lock` serializes the different event loops
   that legitimately execute the same session: the API server loop (query
-  routes, notebook editors) and the per-run agent thread loops (agno executes
-  parallel tool calls via ``asyncio.gather`` on its own loop). The thread lock
+  routes, notebook editors) and background job/agent loops. The thread lock
   is acquired non-blockingly with a short poll so the waiting coroutine stays
   cancellable: abandoning the wait never holds or leaks the lock.
 

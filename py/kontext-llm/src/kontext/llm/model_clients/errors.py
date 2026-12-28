@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from kontext.common.contracts import ModelErrorKind, ModelFailed
 
 _CONTEXT_OVERFLOW_MARKERS = (
@@ -70,7 +68,7 @@ def classify_failure(
 
 def extract_error_message(exc: BaseException) -> str:
     """Extract a human-readable provider message from an SDK exception."""
-    body = getattr(exc, "body", None)
+    body: object = getattr(exc, "body", None)
     if isinstance(body, dict):
         error = body.get("error")
         if isinstance(error, dict):
@@ -79,6 +77,13 @@ def extract_error_message(exc: BaseException) -> str:
                 return message.strip()
         for key in ("message", "Message"):
             message = body.get(key)
+            if isinstance(message, str) and message.strip():
+                return message.strip()
+    response: object = getattr(exc, "response", None)
+    if isinstance(response, dict):
+        error = response.get("Error")
+        if isinstance(error, dict):
+            message = error.get("Message")
             if isinstance(message, str) and message.strip():
                 return message.strip()
     for attr in ("message", "detail"):
@@ -90,7 +95,7 @@ def extract_error_message(exc: BaseException) -> str:
 
 
 def error_code_from_exception(exc: BaseException) -> str | None:
-    body = getattr(exc, "body", None)
+    body: object = getattr(exc, "body", None)
     if isinstance(body, dict):
         error = body.get("error")
         if isinstance(error, dict):
@@ -111,7 +116,7 @@ def status_code_of(exc: BaseException) -> int | None:
         value = getattr(exc, attr, None)
         if isinstance(value, int):
             return value
-    response: Any = getattr(exc, "response", None)
+    response: object = getattr(exc, "response", None)
     if isinstance(response, dict):
         metadata = response.get("ResponseMetadata")
         if isinstance(metadata, dict):

@@ -52,15 +52,21 @@ def get_tool_call_client_policy(*, environment: str | None = None) -> ToolCallCl
     """
 
     if environment is not None:
-        return "full" if is_local_dev_environment(environment) else "safe"  # type: ignore[return-value]
+        return "full" if is_local_dev_environment(environment) else "safe"
 
     explicit = os.getenv(ModelEnvVars.PROJECT_AGENT_TOOL_CALL_CLIENT_POLICY)
     if explicit:
         value = explicit.strip().lower()
-        if value in ("auto", "off", "safe", "full"):
-            return value  # type: ignore[return-value]
+        if value == "auto":
+            return "auto"
+        if value == "off":
+            return "off"
+        if value == "safe":
+            return "safe"
+        if value == "full":
+            return "full"
 
-    return "full" if is_local_dev_environment(environment) else "safe"  # type: ignore[return-value]
+    return "full" if is_local_dev_environment(environment) else "safe"
 
 
 def should_include_tool_call_details_for_client(*, environment: str | None = None) -> bool:

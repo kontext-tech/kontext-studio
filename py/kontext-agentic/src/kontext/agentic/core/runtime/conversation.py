@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from kontext.common.contracts import AgentConfig
     from kontext.common.protocols import ModelClient
 
+    from ..spec import AgentSpec
     from .context import AgentCreationContext
 
 logger = logging.getLogger(__name__)
@@ -77,7 +78,7 @@ class Conversation:
     def __init__(
         self,
         *,
-        spec: Any,
+        spec: AgentSpec,
         context: AgentCreationContext,
         model_client: ModelClient,
         tool_parser: ToolResultParser,
@@ -257,13 +258,12 @@ class Conversation:
             yield events.run_started_event(context=self.context, session_id=self.session_id)
 
         if resume_outputs is not None:
-            yielded_resume = False
+            if isinstance(resume_pause, dict):
+                self.usage = UsageAccumulator.from_dict(resume_pause.get("usage"))
             async for event in self._resume(resume_outputs, resume_pause or {}):
-                yielded_resume = True
                 yield event
-                if self.paused or self.status == "error":
-                    return
-            _ = yielded_resume
+            if self.paused or self.status == "error":
+                return
         elif message is not None:
             self.messages.append(state_message_from_parts("user", (TextPart(text=message),)))
 
@@ -362,6 +362,7 @@ class Conversation:
                 self.status = "completed"
                 self.final_text = text
                 self.final_reasoning = reasoning or None
+                await self._update_rolling_summary()
                 if self.is_member:
                     yield events.run_completed_event(
                         content=self.final_text,
@@ -450,13 +451,19 @@ class Conversation:
             ):
                 yield events.tool_call_completed_event(wire_tool)
 
-        if matched_parts:
-            self.messages.append(state_message_from_parts("tool", tuple(matched_parts)))
+        if not matched_parts:
+            self.status = "error"
+            self.error_message = (
+                "Received tool outputs that do not match the paused run's pending tool calls."
+            )
+            return
+        self.messages.append(state_message_from_parts("tool", tuple(matched_parts)))
         if remaining:
             pause_payload = {
                 "kind": "agent",
                 "run_id": self.run_id,
                 "pending_tool_calls": remaining,
+                "usage": self.usage.to_dict(),
             }
             if self.state is not None:
                 self.state.pause = pause_payload
@@ -584,12 +591,14 @@ class Conversation:
             "kind": "delegation",
             "run_id": self.run_id,
             "pending_tool_calls": pending,
+            "usage": self.usage.to_dict(),
             "delegation": {
                 "member_id": member.member_id,
                 "delegation_call_id": delegation_call_id,
                 "tool_call_arguments": call_arguments,
                 "member_run_id": member_conv.run_id,
                 "messages": serialize_messages(member_conv.messages),
+                "usage": member_conv.usage.to_dict(),
             },
         }
 
@@ -621,6 +630,7 @@ class Conversation:
             "kind": "agent",
             "run_id": member_conv.run_id,
             "pending_tool_calls": resume_pause.get("pending_tool_calls") or [],
+            "usage": delegation.get("usage"),
         }
         async for event in member_conv.run(
             resume_outputs=resume_outputs, resume_pause=member_resume_pause
@@ -695,7 +705,15 @@ class Conversation:
             is_external = bool(meta and meta.external_execution) and not is_delegation
 
             if limit is not None and executed >= limit and not is_external:
-                record = self._limit_record(part)
+                record = self._plain_record(part, "Tool call limit reached; tool was not executed.")
+                if self.emit_tool_call_events and events.should_emit_tool_name(part.tool_name):
+                    started_tool = events.tool_call_for_wire(
+                        tool_parser=self.tool_parser,
+                        tool_name=part.tool_name,
+                        tool_args=part.arguments,
+                        tool_call_id=part.tool_call_id,
+                    )
+                    yield events.tool_call_started_event(started_tool)
                 async for event in self._finish_internal_tool(part, record):
                     yield event
                 continue
@@ -805,6 +823,7 @@ class Conversation:
                 "kind": "agent",
                 "run_id": self.run_id,
                 "pending_tool_calls": pending_records,
+                "usage": self.usage.to_dict(),
             }
             if self.state is not None:
                 self.state.pause = pause_payload
@@ -822,19 +841,6 @@ class Conversation:
                         for record in pending_records
                     ],
                 )
-
-    def _limit_record(self, part: ToolCallPart) -> ToolExecutionRecord:
-        return ToolExecutionRecord(
-            tool_call_id=part.tool_call_id,
-            tool_name=part.tool_name,
-            tool_args=part.arguments,
-            result=json.dumps(
-                {
-                    "success": False,
-                    "message": "Tool call limit reached; tool was not executed.",
-                }
-            ),
-        )
 
     def _plain_record(self, part: ToolCallPart, message: str) -> ToolExecutionRecord:
         return ToolExecutionRecord(

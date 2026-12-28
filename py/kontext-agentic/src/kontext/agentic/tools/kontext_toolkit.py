@@ -66,7 +66,7 @@ class ToolkitScope:
     engine_type: QueryEngineType | str | None = None
 
     @classmethod
-    def from_context(cls, context: Any) -> "ToolkitScope":
+    def from_context(cls, context: object) -> "ToolkitScope":
         """Build a scope from an `AgentCreationContext` (lazy adapter import)."""
         from ..adapters import AgentCreationContext
 
@@ -335,7 +335,7 @@ class KontextToolkit(FrameworkToolkit):
             provenance=provenance,
         )
 
-    def _wrap_result(self, result: Any) -> str:
+    def _wrap_result(self, result: object) -> str:
         """Wrap tool result for response reporting."""
         return tool_result_to_str(result)
 

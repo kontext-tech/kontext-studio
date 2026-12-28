@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from kontext.common.contracts import (
@@ -24,6 +24,9 @@ from kontext.common.contracts import (
 
 from .base import ModelClientSettings, parse_tool_arguments
 from .errors import failed_from_exception
+
+if TYPE_CHECKING:
+    from anthropic import AsyncAnthropic
 
 __all__ = [
     "AnthropicClient",
@@ -135,7 +138,7 @@ class AnthropicStreamTranslator:
         self._stop_reason: str | None = None
         self._saw_tool_use = False
 
-    def feed(self, event: Any) -> list[ModelStreamEvent]:
+    def feed(self, event: object) -> list[ModelStreamEvent]:
         event_type = getattr(event, "type", None)
         if event_type == "message_start":
             self._record_start_usage(getattr(event, "message", None))
@@ -172,7 +175,7 @@ class AnthropicStreamTranslator:
         )
         return events
 
-    def _record_start_usage(self, message: Any) -> None:
+    def _record_start_usage(self, message: object) -> None:
         usage = getattr(message, "usage", None)
         if usage is None:
             return
@@ -185,7 +188,7 @@ class AnthropicStreamTranslator:
         if isinstance(cache_write, int):
             self._cache_write = cache_write
 
-    def _start_block(self, event: Any) -> list[ModelStreamEvent]:
+    def _start_block(self, event: object) -> list[ModelStreamEvent]:
         index = int(getattr(event, "index", 0) or 0)
         block = getattr(event, "content_block", None)
         block_type = getattr(block, "type", None)
@@ -210,7 +213,7 @@ class AnthropicStreamTranslator:
             self._tool_inputs[index] = ""
         return []
 
-    def _delta_block(self, event: Any) -> list[ModelStreamEvent]:
+    def _delta_block(self, event: object) -> list[ModelStreamEvent]:
         index = int(getattr(event, "index", 0) or 0)
         delta = getattr(event, "delta", None)
         delta_type = getattr(delta, "type", None)
@@ -235,7 +238,7 @@ class AnthropicStreamTranslator:
             self._tool_inputs[index] = self._tool_inputs.get(index, "") + partial
         return []
 
-    def _stop_block(self, event: Any) -> list[ModelStreamEvent]:
+    def _stop_block(self, event: object) -> list[ModelStreamEvent]:
         index = int(getattr(event, "index", 0) or 0)
         block = self._blocks.get(index)
         if block is None or block.get("type") != "tool_use":
@@ -250,7 +253,7 @@ class AnthropicStreamTranslator:
             )
         ]
 
-    def _record_delta(self, event: Any) -> None:
+    def _record_delta(self, event: object) -> None:
         delta = getattr(event, "delta", None)
         stop_reason = getattr(delta, "stop_reason", None) if delta is not None else None
         if isinstance(stop_reason, str) and stop_reason:
@@ -272,7 +275,7 @@ class AnthropicClient:
     def __init__(self, settings: ModelClientSettings) -> None:
         self.settings = settings
 
-    def _make_client(self) -> Any:
+    def _make_client(self) -> AsyncAnthropic:
         from anthropic import AsyncAnthropic
 
         kwargs: dict[str, Any] = {"api_key": self.settings.api_key or "not-set"}

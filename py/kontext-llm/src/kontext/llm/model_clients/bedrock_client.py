@@ -6,8 +6,8 @@ import asyncio
 import contextlib
 import os
 import threading
-from collections.abc import AsyncIterator
-from typing import Any
+from collections.abc import AsyncIterator, Iterator, Mapping
+from typing import Any, Protocol, cast
 
 from kontext.common.contracts import (
     ModelCompleted,
@@ -33,6 +33,16 @@ from .base import (
     parse_tool_arguments,
 )
 from .errors import failed_from_exception
+
+
+class _BedrockEventStream(Protocol):
+    def __iter__(self) -> Iterator[object]: ...
+    def close(self) -> None: ...
+
+
+class _BedrockRuntimeClient(Protocol):
+    def converse_stream(self, **kwargs: object) -> Mapping[str, object]: ...
+
 
 __all__ = [
     "BedrockClient",
@@ -131,7 +141,7 @@ def build_bedrock_request_kwargs(
     return kwargs
 
 
-def _extract_bedrock_usage(usage: dict[str, Any]) -> ModelUsage | None:
+def _extract_bedrock_usage(usage: Mapping[str, object]) -> ModelUsage | None:
     input_tokens = as_int(usage.get("inputTokens"))
     output_tokens = as_int(usage.get("outputTokens"))
     if input_tokens == 0 and output_tokens == 0:
@@ -167,7 +177,7 @@ class BedrockStreamTranslator:
         self._stop_reason: str | None = None
         self._saw_tool_use = False
 
-    def feed(self, event: Any) -> list[ModelStreamEvent]:
+    def feed(self, event: object) -> list[ModelStreamEvent]:
         if not isinstance(event, dict):
             return []
         if "contentBlockStart" in event:
@@ -202,7 +212,7 @@ class BedrockStreamTranslator:
         )
         return events
 
-    def _start_block(self, body: Any) -> list[ModelStreamEvent]:
+    def _start_block(self, body: object) -> list[ModelStreamEvent]:
         if not isinstance(body, dict):
             return []
         index = as_int(body.get("contentBlockIndex"))
@@ -216,7 +226,7 @@ class BedrockStreamTranslator:
             self._tool_inputs[index] = ""
         return []
 
-    def _delta_block(self, body: Any) -> list[ModelStreamEvent]:
+    def _delta_block(self, body: object) -> list[ModelStreamEvent]:
         if not isinstance(body, dict):
             return []
         index = as_int(body.get("contentBlockIndex"))
@@ -239,7 +249,7 @@ class BedrockStreamTranslator:
                 self._tool_inputs[index] = self._tool_inputs.get(index, "") + fragment
         return events
 
-    def _stop_block(self, body: Any) -> list[ModelStreamEvent]:
+    def _stop_block(self, body: object) -> list[ModelStreamEvent]:
         if not isinstance(body, dict):
             return []
         index = as_int(body.get("contentBlockIndex"))
@@ -266,7 +276,7 @@ class BedrockClient:
     def __init__(self, settings: ModelClientSettings) -> None:
         self.settings = settings
 
-    def _make_client(self) -> Any:
+    def _make_client(self) -> _BedrockRuntimeClient:
         import boto3
 
         settings = self.settings
@@ -279,7 +289,7 @@ class BedrockClient:
             or os.getenv("AWS_REGION")
             or os.getenv("AWS_DEFAULT_REGION")
         )
-        kwargs: dict[str, Any] = {}
+        kwargs: dict[str, object] = {}
         if region:
             kwargs["region_name"] = region
         access_key = credentials.get("accessKeyId") or os.getenv("AWS_ACCESS_KEY_ID")
@@ -291,44 +301,57 @@ class BedrockClient:
             kwargs["aws_secret_access_key"] = secret_key
         if session_token:
             kwargs["aws_session_token"] = session_token
-        return boto3.client("bedrock-runtime", **kwargs)
+        return cast(_BedrockRuntimeClient, boto3.client("bedrock-runtime", **kwargs))
 
     async def stream(self, request: ModelRequest) -> AsyncIterator[ModelStreamEvent]:
         try:
             kwargs = build_bedrock_request_kwargs(self.settings, request)
             client = self._make_client()
             loop = asyncio.get_running_loop()
-            queue: asyncio.Queue[tuple[str, Any] | None] = asyncio.Queue()
+            queue: asyncio.Queue[object | None] = asyncio.Queue()
+            stop_event = threading.Event()
 
-            def _offer(item: tuple[str, Any] | None) -> None:
+            def _offer(item: object | None) -> None:
                 with contextlib.suppress(RuntimeError):
                     loop.call_soon_threadsafe(queue.put_nowait, item)
 
             def _produce() -> None:
+                stream: _BedrockEventStream | None = None
                 try:
                     response = client.converse_stream(**kwargs)
-                    for event in response["stream"]:
-                        _offer(("event", event))
+                    raw_stream = response.get("stream")
+                    if raw_stream is None:
+                        raise RuntimeError("Bedrock converse_stream response has no stream")
+                    stream = cast(_BedrockEventStream, raw_stream)
+                    for event in stream:
+                        if stop_event.is_set():
+                            break
+                        _offer(event)
                 except Exception as exc:
-                    _offer(("error", exc))
+                    _offer(exc)
                 finally:
+                    if stream is not None:
+                        with contextlib.suppress(Exception):
+                            stream.close()
                     _offer(None)
 
             threading.Thread(target=_produce, name="bedrock-stream", daemon=True).start()
             translator = BedrockStreamTranslator()
-            while True:
-                item = await queue.get()
-                if item is None:
-                    break
-                kind, payload = item
-                if kind == "error":
-                    failure: ModelFailed = failed_from_exception(payload)
-                    yield failure
-                    return
-                for translated in translator.feed(payload):
+            try:
+                while True:
+                    item = await queue.get()
+                    if item is None:
+                        break
+                    if isinstance(item, BaseException):
+                        failure: ModelFailed = failed_from_exception(item)
+                        yield failure
+                        return
+                    for translated in translator.feed(item):
+                        yield translated
+                for translated in translator.finish():
                     yield translated
-            for translated in translator.finish():
-                yield translated
+            finally:
+                stop_event.set()
         except Exception as exc:
             failure = failed_from_exception(exc)
             yield failure

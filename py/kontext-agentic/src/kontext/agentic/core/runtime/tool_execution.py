@@ -6,17 +6,19 @@ import inspect
 import json
 import logging
 import types
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Union, get_args, get_origin, get_type_hints
 
 from kontext.agentic.core.artifacts import link_artifact_to_session
 from kontext.agentic.core.context import RuntimeToolContext
 from kontext.agentic.core.shared_session_store import SharedSessionStore
+from kontext.agentic.core.spec import AgentTool
 from kontext.agentic.core.tool_schemas import render_tool_schema
-from kontext.agentic.core.toolkits import FrameworkToolkit
+from kontext.agentic.core.toolkits import FrameworkToolkit, ToolCallable
 from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.common.contracts import ModelToolSchema, ToolResultPart
+from kontext.common.protocols import AgentRuntimeProviderProtocol
 from kontext.schema import (
     ArtifactType,
     CodeImageRefOutput,
@@ -53,7 +55,7 @@ class ToolBinding:
     description: str
     parameters: dict[str, Any]
     strict: bool
-    callable: Callable[..., Any] | None
+    callable: ToolCallable | None
 
 
 @dataclass
@@ -65,8 +67,8 @@ class ToolExecutionRecord:
     tool_call_error: str | None = None
 
 
-def collect_tool_callables(tools: Sequence[Any]) -> list[Callable[..., Any]]:
-    callables: list[Callable[..., Any]] = []
+def collect_tool_callables(tools: Sequence[AgentTool]) -> list[ToolCallable]:
+    callables: list[ToolCallable] = []
     for tool in tools:
         if isinstance(tool, FrameworkToolkit):
             callables.extend(tool.get_tool_callables())
@@ -75,7 +77,7 @@ def collect_tool_callables(tools: Sequence[Any]) -> list[Callable[..., Any]]:
     return callables
 
 
-def build_tool_bindings(tools: Sequence[Any]) -> list[ToolBinding]:
+def build_tool_bindings(tools: Sequence[AgentTool]) -> list[ToolBinding]:
     """Render neutral tool callables into model-facing bindings."""
     bindings: list[ToolBinding] = []
     for tool_callable in collect_tool_callables(tools):
@@ -108,7 +110,7 @@ def model_tool_schemas(bindings: Sequence[ToolBinding]) -> tuple[ModelToolSchema
     )
 
 
-def _is_runtime_context_annotation(annotation: Any) -> bool:
+def _is_runtime_context_annotation(annotation: object) -> bool:
     if annotation is RuntimeToolContext:
         return True
     origin = get_origin(annotation)
@@ -118,7 +120,7 @@ def _is_runtime_context_annotation(annotation: Any) -> bool:
 
 
 def _prepare_arguments(
-    tool_callable: Callable[..., Any],
+    tool_callable: ToolCallable,
     arguments: dict[str, Any],
     runtime_ctx: RuntimeToolContextImpl,
 ) -> dict[str, Any]:
@@ -143,7 +145,7 @@ def _prepare_arguments(
 
 
 def tool_argument_error(
-    tool_name: str, tool_callable: Callable[..., Any], arguments: dict[str, Any]
+    tool_name: str, tool_callable: ToolCallable, arguments: dict[str, Any]
 ) -> str | None:
     """Return a structured error message when the model omitted/invalidated args."""
     try:
@@ -175,7 +177,7 @@ def tool_argument_error(
         return f"Invalid arguments for {tool_name}"
 
 
-def serialize_tool_error(tool_callable: Callable[..., Any], message: str) -> str:
+def serialize_tool_error(tool_callable: ToolCallable, message: str) -> str:
     """Serialize a tool-argument failure in the tool's own result shape."""
     meta = get_declared_tool_meta(tool_callable)
     result_class = meta.result_class if meta else None
@@ -203,7 +205,7 @@ def serialize_tool_error(tool_callable: Callable[..., Any], message: str) -> str
     return json.dumps(payload)
 
 
-def serialize_tool_result(value: Any) -> str | None:
+def serialize_tool_result(value: object) -> str | None:
     if value is None:
         return None
     if isinstance(value, str):
@@ -252,7 +254,7 @@ def _serialize_resume_result(output: ToolCall) -> tuple[str, bool]:
     if output.tool_call_error:
         return (
             json.dumps({"success": False, "error": output.tool_call_error}, ensure_ascii=False),
-            False,
+            True,
         )
     if output.result is None:
         return "", False
@@ -283,7 +285,7 @@ def resume_tool_result_parts(outputs: Sequence[ToolCall]) -> list[ToolResultPart
 async def process_tool_output_artifacts(
     *,
     project_id: str,
-    runtime_provider: Any,
+    runtime_provider: AgentRuntimeProviderProtocol | None,
     session_id: str | None,
     session_state: dict[str, Any] | None,
     tool_outputs: Sequence[ToolCall],

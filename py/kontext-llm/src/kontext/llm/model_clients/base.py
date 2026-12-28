@@ -47,7 +47,7 @@ def new_tool_call_id() -> str:
     return f"call_{uuid4().hex}"
 
 
-def field_of(obj: Any, *names: str) -> Any:
+def field_of(obj: object, *names: str) -> object | None:
     """Read an SDK field, falling back to pydantic ``model_extra`` provider fields."""
     if obj is None:
         return None
@@ -64,16 +64,30 @@ def field_of(obj: Any, *names: str) -> Any:
     return None
 
 
-def as_int(value: Any) -> int:
-    try:
-        return int(value or 0)
-    except (TypeError, ValueError):
-        return 0
+def as_int(value: object) -> int:
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return int(value)
+    if isinstance(value, str):
+        try:
+            return int(value)
+        except ValueError:
+            return 0
+    return 0
+
+
+def as_sequence(value: object) -> tuple[object, ...]:
+    """Return SDK list fields as a tuple, tolerating None or odd shapes."""
+    if isinstance(value, (list, tuple)):
+        return tuple(value)
+    return ()
 
 
 __all__ = [
     "ModelClientSettings",
     "as_int",
+    "as_sequence",
     "field_of",
     "new_tool_call_id",
     "parse_tool_arguments",

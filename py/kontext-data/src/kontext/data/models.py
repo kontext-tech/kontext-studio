@@ -841,9 +841,9 @@ class JobRunLog(Base):
 
 
 # =============================================================================
-# Harness run-state models (neutral SessionPersistence storage; see
+# Runtime run-state models (neutral SessionPersistence storage; see
 # kontext.common.protocols — the agent runtime stays stateless, these tables are
-# the platform-owned store swapped in place of harness-owned databases)
+# the platform-owned store swapped in place of agent-framework-owned databases)
 # =============================================================================
 
 

@@ -17,7 +17,14 @@ from kontext.agentic.core.tools import (
     tool_meta,
     updates_artifact,
 )
-from kontext.schema import ArtifactType, NotebookBlockResult, NotebookMutationResult
+from kontext.schema import (
+    ArtifactType,
+    ChatToolCallSegment,
+    NotebookBlockResult,
+    NotebookMutationResult,
+    ToolCallResult,
+    ToolCallStatus,
+)
 
 
 def _register_default_tool(*args: Any, **kwargs: Any) -> None:
@@ -462,3 +469,27 @@ def test_add_paragraph_parses_multi_block_result() -> None:
     )
     assert isinstance(parsed, NotebookMultiBlockResult)
     assert parsed.success is True
+
+
+def test_convert_tool_to_segments_marks_failure_when_typed_parse_fails() -> None:
+    registry = create_tool_registry(namespace="broken")
+    registry.register_tool(
+        name="typed_tool",
+        result_class=NotebookMutationResult,
+        action=ToolAction.CREATE,
+        artifact_type=ArtifactType.NOTEBOOK,
+    )
+    parser = ToolResultParser(registry=registry)
+
+    segments = parser.convert_tool_to_segments(
+        "typed_tool",
+        {"x": 1},
+        ToolCallResult(root='{"success": false, "error": "sandbox failed"}'),
+        "tc-1",
+    )
+
+    assert len(segments) == 1
+    root = segments[0].root
+    assert isinstance(root, ChatToolCallSegment)
+    assert root.status is ToolCallStatus.ERROR
+    assert root.tool_call_error == "sandbox failed"

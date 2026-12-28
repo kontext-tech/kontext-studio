@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any
 
 from .tools import get_declared_tool_meta
 
-ToolCallable = Callable[..., Any]
+ToolCallable = Callable[..., object]
 
 
 @dataclass(frozen=True)

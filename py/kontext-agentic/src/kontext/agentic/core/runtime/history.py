@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
 from kontext.agentic.core.tools import ToolResultParser
 from kontext.common.contracts import (
@@ -88,11 +88,12 @@ def _trim_history_tool_calls(
             )
             if not parts:
                 continue
+            provider_state = message.provider_state if len(parts) == len(message.parts) else None
             trimmed.append(
                 StateMessage(
                     id=state_message.id,
                     message=ModelMessage(
-                        role=message.role, parts=parts, provider_state=message.provider_state
+                        role=message.role, parts=parts, provider_state=provider_state
                     ),
                 )
             )
@@ -121,8 +122,8 @@ def build_model_messages(
     state_messages: Sequence[StateMessage],
     *,
     config: AgentConfig,
-    compaction: dict[str, Any] | None = None,
-    rolling_summary: dict[str, Any] | None = None,
+    compaction: Mapping[str, object] | None = None,
+    rolling_summary: Mapping[str, object] | None = None,
 ) -> tuple[ModelMessage, ...]:
     """Assemble the model-facing conversation (history window + compaction)."""
     current_start = last_user_message_index(state_messages)
@@ -233,7 +234,7 @@ def _with_parent_id(segment: ChatMessageSegment, parent_id: str | None) -> ChatM
 def build_snapshot_messages(
     *,
     state_messages: Sequence[StateMessage],
-    traces: dict[str, dict[str, Any]],
+    traces: Mapping[str, Mapping[str, object]],
     system_instructions: str | None,
     tool_parser: ToolResultParser,
     session_id: str | None,
@@ -306,7 +307,7 @@ def build_snapshot_messages(
 
 def _embed_trace(
     tool_segments: list[ChatMessageSegment],
-    trace: dict[str, Any],
+    trace: Mapping[str, object],
     delegation_call_id: str,
 ) -> list[ChatMessageSegment]:
     usage: RunTokenUsage | None = None
@@ -318,7 +319,8 @@ def _embed_trace(
             usage = None
     agent_name = trace.get("agent_name")
     nested: list[ChatMessageSegment] = []
-    for raw_segment in trace.get("segments") or []:
+    raw_segments = trace.get("segments")
+    for raw_segment in raw_segments if isinstance(raw_segments, (list, tuple)) else ():
         if not isinstance(raw_segment, dict):
             continue
         try:
@@ -330,7 +332,7 @@ def _embed_trace(
     for segment in tool_segments:
         root = segment.root
         if isinstance(root, ChatToolCallSegment) and root.tool_call_id == delegation_call_id:
-            updates: dict[str, Any] = {}
+            updates: dict[str, object] = {}
             if usage is not None and root.usage is None:
                 updates["usage"] = usage
             if agent_name and root.agent_name is None:
@@ -350,7 +352,7 @@ def build_trace_record(
     tool_parser: ToolResultParser,
     parent_id: str,
     session_id: str | None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Serialize a delegated member run's trace for the state document."""
     tool_results = _tool_result_map(messages)
     segments: list[ChatMessageSegment] = []

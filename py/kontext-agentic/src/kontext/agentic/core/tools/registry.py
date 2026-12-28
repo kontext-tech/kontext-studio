@@ -9,10 +9,12 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import Enum, StrEnum
-from typing import Any
+from typing import Any, TypeVar
+
+from pydantic import BaseModel
 
 from kontext.common.constants.tool_names import (
     DELEGATE_TASK_TO_MEMBER_TOOL_NAME,
@@ -74,7 +76,7 @@ class ToolMeta:
 
     name: str
     display_name: str | None = None
-    result_class: type[Any] | tuple[type[Any], ...] | None = None
+    result_class: type[BaseModel] | tuple[type[BaseModel], ...] | None = None
     action: ToolAction = ToolAction.NONE
     artifact_type: ArtifactType | None = None
     emit_tool_call: bool = False
@@ -89,6 +91,7 @@ class ToolMeta:
 
 
 _TOOL_META_ATTR = "__kontext_tool_meta__"
+_F = TypeVar("_F", bound=Callable[..., object])
 
 
 class ToolRegistry:
@@ -102,7 +105,7 @@ class ToolRegistry:
     def register_tool(
         self,
         name: str,
-        result_class: type[Any] | tuple[type[Any], ...] | None = None,
+        result_class: type[BaseModel] | tuple[type[BaseModel], ...] | None = None,
         action: ToolAction = ToolAction.NONE,
         artifact_type: ArtifactType | None = None,
         display_name: str | None = None,
@@ -178,17 +181,17 @@ def reset_default_tool_registry_for_tests() -> None:
     _DEFAULT_REGISTRY._display_name_index.clear()
 
 
-def _attach_declared_tool_meta(func: Any, meta: ToolMeta) -> None:
+def _attach_declared_tool_meta(func: object, meta: ToolMeta) -> None:
     setattr(func, _TOOL_META_ATTR, meta)
 
 
-def get_declared_tool_meta(tool_callable: Any) -> ToolMeta | None:
+def get_declared_tool_meta(tool_callable: object) -> ToolMeta | None:
     """Return metadata declared directly on a tool callable."""
     metadata_source = getattr(tool_callable, "__func__", tool_callable)
     return getattr(metadata_source, _TOOL_META_ATTR, None)
 
 
-def _register_declared_meta(registry: ToolRegistry, tool_callable: Any) -> None:
+def _register_declared_meta(registry: ToolRegistry, tool_callable: object) -> None:
     meta = get_declared_tool_meta(tool_callable)
     if meta is None:
         return
@@ -207,7 +210,7 @@ def _register_declared_meta(registry: ToolRegistry, tool_callable: Any) -> None:
 
 
 def create_tool_registry_from_callables(
-    tool_callables: Sequence[Any], namespace: str = "runtime"
+    tool_callables: Sequence[object], namespace: str = "runtime"
 ) -> ToolRegistry:
     """Build an isolated registry from callables that declare ``tool_meta``."""
     registry = create_tool_registry(namespace=namespace)
@@ -217,7 +220,7 @@ def create_tool_registry_from_callables(
 
 
 def tool_meta(
-    result_class: type[Any] | tuple[type[Any], ...] | None = None,
+    result_class: type[BaseModel] | tuple[type[BaseModel], ...] | None = None,
     action: ToolAction = ToolAction.NONE,
     name: str | None = None,
     display_name: str | None = None,
@@ -228,10 +231,10 @@ def tool_meta(
     description: str | None = None,
     strict: bool = False,
     registry: ToolRegistry | None = None,
-):
+) -> Callable[[_F], _F]:
     """Decorator that declares tool metadata on the callable and registers it."""
 
-    def decorator(func):  # type: ignore[no-untyped-def]
+    def decorator(func: _F) -> _F:
         tool_name = name or getattr(func, "__name__", None)
         if tool_name:
             meta = ToolMeta(
@@ -266,7 +269,7 @@ def tool_meta(
 
 
 def creates_artifact(
-    result_class: type[Any] | tuple[type[Any], ...],
+    result_class: type[BaseModel] | tuple[type[BaseModel], ...],
     *,
     artifact_type: ArtifactType,
     display_name: str | None = None,
@@ -286,7 +289,7 @@ def creates_artifact(
 
 
 def updates_artifact(
-    result_class: type[Any] | tuple[type[Any], ...],
+    result_class: type[BaseModel] | tuple[type[BaseModel], ...],
     *,
     artifact_type: ArtifactType,
     display_name: str | None = None,
@@ -306,7 +309,7 @@ def updates_artifact(
 
 
 def deletes_artifact(
-    result_class: type[Any] | tuple[type[Any], ...],
+    result_class: type[BaseModel] | tuple[type[BaseModel], ...],
     *,
     artifact_type: ArtifactType,
     display_name: str | None = None,
@@ -326,7 +329,7 @@ def deletes_artifact(
 
 
 def reads_artifact(
-    result_class: type[Any] | tuple[type[Any], ...],
+    result_class: type[BaseModel] | tuple[type[BaseModel], ...],
     *,
     artifact_type: ArtifactType | None = None,
     display_name: str | None = None,
@@ -345,6 +348,36 @@ def reads_artifact(
     )
 
 
+def wrap_tool_result(value: object | None) -> ToolCallResult | None:
+    """Wrap a parsed typed result or raw string in the wire ``ToolCallResult`` root."""
+    if value is None:
+        return None
+    if isinstance(value, ToolCallResult):
+        return value
+    if isinstance(value, str):
+        return ToolCallResult(root=value)
+    return ToolCallResult.model_validate(value)
+
+
+def tool_result_failure_message(result: object | None) -> str | None:
+    """Return the failure message from a tool result payload, when it reports one."""
+    payload: object = getattr(result, "root", result)
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except Exception:
+            return None
+    if isinstance(payload, dict):
+        if payload.get("success") is False:
+            message = payload.get("message") or payload.get("error")
+            return str(message) if message else "Tool call failed"
+        return None
+    if payload is not None and getattr(payload, "success", True) is False:
+        message = getattr(payload, "message", None) or getattr(payload, "error", None)
+        return str(message) if message else "Tool call failed"
+    return None
+
+
 class ToolResultParser:
     """Shared logic for parsing tool results and converting them to tool-call segments."""
 
@@ -355,7 +388,7 @@ class ToolResultParser:
 
     def __init__(self, registry: ToolRegistry | None = None) -> None:
         self.logger = logging.getLogger(__name__)
-        self._cache: dict[str, Any] = {}
+        self._cache: dict[tuple[str, str], BaseModel] = {}
         self._registry = registry or _DEFAULT_REGISTRY
 
     def get_display_name(self, tool_name: str | None) -> str:
@@ -369,7 +402,7 @@ class ToolResultParser:
         tool_name: str | None,
         result_json: str | ToolCallResult | None,
         session_id: str | None = None,
-    ) -> ToolCallResult | None:
+    ) -> BaseModel | None:
         if not tool_name or not result_json:
             return None
 
@@ -380,8 +413,9 @@ class ToolResultParser:
             else:
                 return result_json
 
-        if result_json in self._cache:
-            return self._cache[result_json]
+        cache_key = (tool_name, result_json)
+        if cache_key in self._cache:
+            return self._cache[cache_key]
 
         meta = self._registry.get_tool_meta(tool_name)
         result_class = meta.result_class if meta else ToolCallResult
@@ -397,7 +431,7 @@ class ToolResultParser:
         if not isinstance(result_data, dict):
             return None
 
-        def normalize_enums(obj: Any) -> Any:
+        def normalize_enums(obj: object) -> object:
             if isinstance(obj, list):
                 return [normalize_enums(item) for item in obj]
             if isinstance(obj, dict):
@@ -425,20 +459,15 @@ class ToolResultParser:
         candidates = result_class if isinstance(result_class, tuple) else (result_class,)
         last_error: Exception | None = None
         for candidate in candidates:
+            if candidate is None:
+                continue
             try:
-                if candidate is ToolCallResult:
-                    parsed_result = ToolCallResult.model_validate(result_data)
-                elif candidate and hasattr(candidate, "model_validate"):
-                    parsed_result = candidate.model_validate(result_data)
-                elif candidate:
-                    parsed_result = candidate(**result_data)
-                else:
-                    continue
+                parsed_result = candidate.model_validate(result_data)
             except Exception as exc:
                 last_error = exc
                 continue
             self._evict_parse_cache()
-            self._cache[result_json] = parsed_result
+            self._cache[cache_key] = parsed_result
             return parsed_result
 
         if last_error is not None:
@@ -452,7 +481,7 @@ class ToolResultParser:
     def convert_tool_to_segments(
         self,
         tool_name: str | None,
-        tool_args: Any,
+        tool_args: dict[str, Any] | None,
         result: ToolCallResult | str | None,
         tool_call_id: str | None,
         tool_call_error: str | None = None,
@@ -463,18 +492,24 @@ class ToolResultParser:
 
         error_message = tool_call_error
         actual_error = bool(error_message)
+        parsed: BaseModel | None = None
 
         if not actual_error and result and tool_name:
-            parsed = self.parse_tool_result(tool_name, result, session_id=session_id)
-            if parsed and getattr(parsed, "success", True) is False:
+            try:
+                parsed = self.parse_tool_result(tool_name, result, session_id=session_id)
+            except Exception as exc:
+                self.logger.warning("Failed to parse tool result for %s: %s", tool_name, exc)
+            failure = tool_result_failure_message(parsed if parsed is not None else result)
+            if failure:
                 actual_error = True
-                raw_error_msg = getattr(parsed, "message", None) or getattr(parsed, "error", None)
-                error_message = str(raw_error_msg) if raw_error_msg else None
+                error_message = failure
         elif actual_error and result and not error_message:
             if isinstance(result, ToolCallResult):
                 error_message = str(result.root) if result.root else None
             else:
                 error_message = result
+
+        final_result = wrap_tool_result(parsed if parsed is not None else result)
 
         segments.append(
             ChatMessageSegment(
@@ -486,9 +521,7 @@ class ToolResultParser:
                     status=ToolCallStatus.ERROR if actual_error else ToolCallStatus.COMPLETED,
                     tool_call_error=error_message,
                     error=error_message,
-                    result=result
-                    if isinstance(result, ToolCallResult)
-                    else (ToolCallResult(root=result) if result else None),
+                    result=final_result,
                 )
             )
         )

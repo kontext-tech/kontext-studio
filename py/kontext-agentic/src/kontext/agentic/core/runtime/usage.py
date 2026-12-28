@@ -19,6 +19,12 @@ def _call_total(usage: ModelUsage) -> int:
     return usage.total_tokens or usage.input_tokens + usage.output_tokens
 
 
+def _as_int(value: object) -> int:
+    if isinstance(value, int):
+        return value
+    return 0
+
+
 def call_token_usage(usage: ModelUsage) -> RunTokenUsage:
     """Map one model call's usage to the wire payload."""
     return RunTokenUsage(
@@ -60,6 +66,37 @@ class UsageAccumulator:
                 self.cost = (self.cost or 0.0) + usage.cost
             self.last_context_tokens = usage.input_tokens + usage.output_tokens
         return call_token_usage(usage)
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "total_tokens": self.total_tokens,
+            "cache_read_tokens": self.cache_read_tokens,
+            "cache_write_tokens": self.cache_write_tokens,
+            "reasoning_tokens": self.reasoning_tokens,
+            "cost": self.cost,
+            "last_context_tokens": self.last_context_tokens,
+            "saw_usage": self.saw_usage,
+        }
+
+    @classmethod
+    def from_dict(cls, data: object) -> UsageAccumulator:
+        if not isinstance(data, dict):
+            return cls()
+        cost = data.get("cost")
+        last_context = data.get("last_context_tokens")
+        return cls(
+            input_tokens=_as_int(data.get("input_tokens")),
+            output_tokens=_as_int(data.get("output_tokens")),
+            total_tokens=_as_int(data.get("total_tokens")),
+            cache_read_tokens=_as_int(data.get("cache_read_tokens")),
+            cache_write_tokens=_as_int(data.get("cache_write_tokens")),
+            reasoning_tokens=_as_int(data.get("reasoning_tokens")),
+            cost=float(cost) if isinstance(cost, (int, float)) else None,
+            last_context_tokens=_as_int(last_context) if isinstance(last_context, int) else None,
+            saw_usage=bool(data.get("saw_usage", False)),
+        )
 
     def aggregated(self) -> RunTokenUsage | None:
         """Run-level usage payload (context tokens attached when known)."""

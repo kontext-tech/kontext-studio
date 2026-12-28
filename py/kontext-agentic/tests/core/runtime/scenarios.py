@@ -516,7 +516,7 @@ async def assert_persistence_reflection_contract(
     """The neutral store must reflect the run (persist-before-surface).
 
     Verdicts that must hold:
-    - a paused run persists the harness blob before the pause is surfaced
+    - a paused run persists the runtime state before the pause is surfaced
       (persist-before-surface rule) and also snapshots the partial
       conversation (store-only history stays intact across a mid-pause reload);
     - a completed run persists the authoritative conversation snapshot in wire
@@ -539,7 +539,7 @@ async def assert_persistence_reflection_contract(
     pause_events = await collect_events(system, pause_scenario)
     assert RunEvent.RUNPAUSED in event_types(pause_events)
     assert await store.load_runtime_state(pause_scenario.session_id) is not None, (
-        "the paused run's harness state must be durable before the pause surfaces"
+        "the paused run's runtime state must be durable before the pause surfaces"
     )
     paused_snapshot = await store.list_messages(pause_scenario.session_id)
     assert paused_snapshot, "paused run must snapshot the partial conversation"

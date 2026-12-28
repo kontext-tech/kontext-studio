@@ -10,7 +10,7 @@ semantics (see docs/ai/harness-abstraction.md):
   end-of-stream sentinel last, and never evicts critical events (pause/error)
   — a pause can never be lost behind a burst of stream events.
 
-Adapters may plug their own producer threading into `BoundedEventQueue.offer`
+Producers may plug their own threading into `BoundedEventQueue.offer`
 (`call_soon_threadsafe` offloads, direct async producers, ...); the consumer
 side policy is identical for every run.
 """
@@ -22,7 +22,6 @@ import logging
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
 
 from kontext.schema import (
     ContentDeltaEventData,
@@ -120,7 +119,7 @@ class EventBuffer:
         return None
 
 
-class BoundedEventQueue:
+class BoundedEventQueue[T]:
     """Bounded queue of run events between a producer and the consumer loop.
 
     ``offer`` runs on the consumer loop (``call_soon_threadsafe`` for
@@ -139,14 +138,14 @@ class BoundedEventQueue:
         self,
         *,
         maxsize: int = 10_000,
-        is_critical: Callable[[Any], bool] | None = None,
+        is_critical: Callable[[T], bool] | None = None,
     ) -> None:
-        self._items: deque[Any] = deque(maxlen=maxsize)
+        self._items: deque[T] = deque(maxlen=maxsize)
         self._activity = asyncio.Event()
         self._dropped = 0
         self._is_critical = is_critical
 
-    def offer(self, item: Any) -> None:
+    def offer(self, item: T) -> None:
         """Enqueue *item* (invoked on the consumer loop)."""
         if len(self._items) == self._items.maxlen:
             self._dropped += 1
@@ -159,7 +158,7 @@ class BoundedEventQueue:
         self._items.append(item)
         self._activity.set()
 
-    async def take(self, poll_timeout: float = 1.0) -> Any:
+    async def take(self, poll_timeout: float = 1.0) -> T:
         """Await the next event; raises ``TimeoutError`` while still empty."""
         while not self._items:
             self._activity.clear()

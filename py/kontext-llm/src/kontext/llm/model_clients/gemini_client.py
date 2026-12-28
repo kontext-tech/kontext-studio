@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import contextlib
 import os
-from collections.abc import AsyncIterator
-from typing import Any
+from collections.abc import AsyncIterable, AsyncIterator
+from typing import TYPE_CHECKING, Protocol, cast
 
 from kontext.common.contracts import (
     ModelCompleted,
@@ -24,7 +24,24 @@ from kontext.common.contracts import (
 )
 from kontext.llm.provider_definitions import get_project_id_env_var, get_region_env_var
 
-from .base import ModelClientSettings, as_int, field_of, new_tool_call_id
+from .base import ModelClientSettings, as_int, as_sequence, field_of, new_tool_call_id
+from .errors import failed_from_exception
+
+if TYPE_CHECKING:
+    from google.genai import Client as GenaiClient
+    from google.genai import types as genai_types
+
+
+class _GenaiTypes(Protocol):
+    Content: type[genai_types.Content]
+    Part: type[genai_types.Part]
+    FunctionCall: type[genai_types.FunctionCall]
+    FunctionResponse: type[genai_types.FunctionResponse]
+    FunctionDeclaration: type[genai_types.FunctionDeclaration]
+    Schema: type[genai_types.Schema]
+    Tool: type[genai_types.Tool]
+    GenerateContentConfig: type[genai_types.GenerateContentConfig]
+
 
 __all__ = [
     "GeminiClient",
@@ -47,7 +64,7 @@ _STOP_REASONS: dict[str, ModelStopReason] = {
 }
 
 
-def _require_genai_types() -> Any:
+def _require_genai_types() -> _GenaiTypes:
     try:
         from google.genai import types
     except ImportError as exc:
@@ -55,25 +72,28 @@ def _require_genai_types() -> Any:
             "Gemini provider requires additional dependencies: install the 'gemini' "
             f"provider extra (e.g. kontext-llm[gemini] or kontext-studio[gemini]). {exc}"
         ) from exc
-    return types
+    return cast(_GenaiTypes, types)
 
 
-def build_gemini_contents(request: ModelRequest) -> list[Any]:
+def build_gemini_contents(request: ModelRequest) -> list[genai_types.Content]:
     """Translate neutral messages to google-genai ``Content`` objects."""
     types = _require_genai_types()
-    contents: list[Any] = []
+    contents: list[genai_types.Content] = []
     for message in request.messages:
         role, parts = _gemini_role_and_parts(message, types)
         if not parts:
             continue
         if contents and contents[-1].role == role:
-            contents[-1] = types.Content(role=role, parts=[*contents[-1].parts, *parts])
+            existing_parts = contents[-1].parts or []
+            contents[-1] = types.Content(role=role, parts=[*existing_parts, *parts])
         else:
             contents.append(types.Content(role=role, parts=parts))
     return contents
 
 
-def _gemini_role_and_parts(message: ModelMessage, types: Any) -> tuple[str, list[Any]]:
+def _gemini_role_and_parts(
+    message: ModelMessage, types: _GenaiTypes
+) -> tuple[str, list[genai_types.Part]]:
     if message.role == "assistant":
         if message.provider_state is not None:
             native_parts = message.provider_state.get("parts")
@@ -82,7 +102,7 @@ def _gemini_role_and_parts(message: ModelMessage, types: Any) -> tuple[str, list
                     types.Part.model_validate(part) if isinstance(part, dict) else part
                     for part in native_parts
                 ]
-        parts: list[Any] = []
+        parts: list[genai_types.Part] = []
         for part in message.parts:
             if isinstance(part, TextPart) and part.text:
                 parts.append(types.Part.from_text(text=part.text))
@@ -120,33 +140,35 @@ def _gemini_role_and_parts(message: ModelMessage, types: Any) -> tuple[str, list
     return "user", parts
 
 
-def build_gemini_config(request: ModelRequest, settings: ModelClientSettings) -> Any:
+def build_gemini_config(
+    request: ModelRequest, settings: ModelClientSettings
+) -> genai_types.GenerateContentConfig | None:
     """Build the ``GenerateContentConfig`` for one request (or ``None``)."""
     types = _require_genai_types()
-    config_kwargs: dict[str, Any] = {}
-    if request.system:
-        config_kwargs["system_instruction"] = request.system
     max_tokens = (
         request.max_tokens if request.max_tokens is not None else settings.default_max_tokens
     )
-    if max_tokens is not None:
-        config_kwargs["max_output_tokens"] = max_tokens
+    tools: list[genai_types.Tool] | None = None
     if request.tools:
         declarations = [
             types.FunctionDeclaration(
                 name=tool.name,
                 description=tool.description,
-                parameters=tool.parameters,
+                parameters=types.Schema.model_validate(tool.parameters),
             )
             for tool in request.tools
         ]
-        config_kwargs["tools"] = [types.Tool(function_declarations=declarations)]
-    if not config_kwargs:
+        tools = [types.Tool(function_declarations=declarations)]
+    if not request.system and max_tokens is None and tools is None:
         return None
-    return types.GenerateContentConfig(**config_kwargs)
+    return types.GenerateContentConfig(
+        system_instruction=request.system or None,
+        max_output_tokens=max_tokens,
+        tools=tools,
+    )
 
 
-def extract_gemini_usage(metadata: Any) -> ModelUsage | None:
+def extract_gemini_usage(metadata: object) -> ModelUsage | None:
     if metadata is None:
         return None
     input_tokens = as_int(field_of(metadata, "prompt_token_count"))
@@ -174,26 +196,30 @@ def _map_stop_reason(raw: str | None, *, has_tool_calls: bool) -> ModelStopReaso
     return mapped
 
 
-async def translate_gemini_stream(stream: Any) -> AsyncIterator[ModelStreamEvent]:
+async def translate_gemini_stream(
+    stream: AsyncIterable[object],
+) -> AsyncIterator[ModelStreamEvent]:
     usage: ModelUsage | None = None
     finish_reason: str | None = None
-    provider_parts: list[dict[str, Any]] = []
+    provider_parts: list[dict[str, object]] = []
     saw_tool_calls = False
 
     async for chunk in stream:
-        candidates = field_of(chunk, "candidates") or []
+        candidates = as_sequence(field_of(chunk, "candidates"))
         if candidates:
             candidate = candidates[0]
             content = field_of(candidate, "content")
             parts = field_of(content, "parts") if content is not None else None
-            for part in parts or []:
+            for part in as_sequence(parts):
                 function_call = field_of(part, "function_call")
+                tool_call_id: str | None = None
                 if function_call is not None:
                     saw_tool_calls = True
+                    tool_call_id = str(field_of(function_call, "id") or new_tool_call_id())
                     raw_args = field_of(function_call, "args")
                     arguments = dict(raw_args) if isinstance(raw_args, dict) else {}
                     yield ToolCallCompleted(
-                        tool_call_id=str(field_of(function_call, "id") or new_tool_call_id()),
+                        tool_call_id=tool_call_id,
                         tool_name=str(field_of(function_call, "name") or ""),
                         arguments=arguments,
                     )
@@ -208,6 +234,10 @@ async def translate_gemini_stream(stream: Any) -> AsyncIterator[ModelStreamEvent
                 if callable(dump):
                     dumped = dump(mode="json", exclude_none=True)
                     if isinstance(dumped, dict):
+                        if tool_call_id is not None:
+                            dumped_call = dumped.get("function_call")
+                            if isinstance(dumped_call, dict) and not dumped_call.get("id"):
+                                dumped_call["id"] = tool_call_id
                         provider_parts.append(dumped)
             finish = field_of(candidate, "finish_reason")
             if finish is not None:
@@ -232,7 +262,7 @@ class GeminiClient:
     def __init__(self, settings: ModelClientSettings) -> None:
         self.settings = settings
 
-    def _make_client(self) -> Any:
+    def _make_client(self) -> GenaiClient:
         _require_genai_types()
         from google import genai
 
@@ -243,23 +273,21 @@ class GeminiClient:
             location_var = get_region_env_var(settings.provider) or "GOOGLE_CLOUD_LOCATION"
             project = resolved.project_id or os.getenv(project_var)
             location = resolved.location or os.getenv(location_var)
-            kwargs: dict[str, Any] = {
-                "vertexai": True,
-                "project": project,
-                "location": location,
-            }
-            if settings.api_key:
-                kwargs["api_key"] = settings.api_key
-            return genai.Client(**kwargs)
+            return genai.Client(
+                vertexai=True,
+                project=project,
+                location=location,
+                api_key=settings.api_key,
+            )
         if not settings.api_key:
             raise ValueError(f"Provider '{settings.provider}' requires an API key")
-        kwargs = {"api_key": settings.api_key}
-        if settings.base_url:
-            kwargs["http_options"] = {"base_url": settings.base_url}
-        return genai.Client(**kwargs)
+        return genai.Client(
+            api_key=settings.api_key,
+            http_options={"base_url": settings.base_url} if settings.base_url else None,
+        )
 
     async def stream(self, request: ModelRequest) -> AsyncIterator[ModelStreamEvent]:
-        client: Any = None
+        client: GenaiClient | None = None
         try:
             contents = build_gemini_contents(request)
             config = build_gemini_config(request, self.settings)
@@ -272,8 +300,6 @@ class GeminiClient:
             async for event in translate_gemini_stream(stream):
                 yield event
         except Exception as exc:
-            from .errors import failed_from_exception
-
             failure: ModelFailed = failed_from_exception(exc)
             yield failure
         finally:

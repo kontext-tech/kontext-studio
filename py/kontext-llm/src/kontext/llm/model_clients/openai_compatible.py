@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterable, AsyncIterator
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from kontext.common.contracts import (
     ModelCompleted,
@@ -36,11 +36,15 @@ from kontext.llm.provider_resolution import normalize_reasoning_kwargs
 from .base import (
     ModelClientSettings,
     as_int,
+    as_sequence,
     field_of,
     new_tool_call_id,
     parse_tool_arguments,
 )
 from .errors import failed_from_exception
+
+if TYPE_CHECKING:
+    from openai import AsyncAzureOpenAI, AsyncOpenAI
 
 __all__ = [
     "OpenAIClient",
@@ -172,7 +176,7 @@ def build_openai_request_kwargs(
     return kwargs
 
 
-def extract_openai_usage(usage: Any) -> ModelUsage | None:
+def extract_openai_usage(usage: object) -> ModelUsage | None:
     """Normalize an OpenAI-style usage object to ``ModelUsage``."""
     if usage is None:
         return None
@@ -205,7 +209,9 @@ def _map_stop_reason(raw: str | None, *, has_tool_calls: bool) -> ModelStopReaso
     return mapped
 
 
-async def translate_chat_stream(stream: Any) -> AsyncIterator[ModelStreamEvent]:
+async def translate_chat_stream(
+    stream: AsyncIterable[object],
+) -> AsyncIterator[ModelStreamEvent]:
     """Translate OpenAI chat-completion chunks into neutral stream events."""
     pending: dict[int, _PendingToolCall] = {}
     usage: ModelUsage | None = None
@@ -217,7 +223,7 @@ async def translate_chat_stream(stream: Any) -> AsyncIterator[ModelStreamEvent]:
             extracted = extract_openai_usage(chunk_usage)
             if extracted is not None:
                 usage = extracted
-        choices = field_of(chunk, "choices") or []
+        choices = as_sequence(field_of(chunk, "choices"))
         for choice in choices:
             delta = field_of(choice, "delta")
             if delta is not None:
@@ -227,7 +233,7 @@ async def translate_chat_stream(stream: Any) -> AsyncIterator[ModelStreamEvent]:
                 reasoning = field_of(delta, "reasoning_content", "reasoning")
                 if isinstance(reasoning, str) and reasoning:
                     yield ReasoningDelta(text=reasoning)
-                for position, tool_call in enumerate(field_of(delta, "tool_calls") or []):
+                for position, tool_call in enumerate(as_sequence(field_of(delta, "tool_calls"))):
                     index = field_of(tool_call, "index")
                     slot = index if isinstance(index, int) else position
                     entry = pending.get(slot)
@@ -267,7 +273,7 @@ class OpenAIClient:
     def __init__(self, settings: ModelClientSettings) -> None:
         self.settings = settings
 
-    def _make_client(self) -> Any:
+    def _make_client(self) -> AsyncOpenAI | AsyncAzureOpenAI:
         settings = self.settings
         if settings.adapter_type == "azure_native":
             from openai import AsyncAzureOpenAI

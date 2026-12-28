@@ -1,9 +1,8 @@
 """Versioned runtime session-state document.
 
-The runtime owns this JSON document. ``SessionPersistence`` stores it opaquely
-(the state row is renamed to ``agent_runtime_states`` in the composition-switch
-commit). Payloads that cannot be parsed or carry an older schema version are
-treated as absent state — old Agno blobs are intentionally not migrated.
+The runtime owns this JSON document; ``SessionPersistence`` stores it opaquely
+(`agent_runtime_states`). Payloads that cannot be parsed or carry an older
+schema version are treated as absent state — old Agno blobs are not migrated.
 """
 
 from __future__ import annotations
@@ -17,6 +16,7 @@ from uuid import uuid4
 from kontext.common.contracts import (
     ModelContentPart,
     ModelMessage,
+    ModelMessageRole,
     ReasoningPart,
     TextPart,
     ToolCallPart,
@@ -52,7 +52,7 @@ class StateMessage:
 
 
 def state_message_from_parts(
-    role: Any,
+    role: ModelMessageRole,
     parts: tuple[ModelContentPart, ...] = (),
     *,
     provider_state: dict[str, Any] | None = None,
@@ -87,7 +87,7 @@ def _serialize_part(part: ModelContentPart) -> dict[str, Any]:
     return {"type": "unknown"}
 
 
-def _deserialize_part(data: Any) -> ModelContentPart | None:
+def _deserialize_part(data: object) -> ModelContentPart | None:
     if not isinstance(data, dict):
         return None
     part_type = data.get("type")
@@ -127,7 +127,7 @@ def serialize_messages(messages: list[StateMessage]) -> list[dict[str, Any]]:
     return serialized
 
 
-def deserialize_messages(raw: Any) -> list[StateMessage]:
+def deserialize_messages(raw: object) -> list[StateMessage]:
     messages: list[StateMessage] = []
     if not isinstance(raw, list):
         return messages
@@ -170,7 +170,7 @@ class UsageSnapshot:
         }
 
     @classmethod
-    def from_dict(cls, data: Any) -> UsageSnapshot:
+    def from_dict(cls, data: object) -> UsageSnapshot:
         if not isinstance(data, dict):
             return cls()
         return cls(
@@ -180,7 +180,7 @@ class UsageSnapshot:
         )
 
 
-def _as_optional_int(value: Any) -> int | None:
+def _as_optional_int(value: object) -> int | None:
     return value if isinstance(value, int) else None
 
 

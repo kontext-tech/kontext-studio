@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.protocols import ModelClient
+from kontext.common.utils.enum_utils import enum_value
 from kontext.schema import ModelReasoningEffort
 
 from ..context_window import catalog_model_definition
 from ..provider_definitions import (
+    ADAPTER_DEFAULT_PROVIDER,
     SUPPORTED_PROVIDERS,
     get_connection_adapter_type,
     split_provider_prefix,
@@ -28,6 +30,9 @@ from .base import ModelClientSettings
 from .bedrock_client import create_bedrock_client
 from .gemini_client import create_gemini_client
 from .openai_compatible import create_openai_client
+
+if TYPE_CHECKING:
+    from ..service import LanguageModelService
 
 __all__ = [
     "ModelClientSettings",
@@ -49,7 +54,25 @@ _ADAPTER_CLIENT_FACTORIES: dict[str, ModelClientFactory] = {
 }
 
 
-def _runtime_model_id(model_id: str, provider: str, service: Any) -> str:
+def _declared_adapters() -> set[str]:
+    declared: set[str] = set()
+    for adapter in ADAPTER_DEFAULT_PROVIDER:
+        value = enum_value(adapter)
+        if value:
+            declared.add(value)
+    return declared
+
+
+_DECLARED_ADAPTERS = _declared_adapters()
+if set(_ADAPTER_CLIENT_FACTORIES) != _DECLARED_ADAPTERS:
+    raise RuntimeError(
+        "Model client factory registry does not match provider definitions: "
+        f"missing={sorted(_DECLARED_ADAPTERS - set(_ADAPTER_CLIENT_FACTORIES))}, "
+        f"extra={sorted(set(_ADAPTER_CLIENT_FACTORIES) - _DECLARED_ADAPTERS)}"
+    )
+
+
+def _runtime_model_id(model_id: str, provider: str, service: LanguageModelService) -> str:
     """Resolve the provider's runtime model name for a catalog/custom id.
 
     Local runtimes rename models (e.g. Ollama's ``gemma4:26b-a4b`` for the

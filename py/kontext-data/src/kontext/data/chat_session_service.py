@@ -449,8 +449,8 @@ class ChatSessionDataService(ProjectDataService):
             chat_session.updated_by = user_id
             session.flush()
 
-            # Harness run-state cascade: drop the neutral run-state rows
-            # (message snapshot, harness blob) in this same transaction.
+            # Run-state cascade: drop the neutral run-state rows
+            # (message snapshot, runtime state document) in this same transaction.
             # Keeping them would resurrect history via the store-first read
             # path after the chat session is gone.
             delete_run_state_rows(session, str(chat_session_id))

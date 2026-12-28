@@ -10,13 +10,22 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Any
 
+from pydantic import BaseModel
+
 from kontext.agentic.core.client_policy import (
     should_emit_reasoning_to_client,
     should_emit_tool_call_to_client,
     should_include_tool_call_details_for_client,
 )
 from kontext.agentic.core.streaming import EventBuffer
-from kontext.agentic.core.tools import ToolResultParser
+from kontext.agentic.core.tools import (
+    ToolMeta,
+    ToolResultParser,
+    get_tool_meta,
+    get_tool_meta_by_display_name,
+    tool_result_failure_message,
+    wrap_tool_result,
+)
 from kontext.schema import (
     ContentDeltaEventData,
     EventData,
@@ -40,7 +49,6 @@ __all__ = [
     "RunAttribution",
     "buffer_events",
     "content_event",
-    "run_cancelled_event",
     "run_completed_event",
     "run_error_event",
     "run_paused_event",
@@ -116,28 +124,24 @@ def tool_call_for_wire(
 ) -> ToolCall:
     """Build a wire ``ToolCall`` with display name, parsed result and policy gating."""
     include_details = should_include_tool_call_details_for_client()
-    meta = _tool_meta(tool_parser, tool_name)
+    meta = _tool_meta(tool_name)
     is_external = bool(meta and meta.external_execution)
     explicit_emit_result = bool(meta and meta.emit_result)
     display_name = tool_parser.get_display_name(tool_name)
 
-    parsed_result: ToolCallResult | None = None
+    parsed_result: BaseModel | None = None
     if tool_name and result_text is not None:
         try:
             parsed_result = tool_parser.parse_tool_result(tool_name, result_text)
         except Exception:
             parsed_result = None
 
+    # `parse_tool_result` returns a typed result model directly for registered
+    # tools and a `ToolCallResult` root wrapper for untyped payloads.
     error_message = tool_call_error
-    if (
-        not error_message
-        and parsed_result is not None
-        and getattr(parsed_result.root, "success", True) is False
-    ):
-        error_message = (
-            getattr(parsed_result.root, "message", None)
-            or getattr(parsed_result.root, "error", None)
-            or "Tool call failed"
+    if not error_message:
+        error_message = tool_result_failure_message(
+            parsed_result if parsed_result is not None else result_text
         )
 
     include_result = (include_details or is_external or explicit_emit_result) and (
@@ -146,9 +150,9 @@ def tool_call_for_wire(
     final_result: ToolCallResult | None = None
     if include_result:
         if parsed_result is not None:
-            final_result = parsed_result
+            final_result = wrap_tool_result(parsed_result)
         elif result_text is not None:
-            final_result = ToolCallResult(root=result_text)
+            final_result = wrap_tool_result(result_text)
 
     include_args = (include_details or is_external) and (not error_message or include_details)
     return ToolCall(
@@ -160,9 +164,7 @@ def tool_call_for_wire(
     )
 
 
-def _tool_meta(tool_parser: ToolResultParser, tool_name: str) -> Any:
-    from kontext.agentic.core.tools import get_tool_meta, get_tool_meta_by_display_name
-
+def _tool_meta(tool_name: str) -> ToolMeta | None:
     return get_tool_meta(tool_name) or get_tool_meta_by_display_name(tool_name)
 
 
@@ -225,15 +227,6 @@ def run_error_event(message: str) -> SimpleRunEvent:
         event_type=RunEvent.RUNERROR,
         content=message,
         error_details=message,
-        done=True,
-    )
-
-
-def run_cancelled_event(reason: str | None = None) -> SimpleRunEvent:
-    return SimpleRunEvent(
-        event_type=RunEvent.RUNCANCELLED,
-        content="Run was cancelled",
-        error_details=reason,
         done=True,
     )
 

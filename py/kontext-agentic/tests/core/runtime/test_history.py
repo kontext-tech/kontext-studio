@@ -10,7 +10,7 @@ from kontext.agentic.core.runtime.history import (
     build_trace_record,
 )
 from kontext.agentic.core.runtime.state import StateMessage, state_message_from_parts
-from kontext.agentic.core.tools import ToolResultParser
+from kontext.agentic.core.tools import ToolRegistry, ToolResultParser
 from kontext.common.contracts import (
     AgentConfig,
     CompactionSettings,
@@ -23,6 +23,7 @@ from kontext.schema import (
     ChatMessageType,
     ChatTextSegment,
     ChatToolCallSegment,
+    DiscoveryResult,
     RunTokenUsage,
     ToolCallStatus,
 )
@@ -249,3 +250,70 @@ def test_trace_record_round_trips_with_nested_segments_and_usage() -> None:
         segment.root.content for segment in segments if isinstance(segment.root, ChatTextSegment)
     ]
     assert nested_text == ["SQL agent final answer"]
+
+
+def test_snapshot_parses_registered_tool_results_into_typed_models() -> None:
+    registry = ToolRegistry()
+    registry.register_tool(name="typed_discovery", result_class=DiscoveryResult)
+    parser = ToolResultParser(registry=registry)
+    payload = json.dumps(
+        {"success": True, "message": "found", "query": "active customers", "type": "discovery"}
+    )
+    messages = [
+        _user("how many active customers?"),
+        _assistant_tools(("c1", "typed_discovery")),
+        _tool_result("c1", "typed_discovery", payload),
+    ]
+
+    snapshot = build_snapshot_messages(
+        state_messages=messages,
+        traces={},
+        system_instructions=None,
+        tool_parser=parser,
+        session_id="typed-snapshot",
+    )
+
+    tool_segment = next(
+        segment.root
+        for message in snapshot
+        for segment in message.segments
+        if isinstance(segment.root, ChatToolCallSegment)
+    )
+    assert tool_segment.result is not None
+    assert isinstance(tool_segment.result.root, DiscoveryResult)
+    assert tool_segment.result.root.query == "active customers"
+
+
+def test_history_trimming_tool_calls_drops_stale_provider_state() -> None:
+    from kontext.common.contracts import ModelMessage
+
+    messages = [
+        StateMessage(
+            id="m1",
+            message=ModelMessage(
+                role="assistant",
+                parts=(
+                    TextPart(text="Checking..."),
+                    ToolCallPart(tool_call_id="c1", tool_name="search", arguments={}),
+                ),
+                provider_state={"content": [{"type": "tool_use", "id": "c1"}]},
+            ),
+        ),
+        _tool_result("c1", "search", '{"success": true}'),
+        _user("u2"),
+    ]
+
+    retained = build_model_messages(
+        messages,
+        config=AgentConfig(summary=False, num_history_runs=1),
+    )
+    assert retained[0].provider_state == {"content": [{"type": "tool_use", "id": "c1"}]}
+
+    trimmed = build_model_messages(
+        messages,
+        config=AgentConfig(summary=False, num_history_runs=1, max_tool_calls_from_history=0),
+    )
+    assert trimmed[0].role == "assistant"
+    assert trimmed[0].provider_state is None
+    assert [part.text for part in trimmed[0].parts if isinstance(part, TextPart)] == ["Checking..."]
+    assert all(not isinstance(part, ToolCallPart) for part in trimmed[0].parts)

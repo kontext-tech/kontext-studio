@@ -106,7 +106,7 @@ async def test_message_seq_falls_back_to_enumeration_order(service) -> None:
 @pytest.mark.asyncio
 async def test_chat_session_delete_cascades_run_state(service) -> None:
     """DoD: deleting a chat session removes the message snapshot and the
-    harness-internal blob in the same transaction."""
+    runtime state document in the same transaction."""
     svc, session_scope = service
 
     chat_session_id = str(uuid4())  # dashed UUID string, as chat sessions key run state
@@ -152,12 +152,12 @@ async def test_chat_session_delete_cascades_run_state(service) -> None:
 
 
 @pytest.mark.asyncio
-async def test_harness_state_blob_roundtrip(service) -> None:
+async def test_runtime_state_document_roundtrip(service) -> None:
     svc, _ = service
-    blob = '{"session_id": "s", "runs": [{"run_id": "r"}]}'
+    document = '{"schema_version": 1, "messages": []}'
     assert await svc.load_runtime_state(_SESSION_ID) is None
 
-    await svc.save_runtime_state(_SESSION_ID, blob)
-    assert await svc.load_runtime_state(_SESSION_ID) == blob
+    await svc.save_runtime_state(_SESSION_ID, document)
+    assert await svc.load_runtime_state(_SESSION_ID) == document
     await svc.save_runtime_state(_SESSION_ID, "{}")  # overwrite
     assert await svc.load_runtime_state(_SESSION_ID) == "{}"

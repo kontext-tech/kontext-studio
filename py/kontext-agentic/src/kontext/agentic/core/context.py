@@ -22,9 +22,9 @@ class ToolExecutionContext:
 
     ``tool_results`` holds typed payloads keyed by explicit result identity
     (transient/durable artifact ids), shared across tool calls of the same
-    session, typed by the :class:`ToolResultSidecar` port. Harness adapters
-    own the concrete store and inject it at scope creation; the in-memory
-    default exists for scope helpers and tests.
+    session, typed by the :class:`ToolResultSidecar` port. The runtime owns
+    the concrete store and injects it at scope creation; the in-memory default
+    exists for scope helpers and tests.
     """
 
     project_id: str

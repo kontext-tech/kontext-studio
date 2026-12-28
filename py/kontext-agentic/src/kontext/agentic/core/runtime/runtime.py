@@ -17,11 +17,11 @@ from kontext.agentic.core.shared_session_store import (
     SharedSessionStore,
     create_kontext_session_state,
 )
-from kontext.common.protocols import MessageRecord, ModelClient
+from kontext.common.protocols import MessageRecord, ModelClient, SessionPersistence
 from kontext.schema import RunEvent, SimpleRunEvent
 
 from ..context import AgentContext, ToolExecutionContext, agent_context_scope
-from ..spec import AgentSpec
+from ..spec import AgentSpec, AgentTool
 from ..system import StreamOptions
 from ..tool_results import InMemoryToolResultSidecar
 from ..tools import (
@@ -42,9 +42,9 @@ __all__ = ["AgentRuntime"]
 _UNSET = object()
 
 
-def _collect_spec_tools(spec: AgentSpec) -> list[Any]:
+def _collect_spec_tools(spec: AgentSpec) -> list[AgentTool]:
     """Flatten tools across a spec and its members (breadth-first)."""
-    tools: list[Any] = []
+    tools: list[AgentTool] = []
     queue: list[AgentSpec] = [spec]
     while queue:
         current = queue.pop(0)
@@ -58,6 +58,9 @@ _STALE_PAUSE_MESSAGE = (
     "The run may have already completed, or it predates the runtime upgrade; "
     "resend your message."
 )
+_PAUSED_RUN_MISMATCH_MESSAGE = (
+    "Received tool outputs for a different run than the paused run; resend your message."
+)
 
 
 class AgentRuntime:
@@ -65,7 +68,7 @@ class AgentRuntime:
 
     def __init__(
         self,
-        spec: Any,
+        spec: AgentSpec,
         context: AgentCreationContext,
         model_client: ModelClient,
     ) -> None:
@@ -121,9 +124,16 @@ class AgentRuntime:
 
         resume_outputs = list(opts.tool_outputs) if opts.tool_outputs else None
         resume_pause = state.pause if resume_outputs is not None else None
+        if resume_outputs is None:
+            state.pause = None
         if resume_outputs is not None and resume_pause is None:
             yield events.run_error_event(_STALE_PAUSE_MESSAGE)
             return
+        if resume_outputs is not None and resume_pause is not None and opts.run_id:
+            paused_run_id = resume_pause.get("run_id")
+            if paused_run_id and str(paused_run_id) != opts.run_id:
+                yield events.run_error_event(_PAUSED_RUN_MISMATCH_MESSAGE)
+                return
         if resume_outputs is not None and resume_pause is not None:
             await process_tool_output_artifacts(
                 project_id=str(self.context.project.id),
@@ -185,7 +195,6 @@ class AgentRuntime:
             return
 
         if conversation.status == "completed":
-            await conversation._update_rolling_summary()
             usage = conversation.usage.aggregated()
             if usage is not None:
                 state.usage = UsageSnapshot(
@@ -216,7 +225,7 @@ class AgentRuntime:
     # Persistence
     # ------------------------------------------------------------------
 
-    async def _load_state(self, session_id: str, store: Any) -> RuntimeState:
+    async def _load_state(self, session_id: str, store: SessionPersistence | None) -> RuntimeState:
         raw: str | None = None
         if store is not None and session_id:
             try:
@@ -248,7 +257,9 @@ class AgentRuntime:
         )
         SharedSessionStore(state.session_state).bind_current_execution_run_id(run_id)
 
-    async def _persist_state(self, session_id: str, store: Any, state: RuntimeState) -> None:
+    async def _persist_state(
+        self, session_id: str, store: SessionPersistence | None, state: RuntimeState
+    ) -> None:
         if store is None or not session_id:
             return
         try:
@@ -261,7 +272,7 @@ class AgentRuntime:
     async def _persist_snapshot(
         self,
         session_id: str,
-        store: Any,
+        store: SessionPersistence | None,
         state: RuntimeState,
         conversation: Conversation,
     ) -> None:

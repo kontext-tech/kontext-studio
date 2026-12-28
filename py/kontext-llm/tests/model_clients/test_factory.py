@@ -206,3 +206,12 @@ def test_resolve_context_window_unknown_model_returns_none() -> None:
     )
 
     assert resolve_context_window(binding) is None
+
+
+def test_factory_covers_every_declared_adapter_type() -> None:
+    from kontext.common.utils.enum_utils import enum_value
+    from kontext.llm.model_clients import factory
+    from kontext.llm.provider_definitions import ADAPTER_DEFAULT_PROVIDER
+
+    declared = {enum_value(adapter) for adapter in ADAPTER_DEFAULT_PROVIDER if enum_value(adapter)}
+    assert set(factory._ADAPTER_CLIENT_FACTORIES) == declared

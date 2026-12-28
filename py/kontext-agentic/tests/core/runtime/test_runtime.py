@@ -33,6 +33,8 @@ from kontext.schema import (
     ArtifactType,
     ChatMessage,
     ChatMessageType,
+    ChatToolCallSegment,
+    DiscoveryResult,
     PythonExecutionResult,
     PythonSavedTable,
     RunCompletedEventData,
@@ -500,3 +502,205 @@ def test_state_round_trip_and_usage_snapshot() -> None:
     assert restored.usage == state.usage
     assert RuntimeState.from_json('{"runs": []}') is None
     assert RuntimeState.from_json("not json") is None
+
+
+async def test_typed_tool_results_surface_failures_without_crashing() -> None:
+    def discover(query: str) -> str:
+        return DiscoveryResult(
+            success=query != "missing", message="queried", query=query
+        ).model_dump_json(by_alias=True, exclude_none=True)
+
+    decorated = tool_meta(
+        name="conf_discover", result_class=DiscoveryResult, description="discover"
+    )(discover)
+    scenario = _leaf_scenario(
+        (
+            ModelStep.call("conf_discover", query="sales"),
+            ModelStep.call("conf_discover", query="missing"),
+            ModelStep.done("done"),
+        ),
+        tools=(ScenarioTool(name="conf_discover", callable=decorated),),
+        session_id="typed-tool-session",
+    )
+    store = InMemorySessionPersistence()
+
+    events = await collect_events(build_runtime(scenario, store=store), scenario)
+
+    assert events[-1].event_type is RunEvent.RUNCOMPLETED
+    calls = completed_tool_calls(events)
+    assert [call.tool_call_error for call in calls] == [None, "queried"]
+    assert calls[0].result is not None
+    assert isinstance(calls[0].result.root, DiscoveryResult)
+    assert calls[0].result.root.success is True
+    assert calls[1].result is not None
+    assert isinstance(calls[1].result.root, DiscoveryResult)
+    assert calls[1].result.root.success is False
+
+    records = await store.list_messages("typed-tool-session")
+    messages = [ChatMessage.model_validate_json(record.message_json) for record in records]
+    tool_segments = [
+        segment.root
+        for message in messages
+        for segment in message.segments
+        if isinstance(segment.root, ChatToolCallSegment)
+    ]
+    assert any(seg.tool_call_error == "queried" for seg in tool_segments)
+
+
+async def test_tool_call_limit_emits_started_and_failed_completion() -> None:
+    recorded: list[str] = []
+    scenario = Scenario(
+        name="limit-events",
+        session_id="limit-events-session",
+        tools=(make_scenario_tool(recorded, "conf_search_catalog"),),
+        script=(
+            ModelStep.call("conf_search_catalog", query="a"),
+            ModelStep.call("conf_search_catalog", query="b"),
+            ModelStep.done(),
+        ),
+        tool_call_limit=1,
+        recorded_calls=recorded,
+    )
+
+    events = await collect_events(build_runtime(scenario), scenario)
+
+    started = [e for e in events if e.event_type is RunEvent.TOOLCALLSTARTED]
+    completed = [e for e in events if e.event_type is RunEvent.TOOLCALLCOMPLETED]
+    assert len(started) == 2
+    assert len(completed) == 2
+    last_tool = completed[-1].event_data.root.tool  # type: ignore[union-attr]
+    assert last_tool is not None
+    assert last_tool.tool_call_error is not None
+    assert "limit" in last_tool.tool_call_error
+    assert recorded == ["conf_search_catalog"]
+
+
+async def test_usage_accumulates_across_pause_and_resume() -> None:
+    store = InMemorySessionPersistence()
+    recorded: list[str] = []
+    scenario = Scenario(
+        name="pause-usage",
+        session_id="pause-usage-session",
+        tools=(make_scenario_tool(recorded, "conf_external_usage", external_execution=True),),
+        script=(
+            ModelStep.call("conf_external_usage", query="x"),
+            ModelStep.done("finished"),
+        ),
+        recorded_calls=recorded,
+    )
+    runtime = build_runtime(
+        scenario,
+        store=store,
+        default_usage=ModelUsage(input_tokens=10, output_tokens=5, total_tokens=15),
+    )
+
+    first = await collect_events(runtime, scenario)
+    paused = paused_tool_calls(first)
+    assert paused
+    paused_state = json.loads(await store.load_runtime_state("pause-usage-session") or "{}")
+    assert paused_state["pause"]["usage"]["input_tokens"] == 10
+    assert paused_state["pause"]["usage"]["output_tokens"] == 5
+
+    resumed = await collect_events(
+        runtime,
+        scenario,
+        tool_outputs=[
+            ToolCall(
+                tool_call_id=paused[0].tool_call_id,
+                tool_name="conf_external_usage",
+                result=ToolCallResult(root='{"success": true}'),
+            )
+        ],
+    )
+    assert resumed[-1].event_type is RunEvent.RUNCOMPLETED
+    assert resumed[-1].event_data is not None
+    completed = resumed[-1].event_data.root
+    assert isinstance(completed, RunCompletedEventData)
+    assert completed.usage is not None
+    assert (
+        completed.usage.input_tokens,
+        completed.usage.output_tokens,
+        completed.usage.total_tokens,
+        completed.usage.context_tokens,
+    ) == (20, 10, 30, 15)
+
+
+async def test_resume_with_unmatched_outputs_returns_error() -> None:
+    store = InMemorySessionPersistence()
+    recorded: list[str] = []
+    scenario = Scenario(
+        name="resume-mismatch",
+        session_id="resume-mismatch-session",
+        tools=(make_scenario_tool(recorded, "conf_external_mismatch", external_execution=True),),
+        script=(ModelStep.call("conf_external_mismatch", query="x"), ModelStep.done("never")),
+        recorded_calls=recorded,
+    )
+    runtime = build_runtime(scenario, store=store)
+
+    first = await collect_events(runtime, scenario)
+    assert paused_tool_calls(first)
+    resumed = await collect_events(
+        runtime,
+        scenario,
+        tool_outputs=[
+            ToolCall(
+                tool_call_id="wrong-call-id",
+                tool_name="conf_external_mismatch",
+                result=ToolCallResult(root='{"success": true}'),
+            )
+        ],
+    )
+
+    assert resumed[-1].event_type is RunEvent.RUNERROR
+    assert resumed[-1].error_details is not None
+    assert "do not match" in resumed[-1].error_details
+    state = json.loads(await store.load_runtime_state("resume-mismatch-session") or "{}")
+    assert state["pause"] is None
+
+
+async def test_resume_with_mismatched_run_id_returns_error() -> None:
+    store = InMemorySessionPersistence()
+    recorded: list[str] = []
+    scenario = Scenario(
+        name="resume-run-id-mismatch",
+        session_id="resume-run-id-session",
+        tools=(make_scenario_tool(recorded, "conf_external_run_id", external_execution=True),),
+        script=(ModelStep.call("conf_external_run_id", query="x"), ModelStep.done("never")),
+        recorded_calls=recorded,
+    )
+    runtime = build_runtime(scenario, store=store)
+
+    first = await collect_events(runtime, scenario)
+    paused = paused_tool_calls(first)
+    paused_event = next(e for e in first if e.event_type is RunEvent.RUNPAUSED)
+    assert paused
+    assert paused_event.event_data is not None
+    resume_run_id = paused_event.event_data.root.run_id  # type: ignore[union-attr]
+    output = ToolCall(
+        tool_call_id=paused[0].tool_call_id,
+        tool_name="conf_external_run_id",
+        result=ToolCallResult(root='{"success": true}'),
+    )
+
+    mismatched = [
+        event
+        async for event in runtime.stream_response(
+            "",
+            session_id="resume-run-id-session",
+            options=StreamOptions(tool_outputs=[output], run_id="different-run"),
+        )
+    ]
+
+    assert mismatched[-1].event_type is RunEvent.RUNERROR
+    assert mismatched[-1].error_details is not None
+    assert "different run" in mismatched[-1].error_details
+
+    resumed = [
+        event
+        async for event in runtime.stream_response(
+            "",
+            session_id="resume-run-id-session",
+            options=StreamOptions(tool_outputs=[output], run_id=resume_run_id),
+        )
+    ]
+    assert resumed[-1].event_type is RunEvent.RUNCOMPLETED

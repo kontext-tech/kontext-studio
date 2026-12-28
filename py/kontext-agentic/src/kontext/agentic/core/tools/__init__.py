@@ -16,7 +16,9 @@ from .registry import (
     reads_artifact,
     reset_default_tool_registry_for_tests,
     tool_meta,
+    tool_result_failure_message,
     updates_artifact,
+    wrap_tool_result,
 )
 
 __all__ = [
@@ -35,5 +37,7 @@ __all__ = [
     "reads_artifact",
     "reset_default_tool_registry_for_tests",
     "tool_meta",
+    "tool_result_failure_message",
     "updates_artifact",
+    "wrap_tool_result",
 ]

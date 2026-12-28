@@ -75,7 +75,9 @@ def test_build_gemini_contents_maps_roles_tools_and_tool_results() -> None:
     contents = build_gemini_contents(request)
 
     assert [content.role for content in contents] == ["user", "model", "user"]
+    assert contents[0].parts is not None
     assert contents[0].parts[0].text == "Find sales"
+    assert contents[1].parts is not None
     assert contents[1].parts[0].text == "Searching"
     function_call = contents[1].parts[1].function_call
     assert function_call is not None
@@ -83,6 +85,7 @@ def test_build_gemini_contents_maps_roles_tools_and_tool_results() -> None:
     assert function_call.id == "call_1"
     assert dict(function_call.args or {}) == {"q": "sales"}
     tool_parts = contents[2].parts
+    assert tool_parts is not None
     assert tool_parts[0].function_response is not None
     assert tool_parts[0].function_response.name == "search"
     assert tool_parts[0].function_response.response == {"result": '{"rows": 2}'}
@@ -108,6 +111,7 @@ def test_build_gemini_contents_replays_provider_state_parts() -> None:
     contents = build_gemini_contents(request)
 
     assert contents[0].role == "model"
+    assert contents[0].parts is not None
     function_call = contents[0].parts[0].function_call
     assert function_call is not None
     assert function_call.id == "call_9"
@@ -129,7 +133,9 @@ def test_build_gemini_config_sets_system_tokens_and_tools() -> None:
     assert config is not None
     assert config.system_instruction == "Be brief"
     assert config.max_output_tokens == 321
+    assert config.tools is not None
     declarations = config.tools[0].function_declarations
+    assert declarations is not None
     assert declarations[0].name == "search"
     assert declarations[0].description == "Find"
     assert declarations[0].parameters is not None
@@ -276,3 +282,42 @@ async def test_gemini_client_reports_missing_api_key(monkeypatch: Any) -> None:
     assert isinstance(failed, ModelFailed)
     assert failed.kind == "invalid_request"
     assert "API key" in failed.message
+
+
+async def test_translate_gemini_stream_preserves_generated_tool_call_id_in_state() -> None:
+    response = SimpleNamespace(
+        candidates=[
+            SimpleNamespace(
+                content=SimpleNamespace(
+                    parts=[
+                        types.Part(function_call=types.FunctionCall(name="search", args={"q": "x"}))
+                    ]
+                ),
+                finish_reason=types.FinishReason.STOP,
+            )
+        ],
+        usage_metadata=None,
+    )
+
+    async def _stream() -> AsyncIterator[Any]:
+        yield response
+
+    events = [event async for event in translate_gemini_stream(_stream())]
+    tool_call = next(event for event in events if isinstance(event, ToolCallCompleted))
+    completed = events[-1]
+    assert isinstance(completed, ModelCompleted)
+    assert completed.provider_state is not None
+    dumped_call = completed.provider_state["parts"][0]["function_call"]
+    assert dumped_call["id"] == tool_call.tool_call_id
+
+    contents = build_gemini_contents(
+        ModelRequest(
+            messages=(
+                ModelMessage(role="assistant", parts=(), provider_state=completed.provider_state),
+            )
+        )
+    )
+    assert contents[0].parts is not None
+    replayed_call = contents[0].parts[0].function_call
+    assert replayed_call is not None
+    assert replayed_call.id == tool_call.tool_call_id
