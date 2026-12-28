@@ -87,9 +87,7 @@ describe("ChatHeader context usage", () => {
       expect(screen.getByTestId("context-last-turn")).toHaveTextContent(
          "2.5K in · 400 out"
       );
-      expect(screen.getByTestId("context-remaining")).toHaveTextContent(
-         "258,800 tokens"
-      );
+      expect(screen.queryByTestId("context-remaining")).not.toBeInTheDocument();
    });
 
    it("distinguishes the final-call context from the full last-turn usage", async () => {
@@ -116,9 +114,6 @@ describe("ChatHeader context usage", () => {
       expect(details).toHaveTextContent("Last turn");
       expect(screen.getByTestId("context-last-turn")).toHaveTextContent(
          "14.4K in · 2K out"
-      );
-      expect(screen.getByTestId("context-remaining")).toHaveTextContent(
-         "1,041,326 tokens"
       );
    });
 
@@ -157,7 +152,7 @@ describe("ChatHeader context usage", () => {
       fireEvent.mouseEnter(screen.getByTestId("chat-context-usage"));
 
       const subAgents = await screen.findByTestId("context-sub-agents");
-      expect(subAgents).toHaveTextContent("Sub-agents");
+      expect(subAgents).toHaveTextContent("Sub-agents (session)");
       expect(subAgents).toHaveTextContent(/SQL Agent/);
       expect(subAgents).toHaveTextContent("40.2K in · 3.2K out");
    });
@@ -208,6 +203,21 @@ describe("ChatHeader context usage", () => {
       expect(screen.getByTestId("context-sub-agent-usage")).toHaveTextContent(
          "400 (40%) cached"
       );
+
+      const details = screen.getByTestId("chat-context-details");
+      const labels = [
+         "Last turn",
+         "Last turn cache",
+         "Sub-agents (session)",
+         "Session total",
+         "Cache hit"
+      ];
+      const positions = labels.map((label) =>
+         (details.textContent ?? "").indexOf(label)
+      );
+      expect(positions.every((position) => position >= 0)).toBe(true);
+      expect(new Set(positions).size).toBe(labels.length);
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
    });
 
    it("falls back to token totals when the context window is unknown", () => {

@@ -82,12 +82,14 @@ window the latest model call used. Hover over it for the breakdown:
   call (prompt + reply)**.
 - **Last turn** — prompt and reply tokens for the coordinator's model calls in
   the latest turn.
+- **Last turn cache** — cached input tokens for the coordinator in the latest
+  turn, when the provider reports them.
+- **Sub-agents (session)** — token usage for each delegated specialist across
+  the session, when reported. Each sub-agent has its own separate context.
 - **Session total** — accumulated prompt and reply tokens across every agent
   and model call in the session.
-- **Cache hit** and **Last turn cache** — cached input tokens, when the
-  provider reports them.
-- **Remaining** — tokens left in the context window.
-- **Sub-agents** — token usage for each delegated specialist, when reported.
+- **Cache hit** — cached input tokens across the session, when the provider
+  reports them.
 
 The ring turns amber at 80% of the context window and red at 95%; when the
 model's context window is unknown, the header shows session token totals
