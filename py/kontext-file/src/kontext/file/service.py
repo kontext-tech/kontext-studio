@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 from collections.abc import Sequence
@@ -17,6 +18,7 @@ from kontext.common.pagination import PaginatedResult
 from kontext.common.utils.enum_utils import safe_enum_conversion
 from kontext.common.utils.file_storage import (
     CHART_PROJECT_FILE_PREFIX,
+    GENERATED_IMAGE_PROJECT_FILE_PREFIX,
     NOTEBOOK_PROJECT_FILE_PREFIX,
     build_project_file_path,
     normalize_project_file_prefix,
@@ -24,6 +26,7 @@ from kontext.common.utils.file_storage import (
 from kontext.data.models import ProjectFile
 from kontext.jobs.events import EventService
 from kontext.schema import (
+    ArtifactProvenance,
     ChartDocument,
     DataTable,
     FileFormatType,
@@ -44,6 +47,14 @@ from .helpers import (
 from .result_materialization import FileResultMaterializationMixin
 
 logger = logging.getLogger(__name__)
+
+_IMAGE_MIME_EXTENSIONS = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/gif": "gif",
+    "image/webp": "webp",
+    "image/svg+xml": "svg",
+}
 
 
 class FileService(FileResultMaterializationMixin):
@@ -172,6 +183,61 @@ class FileService(FileResultMaterializationMixin):
             provenance=provenance_from_document_metadata(chart.metadata),
         )
         return FileUploadResponse(file=file_to_model(result))
+
+    async def create_generated_image(
+        self,
+        project_id: UUID | str,
+        image_bytes: bytes,
+        *,
+        mime_type: str = "image/png",
+        owner_id: UUID | str | None = None,
+        provenance: ArtifactProvenance | None = None,
+    ) -> FileModel:
+        """Persist generated image bytes as a content-addressed project file.
+
+        Images rendered by Python execution live in the project file store
+        (``.images``) and are referenced by id in notebook outputs and tool
+        results, instead of travelling as inline base64 payloads. Identical
+        bytes reuse one file across re-runs.
+        """
+        self._validate_project_id(project_id)
+        if not image_bytes:
+            raise ValueError("Generated image is empty")
+
+        extension = _IMAGE_MIME_EXTENSIONS.get(mime_type.lower(), "png")
+        digest = hashlib.sha256(image_bytes).hexdigest()
+        file_name = f"output-{digest[:16]}.{extension}"
+        existing = await self._data_service.get_file_by_name_and_project_id_async(
+            UUID(str(project_id)),
+            file_name,
+            GENERATED_IMAGE_PROJECT_FILE_PREFIX,
+        )
+        if existing is not None:
+            return file_to_model(existing)
+
+        uploaded = await self._storage_provider.upload_file(
+            project_id=str(project_id),
+            filename=file_name,
+            prefix=GENERATED_IMAGE_PROJECT_FILE_PREFIX,
+            content=image_bytes,
+            content_type=mime_type,
+        )
+        created = await self._data_service.create_file_async(
+            project_id=UUID(str(project_id)),
+            name=file_name,
+            prefix=GENERATED_IMAGE_PROJECT_FILE_PREFIX,
+            content_type=mime_type,
+            size=len(image_bytes),
+            file_type=FileFormatType.IMAGE,
+            uri=uploaded.uri,
+            owner_id=UUID(str(owner_id)) if owner_id is not None else None,
+            provenance=(
+                provenance.model_dump_json(by_alias=True, exclude_none=True)
+                if provenance is not None
+                else None
+            ),
+        )
+        return file_to_model(created)
 
     async def update_notebook(
         self,

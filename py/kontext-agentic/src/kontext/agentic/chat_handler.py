@@ -23,7 +23,6 @@ from kontext.schema import (
     ChatSessionModel,
     ProjectModel,
     RunEvent,
-    RunTokenUsage,
     RunUsageEventData,
     SimpleRunEvent,
     ToolCall,
@@ -63,10 +62,10 @@ async def stream_agent_response(
         except Exception as exc:
             logger.warning("Failed to load initial artifact state for chat stream: %s", exc)
 
-    last_turn_usage: RunTokenUsage | None = None
     turn_usage_inbound = 0
     turn_usage_outbound = 0
     turn_usage_cache_read = 0
+    max_context_tokens: int | None = None
     saw_turn_usage = False
     try:
         async for event in agent.stream_response(
@@ -88,8 +87,11 @@ async def stream_agent_response(
                     turn_usage_inbound += usage.input_tokens or 0
                     turn_usage_outbound += usage.output_tokens or 0
                     turn_usage_cache_read += usage.cache_read_tokens or 0
-                    if not event_root.parent_run_id:
-                        last_turn_usage = usage
+                    if usage.context_tokens is not None:
+                        max_context_tokens = max(
+                            max_context_tokens or 0,
+                            usage.context_tokens,
+                        )
 
             yield (
                 event.model_dump_json(by_alias=True, exclude_none=True, ensure_ascii=True) + "\n"
@@ -156,21 +158,11 @@ async def stream_agent_response(
                 run_id=run_id,
                 chat_session_service=chat_session_service,
                 token_usage_service=token_usage_service,
-                last_turn_tokens_inbound=(
-                    (last_turn_usage.input_tokens or 0) if last_turn_usage is not None else None
-                ),
-                last_turn_tokens_outbound=(
-                    (last_turn_usage.output_tokens or 0) if last_turn_usage is not None else None
-                ),
-                last_turn_cache_read_tokens=(
-                    (last_turn_usage.cache_read_tokens or 0)
-                    if last_turn_usage is not None
-                    else None
-                ),
+                last_turn_tokens_inbound=turn_usage_inbound,
+                last_turn_tokens_outbound=turn_usage_outbound,
+                last_turn_cache_read_tokens=turn_usage_cache_read,
                 cache_read_delta=turn_usage_cache_read,
-                context_tokens=(
-                    last_turn_usage.context_tokens if last_turn_usage is not None else None
-                ),
+                context_tokens=max_context_tokens,
                 logger_=logger,
             )
         except Exception as exc:

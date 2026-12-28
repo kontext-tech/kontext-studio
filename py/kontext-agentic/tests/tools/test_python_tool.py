@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import json
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
@@ -66,7 +67,7 @@ def test_python_tools_can_exclude_notebook_execution(sample_project) -> None:
 
 
 @pytest.mark.asyncio
-async def test_execute_python_code_runs_draft_execution_without_persisting_notebook(
+async def test_execute_python_code_runs_persisted_execution(
     sample_project,
 ) -> None:
     notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
@@ -89,7 +90,7 @@ async def test_execute_python_code_runs_draft_execution_without_persisting_noteb
     code_block = editor.add_code_block(
         "print('old')",
         language="python",
-        title="Draft code",
+        title="Saved code",
     )
     stored_content = {"value": notebook.model_dump_json(exclude_none=True, by_alias=True)}
 
@@ -121,13 +122,12 @@ async def test_execute_python_code_runs_draft_execution_without_persisting_noteb
                 message="Python execution completed successfully.",
                 error=None,
                 execution_run_id="run-123",
-                execution_mode=PythonExecutionMode.DRAFT,
+                execution_mode=PythonExecutionMode.PERSISTED,
                 outputs=[CodeExecutionOutput(CodeTextOutput(mime_type="text/plain", content="ok"))],
             ),
         )
     )
 
-    override_code = f"df = await kontext.load_data('{persistent_data_id}')\nprint('executed')"
     session_id = "chat-session-id"
     with agent_context_scope(
         AgentContext(project_id=str(sample_project.id), session_id=session_id),
@@ -136,19 +136,19 @@ async def test_execute_python_code_runs_draft_execution_without_persisting_noteb
         result_json = await tools.execute_python_code(
             notebook_id=notebook_id,
             block_id=str(code_block.root.id),
-            code=override_code,
         )
     payload = json.loads(result_json)
     assert payload["success"] is True
     assert payload["notebookId"] == notebook_id
     assert payload["executionRunId"] == "run-123"
-    assert payload["executionMode"] == "draft"
+    assert payload["executionMode"] == "persisted"
     assert payload["targetType"] == "notebook"
-    assert len(payload["actions"]) == 1
-    assert payload["actions"][0]["actionType"] == "upsertBlock"
-    assert payload["actions"][0]["payload"]["cid"] == str(code_block.root.id)
-    assert payload["actions"][0]["payload"]["data"]["outputs"][0]["content"] == "ok"
-    file_service_mock.update_notebook.assert_not_awaited()
+    # Persisted runs emit pre (isExecuting) + post (outputs) block actions.
+    assert len(payload["actions"]) == 2
+    assert payload["actions"][-1]["actionType"] == "upsertBlock"
+    assert payload["actions"][-1]["payload"]["cid"] == str(code_block.root.id)
+    assert payload["actions"][-1]["payload"]["data"]["outputs"][0]["content"] == "ok"
+    assert file_service_mock.update_notebook.await_count == 2
 
     notebook_exec_await_args = tools.python_execution_service.execute_notebook_code_async.await_args
     assert notebook_exec_await_args is not None
@@ -157,10 +157,8 @@ async def test_execute_python_code_runs_draft_execution_without_persisting_noteb
     assert execute_kwargs["notebook_id"] == notebook_id
     assert execute_kwargs["block_id"] == str(code_block.root.id)
     assert execute_kwargs["chat_session_id"] == "chat-session-id"
-    assert (
-        execute_kwargs.get("code") == override_code
-        or execute_kwargs.get("code_override") == override_code
-    )
+    # The agent tool always executes the saved block code (no draft override).
+    assert execute_kwargs.get("code") == "print('old')"
     assert execute_kwargs["data_sources"] == {
         persistent_data_id: persistent_data_id,
         "df_1": persistent_data_id,
@@ -177,6 +175,12 @@ async def test_execute_python_code_runs_draft_execution_without_persisting_noteb
     )
     assert saved_code_block is not None
     assert saved_code_block.data.code == "print('old')"
+
+
+def test_execute_python_code_schema_has_no_draft_code_override() -> None:
+    parameters = inspect.signature(PythonTools.execute_python_code).parameters
+    assert "code" not in parameters
+    assert list(parameters) == ["self", "notebook_id", "block_id", "run_context"]
 
 
 @pytest.mark.asyncio

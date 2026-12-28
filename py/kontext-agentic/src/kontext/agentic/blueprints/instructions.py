@@ -118,8 +118,9 @@ def managed_python_environment_line() -> str:
     return (
         f"Managed environment: CPython {python_version} with {import_name_version}. "
         f"Optional packages ({optional_names}) require installation from Python Environment → "
-        "Managed Packages. Report versions from this line or package dunder reads; "
-        "`sys` and `importlib` are sandbox-blocked."
+        "Managed Packages. Report versions from this line or with direct imports "
+        "(e.g. `import pandas as pd`; `pd.__version__`, `platform.python_version()`); "
+        "`__import__`, `sys`, and `importlib` are sandbox-blocked."
     )
 
 
@@ -141,6 +142,15 @@ def complex_analysis_routing_line() -> str:
 def inline_fast_path_line() -> str:
     """Shared guidance to keep simple requests on the fast inline path."""
     return "Keep simple requests fast: one lookup is SQL; one aggregated chart is SQL + Chart."
+
+
+def batch_tool_calls_line() -> str:
+    """Shared guidance to cut model round trips by batching independent tool calls."""
+    return (
+        "Batch independent tool calls into the same assistant turn when their arguments do not "
+        "depend on each other (for example, add several notebook blocks before executing them); "
+        "each extra round trip re-sends the whole conversation."
+    )
 
 
 def notebook_scope_line() -> str:

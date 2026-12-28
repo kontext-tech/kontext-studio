@@ -313,6 +313,11 @@ async def test_notebook_spec_python_instructions_require_handoff_and_persistence
         in instructions
     )
     assert "blocks without execution state are incomplete" in instructions
+    assert "Call it with only `notebook_id` and `block_id` on the saved block" in instructions
+    assert "Verify execution state with `inspect_notebook_python_state`" in instructions
+    assert "do not rewrite or re-execute a block just to silence a warning" in instructions
+    assert "Plan the final cell list before creating any blocks" in instructions
+    assert "Batch independent tool calls into the same assistant turn" in instructions
     assert "Python blocks must run from a fresh kernel" in instructions
     assert (
         "Notebook Agent owns the notebook end-to-end, including running its Python blocks"
@@ -333,6 +338,7 @@ async def test_notebook_spec_python_instructions_require_handoff_and_persistence
 
     callable_names = _spec_callable_names(spec)
     assert "execute_python_code" in callable_names
+    assert "inspect_notebook_python_state" in callable_names
     assert "add_python" in callable_names
     assert "execute_python_script" not in callable_names
 

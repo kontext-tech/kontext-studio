@@ -220,6 +220,14 @@ def test_sys_and_importlib_rejections_teach_the_alternative() -> None:
         assert any(needle in issue for issue in issues), (code, issues)
 
 
+def test_dunder_import_rejection_teaches_direct_import() -> None:
+    """Dynamic imports fail with a hint pointing at plain import statements."""
+    is_valid, issues = validate_python_code("mod = __import__('pandas')", shared_namespace=True)
+
+    assert not is_valid
+    assert any("direct import" in issue for issue in issues), issues
+
+
 def test_open_is_allowed_at_validation_and_confined_at_runtime() -> None:
     """`open()` is no longer banned pre-flight; the kernel confines it instead."""
     is_valid, issues = validate_python_code("handle = open('/tmp/x')")

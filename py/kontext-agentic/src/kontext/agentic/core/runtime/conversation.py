@@ -129,6 +129,11 @@ class Conversation:
         self.error_message: str | None = None
         self.pause_payload: dict[str, Any] | None = None
         self.paused = False
+        # Delegated member conversations run without a shared RuntimeState;
+        # keep their compaction/rolling-summary bookkeeping locally so long
+        # member runs can compact too.
+        self._local_compaction: dict[str, Any] | None = None
+        self._local_rolling_summary: dict[str, Any] | None = None
 
     def repair_unanswered_tool_calls(self, message: str) -> None:
         """Append error tool results for any assistant tool calls without results."""
@@ -224,16 +229,39 @@ class Conversation:
         summary = "".join(chunks).strip()
         return summary or None
 
+    def _compaction_state(self) -> dict[str, Any] | None:
+        if self.state is not None:
+            return self.state.compaction if isinstance(self.state.compaction, dict) else None
+        return self._local_compaction
+
+    def _set_compaction_state(self, value: dict[str, Any]) -> None:
+        if self.state is not None:
+            self.state.compaction = value
+        else:
+            self._local_compaction = value
+
+    def _rolling_summary_state(self) -> dict[str, Any] | None:
+        if self.state is not None:
+            return (
+                self.state.rolling_summary if isinstance(self.state.rolling_summary, dict) else None
+            )
+        return self._local_rolling_summary
+
+    def _set_rolling_summary_state(self, value: dict[str, Any]) -> None:
+        if self.state is not None:
+            self.state.rolling_summary = value
+        else:
+            self._local_rolling_summary = value
+
     async def _fold_older_turns(self, *, retain_turns: int, force: bool = False) -> bool:
-        if self.state is None:
-            return False
         existing_count = 0
         existing_summary: str | None = None
-        if isinstance(self.state.compaction, dict):
-            raw_count = self.state.compaction.get("folded_message_count")
+        compaction = self._compaction_state()
+        if isinstance(compaction, dict):
+            raw_count = compaction.get("folded_message_count")
             if isinstance(raw_count, int) and raw_count > 0:
                 existing_count = raw_count
-            raw_summary = self.state.compaction.get("summary")
+            raw_summary = compaction.get("summary")
             if isinstance(raw_summary, str) and raw_summary:
                 existing_summary = raw_summary
         plan = plan_compaction(
@@ -246,15 +274,15 @@ class Conversation:
         summary = await self._summarize(plan.messages_to_fold, existing_summary=existing_summary)
         if not summary:
             return False
-        self.state.compaction = {
-            "folded_message_count": plan.fold_until,
-            "summary": summary,
-        }
+        self._set_compaction_state(
+            {
+                "folded_message_count": plan.fold_until,
+                "summary": summary,
+            }
+        )
         return True
 
     async def _maybe_compact_proactive(self) -> None:
-        if self.state is None:
-            return
         settings = self.config.compaction
         if not settings.enabled:
             return
@@ -268,8 +296,6 @@ class Conversation:
         await self._fold_older_turns(retain_turns=settings.retain_turns)
 
     async def _update_rolling_summary(self) -> None:
-        if self.state is None:
-            return
         if not self.config.summary or self.config.compaction.enabled:
             return
         current_start = last_user_message_index(self.messages)
@@ -277,11 +303,12 @@ class Conversation:
             return
         covered = 0
         existing_summary: str | None = None
-        if isinstance(self.state.rolling_summary, dict):
-            raw_covered = self.state.rolling_summary.get("covered_message_count")
+        rolling_summary = self._rolling_summary_state()
+        if isinstance(rolling_summary, dict):
+            raw_covered = rolling_summary.get("covered_message_count")
             if isinstance(raw_covered, int) and raw_covered > 0:
                 covered = min(raw_covered, current_start)
-            raw_summary = self.state.rolling_summary.get("summary")
+            raw_summary = rolling_summary.get("summary")
             if isinstance(raw_summary, str) and raw_summary:
                 existing_summary = raw_summary
         if current_start <= covered:
@@ -289,10 +316,12 @@ class Conversation:
         messages_to_fold = self.messages[covered:current_start]
         summary = await self._summarize(messages_to_fold, existing_summary=existing_summary)
         if summary:
-            self.state.rolling_summary = {
-                "covered_message_count": current_start,
-                "summary": summary,
-            }
+            self._set_rolling_summary_state(
+                {
+                    "covered_message_count": current_start,
+                    "summary": summary,
+                }
+            )
 
     # ------------------------------------------------------------------
     # Entry point
@@ -331,8 +360,8 @@ class Conversation:
             context_messages = build_model_messages(
                 self.messages,
                 config=self.config,
-                compaction=self.state.compaction if self.state is not None else None,
-                rolling_summary=self.state.rolling_summary if self.state is not None else None,
+                compaction=self._compaction_state(),
+                rolling_summary=self._rolling_summary_state(),
             )
             request = ModelRequest(
                 system=self._system_prompt(),

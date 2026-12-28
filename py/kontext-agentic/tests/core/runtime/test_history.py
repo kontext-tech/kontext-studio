@@ -99,6 +99,54 @@ def test_history_compaction_summary_replaces_folded_prefix() -> None:
     assert _texts(selected[1:]) == ["u2", "a2", "u3"]
 
 
+def test_model_messages_sanitize_tool_results_for_model_only() -> None:
+    image_payload = "A" * 4000
+    raw = json.dumps(
+        {
+            "type": "python_execution",
+            "success": True,
+            "message": "ok",
+            "outputs": [{"type": "image", "mimeType": "image/png", "content": image_payload}],
+            "actions": [{"actionType": "upsertBlock", "payload": {"data": "ui-only"}}],
+        }
+    )
+    messages = [
+        _user("run"),
+        _assistant_tools(("c1", "execute_python_code")),
+        _tool_result("c1", "execute_python_code", raw),
+    ]
+
+    selected = build_model_messages(messages, config=AgentConfig(summary=False))
+
+    assert len(selected) == 3
+    result_part = next(part for part in selected[2].parts if isinstance(part, ToolResultPart))
+    assert isinstance(result_part, ToolResultPart)
+    parsed = json.loads(result_part.content)
+    assert "actions" not in parsed
+    assert parsed["outputs"][0]["omitted"] is True
+    assert image_payload not in result_part.content
+    # The stored conversation snapshot keeps the original payload.
+    stored_part = messages[2].message.parts[0]
+    assert isinstance(stored_part, ToolResultPart)
+    assert stored_part.content == raw
+
+
+def test_model_messages_truncate_oversized_tool_results() -> None:
+    large = json.dumps({"type": "text", "content": "x" * 30000})
+    messages = [
+        _user("read"),
+        _assistant_tools(("c1", "get_notebook")),
+        _tool_result("c1", "get_notebook", large),
+    ]
+
+    selected = build_model_messages(messages, config=AgentConfig(summary=False))
+
+    result_part = selected[2].parts[0]
+    assert isinstance(result_part, ToolResultPart)
+    assert "tool result truncated" in result_part.content
+    assert len(result_part.content) < len(large)
+
+
 def test_history_tool_call_budget_trims_old_tool_calls_and_results() -> None:
     messages = [
         _user("u1"),
@@ -128,6 +176,37 @@ def test_history_tool_call_budget_trims_old_tool_calls_and_results() -> None:
     ]
     assert tool_call_ids == ["c2"]
     assert result_ids == ["c2"]
+
+
+def test_mid_turn_compaction_replaces_older_steps_but_keeps_user_request() -> None:
+    messages = [
+        _user("build a notebook"),
+        _assistant_tools(("c1", "add_python")),
+        _tool_result("c1", "add_python", '{"success":true}'),
+        _assistant_tools(("c2", "execute_python_code")),
+        _tool_result("c2", "execute_python_code", '{"success":true}'),
+        _assistant("done"),
+    ]
+
+    selected = build_model_messages(
+        messages,
+        config=AgentConfig(summary=False, num_history_runs=5),
+        compaction={"folded_message_count": 3, "summary": "added first block"},
+    )
+
+    # User request stays first, summary follows, then the retained step.
+    assert _texts(selected[:2]) == [
+        "build a notebook",
+        "Summary of earlier conversation:\nadded first block",
+    ]
+    tool_call_ids = [
+        part.tool_call_id
+        for message in selected
+        for part in message.parts
+        if isinstance(part, ToolCallPart)
+    ]
+    assert tool_call_ids == ["c2"]
+    assert _texts(selected[-1:]) == ["done"]
 
 
 def test_rolling_summary_replaces_covered_history() -> None:

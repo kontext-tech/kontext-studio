@@ -15,6 +15,7 @@ from kontext.agentic.core.runtime.compaction import (
     build_summary_request,
     compaction_threshold,
     plan_compaction,
+    render_transcript,
 )
 from kontext.agentic.core.runtime.state import RuntimeState, StateMessage, serialize_messages
 from kontext.agentic.core.shared_session_store import SharedSessionStore
@@ -24,6 +25,8 @@ from kontext.common.contracts import (
     CompactionSettings,
     ModelUsage,
     TextPart,
+    ToolCallPart,
+    ToolResultPart,
 )
 from kontext.common.jobs.trigger_actor import agent_actor
 from kontext.common.protocols import InMemorySessionPersistence
@@ -460,6 +463,43 @@ def test_compaction_helpers() -> None:
 
     zero_retain = plan_compaction(messages, retain_turns=0)
     assert zero_retain is not None and zero_retain.fold_until == 4
+
+    zero_retain = plan_compaction(messages, retain_turns=0)
+    assert zero_retain is not None and zero_retain.fold_until == 4
+
+    # A long single turn folds its own older assistant/tool groups while the
+    # user request and the retained recent groups stay verbatim.
+    def tool(call_id: str) -> StateMessage:
+        return state_message_from_parts(
+            "tool",
+            (
+                ToolResultPart(
+                    tool_call_id=call_id,
+                    tool_name="search",
+                    content='{"success": true}',
+                ),
+            ),
+        )
+
+    def assistant_tool(call_id: str) -> StateMessage:
+        return state_message_from_parts(
+            "assistant",
+            (ToolCallPart(tool_call_id=call_id, tool_name="search", arguments={}),),
+        )
+
+    long_run = [
+        user("goal"),
+        assistant_tool("c1"),
+        tool("c1"),
+        assistant_tool("c2"),
+        tool("c2"),
+        assistant_tool("c3"),
+        tool("c3"),
+    ]
+    current_plan = plan_compaction(long_run, retain_turns=1)
+    assert current_plan is not None
+    assert current_plan.fold_until == 5
+    assert "User: goal" in render_transcript(current_plan.messages_to_fold)
 
     request = build_summary_request(plan.messages_to_fold, existing_summary="prev summary")
     assert request.system == SUMMARY_SYSTEM_PROMPT

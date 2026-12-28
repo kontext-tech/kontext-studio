@@ -61,6 +61,9 @@ from .kontext_toolkit import KontextToolkit, ToolkitScope
 from .markdown_parser import markdown_to_html, parse_markdown, validate_header_level
 from .notebook._charts import NotebookChartsMixin
 from .notebook._core import NotebookCoreMixin
+from .notebook._inspection import (
+    inspect_notebook_python_state as inspect_notebook_python_state_payload,
+)
 from .notebook._python_blocks import NotebookPythonBlocksMixin
 
 # Block type -> data model. `edit_block` is intentionally generic at the tool
@@ -154,10 +157,10 @@ class NotebookTools(
             self.delete_blocks,
             self.list_blocks,
             self.get_notebook_outline,
+            self.inspect_notebook_python_state,
             self.get_block,
             self.get_blocks,
         ]
-
         if allow_python_blocks:
             tools.extend([self.add_python, self.edit_python_code])
 
@@ -228,6 +231,10 @@ class NotebookTools(
     @validate_guids("notebook_id")
     async def get_notebook(self, notebook_id: str) -> str:
         """Retrieve notebook by ID.
+
+        Returns the full notebook document including block payloads; prefer
+        ``get_notebook_outline`` for structure or ``inspect_notebook_python_state``
+        for execution state when full block contents are not needed.
 
         :param notebook_id: Notebook ID.
         """
@@ -1440,10 +1447,41 @@ class NotebookTools(
                 ensure_ascii=True,
             )
 
+    @tool_meta(display_name="Inspect Notebook Python State", emit_tool_call=True)
+    @validate_guids("notebook_id")
+    async def inspect_notebook_python_state(self, notebook_id: str) -> str:
+        """Inspect the execution state of Python blocks in a notebook (read-only).
+
+        Use this to confirm `lastExecuted`/execution state without downloading
+        full block outputs.
+
+        :param notebook_id: Notebook ID.
+        """
+        if self.file_service is None:
+            return json.dumps(
+                {
+                    "success": False,
+                    "notebookId": notebook_id,
+                    "error": "Notebook file service is not available in this runtime.",
+                },
+                ensure_ascii=True,
+            )
+        payload = await inspect_notebook_python_state_payload(
+            file_service=self.file_service,
+            project_id=self.project_id,
+            notebook_id=notebook_id,
+            logger=self.logger,
+        )
+        return json.dumps(payload, ensure_ascii=True)
+
     @validate_guids("notebook_id", "block_id")
     @reads_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK)
     async def get_block(self, notebook_id: str, block_id: str) -> str:
         """Get specific block.
+
+        Returns the full block payload including outputs; prefer
+        ``get_notebook_outline`` or ``inspect_notebook_python_state`` when you
+        only need block ids, titles, or execution state.
 
         :param notebook_id: Notebook ID.
         :param block_id: Block ID.
@@ -1481,6 +1519,9 @@ class NotebookTools(
     @tool_meta(NotebookBlockBatchResult, display_name="Get Blocks (Batch)", emit_tool_call=True)
     async def get_blocks(self, notebook_id: str, block_ids: list[str]) -> str:
         """Retrieve several blocks from one notebook in a single call.
+
+        Returns full block payloads including outputs; only request the blocks
+        whose contents you need.
 
         :param notebook_id: Notebook ID.
         :param block_ids: Block IDs to retrieve.

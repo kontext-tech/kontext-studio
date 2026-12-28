@@ -18,6 +18,7 @@ from kontext.common.python_execution.runner import (
 )
 from kontext.jobs.base import BaseJobParams, BasePythonJob
 from kontext.jobs.decorators import job
+from kontext.jobs.image_outputs import persist_image_outputs
 from kontext.jobs.job_context import JobContext
 from kontext.jobs.job_result import JobResult
 from kontext.jobs.python_data_hydration import hydrate_data_payloads
@@ -166,13 +167,19 @@ class ExecutePythonScriptJob(BasePythonJob[ExecutePythonScriptParams]):
             backend=backend,
         )
 
+        outputs = await persist_image_outputs(
+            runner_result.outputs,
+            file_service=file_service,
+            project_id=project_id,
+            provenance=host_bridge.provenance(),
+        )
         execution_payload = {
             "type": "python_execution",
             "success": runner_result.success,
             "message": runner_result.message,
             "error": runner_result.error,
             "targetType": "session",
-            "outputs": runner_result.outputs,
+            "outputs": outputs,
         }
         if host_bridge.saved_tables:
             execution_payload["savedTables"] = host_bridge.saved_tables

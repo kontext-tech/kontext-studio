@@ -588,7 +588,7 @@ async def test_notebook_python_execution_attributes_runs_to_notebook_actor(sampl
                 message="Python execution completed successfully.",
                 error=None,
                 execution_run_id="run-nb",
-                execution_mode=PythonExecutionMode.DRAFT,
+                execution_mode=PythonExecutionMode.PERSISTED,
                 outputs=[CodeExecutionOutput(CodeTextOutput(mime_type="text/plain", content="ok"))],
             ),
         )
@@ -602,18 +602,17 @@ async def test_notebook_python_execution_attributes_runs_to_notebook_actor(sampl
         result_json = await tools.execute_python_code(
             notebook_id=notebook_id,
             block_id=str(code_block.root.id),
-            code="print('executed')",
         )
     payload = json.loads(result_json)
     assert payload["success"] is True
-    assert payload["executionMode"] == "draft"
+    assert payload["executionMode"] == "persisted"
 
     notebook_exec_await_args = tools.python_execution_service.execute_notebook_code_async.await_args
     assert notebook_exec_await_args is not None
     execute_kwargs = notebook_exec_await_args.kwargs
     assert execute_kwargs["triggered_by"] == agent_actor("notebook_tool")
-    # A code-override draft must not touch the notebook document.
-    file_service_mock.update_notebook.assert_not_awaited()
+    # Persisted runs write execution state back to the notebook document.
+    assert file_service_mock.update_notebook.await_count == 2
 
 
 def _session_state_with_notebooks(
