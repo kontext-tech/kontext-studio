@@ -44,22 +44,30 @@ const HOME_STRINGS = {
          "Open-source, local-first AI analysis for sensitive data. Ask your data. Keep the proof.",
       getStarted: "Get started",
       readUserGuide: "Read the user guide",
+      userGuide: "User guide",
       developerGuide: "Developer guide",
       productOverview: "Product overview",
       productOverviewUrl: "https://kontext.tech/",
-      videoAlt: "A chat answer beside the notebook and map chart it produced",
-      demoCaption:
-         "Run a query, refine it in Python, and chart the result as a color-coded map of Australian regions.",
-      quickstartEyebrow: "Quick start",
       quickstartTitle: "Run it on your machine in two commands.",
       quickstartBody:
          "Install from PyPI, start the local server, and open the workspace. Your files, project database, and kernels stay on your machine.",
       installGuide: "Read the install guide",
       terminalAria: "Terminal commands",
-      linksAria: "Documentation",
-      userGuideLink: "User guide",
-      developerGuideLink: "Developer guide",
-      productOverviewLink: "Product overview",
+      docsTitle: "Documentation",
+      userGuideDesc:
+         "Install Kontext, connect data, work with notebooks, and chat with agents.",
+      developerGuideDesc:
+         "Architecture, AI runtime, and repository workflows (English).",
+      productOverviewDesc:
+         "Features and the local-first design on kontext.tech.",
+      topicsTitle: "Explore the guide",
+      topicsDescription: "Start with the workflows people use most.",
+      demoTitle: "See it in action",
+      demoDescription:
+         "Run a query, refine it in Python, and chart the result with every step saved.",
+      videoAlt: "A chat answer beside the notebook and map chart it produced",
+      demoCaption:
+         "Run a query, refine it in Python, and chart the result as a color-coded map of Australian regions.",
       previewBanner:
          "Preview: Kontext Studio launches soon. Install commands will work once the package is published."
    },
@@ -72,22 +80,27 @@ const HOME_STRINGS = {
          "开源、本地优先的敏感数据分析。向您的数据提问，保留可验证的依据。",
       getStarted: "快速开始",
       readUserGuide: "阅读用户指南",
+      userGuide: "用户指南",
       developerGuide: "开发者指南",
       productOverview: "产品概览",
       productOverviewUrl: "https://kontext.tech/zh",
-      videoAlt: "对话回答及其生成的笔记本和地图图表",
-      demoCaption:
-         "运行查询，在 Python 中进一步处理，并将结果绘制为澳大利亚各区域的彩色地图。",
-      quickstartEyebrow: "快速开始",
       quickstartTitle: "两条命令即可在您的机器上运行。",
       quickstartBody:
          "从 PyPI 安装，启动本地服务器并打开工作区。您的文件、项目数据库和内核都保留在您的机器上。",
       installGuide: "阅读安装指南",
       terminalAria: "终端命令",
-      linksAria: "文档",
-      userGuideLink: "用户指南",
-      developerGuideLink: "开发者指南",
-      productOverviewLink: "产品概览",
+      docsTitle: "文档",
+      userGuideDesc: "安装 Kontext、连接数据、使用笔记本并与智能体对话。",
+      developerGuideDesc: "架构、AI 运行时与仓库工作流（英文文档）。",
+      productOverviewDesc: "在 kontext.tech 上了解产品功能与本地优先设计。",
+      topicsTitle: "常用指南",
+      topicsDescription: "从最常见的工作流开始。",
+      demoTitle: "实际效果",
+      demoDescription:
+         "运行查询并在 Python 中进一步处理，每个步骤和图表都会保存下来。",
+      videoAlt: "对话回答及其生成的笔记本和地图图表",
+      demoCaption:
+         "运行查询，在 Python 中进一步处理，并将结果绘制为澳大利亚各区域的彩色地图。",
       previewBanner:
          "预览：Kontext Studio 即将发布。软件包发布后即可使用安装命令。"
    }

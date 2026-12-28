@@ -138,6 +138,21 @@ function stripCaptureMarkers(body) {
    );
 }
 
+function escapeHtml(value) {
+   return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+}
+
+const HOME_TOPIC_SLUGS = [
+   "01-install-and-start",
+   "03-connect-a-data-source",
+   "05-work-with-notebooks",
+   "08-chat-with-an-agent"
+];
+
 function relativeRoute(fromRoute, toRoute) {
    // Starlight serves pages at trailing-slash URLs, so a page route is also
    // the directory relative links resolve from.
@@ -259,15 +274,54 @@ function writeEntry(entry) {
 
 function writeHomePage(locale) {
    const strings = homeStrings(locale);
-   const primaryAction = docsPreview
-      ? { text: strings.readUserGuide, link: "user-guide/" }
-      : { text: strings.getStarted, link: "user-guide/install-and-start/" };
+   const actions = docsPreview
+      ? [
+           {
+              text: strings.readUserGuide,
+              link: "user-guide/",
+              icon: "right-arrow",
+              variant: "primary"
+           }
+        ]
+      : [
+           {
+              text: strings.getStarted,
+              link: "user-guide/install-and-start/",
+              icon: "right-arrow",
+              variant: "primary"
+           },
+           {
+              text: strings.userGuide,
+              link: "user-guide/",
+              icon: "open-book",
+              variant: "secondary"
+           }
+        ];
+   const actionsYaml = actions
+      .map(
+         (action) =>
+            `    - text: ${JSON.stringify(action.text)}\n      link: ${action.link}\n      icon: ${action.icon}\n      variant: ${action.variant}`
+      )
+      .join("\n");
    const connectHref = docsPreview
       ? "user-guide/"
       : "user-guide/install-and-start/";
    const banner = docsPreview
       ? `banner:\n  content: ${JSON.stringify(strings.previewBanner)}\n`
       : "";
+
+   const topics = HOME_TOPIC_SLUGS.map((slug) =>
+      publishedUserGuidePages.find((page) => page.slug === slug)
+   ).filter(Boolean);
+   const topicLinks = topics
+      .map((page) => {
+         const meta = userGuidePageMeta(page, locale);
+         return `      <a class="home-topic" href="user-guide/${cleanUserGuideSlug(page.slug)}/">
+         <strong>${escapeHtml(meta.title)}</strong>
+         <span>${escapeHtml(meta.summary)}</span>
+      </a>`;
+      })
+      .join("\n");
 
    const body = `---
 title: ${JSON.stringify(strings.pageTitle)}
@@ -277,80 +331,93 @@ hero:
   title: ${JSON.stringify(strings.heroTitle)}
   tagline: ${JSON.stringify(strings.tagline)}
   actions:
-    - text: ${JSON.stringify(primaryAction.text)}
-      link: ${primaryAction.link}
-      icon: right-arrow
-      variant: primary
-    - text: ${JSON.stringify(strings.developerGuide)}
-      link: develop/
-      icon: open-book
-      variant: secondary
-    - text: ${JSON.stringify(strings.productOverview)}
-      link: ${strings.productOverviewUrl}
-      variant: minimal
+${actionsYaml}
 ---
 
 <div class="home-shell">
-  <figure class="home-demo">
-    <div class="home-demo-frame">
-      <div class="home-demo-chrome" aria-hidden="true">
-        <span class="home-demo-dot"></span>
-        <span class="home-demo-dot"></span>
-        <span class="home-demo-dot"></span>
-        <span class="home-demo-address"></span>
-      </div>
-      <video
-        id="home-demo-video"
-        src="media/map-notebook-light.mp4"
-        poster="media/map-notebook-light-poster.png"
-        data-light-src="media/map-notebook-light.mp4"
-        data-dark-src="media/map-notebook-dark.mp4"
-        data-light-poster="media/map-notebook-light-poster.png"
-        data-dark-poster="media/map-notebook-dark-poster.png"
-        width="1200"
-        height="900"
-        autoplay
-        loop
-        muted
-        playsinline
-        aria-label=${JSON.stringify(strings.videoAlt)}
-      ></video>
-      <img
-        id="home-demo-poster"
-        src="media/map-notebook-light-poster.png"
-        data-light-src="media/map-notebook-light-poster.png"
-        data-dark-src="media/map-notebook-dark-poster.png"
-        alt=${JSON.stringify(strings.videoAlt)}
-        class="home-demo-poster"
-        width="1200"
-        height="900"
-      />
-    </div>
-    <figcaption>${strings.demoCaption}</figcaption>
-  </figure>
-
-  <section class="home-quickstart" aria-labelledby="home-quickstart-title">
-    <div class="home-quickstart-copy">
-      <span class="home-eyebrow">${strings.quickstartEyebrow}</span>
-      <h2 id="home-quickstart-title">${strings.quickstartTitle}</h2>
-      <p>${strings.quickstartBody}</p>
-      <a class="home-button" href="${connectHref}">${strings.installGuide}</a>
-    </div>
-    <div class="home-terminal" aria-label=${JSON.stringify(strings.terminalAria)}>
-      <div class="home-terminal-bar" aria-hidden="true">
-        <span></span><span></span><span></span>
-      </div>
-      <pre><code><span class="home-terminal-prompt">$</span> uv tool install kontext-studio
+  <div class="home-start">
+    <section class="home-quickstart" aria-labelledby="home-quickstart-title">
+      <h2 id="home-quickstart-title">${escapeHtml(strings.quickstartTitle)}</h2>
+      <p>${escapeHtml(strings.quickstartBody)}</p>
+      <div class="home-terminal" aria-label=${JSON.stringify(strings.terminalAria)}>
+        <div class="home-terminal-bar" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <pre><code><span class="home-terminal-prompt">$</span> uv tool install kontext-studio
 <span class="home-terminal-prompt">$</span> kontext serve</code></pre>
+      </div>
+      <a class="home-button" href="${connectHref}">${escapeHtml(strings.installGuide)}</a>
+    </section>
+    <section class="home-paths" aria-labelledby="home-paths-title">
+      <h2 id="home-paths-title">${escapeHtml(strings.docsTitle)}</h2>
+      <div class="home-path-list">
+        <a class="home-path" href="user-guide/">
+          <strong>${escapeHtml(strings.userGuide)}</strong>
+          <span>${escapeHtml(strings.userGuideDesc)}</span>
+        </a>
+        <a class="home-path" href="develop/">
+          <strong>${escapeHtml(strings.developerGuide)}</strong>
+          <span>${escapeHtml(strings.developerGuideDesc)}</span>
+        </a>
+        <a class="home-path" href="${escapeHtml(strings.productOverviewUrl)}">
+          <strong>${escapeHtml(strings.productOverview)}</strong>
+          <span>${escapeHtml(strings.productOverviewDesc)}</span>
+        </a>
+      </div>
+    </section>
+  </div>
+  <section class="home-topics" aria-labelledby="home-topics-title">
+    <div class="home-section-head">
+      <h2 id="home-topics-title">${escapeHtml(strings.topicsTitle)}</h2>
+      <p>${escapeHtml(strings.topicsDescription)}</p>
+    </div>
+    <div class="home-topic-grid">
+${topicLinks}
     </div>
   </section>
-
-  <nav class="home-links" aria-label=${JSON.stringify(strings.linksAria)}>
-    <a class="home-link" href="user-guide/">${strings.userGuideLink} <span aria-hidden="true">→</span></a>
-    <a class="home-link" href="develop/">${strings.developerGuideLink} <span aria-hidden="true">→</span></a>
-    <a class="home-link" href="${strings.productOverviewUrl}">${strings.productOverviewLink} <span aria-hidden="true">→</span></a>
-  </nav>
-
+  <section class="home-demo" aria-labelledby="home-demo-title">
+    <div class="home-section-head">
+      <h2 id="home-demo-title">${escapeHtml(strings.demoTitle)}</h2>
+      <p>${escapeHtml(strings.demoDescription)}</p>
+    </div>
+    <figure>
+      <div class="home-demo-frame">
+        <div class="home-demo-chrome" aria-hidden="true">
+          <span class="home-demo-dot"></span>
+          <span class="home-demo-dot"></span>
+          <span class="home-demo-dot"></span>
+          <span class="home-demo-address"></span>
+        </div>
+        <video
+          id="home-demo-video"
+          src="/media/map-notebook-light.mp4"
+          poster="/media/map-notebook-light-poster.png"
+          data-light-src="/media/map-notebook-light.mp4"
+          data-dark-src="/media/map-notebook-dark.mp4"
+          data-light-poster="/media/map-notebook-light-poster.png"
+          data-dark-poster="/media/map-notebook-dark-poster.png"
+          width="1200"
+          height="900"
+          autoplay
+          loop
+          muted
+          playsinline
+          aria-label=${JSON.stringify(strings.videoAlt)}
+        ></video>
+        <img
+          id="home-demo-poster"
+          src="/media/map-notebook-light-poster.png"
+          data-light-src="/media/map-notebook-light-poster.png"
+          data-dark-src="/media/map-notebook-dark-poster.png"
+          alt=${JSON.stringify(strings.videoAlt)}
+          class="home-demo-poster"
+          width="1200"
+          height="900"
+        />
+      </div>
+      <figcaption>${escapeHtml(strings.demoCaption)}</figcaption>
+    </figure>
+  </section>
 </div>
 
 <script>
