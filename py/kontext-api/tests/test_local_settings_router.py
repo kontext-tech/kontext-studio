@@ -158,3 +158,38 @@ def test_update_file_access_settings_rejects_invalid_paths(tmp_path: Path) -> No
     assert "absolute" in relative_response.json()["detail"]
     assert root_response.status_code == 400
     assert "filesystem root" in root_response.json()["detail"]
+
+
+def test_code_execution_settings_default_to_always_ask(tmp_path: Path) -> None:
+    with _local_client(tmp_path) as (client, headers):
+        response = client.get("/host/settings/code-execution", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == {"defaultPythonExecutionApprovalMode": "always_ask"}
+
+
+def test_update_code_execution_settings_persists(tmp_path: Path) -> None:
+    with _local_client(tmp_path) as (client, headers):
+        response = client.put(
+            "/host/settings/code-execution",
+            headers=headers,
+            json={"defaultPythonExecutionApprovalMode": "auto_approve"},
+        )
+        fetched = client.get("/host/settings/code-execution", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["defaultPythonExecutionApprovalMode"] == "auto_approve"
+    assert fetched.json()["defaultPythonExecutionApprovalMode"] == "auto_approve"
+    settings_text = (tmp_path / "user-config" / "config.toml").read_text(encoding="utf-8")
+    assert 'default_python_execution_approval_mode = "auto_approve"' in settings_text
+
+
+def test_update_code_execution_settings_rejects_unknown_mode(tmp_path: Path) -> None:
+    with _local_client(tmp_path) as (client, headers):
+        response = client.put(
+            "/host/settings/code-execution",
+            headers=headers,
+            json={"defaultPythonExecutionApprovalMode": "sometimes"},
+        )
+
+    assert response.status_code == 422

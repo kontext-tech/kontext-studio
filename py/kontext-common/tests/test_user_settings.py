@@ -6,6 +6,7 @@ import pytest
 
 from kontext.common import user_settings
 from kontext.common.utils.path_policy import ensure_within_allowed_roots, get_allowed_roots
+from kontext.schema import PythonExecutionApprovalMode
 
 
 @pytest.fixture()
@@ -114,3 +115,62 @@ def test_save_allowed_paths_preserves_nested_tables(settings_path: Path, tmp_pat
     assert "[kontext.deep]" in document
     assert "[other]" in document
     assert user_settings.load_allowed_paths() == [granted.resolve()]
+
+
+def test_load_default_python_execution_approval_mode_defaults_to_always_ask(
+    settings_path: Path,
+) -> None:
+    assert not settings_path.exists()
+    assert (
+        user_settings.load_default_python_execution_approval_mode()
+        is PythonExecutionApprovalMode.ALWAYSASK
+    )
+
+
+def test_save_and_load_default_python_execution_approval_mode_round_trip(
+    settings_path: Path,
+) -> None:
+    saved = user_settings.save_default_python_execution_approval_mode("auto_approve")
+
+    assert saved is PythonExecutionApprovalMode.AUTOAPPROVE
+    assert (
+        user_settings.load_default_python_execution_approval_mode()
+        is PythonExecutionApprovalMode.AUTOAPPROVE
+    )
+    assert (
+        settings_path.read_text(encoding="utf-8").strip()
+        == '[kontext]\ndefault_python_execution_approval_mode = "auto_approve"'
+    )
+
+
+def test_load_default_python_execution_approval_mode_ignores_invalid_value(
+    settings_path: Path,
+) -> None:
+    settings_path.parent.mkdir(parents=True, exist_ok=True)
+    settings_path.write_text(
+        '[kontext]\ndefault_python_execution_approval_mode = "bogus"\n',
+        encoding="utf-8",
+    )
+
+    assert (
+        user_settings.load_default_python_execution_approval_mode()
+        is PythonExecutionApprovalMode.ALWAYSASK
+    )
+
+
+def test_default_approval_mode_and_allowed_paths_coexist(
+    settings_path: Path, tmp_path: Path
+) -> None:
+    granted = tmp_path / "data"
+    granted.mkdir()
+
+    user_settings.save_default_python_execution_approval_mode(
+        PythonExecutionApprovalMode.AUTOAPPROVE
+    )
+    user_settings.save_allowed_paths([granted])
+
+    assert user_settings.load_allowed_paths() == [granted.resolve()]
+    assert (
+        user_settings.load_default_python_execution_approval_mode()
+        is PythonExecutionApprovalMode.AUTOAPPROVE
+    )

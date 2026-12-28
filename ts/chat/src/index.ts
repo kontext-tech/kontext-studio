@@ -47,10 +47,6 @@ export * from "./types/chat";
 export * from "./types/chatHost";
 export * from "./types/chatSessionService";
 export { useChat } from "./useChat";
-export {
-   loadRememberedPythonApprovalMode,
-   persistRememberedPythonApprovalMode
-} from "./hooks/usePythonExecutionApprovalModal";
 export type { PythonExecutionApprovalDecision } from "./hooks/usePythonExecutionApprovalModal";
 export { usePythonExecutionApprovalModal } from "./hooks/usePythonExecutionApprovalModal";
 export * from "./utils/toolNameUtils";

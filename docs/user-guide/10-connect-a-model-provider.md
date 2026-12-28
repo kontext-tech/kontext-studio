@@ -80,7 +80,8 @@ configured, and a readiness state:
   connection test failed; open **Edit** and check the credentials or endpoint.
 - **Unknown** means the connection has not been checked yet.
 
-**Test connection** checks credentials and reachability for a saved connection.
+**Test connection** checks credentials and reachability for a saved connection
+and reports the result in a message.
 **Edit** changes the model, name, endpoint, or credentials. Leaving a credential
 field blank while editing keeps the stored value. **Delete** removes the
 connection without deleting the model catalog.

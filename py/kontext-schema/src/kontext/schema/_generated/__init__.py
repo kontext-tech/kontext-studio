@@ -92,6 +92,7 @@ from .code_block import CodeBlock
 from .code_block_data import CodeBlockData
 from .code_execution_output import CodeExecutionOutput
 from .code_execution_output_type import CodeExecutionOutputType
+from .code_execution_settings import CodeExecutionSettings
 from .code_image_output import CodeImageOutput
 from .code_image_ref_output import CodeImageRefOutput
 from .code_json_output import CodeJsonOutput
@@ -340,6 +341,7 @@ from .type_promotion_info_model import TypePromotionInfoModel
 from .unified_job_parameter_model import UnifiedJobParameterModel
 from .unified_job_type_model import UnifiedJobTypeModel
 from .update_chat_session_request import UpdateChatSessionRequest
+from .update_code_execution_settings_request import UpdateCodeExecutionSettingsRequest
 from .update_file_access_settings_request import UpdateFileAccessSettingsRequest
 from .update_file_content_body import UpdateFileContentBody
 from .update_file_request import UpdateFileRequest
@@ -450,6 +452,7 @@ __all__ = [
     "CodeBlockData",
     "CodeExecutionOutput",
     "CodeExecutionOutputType",
+    "CodeExecutionSettings",
     "CodeImageOutput",
     "CodeImageRefOutput",
     "CodeJsonOutput",
@@ -692,6 +695,7 @@ __all__ = [
     "UnifiedJobParameterModel",
     "UnifiedJobTypeModel",
     "UpdateChatSessionRequest",
+    "UpdateCodeExecutionSettingsRequest",
     "UpdateFileAccessSettingsRequest",
     "UpdateFileContentBody",
     "UpdateFileRequest",

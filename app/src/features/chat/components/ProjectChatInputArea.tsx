@@ -1,12 +1,14 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
+import { useCodeExecutionSettings } from "@/hooks/useCodeExecutionSettings";
 import {
    ChatInputArea as SharedChatInputArea,
    ChatInputAreaView,
    type ChatInputAreaChatState,
    type ChatInputAreaProps as SharedChatInputAreaProps
 } from "@kontext-tech/chat";
+import { useSiteConfigStore } from "@kontext-tech/common";
 import { useProject } from "@kontext-tech/project";
-import type { ModelCatalogEntry } from "@kontext-tech/schema";
+import { SiteFeature, type ModelCatalogEntry } from "@kontext-tech/schema";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useRoute } from "@/hooks/useRoute";
@@ -50,6 +52,12 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
    const apiErrorHandler = useApiErrorHandler();
    const navigate = useNavigate();
    const { getRoutePath, getGeneralRoutePath } = useRoute();
+   const siteConfig = useSiteConfigStore((state) => state.siteConfig);
+   const isLocalMode =
+      siteConfig?.features?.includes(SiteFeature.LOCAL_MODE) ?? false;
+   const { defaultApprovalMode } = useCodeExecutionSettings({
+      enabled: isLocalMode
+   });
 
    if (!currentProject) {
       return null;
@@ -69,6 +77,7 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
       statusBanner,
       composerHeaderContent,
       composerContent,
+      defaultPythonExecutionApprovalMode: defaultApprovalMode,
       isBusy,
       onConfigureModel: () =>
          navigate(getGeneralRoutePath(RouteNames.USER_MODEL_CONNECTIONS)),

@@ -10,11 +10,7 @@ import { CodeOutlined, RobotOutlined } from "@kontext-tech/icons";
 import { Button, Dropdown, Flex, theme, Typography } from "antd";
 import React, { useCallback, useState } from "react";
 import type { ChatNavigationAdapter } from "../types/chatHost";
-import {
-   loadRememberedPythonApprovalMode,
-   persistRememberedPythonApprovalMode,
-   usePythonExecutionApprovalModal
-} from "../hooks/usePythonExecutionApprovalModal";
+import { usePythonExecutionApprovalModal } from "../hooks/usePythonExecutionApprovalModal";
 import { useChat, type UseChatReturn } from "../useChat";
 import { useChatSessionStore } from "../stores/chatSessionStore";
 
@@ -57,6 +53,7 @@ export interface ChatInputAreaProps {
    ) => Promise<void>;
    contextAccessory?: React.ReactNode;
    sessionSettingsAccessory?: ChatInputAreaSessionSettingsSlot;
+   defaultPythonExecutionApprovalMode?: PythonExecutionApprovalMode;
    navigationAdapter?: ChatNavigationAdapter;
    onCreateSessionName?: (message: string) => string;
    errorMessageOnCreate?: string;
@@ -102,6 +99,7 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
    onSubmitMessage,
    contextAccessory,
    sessionSettingsAccessory,
+   defaultPythonExecutionApprovalMode,
    navigationAdapter,
    onCreateSessionName,
    errorMessageOnCreate = "Failed to create chat session",
@@ -116,10 +114,10 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
    const { token } = useToken();
    const { message } = useUiApp();
    const [inputValue, setInputValue] = useState("");
-   const [pendingApprovalMode, setPendingApprovalMode] =
-      useState<PythonExecutionApprovalMode>(() =>
-         loadRememberedPythonApprovalMode()
-      );
+   const [pendingApprovalOverride, setPendingApprovalOverride] = useState<{
+      sessionId: string | null;
+      mode: PythonExecutionApprovalMode;
+   } | null>(null);
    const {
       sendMessage,
       createChatSession,
@@ -135,13 +133,17 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
    const storeModelSelectionId = useChatSessionStore(
       (state) => state.modelSelectionId
    );
+   const currentSessionId = chatSession?.id ?? null;
+   const pendingApprovalMode =
+      pendingApprovalOverride?.sessionId === currentSessionId
+         ? pendingApprovalOverride.mode
+         : null;
 
    const handleApprovalModeChange = useCallback(
       async (mode: PythonExecutionApprovalMode) => {
-         persistRememberedPythonApprovalMode(mode);
-         setPendingApprovalMode(mode);
+         setPendingApprovalOverride({ sessionId: currentSessionId, mode });
 
-         if (!chatSession?.id) {
+         if (!currentSessionId) {
             return;
          }
 
@@ -149,17 +151,20 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
          if (!success) {
             message.error("Failed to update Python approval mode");
          }
+         setPendingApprovalOverride((current) =>
+            current?.sessionId === currentSessionId && current.mode === mode
+               ? null
+               : current
+         );
       },
-      [
-         chatSession?.id,
-         message,
-         setPendingApprovalMode,
-         setPythonExecutionApprovalMode
-      ]
+      [currentSessionId, message, setPythonExecutionApprovalMode]
    );
 
    const effectiveApprovalMode =
-      chatSession?.pythonExecutionApprovalMode || pendingApprovalMode;
+      pendingApprovalMode ??
+      chatSession?.pythonExecutionApprovalMode ??
+      defaultPythonExecutionApprovalMode ??
+      "always_ask";
 
    const handleSendMessage = useCallback(async () => {
       if (!inputValue.trim()) {

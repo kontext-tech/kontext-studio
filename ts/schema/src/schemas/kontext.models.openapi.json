@@ -8232,6 +8232,43 @@
     "additionalProperties": false,
     "description": "Request model for managed chat-scoped Python execution"
    },
+   "CodeExecutionSettings": {
+    "type": "object",
+    "properties": {
+     "defaultPythonExecutionApprovalMode": {
+      "default": "always_ask",
+      "description": "Python approval mode applied to new chat sessions",
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/PythonExecutionApprovalMode"
+       }
+      ]
+     }
+    },
+    "required": [
+     "defaultPythonExecutionApprovalMode"
+    ],
+    "additionalProperties": false,
+    "description": "Default code execution policy for new chats"
+   },
+   "UpdateCodeExecutionSettingsRequest": {
+    "type": "object",
+    "properties": {
+     "defaultPythonExecutionApprovalMode": {
+      "description": "Python approval mode applied to new chat sessions",
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/PythonExecutionApprovalMode"
+       }
+      ]
+     }
+    },
+    "required": [
+     "defaultPythonExecutionApprovalMode"
+    ],
+    "additionalProperties": false,
+    "description": "Request to update the default code execution policy"
+   },
    "SimpleFileEventData": {
     "type": "object",
     "properties": {

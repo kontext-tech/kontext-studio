@@ -15,9 +15,10 @@ send the first message, check the three controls under the composer:
   uses the session's default connection.
 - **Model** chooses which model answers. The list comes from the model
   providers you have connected.
-- **Ask first** is the Python approval mode. In this mode the agent pauses before
-  executing Python so you can approve or reject the code. **Auto execution**
-  runs Python without pausing.
+- **Ask first** is the Python approval mode. The agent pauses before running
+  Python so you can approve or reject the code. **Auto execution** runs Python
+  without pausing. New chats use the default from **Settings → Python
+  Environment**. Changing it here applies only to this chat.
 
 **Attach files** stages a data file for the conversation. The agent can query the
 attachment alongside the selected data source, and the question is sent with the

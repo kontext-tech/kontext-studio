@@ -6,8 +6,9 @@ project. Open it from the sidebar or the account menu. Its sections are:
 - **AI Models** — the model connections used for chat and other AI features.
   Adding, editing, and troubleshooting connections is covered in
   [Connect an AI model](10-connect-a-model-provider.md).
-- **Python Environment** — the managed runtime that executes notebook and chat
-  Python blocks. See [Python environment](12-python-environment.md).
+- **Python Environment** — the managed runtime for notebook and chat Python,
+  and the default code execution mode for new chats. See
+  [Python environment](12-python-environment.md).
 - **File Access** — the local files and folders outside Kontext's managed
   storage that Kontext may read and write (available in the local app).
 

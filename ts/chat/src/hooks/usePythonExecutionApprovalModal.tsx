@@ -2,10 +2,6 @@ import type { PendingPythonExecutionRequest } from "@kontext-tech/schema";
 import { Checkbox, Flex, theme, Typography } from "antd";
 import { useUiApp } from "@kontext-tech/ui";
 import React from "react";
-import {
-   loadRememberedPythonApprovalMode,
-   persistRememberedPythonApprovalMode
-} from "../utils/pythonApprovalStorage";
 
 export interface PythonExecutionApprovalDecision {
    approved: boolean;
@@ -14,12 +10,6 @@ export interface PythonExecutionApprovalDecision {
 }
 
 const { useToken } = theme;
-
-// Re-exported for convenience: existing consumers import from this module.
-export {
-   loadRememberedPythonApprovalMode,
-   persistRememberedPythonApprovalMode
-};
 
 /**
  * Modal-driven approval resolver for Python execution requests.
