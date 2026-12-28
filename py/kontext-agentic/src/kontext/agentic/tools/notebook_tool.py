@@ -532,11 +532,7 @@ class NotebookTools(
                 ),
             )
 
-            pages = (
-                (total_count + effective_page_size - 1) // effective_page_size
-                if effective_page_size > 0
-                else 1
-            )
+            pages = (total_count + effective_page_size - 1) // effective_page_size
             self.logger.info(
                 f"Successfully retrieved {len(notebooks)} notebooks (page {page_index} of {pages})"
             )

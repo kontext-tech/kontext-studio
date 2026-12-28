@@ -27,7 +27,6 @@ async def persist_image_outputs(
     *,
     file_service: IFileServiceProtocol | None,
     project_id: str,
-    owner_id: str | None = None,
     provenance: ArtifactProvenance | None = None,
 ) -> list[dict[str, Any]]:
     """Replace inline base64 image outputs with file-backed ``image_ref`` outputs."""
@@ -52,7 +51,6 @@ async def persist_image_outputs(
                 project_id,
                 image_bytes,
                 mime_type=mime_type,
-                owner_id=owner_id,
                 provenance=provenance,
             )
         except Exception:

@@ -168,7 +168,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
                 "scatter, dualAxes, funnel, heatmap, histogram, box, radar, map)"
             )
         try:
-            parse_flat_chart_config(config_with_title)
+            parsed_config = parse_flat_chart_config(config_with_title)
         except Exception as exc:
             raise ValueError(f"Invalid chart config: {exc}") from exc
         fields = self._chart_fields(
@@ -186,7 +186,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
             title=str(config_with_title.get("title") or title),
             position=position,
             run_context=run_context,
-            build_config=lambda: parse_flat_chart_config(config_with_title),
+            build_config=lambda: parsed_config,
         )
 
     @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
