@@ -68,3 +68,26 @@ prose differs slightly. Run it before a release when the chat UI changes, check
 both clips and posters, then commit the media, transcript, and notebook
 together. Keep `DOCS_KEEP_RUN=1` set to keep the temporary run directory
 (`api.log`, the seeded database) for debugging a failed take.
+
+## Localized user guide
+
+English is the source of truth. Additional user-guide locales live in
+`docs/<locale>/user-guide/` using the same page filenames as the English guide
+(for example `docs/zh/user-guide/01-install-and-start.md`). Locales are
+registered in `locales.mjs`; developer reference docs remain English-only.
+
+- **Pages** are optional per locale. The docs site falls back to the English
+  page for any localized page that does not exist. Translated pages can add
+  metadata in `pages.mjs` under `translations["zh-CN"]` (`title`, `summary`);
+  when omitted, the page title comes from its H1 and the summary falls back to
+  English.
+- **Story captions** live on the story as
+  `translations["zh-CN"] = { caption?, steps: { <stepId>: { caption } } }`.
+  `caption` covers media stories; `steps` covers screen and flow steps.
+- **Generated blocks** are written into each existing localized page by
+  `pnpm docs:capture` (and media clips by `pnpm docs:media`). `pnpm docs:check`
+  requires a localized story translation before a localized page can contain a
+  generated block, and verifies block hashes and links in every locale.
+- **Screenshots** are reused from the English guide until localized captures
+  are added. Place localized screenshots under
+  `docs/<locale>/user-guide/assets/` to overlay them in the docs site.

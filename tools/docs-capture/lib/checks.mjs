@@ -1,15 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import {
+   DEFAULT_GUIDE_LOCALE,
+   GUIDE_LOCALES,
+   getStoryTranslation,
+   localizedGuideDir
+} from "../locales.mjs";
 import { EXCLUSION_REASONS, manifest } from "../manifest.mjs";
 import { pages } from "../pages.mjs";
-import {
-   assetsDir,
-   docsDir,
-   guideDir,
-   mediaManifestFile,
-   repoRoot
-} from "./paths.mjs";
+import { assetsDir, docsDir, guideDir, mediaManifestFile, repoRoot } from "./paths.mjs";
 import { buildInventory, serializeInventory } from "./inventory.mjs";
 import {
    MARKER,
@@ -72,6 +72,13 @@ export async function runChecks({ strict = false } = {}) {
    const routeByName = new Map(inventory.routes.map((route) => [route.name, route]));
    const pageBySlug = new Map(pages.map((page) => [page.slug, page]));
    const stories = await loadStories();
+   const englishGuideDir = localizedGuideDir(DEFAULT_GUIDE_LOCALE);
+   const guideDirs = GUIDE_LOCALES.map((locale) => ({
+      locale,
+      dir: localizedGuideDir(locale),
+      fallbackDir:
+         locale.id === DEFAULT_GUIDE_LOCALE.id ? null : englishGuideDir
+   })).filter(({ dir }) => fs.existsSync(dir));
 
    // 1. Manifest and route table agree in both directions.
    for (const route of inventory.routes) {
@@ -120,52 +127,86 @@ export async function runChecks({ strict = false } = {}) {
       }
    }
 
-   // 5. Markdown image links resolve.
-   for (const file of markdownFiles(guideDir)) {
-      const markdown = stripCode(fs.readFileSync(file, "utf8"));
-      IMAGE_LINK.lastIndex = 0;
-      for (const match of markdown.matchAll(IMAGE_LINK)) {
-         const target = match[1];
-         if (/^(https?:|data:)/.test(target)) continue;
-         const resolved = path.resolve(path.dirname(file), target);
-         if (!fs.existsSync(resolved)) {
-            add(
-               "error",
-               "links",
-               `${relative(file)} references missing image ${target}.`
-            );
+   // 5. Markdown image links resolve. Localized guides fall back to English
+   // assets until locale-specific screenshots exist.
+   for (const { dir, fallbackDir } of guideDirs) {
+      for (const file of markdownFiles(dir)) {
+         const markdown = stripCode(fs.readFileSync(file, "utf8"));
+         IMAGE_LINK.lastIndex = 0;
+         for (const match of markdown.matchAll(IMAGE_LINK)) {
+            const target = match[1];
+            if (/^(https?:|data:)/.test(target)) continue;
+            const resolved = path.resolve(path.dirname(file), target);
+            let exists = fs.existsSync(resolved);
+            if (!exists && fallbackDir) {
+               const relativeTarget = path.relative(dir, resolved);
+               exists =
+                  !relativeTarget.startsWith("..") &&
+                  fs.existsSync(path.resolve(fallbackDir, relativeTarget));
+            }
+            if (!exists) {
+               add(
+                  "error",
+                  "links",
+                  `${relative(file)} references missing image ${target}.`
+               );
+            }
          }
       }
    }
 
-   // 5b. Markdown links between guide pages resolve.
+   // 5b. Markdown links between guide pages resolve. Localized guides may
+   // link to a page that has not been translated yet; the docs site rewrites
+   // those links to the English fallback.
    const MD_LINK = /\[[^\]]*\]\(([^)\s]+)\)/g;
-   for (const file of markdownFiles(guideDir)) {
-      const markdown = stripCode(fs.readFileSync(file, "utf8"));
-      MD_LINK.lastIndex = 0;
-      for (const match of markdown.matchAll(MD_LINK)) {
-         const target = match[1];
-         if (/^(https?:|mailto:|#)/.test(target)) continue;
-         const filePart = target.split("#")[0];
-         if (!filePart.endsWith(".md")) continue;
-         const resolved = path.resolve(path.dirname(file), filePart);
-         if (!fs.existsSync(resolved)) {
-            add("error", "links", `${relative(file)} links to missing page ${filePart}.`);
+   for (const { dir, fallbackDir } of guideDirs) {
+      for (const file of markdownFiles(dir)) {
+         const markdown = stripCode(fs.readFileSync(file, "utf8"));
+         MD_LINK.lastIndex = 0;
+         for (const match of markdown.matchAll(MD_LINK)) {
+            const target = match[1];
+            if (/^(https?:|mailto:|#)/.test(target)) continue;
+            const filePart = target.split("#")[0];
+            if (!filePart.endsWith(".md")) continue;
+            const resolved = path.resolve(path.dirname(file), filePart);
+            let exists = fs.existsSync(resolved);
+            if (!exists && fallbackDir) {
+               const relativeTarget = path.relative(dir, resolved);
+               exists =
+                  !relativeTarget.startsWith("..") &&
+                  fs.existsSync(path.resolve(fallbackDir, relativeTarget));
+            }
+            if (!exists) {
+               add(
+                  "error",
+                  "links",
+                  `${relative(file)} links to missing page ${filePart}.`
+               );
+            }
          }
       }
    }
 
    // 5c. Generated blocks are intact, belong to their page, and have a story.
    const storySlots = new Map();
+   const storiesByPageSlot = new Map();
    for (const story of stories) {
+      const slot = story.slot ?? 1;
       if (!storySlots.has(story.page)) storySlots.set(story.page, new Set());
-      storySlots.get(story.page).add(story.slot ?? 1);
+      storySlots.get(story.page).add(slot);
+      if (!storiesByPageSlot.has(story.page)) {
+         storiesByPageSlot.set(story.page, new Map());
+      }
+      const bySlot = storiesByPageSlot.get(story.page);
+      if (!bySlot.has(slot)) bySlot.set(slot, []);
+      bySlot.get(slot).push(story);
    }
-   for (const file of markdownFiles(guideDir)) {
-      const pageSlug = path.basename(file, ".md");
-      const markdown = fs.readFileSync(file, "utf8");
-      MARKER.lastIndex = 0;
-      for (const match of markdown.matchAll(MARKER)) {
+   for (const { locale, dir } of guideDirs) {
+      for (const file of markdownFiles(dir)) {
+         const pageSlug = path.basename(file, ".md");
+         const markdown = fs.readFileSync(file, "utf8");
+         MARKER.lastIndex = 0;
+         for (const match of markdown.matchAll(MARKER)) {
          const slug = match[1];
          const hash = match[3];
          const content = match[4];
@@ -184,14 +225,48 @@ export async function runChecks({ strict = false } = {}) {
                `${relative(file)} contains a block for ${slug}; regenerate the page instead.`
             );
          }
-         if (!hash) {
-            add("error", "blocks", `${relative(file)} has a block without a content hash.`);
-         } else if (hashContent(content) !== hash) {
-            add(
-               "error",
-               "blocks",
-               `${relative(file)} has a hand-edited generated block (${slug}). Edit the story and re-capture.`
-            );
+            if (!hash) {
+               add("error", "blocks", `${relative(file)} has a block without a content hash.`);
+            } else if (hashContent(content) !== hash) {
+               add(
+                  "error",
+                  "blocks",
+                  `${relative(file)} has a hand-edited generated block (${slug}). Edit the story and re-capture.`
+               );
+            }
+
+            if (locale.id !== DEFAULT_GUIDE_LOCALE.id) {
+               for (const story of storiesByPageSlot.get(pageSlug)?.get(slot) ?? []) {
+                  const translation = getStoryTranslation(story, locale);
+                  if (!translation) {
+                     add(
+                        "error",
+                        "blocks",
+                        `${relative(file)} has a ${locale.lang} block for slot ${slot}, but story ${story.id} has no translation.`
+                     );
+                     continue;
+                  }
+                  if ((story.kind ?? "screen") === "media") {
+                     if (!translation.caption?.trim()) {
+                        add(
+                           "error",
+                           "blocks",
+                           `${relative(file)} needs a ${locale.lang} caption for media story ${story.id}.`
+                        );
+                     }
+                     continue;
+                  }
+                  for (const step of story.steps ?? []) {
+                     if (!translation.steps?.[step.id]?.caption?.trim()) {
+                        add(
+                           "error",
+                           "blocks",
+                           `${relative(file)} needs a ${locale.lang} caption for step ${step.id} of story ${story.id}.`
+                        );
+                     }
+                  }
+               }
+            }
          }
       }
    }
@@ -230,15 +305,17 @@ export async function runChecks({ strict = false } = {}) {
    }
 
    // 8. User-guide prose stays free of contributor vocabulary.
-   for (const file of markdownFiles(guideDir)) {
-      const markdown = stripFencedBlocks(fs.readFileSync(file, "utf8"));
-      for (const token of FORBIDDEN_IN_GUIDE) {
-         if (token.pattern.test(markdown)) {
-            add(
-               "error",
-               "audience",
-               `${relative(file)} contains contributor vocabulary "${token.label}".`
-            );
+   for (const { dir } of guideDirs) {
+      for (const file of markdownFiles(dir)) {
+         const markdown = stripFencedBlocks(fs.readFileSync(file, "utf8"));
+         for (const token of FORBIDDEN_IN_GUIDE) {
+            if (token.pattern.test(markdown)) {
+               add(
+                  "error",
+                  "audience",
+                  `${relative(file)} contains contributor vocabulary "${token.label}".`
+               );
+            }
          }
       }
    }

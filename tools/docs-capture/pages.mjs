@@ -17,6 +17,11 @@
  * `group` is the navigation group the page belongs to. It orders the guide
  * index and the published site sidebar. On the docs site, Starlight supplies
  * previous/next pagination, so pages do not carry their own "Next steps" links.
+ *
+ * `translations` is optional localized metadata keyed by BCP-47 language tag
+ * (for example `"zh-CN"`). Groups map to a translated label; pages map to
+ * `{ title, summary }`. Localized user-guide pages live under
+ * `docs/<locale>/user-guide/` and fall back to English when absent.
  */
 export const pageGroups = [
    { id: "get-started", label: "Get started" },

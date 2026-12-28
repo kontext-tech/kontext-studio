@@ -2,6 +2,11 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
+import {
+   DEFAULT_GUIDE_LOCALE,
+   GUIDE_LOCALES,
+   localizedGuidePageFile
+} from "../locales.mjs";
 import { assetsDir, guideDir, repoRoot, toolsDir } from "./paths.mjs";
 import { startServer } from "./seed.mjs";
 import {
@@ -141,26 +146,45 @@ function ensurePages() {
 
 function writeMarkdown(results) {
    const written = [];
-   for (const page of pages) {
-      const pageResults = results.filter((result) => result.story.page === page.slug);
-      if (pageResults.length === 0) continue;
+   for (const locale of GUIDE_LOCALES) {
+      for (const page of pages) {
+         const pageResults = results.filter((result) => result.story.page === page.slug);
+         if (pageResults.length === 0) continue;
 
-      const slots = new Map();
-      for (const result of pageResults) {
-         const slot = result.story.slot ?? 1;
-         if (!slots.has(slot)) slots.set(slot, []);
-         slots.get(slot).push(...result.steps);
-      }
+         const targetFile = localizedGuidePageFile(locale, page.slug);
+         if (locale.id !== DEFAULT_GUIDE_LOCALE.id && !fs.existsSync(targetFile)) {
+            // Localized pages are translated in source control; capture only
+            // refreshes generated blocks in pages that already exist.
+            continue;
+         }
 
-      let markdown = readPage(page.slug) ?? pageSkeleton(page);
-      for (const [slot, steps] of slots) {
-         const story = pageResults.find(
-            (result) => (result.story.slot ?? 1) === slot
-         ).story;
-         markdown = replaceBlock(markdown, page.slug, slot, renderSteps(story, steps));
+         const slots = new Map();
+         for (const result of pageResults) {
+            const slot = result.story.slot ?? 1;
+            if (!slots.has(slot)) slots.set(slot, []);
+            slots.get(slot).push(...result.steps);
+         }
+
+         let markdown = readPage(page.slug, locale) ?? pageSkeleton(page);
+         for (const [slot, steps] of slots) {
+            const story = pageResults.find(
+               (result) => (result.story.slot ?? 1) === slot
+            ).story;
+            markdown = replaceBlock(
+               markdown,
+               page.slug,
+               slot,
+               renderSteps(story, steps, { locale })
+            );
+         }
+         fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+         fs.writeFileSync(targetFile, markdown);
+         written.push(
+            locale.id === DEFAULT_GUIDE_LOCALE.id
+               ? page.slug
+               : `${locale.id}/${page.slug}`
+         );
       }
-      fs.writeFileSync(path.join(guideDir, `${page.slug}.md`), markdown);
-      written.push(page.slug);
    }
    return written;
 }

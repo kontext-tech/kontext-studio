@@ -13,8 +13,13 @@ import path from "node:path";
 
 import { launchBrowser, settle } from "./browser.mjs";
 import { prepareConfiguredState } from "./capture.mjs";
+import {
+   DEFAULT_GUIDE_LOCALE,
+   GUIDE_LOCALES,
+   localizedGuidePageFile
+} from "../locales.mjs";
 import { loadStories, readPage, renderSteps, replaceBlock } from "./guide.mjs";
-import { assetsDir, guideDir, mediaManifestFile, repoRoot } from "./paths.mjs";
+import { assetsDir, mediaManifestFile, repoRoot } from "./paths.mjs";
 import { startServer } from "./seed.mjs";
 import { stabilizeTimestamps } from "./fixtures.mjs";
 
@@ -445,27 +450,42 @@ async function recordStory({ browser, server, story, launchToken }) {
  */
 function writeMediaMarkdown(stories) {
    const written = new Set();
-   for (const story of stories) {
-      if ((story.destination ?? "docs") !== "docs") continue;
-      if (!story.slot) continue;
+   for (const locale of GUIDE_LOCALES) {
+      for (const story of stories) {
+         if ((story.destination ?? "docs") !== "docs") continue;
+         if (!story.slot) continue;
 
-      const markdown = readPage(story.page);
-      if (!markdown) {
-         throw new Error(
-            `Media story ${story.id} targets page ${story.page}, which has no guide markdown.`
+         const targetFile = localizedGuidePageFile(locale, story.page);
+         if (
+            locale.id !== DEFAULT_GUIDE_LOCALE.id &&
+            !fs.existsSync(targetFile)
+         ) {
+            continue;
+         }
+
+         const markdown = readPage(story.page, locale);
+         if (!markdown) {
+            throw new Error(
+               `Media story ${story.id} targets page ${story.page}, which has no guide markdown.`
+            );
+         }
+
+         const content = renderSteps(
+            story,
+            [{ id: mediaSlug(story), caption: story.caption }],
+            { extension: "gif", locale }
+         );
+         fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+         fs.writeFileSync(
+            targetFile,
+            replaceBlock(markdown, story.page, story.slot, content)
+         );
+         written.add(
+            locale.id === DEFAULT_GUIDE_LOCALE.id
+               ? story.page
+               : `${locale.id}/${story.page}`
          );
       }
-
-      const content = renderSteps(
-         { page: story.page },
-         [{ id: mediaSlug(story), caption: story.caption }],
-         { extension: "gif" }
-      );
-      fs.writeFileSync(
-         path.join(guideDir, `${story.page}.md`),
-         replaceBlock(markdown, story.page, story.slot, content)
-      );
-      written.add(story.page);
    }
    return [...written];
 }

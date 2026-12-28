@@ -5,6 +5,14 @@
  * reference documents belong here: plans, decision records, and roadmaps stay
  * in the repository and are deliberately not published.
  */
+import fs from "node:fs";
+
+import {
+   DEFAULT_GUIDE_LOCALE,
+   GUIDE_LOCALES,
+   localizedGuideIndexFile,
+   localizedGuidePageFile
+} from "../tools/docs-capture/locales.mjs";
 import {
    pageGroups,
    pages
@@ -22,6 +30,87 @@ export function cleanUserGuideSlug(slug) {
 export const publishedUserGuidePages = pages
    .filter((page) => page.status === "published")
    .sort((a, b) => a.order - b.order);
+
+function readMarkdownHeading(file) {
+   const match = fs.readFileSync(file, "utf8").match(/^#\s+(.+)$/m);
+   return match?.[1]?.trim();
+}
+
+/**
+ * Resolve a user-guide page's title and summary for a locale.
+ *
+ * A page can declare `translations` metadata in `pages.mjs`; when the title is
+ * not overridden there, the localized Markdown file's H1 is used. Missing
+ * localized files and metadata fall back to English.
+ */
+export function userGuidePageMeta(page, locale) {
+   const base = { title: page.title, summary: page.summary };
+   if (locale.id === DEFAULT_GUIDE_LOCALE.id) {
+      return base;
+   }
+
+   const translation =
+      page.translations?.[locale.lang] ?? page.translations?.[locale.id];
+   let title = translation?.title;
+   if (!title) {
+      const file = localizedGuidePageFile(locale, page.slug);
+      if (fs.existsSync(file)) {
+         title = readMarkdownHeading(file);
+      }
+   }
+
+   return {
+      title: title ?? base.title,
+      summary: translation?.summary ?? base.summary
+   };
+}
+
+export function userGuidePageTranslations(page) {
+   const translations = {};
+   for (const locale of GUIDE_LOCALES) {
+      if (locale.id === DEFAULT_GUIDE_LOCALE.id) {
+         continue;
+      }
+      const meta = userGuidePageMeta(page, locale);
+      if (meta.title !== page.title) {
+         translations[locale.lang] = meta.title;
+      }
+   }
+   return translations;
+}
+
+export function userGuideGroupTranslations(group) {
+   const translations = {};
+   for (const locale of GUIDE_LOCALES) {
+      if (locale.id === DEFAULT_GUIDE_LOCALE.id) {
+         continue;
+      }
+      const label =
+         group.translations?.[locale.lang] ?? group.translations?.[locale.id];
+      if (label) {
+         translations[locale.lang] = label;
+      }
+   }
+   return translations;
+}
+
+export function guideIndexMeta(locale) {
+   if (locale.id === DEFAULT_GUIDE_LOCALE.id) {
+      return {
+         title: "User guide",
+         description:
+            "Install Kontext, set up a profile, and work with projects, data sources, notebooks, and chats."
+      };
+   }
+
+   const file = localizedGuideIndexFile(locale);
+   return {
+      title:
+         (fs.existsSync(file) && readMarkdownHeading(file)) || "User guide",
+      description:
+         "Install Kontext, set up a profile, and work with projects, data sources, notebooks, and chats."
+   };
+}
 
 export const userGuidePagesByGroup = pageGroups
    .map((group) => ({
