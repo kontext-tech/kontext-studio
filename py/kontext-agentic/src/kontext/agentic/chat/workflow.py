@@ -65,8 +65,12 @@ async def stream_agent_response(
     turn_usage_inbound = 0
     turn_usage_outbound = 0
     turn_usage_cache_read = 0
-    max_context_tokens: int | None = None
+    root_turn_usage_inbound = 0
+    root_turn_usage_outbound = 0
+    root_turn_cache_read = 0
+    root_context_tokens: int | None = None
     saw_turn_usage = False
+    saw_root_usage = False
     try:
         async for event in agent.stream_response(
             message,
@@ -87,11 +91,16 @@ async def stream_agent_response(
                     turn_usage_inbound += usage.input_tokens or 0
                     turn_usage_outbound += usage.output_tokens or 0
                     turn_usage_cache_read += usage.cache_read_tokens or 0
-                    if usage.context_tokens is not None:
-                        max_context_tokens = max(
-                            max_context_tokens or 0,
-                            usage.context_tokens,
-                        )
+                    # Delegated members report their own completion events and
+                    # separate contexts; only the coordinator's root run owns
+                    # the session's last-turn and context-window figures.
+                    if not event_root.parent_run_id:
+                        saw_root_usage = True
+                        root_turn_usage_inbound += usage.input_tokens or 0
+                        root_turn_usage_outbound += usage.output_tokens or 0
+                        root_turn_cache_read += usage.cache_read_tokens or 0
+                        if usage.context_tokens is not None:
+                            root_context_tokens = usage.context_tokens
 
             yield (
                 event.model_dump_json(by_alias=True, exclude_none=True, ensure_ascii=True) + "\n"
@@ -158,11 +167,11 @@ async def stream_agent_response(
                 run_id=run_id,
                 chat_session_service=chat_session_service,
                 token_usage_service=token_usage_service,
-                last_turn_tokens_inbound=turn_usage_inbound,
-                last_turn_tokens_outbound=turn_usage_outbound,
-                last_turn_cache_read_tokens=turn_usage_cache_read,
+                last_turn_tokens_inbound=(root_turn_usage_inbound if saw_root_usage else None),
+                last_turn_tokens_outbound=(root_turn_usage_outbound if saw_root_usage else None),
+                last_turn_cache_read_tokens=(root_turn_cache_read if saw_root_usage else None),
                 cache_read_delta=turn_usage_cache_read,
-                context_tokens=max_context_tokens,
+                context_tokens=root_context_tokens,
                 logger_=logger,
             )
         except Exception as exc:

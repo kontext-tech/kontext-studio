@@ -275,13 +275,13 @@ class TestStreamAgentResponse:
         assert recorded["session_id"] == session_id
         assert recorded["tokens_inbound"] == 1350
         assert recorded["tokens_outbound"] == 380
-        # Context tracks the largest conversation in the turn (sub-agents too).
-        assert recorded["context_tokens"] == 6000
-        # Latest-turn figures cover the whole turn (root + delegated members).
-        assert recorded["last_turn_tokens_inbound"] == 350
-        assert recorded["last_turn_tokens_outbound"] == 80
+        # Session totals span every agent; last-turn and context figures stay
+        # scoped to the coordinator's root run.
+        assert recorded["context_tokens"] == 4200
+        assert recorded["last_turn_tokens_inbound"] == 250
+        assert recorded["last_turn_tokens_outbound"] == 60
         assert recorded["cache_read_tokens"] == 170
-        assert recorded["last_turn_cache_read_tokens"] == 50
+        assert recorded["last_turn_cache_read_tokens"] == 40
 
 
 class TestCreateAgent:

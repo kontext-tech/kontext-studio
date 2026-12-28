@@ -200,9 +200,10 @@ async def record_session_token_usage(
     ``token_delta`` is the sum of ``run_completed`` usage reported by the
     runtime during this turn (coordinator and sub-agents). The previous
     session totals are loaded so the new cumulative values and the time-series
-    delta stay consistent. ``last_turn_tokens_*``, cache-read totals, and
-    ``context_tokens`` describe the turn that just finished for session-detail
-    displays and are left untouched when not reported.
+    delta stay consistent. ``last_turn_tokens_*``, ``last_turn_cache_read_tokens``,
+    and ``context_tokens`` describe the coordinator's root run for session-detail
+    displays (sub-agents carry their own contexts and usage) and are left
+    untouched when not reported.
     """
     log = logger_ or logger
     try:

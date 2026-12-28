@@ -666,6 +666,7 @@ class Conversation:
                 "member_run_id": member_conv.run_id,
                 "messages": serialize_messages(member_conv.messages),
                 "usage": member_conv.usage.to_dict(),
+                "compaction": member_conv._compaction_state(),
             },
         }
 
@@ -693,6 +694,9 @@ class Conversation:
             messages=deserialize_messages(delegation.get("messages")),
             member_run_id=(str(delegation.get("member_run_id") or "") or None),
         )
+        compaction = delegation.get("compaction")
+        if isinstance(compaction, dict):
+            member_conv._set_compaction_state(compaction)
         member_resume_pause = {
             "kind": "agent",
             "run_id": member_conv.run_id,

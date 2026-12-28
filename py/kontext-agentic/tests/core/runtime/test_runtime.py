@@ -51,7 +51,7 @@ from kontext.schema import (
     ToolCallStartedEventData,
 )
 
-from .harness import build_runtime
+from .harness import build_runtime, scripts_for
 from .scenarios import (
     ModelStep,
     Scenario,
@@ -300,6 +300,106 @@ async def test_overflow_recovery_compacts_and_retries_once() -> None:
     state = json.loads(state_json)
     assert state["compaction"]["folded_message_count"] == 2
     assert state["compaction"]["summary"] == "Compacted earlier turns."
+
+
+async def test_member_compaction_state_survives_pause_resume() -> None:
+    store = InMemorySessionPersistence()
+    recorded: list[str] = []
+    member = ScenarioMember(
+        name="member-1",
+        tools=(
+            make_scenario_tool(recorded, "conf_member_discover"),
+            make_scenario_tool(recorded, "conf_member_query"),
+            make_scenario_tool(recorded, "conf_member_python", external_execution=True),
+        ),
+        script=(
+            ModelStep(
+                tool_name="conf_member_discover",
+                arguments={"query": "a"},
+                usage=ModelUsage(input_tokens=80, output_tokens=20, total_tokens=100),
+            ),
+            ModelStep(
+                tool_name="conf_member_query",
+                arguments={"query": "b"},
+                usage=ModelUsage(input_tokens=80, output_tokens=20, total_tokens=100),
+            ),
+            ModelStep(
+                tool_name="conf_member_python",
+                arguments={"query": "c"},
+                usage=ModelUsage(input_tokens=5, output_tokens=5, total_tokens=10),
+            ),
+            ModelStep.done("member done"),
+        ),
+    )
+    scenario = Scenario(
+        name="member-compaction-pause",
+        session_id="member-compaction-session",
+        members=(member,),
+        script=(
+            ModelStep.delegate(member.name, "Do the delegated work."),
+            ModelStep.done("coordinator done"),
+        ),
+        recorded_calls=recorded,
+    )
+    config = AgentConfig(
+        summary=False,
+        compaction=CompactionSettings(
+            enabled=True, trigger_ratio=0.8, retain_turns=1, recover_on_overflow=False
+        ),
+    )
+    client = ScriptedModelClient(scripts_for(scenario), summary_text="Member folded steps.")
+    runtime = build_runtime(
+        scenario,
+        store=store,
+        config=config,
+        context_window=100,
+        client=client,
+    )
+
+    first = await collect_events(runtime, scenario)
+    paused = paused_tool_calls(first)
+    assert paused and paused[0].tool_name == "conf_member_python"
+    assert len(client.summary_requests) == 1
+
+    paused_state = json.loads(await store.load_runtime_state(scenario.session_id) or "{}")
+    delegation = paused_state["pause"]["delegation"]
+    assert delegation["compaction"]["folded_message_count"] == 3
+    assert delegation["compaction"]["summary"] == "Member folded steps."
+
+    resumed = await collect_events(
+        runtime,
+        scenario,
+        tool_outputs=[
+            ToolCall(
+                tool_call_id=paused[0].tool_call_id,
+                tool_name=paused[0].tool_name,
+                result=ToolCallResult(root='{"success": true}'),
+            )
+        ],
+    )
+    assert resumed[-1].event_type is RunEvent.RUNCOMPLETED
+
+    member_requests = [
+        request
+        for request in client.requests
+        if (request.system or "").startswith(member.instruction)
+    ]
+    assert len(member_requests) == 4
+    resumed_request = member_requests[-1]
+    resumed_parts: list[str] = []
+    for message in resumed_request.messages:
+        for part in message.parts:
+            if isinstance(part, TextPart):
+                resumed_parts.append(part.text)
+            elif isinstance(part, ToolCallPart):
+                resumed_parts.append(part.tool_name)
+            elif isinstance(part, ToolResultPart):
+                resumed_parts.append(part.content or "")
+    resumed_text = "\n".join(resumed_parts)
+    assert "Summary of earlier conversation:\nMember folded steps." in resumed_text
+    assert "conf_member_query" in resumed_text
+    assert "conf_member_discover" not in resumed_text
+    assert len(client.summary_requests) == 1
 
 
 async def test_bind_current_execution_run_id_sets_and_clears_session_state() -> None:

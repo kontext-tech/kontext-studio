@@ -134,10 +134,6 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
    const lastIn = chatSession?.lastTurnTokensInbound ?? null;
    const lastOut = chatSession?.lastTurnTokensOutbound ?? null;
    const hasLastTurn = lastIn != null || lastOut != null;
-   const remaining =
-      percent != null && contextUsed != null && windowTokens != null
-         ? Math.max(windowTokens - contextUsed, 0)
-         : null;
 
    const triggerLabel =
       percentLabel != null
@@ -192,20 +188,6 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                title={`${formatExactTokenPair(lastIn ?? 0, lastOut ?? 0)} across coordinator model calls in the latest turn`}
             />
          )}
-         <DetailRow
-            label="Session total"
-            testId="context-session-total"
-            value={formatTokenPair(sessionIn, sessionOut)}
-            title={`${formatExactTokenPair(sessionIn, sessionOut)} across all agents and model calls`}
-         />
-         {sessionCacheRead > 0 && (
-            <DetailRow
-               label="Cache hit"
-               testId="context-cache-hit"
-               value={formatCacheHit(sessionCacheRead, sessionIn)}
-               title={`${formatExactTokenCount(sessionCacheRead)} cached input tokens across the session`}
-            />
-         )}
          {lastTurnCacheRead > 0 && (
             <DetailRow
                label="Last turn cache"
@@ -214,17 +196,10 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                title={`${formatExactTokenCount(lastTurnCacheRead)} cached input tokens in the latest turn`}
             />
          )}
-         {remaining != null && (
-            <DetailRow
-               label="Remaining"
-               testId="context-remaining"
-               value={`${formatExactTokenCount(remaining)} tokens`}
-            />
-         )}
          {subAgentUsage.length > 0 && (
             <div style={{ marginTop: 10 }} data-testid="context-sub-agents">
                <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                  Sub-agents
+                  Sub-agents (session)
                </Text>
                {subAgentUsage.map((summary) => (
                   <DetailRow
@@ -259,6 +234,20 @@ const ContextUsageMeter: React.FC<ContextUsageMeterProps> = ({
                   />
                ))}
             </div>
+         )}
+         <DetailRow
+            label="Session total"
+            testId="context-session-total"
+            value={formatTokenPair(sessionIn, sessionOut)}
+            title={`${formatExactTokenPair(sessionIn, sessionOut)} across all agents and model calls`}
+         />
+         {sessionCacheRead > 0 && (
+            <DetailRow
+               label="Cache hit"
+               testId="context-cache-hit"
+               value={formatCacheHit(sessionCacheRead, sessionIn)}
+               title={`${formatExactTokenCount(sessionCacheRead)} cached input tokens across the session`}
+            />
          )}
       </div>
    );
