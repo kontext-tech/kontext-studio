@@ -3,8 +3,8 @@
 This module owns the mapping from a resolved model selection (a
 ``ResolvedModelConfig``) to a *provider name*, plus the environment/credential
 lookups needed to build a provider client. It deliberately contains no
-framework SDK imports: the concrete model objects are constructed by the active
-agent harness adapter (e.g. ``kontext.harness.agno.providers``).
+provider SDK imports: concrete model clients are constructed in
+``kontext.llm.model_clients``.
 
 Provider metadata (adapter, default model id, env var names) comes from
 ``resources/models/model-provider-definitions.json`` via

@@ -24,17 +24,6 @@ from .context import (
     get_tool_sidecar,
     unregister_session_context,
 )
-from .harness import (
-    HARNESS_ENTRY_POINT_GROUP,
-    AgentCreationContext,
-    AgentFrameworkAdapter,
-    SessionUsageExtractor,
-    SessionUsageSnapshot,
-    get_framework_adapter,
-    get_harness_loggers,
-    register_framework_adapter,
-    seed_harness_logger_env,
-)
 from .metadata import AgentDescriptor, AgentKind
 from .shared_session_store import (
     KONTEXT_SESSION_ARTIFACT_ALIASES_KEY,
@@ -68,7 +57,6 @@ from .toolkits import (
 )
 
 __all__ = [
-    "HARNESS_ENTRY_POINT_GROUP",
     "KONTEXT_SESSION_ARTIFACTS_KEY",
     "KONTEXT_SESSION_ARTIFACT_ALIASES_KEY",
     "KONTEXT_SESSION_ATTACHED_DATA_SOURCES_KEY",
@@ -76,9 +64,7 @@ __all__ = [
     "KONTEXT_SESSION_DATA_IDENTITY_INDEX_KEY",
     "KONTEXT_SESSION_NAMESPACE",
     "AgentContext",
-    "AgentCreationContext",
     "AgentDescriptor",
-    "AgentFrameworkAdapter",
     "AgentKind",
     "AgentSpec",
     "BaseAgenticSystem",
@@ -86,8 +72,6 @@ __all__ = [
     "FrameworkToolkit",
     "InMemoryToolResultSidecar",
     "RuntimeToolContext",
-    "SessionUsageExtractor",
-    "SessionUsageSnapshot",
     "SharedArtifactDescriptor",
     "SharedSessionStore",
     "StreamOptions",
@@ -102,8 +86,6 @@ __all__ = [
     "build_data_identity_key",
     "collect_tools",
     "create_kontext_session_state",
-    "get_framework_adapter",
-    "get_harness_loggers",
     "get_session_state",
     "get_tool_call_client_policy",
     "get_tool_context",
@@ -111,10 +93,8 @@ __all__ = [
     "get_tool_sidecar",
     "link_artifact_to_session",
     "normalize_agent_kind",
-    "register_framework_adapter",
     "render_tool_schema",
     "sanitize_chat_messages_for_client",
-    "seed_harness_logger_env",
     "should_emit_reasoning_to_client",
     "should_emit_tool_call_to_client",
     "should_include_tool_call_details_for_client",

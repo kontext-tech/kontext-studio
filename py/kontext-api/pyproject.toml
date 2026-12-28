@@ -30,7 +30,6 @@ dependencies = [
     "kontext-data",
     "kontext-storage",
     "kontext-file",
-    "kontext-harness-agno",
     "kontext-project",
     "kontext-query",
     "kontext-engine",

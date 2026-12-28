@@ -6,10 +6,6 @@ from importlib import import_module
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from kontext.agent.harness import (
-        AgentFrameworkAdapter,
-        get_framework_adapter,
-    )
     from kontext.agent.runtime import AgentCreationContext
     from kontext.common.contracts import AgentConfig
 
@@ -28,12 +24,10 @@ if TYPE_CHECKING:
 _EXPORTS = {
     "AgentConfig": "kontext.common.contracts",
     "AgentCreationContext": "kontext.agent.runtime",
-    "AgentFrameworkAdapter": "kontext.agent.harness",
     "AgentConfigBuilder": "kontext.agentic.utils",
     "DEFAULT_CHAT_AGENT_WORKFLOW": "kontext.agentic.chat_handler",
     "create_agentic_system": "kontext.agentic.adapters",
     "get_agent_blueprint": "kontext.agentic.adapters",
-    "get_framework_adapter": "kontext.agent.harness",
     "register_agent_blueprint": "kontext.agentic.adapters",
     "ProjectTools": "kontext.agentic.tools",
 }
@@ -53,10 +47,8 @@ __all__ = [
     "AgentConfig",
     "AgentConfigBuilder",
     "AgentCreationContext",
-    "AgentFrameworkAdapter",
     "ProjectTools",
     "create_agentic_system",
     "get_agent_blueprint",
-    "get_framework_adapter",
     "register_agent_blueprint",
 ]

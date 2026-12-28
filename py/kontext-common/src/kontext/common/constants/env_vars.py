@@ -140,16 +140,6 @@ class ModelEnvVars:
     # SQL
     SQL_DIALECT = "SQL_DIALECT"
 
-    # Agent harness selection. Names the framework adapter that constructs
-    # agentic systems (e.g. "agno"). Kept harness-neutral so the default can be
-    # switched without editing domain code.
-    AGENT_FRAMEWORK = "KONTEXT_AGENT_FRAMEWORK"
-
-    # Comma-separated logger names owned by the active harness. These are
-    # normalized onto the root JSON handler by structured logging; keeping it an
-    # env var avoids hardcoding a specific framework in the common layer.
-    AGENT_FRAMEWORK_LOGGERS = "KONTEXT_AGENT_FRAMEWORK_LOGGERS"
-
 
 # Job run lease Environment Variables
 class JobLeaseEnvVars:

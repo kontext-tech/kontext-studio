@@ -73,15 +73,6 @@ def _files_importing_package(package_name: str, top_level: str) -> set[str]:
     return offenders
 
 
-# Third-party agent-harness SDKs. The harness abstraction exists so swapping a
-# harness (Agno -> Google ADK, ...) is a composition change, not a rewrite. To
-# keep that true, exactly one adapter module may import a harness SDK; every
-# other package must go through the neutral `kontext-agent` contracts.
-HARNESS_SDK_ROOTS = ("agno", "google.adk")
-# Directories permitted to import a harness SDK: one per adapter. Everything
-# else in the workspace must go through the neutral `kontext-agent` contracts.
-_HARNESS_ADAPTER_DIRS = (PY_ROOT / "kontext-harness-agno" / "src" / "kontext" / "harness" / "agno",)
-
 # Provider SDKs are confined to the model-client implementations behind the
 # neutral `ModelClient` port; runtime and domain code never import them.
 PROVIDER_SDK_ROOTS = ("openai", "anthropic", "google.genai", "boto3", "botocore")
@@ -93,17 +84,11 @@ def _in_dir(path: Path, directory: Path) -> bool:
     return path == directory or directory in path.parents
 
 
-def _in_harness_adapter_dir(path: Path) -> bool:
-    return any(_in_dir(path, adapter_dir) for adapter_dir in _HARNESS_ADAPTER_DIRS)
-
-
 def _imports_roots(path: Path, roots: tuple[str, ...]) -> bool:
     tree = ast.parse(path.read_text(encoding="utf-8"), str(path))
     for node in ast.walk(tree):
         names: list[str] = []
-        # Only absolute imports address a third-party SDK. Relative imports
-        # (`from ..agno.system import ...`) target the in-repo adapter package
-        # `kontext.harness.agno`, not the `agno` distribution.
+        # Only absolute imports address a third-party SDK.
         if isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             names.append(node.module)
         elif isinstance(node, ast.Import):
@@ -114,26 +99,8 @@ def _imports_roots(path: Path, roots: tuple[str, ...]) -> bool:
     return False
 
 
-def _imports_harness_sdk(path: Path) -> bool:
-    return _imports_roots(path, HARNESS_SDK_ROOTS)
-
-
 def _imports_provider_sdk(path: Path) -> bool:
     return _imports_roots(path, PROVIDER_SDK_ROOTS)
-
-
-def _harness_importing_files() -> set[Path]:
-    offenders: set[Path] = set()
-    for package in sorted(set(TOP_LEVEL_MODULE_TO_PACKAGE.values())):
-        package_root = PY_ROOT / package / "src"
-        if not package_root.exists():
-            continue
-        for path in package_root.rglob("*.py"):
-            if _in_harness_adapter_dir(path):
-                continue
-            if _imports_harness_sdk(path):
-                offenders.add(path)
-    return offenders
 
 
 def _provider_sdk_importing_files() -> set[Path]:
@@ -292,30 +259,14 @@ def test_llm_does_not_depend_on_deployment_layers() -> None:
 def test_agent_imports_stay_within_its_contract_layer() -> None:
     """`kontext-agent` is the shared contract leaf for the agent stack.
 
-    `kontext-agentic` and `kontext-data` import it, and harness adapters depend on
-    it *instead of* the application layer. It may therefore only depend on the
-    shared leaves; the resolved model binding lives in `kontext-common`, so the
-    contract layer never imports the model-resolution service.
+    `kontext-agentic` and `kontext-data` import it. It may therefore only depend
+    on the shared leaves; the resolved model binding lives in `kontext-common`,
+    so the contract layer never imports the model-resolution service.
     """
     imports = _collect_imports("kontext-agent")
     unexpected = imports - {"kontext-common", "kontext-schema"}
     assert not unexpected, "kontext-agent imports outside its contract layer: " + ", ".join(
         sorted(unexpected)
-    )
-
-
-def test_harness_adapters_do_not_import_the_application_or_storage_layers() -> None:
-    """A harness distribution is a plugin, not an application dependency.
-
-    Adapters receive the run-state store through `AgentCreationContext`; they
-    must not reach into `kontext-agentic` (blueprints/domain tools) or
-    `kontext-data` (the platform storage implementation).
-    """
-    offenders = _files_importing_package(
-        "kontext-harness-agno", "agentic"
-    ) | _files_importing_package("kontext-harness-agno", "data")
-    assert not offenders, "Harness adapter imports the application/storage layer: " + ", ".join(
-        sorted(offenders)
     )
 
 
@@ -428,72 +379,6 @@ def test_query_depends_on_catalog_only_through_documented_seams() -> None:
     assert not stale, "Stale KNOWN_QUERY_CATALOG_OFFENDERS entries: " + ", ".join(sorted(stale))
 
 
-# Transitional allowlist for harness-SDK imports that predate the adapter
-# boundary. It must only ever shrink: move the import behind the adapter in
-# `kontext-harness-agno/src/kontext/harness/agno/` (or the neutral
-# `kontext-agent` / `kontext-llm` contracts) and delete the entry. Currently empty.
-KNOWN_HARNESS_SDK_OFFENDERS: frozenset[str] = frozenset()
-
-
-def test_only_the_harness_adapter_imports_a_harness_sdk() -> None:
-    """Harness SDKs are confined to the adapter directory.
-
-    This is the invariant that makes the abstraction real: if a domain package,
-    the LLM catalog, or an event converter can import `agno`, then switching to
-    another harness (e.g. Google ADK) requires editing those packages too.
-    """
-    offenders = {str(path.relative_to(REPO_ROOT)) for path in _harness_importing_files()}
-    unexpected = offenders - set(KNOWN_HARNESS_SDK_OFFENDERS)
-    assert not unexpected, (
-        "Harness SDK imports leaked outside kontext-harness-agno/src/kontext/harness/agno/: "
-        + ", ".join(sorted(unexpected))
-    )
-
-
-def _harness_test_dirs() -> tuple[Path, ...]:
-    dirs = []
-    for package in sorted(set(TOP_LEVEL_MODULE_TO_PACKAGE.values())):
-        test_root = PY_ROOT / package / "tests"
-        if test_root.exists():
-            dirs.append(test_root)
-    return tuple(dirs)
-
-
-def _harness_importing_test_files() -> set[Path]:
-    """Scan neutral-package *test* directories for harness-SDK imports.
-
-    Adapter `tests` directories inside the harness dist are exempt, exactly like
-    the adapter `src` directory: adapter behavior tests may pin harness types.
-    """
-    offenders: set[Path] = set()
-    for test_root in _harness_test_dirs():
-        if "kontext-harness-agno" in test_root.parts:
-            continue
-        for path in test_root.rglob("*.py"):
-            if _imports_harness_sdk(path):
-                offenders.add(path)
-    return offenders
-
-
-# Transitional allowlist for harness-SDK imports in neutral-package tests. It
-# must only ever shrink: port the test behind the adapter (or to the neutral
-# contracts) and delete the entry. Currently empty.
-KNOWN_HARNESS_SDK_TEST_OFFENDERS: frozenset[str] = frozenset()
-
-
-def test_only_the_harness_adapter_imports_a_harness_sdk_in_tests() -> None:
-    """Neutral-package tests must not import harness SDKs either.
-
-    The `src` scan above enforces runtime purity; this scan keeps test-surface
-    purity so a harness swap does not have to rewrite neutral test suites.
-    """
-    offenders = {str(path.relative_to(REPO_ROOT)) for path in _harness_importing_test_files()}
-    unexpected = offenders - set(KNOWN_HARNESS_SDK_TEST_OFFENDERS)
-    assert not unexpected, "Harness SDK imports leaked into neutral test suites: " + ", ".join(
-        sorted(unexpected)
-    )
-
-
 def test_only_model_clients_import_provider_sdks() -> None:
     """Provider SDKs are confined to ``kontext-llm/model_clients``.
 
@@ -507,9 +392,18 @@ def test_only_model_clients_import_provider_sdks() -> None:
     )
 
 
+def _workspace_test_dirs() -> tuple[Path, ...]:
+    dirs = []
+    for package in sorted(set(TOP_LEVEL_MODULE_TO_PACKAGE.values())):
+        test_root = PY_ROOT / package / "tests"
+        if test_root.exists():
+            dirs.append(test_root)
+    return tuple(dirs)
+
+
 def _provider_sdk_importing_test_files() -> set[Path]:
     offenders: set[Path] = set()
-    for test_root in _harness_test_dirs():
+    for test_root in _workspace_test_dirs():
         for path in test_root.rglob("*.py"):
             if _in_dir(path, _MODEL_CLIENT_TEST_DIR):
                 continue
