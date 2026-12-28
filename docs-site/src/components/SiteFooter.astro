@@ -18,7 +18,7 @@ const t = useSiteTranslations(Astro.locals.starlightRoute.lang);
             <a href="https://github.com/kontext-tech/kontext-studio">GitHub</a>
          )
       }
-      <a href="https://kontext.tech/">
+      <a href={t("productOverviewUrl", "https://kontext.tech/")}>
          {t("productOverview", "Product overview")}
       </a>
       <a href="https://kontext.tech/contact">{t("contact", "Contact")}</a>

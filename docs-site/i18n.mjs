@@ -29,9 +29,77 @@ const UI_STRINGS = {
          "安装 Kontext、设置个人资料，并使用项目、数据源、笔记本和对话。",
       siteLinks: "站点链接",
       productOverview: "产品概览",
+      productOverviewUrl: "https://kontext.tech/zh",
       contact: "联系我们"
    }
 };
+
+const HOME_STRINGS = {
+   en: {
+      pageTitle: "Home",
+      description:
+         "Kontext Studio is an open-source, local-first AI analyst for sensitive data. Ask questions and inspect or re-run the SQL, Python, charts, and notebooks behind every answer.",
+      heroTitle: "Kontext Studio Docs",
+      tagline:
+         "Open-source, local-first AI analysis for sensitive data. Ask your data. Keep the proof.",
+      getStarted: "Get started",
+      readUserGuide: "Read the user guide",
+      developerGuide: "Developer guide",
+      productOverview: "Product overview",
+      productOverviewUrl: "https://kontext.tech/",
+      videoAlt: "A chat answer beside the notebook and map chart it produced",
+      demoCaption:
+         "Run a query, refine it in Python, and chart the result as a color-coded map of Australian regions.",
+      quickstartEyebrow: "Quick start",
+      quickstartTitle: "Run it on your machine in two commands.",
+      quickstartBody:
+         "Install from PyPI, start the local server, and open the workspace. Your files, project database, and kernels stay on your machine.",
+      installGuide: "Read the install guide",
+      terminalAria: "Terminal commands",
+      linksAria: "Documentation",
+      userGuideLink: "User guide",
+      developerGuideLink: "Developer guide",
+      productOverviewLink: "Product overview",
+      previewBanner:
+         "Preview: Kontext Studio launches soon. Install commands will work once the package is published."
+   },
+   "zh-CN": {
+      pageTitle: "首页",
+      description:
+         "Kontext Studio 是一款开源、本地优先的 AI 分析师，专为敏感数据设计。直接向数据提问，检查并重新运行每个答案背后的 SQL、Python、图表和笔记本。",
+      heroTitle: "Kontext Studio 文档",
+      tagline:
+         "开源、本地优先的敏感数据分析。向您的数据提问，保留可验证的依据。",
+      getStarted: "快速开始",
+      readUserGuide: "阅读用户指南",
+      developerGuide: "开发者指南",
+      productOverview: "产品概览",
+      productOverviewUrl: "https://kontext.tech/zh",
+      videoAlt: "对话回答及其生成的笔记本和地图图表",
+      demoCaption:
+         "运行查询，在 Python 中进一步处理，并将结果绘制为澳大利亚各区域的彩色地图。",
+      quickstartEyebrow: "快速开始",
+      quickstartTitle: "两条命令即可在您的机器上运行。",
+      quickstartBody:
+         "从 PyPI 安装，启动本地服务器并打开工作区。您的文件、项目数据库和内核都保留在您的机器上。",
+      installGuide: "阅读安装指南",
+      terminalAria: "终端命令",
+      linksAria: "文档",
+      userGuideLink: "用户指南",
+      developerGuideLink: "开发者指南",
+      productOverviewLink: "产品概览",
+      previewBanner:
+         "预览：Kontext Studio 即将发布。软件包发布后即可使用安装命令。"
+   }
+};
+
+/** Localized strings for the generated docs-site home page. */
+export function homeStrings(locale) {
+   return {
+      ...HOME_STRINGS.en,
+      ...(HOME_STRINGS[locale.lang] ?? {})
+   };
+}
 
 /** Starlight sidebar `translations` map for a custom navigation label. */
 export function navTranslations(key) {

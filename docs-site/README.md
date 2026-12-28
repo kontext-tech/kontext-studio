@@ -43,9 +43,9 @@ English fallback pages at `/zh/develop/...`.
 - The sync step copies the English user-guide assets into each locale and lays
   any `docs/<locale>/user-guide/assets/` files over them, so pages can share
   screenshots until localized captures exist.
-- Custom docs-site UI strings (the footer and sidebar section labels) live in
-  `i18n.mjs`; custom locale definitions are shared with the capture tool via
-  `tools/docs-capture/locales.mjs`.
+- Custom docs-site UI strings (the generated home page, footer, and sidebar
+  section labels) live in `i18n.mjs`; custom locale definitions are shared with
+  the capture tool via `tools/docs-capture/locales.mjs`.
 
 ## Diagrams
 

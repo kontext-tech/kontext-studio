@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { homeStrings } from "../i18n.mjs";
 import {
    cleanUserGuideSlug,
    developerDocs,
@@ -36,8 +37,6 @@ const siteRoot = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(siteRoot, "..");
 const docsRoot = path.join(repoRoot, "docs");
 const contentRoot = path.join(siteRoot, "src", "content", "docs");
-const PREVIEW_BANNER =
-   "Preview: Kontext Studio launches soon. Install commands will work once the package is published.";
 
 function guideDirFor(locale) {
    return path.join(docsRoot, ...locale.sourceDir.split("/"));
@@ -258,35 +257,36 @@ function writeEntry(entry) {
    fs.writeFileSync(target, `${frontmatter(entry)}${body.trimEnd()}\n`);
 }
 
-function writeHomePage() {
+function writeHomePage(locale) {
+   const strings = homeStrings(locale);
    const primaryAction = docsPreview
-      ? { text: "Read the user guide", link: "user-guide/" }
-      : { text: "Get started", link: "user-guide/install-and-start/" };
+      ? { text: strings.readUserGuide, link: "user-guide/" }
+      : { text: strings.getStarted, link: "user-guide/install-and-start/" };
    const connectHref = docsPreview
       ? "user-guide/"
       : "user-guide/install-and-start/";
    const banner = docsPreview
-      ? `banner:\n  content: ${JSON.stringify(PREVIEW_BANNER)}\n`
+      ? `banner:\n  content: ${JSON.stringify(strings.previewBanner)}\n`
       : "";
 
    const body = `---
-title: Home
-description: "Kontext Studio is an open-source, local-first AI analyst for sensitive data. Ask questions and inspect or re-run the SQL, Python, charts, and notebooks behind every answer."
+title: ${JSON.stringify(strings.pageTitle)}
+description: ${JSON.stringify(strings.description)}
 ${banner}template: splash
 hero:
-  title: Kontext Studio Docs
-  tagline: Open-source, local-first AI analysis for sensitive data. Ask your data. Keep the proof.
+  title: ${JSON.stringify(strings.heroTitle)}
+  tagline: ${JSON.stringify(strings.tagline)}
   actions:
-    - text: ${primaryAction.text}
+    - text: ${JSON.stringify(primaryAction.text)}
       link: ${primaryAction.link}
       icon: right-arrow
       variant: primary
-    - text: Developer guide
+    - text: ${JSON.stringify(strings.developerGuide)}
       link: develop/
       icon: open-book
       variant: secondary
-    - text: Product overview
-      link: https://kontext.tech/
+    - text: ${JSON.stringify(strings.productOverview)}
+      link: ${strings.productOverviewUrl}
       variant: minimal
 ---
 
@@ -313,30 +313,30 @@ hero:
         loop
         muted
         playsinline
-        aria-label="A chat answer beside the notebook and map chart it produced"
+        aria-label=${JSON.stringify(strings.videoAlt)}
       ></video>
       <img
         id="home-demo-poster"
         src="media/map-notebook-light-poster.png"
         data-light-src="media/map-notebook-light-poster.png"
         data-dark-src="media/map-notebook-dark-poster.png"
-        alt="A chat answer beside the notebook and map chart it produced"
+        alt=${JSON.stringify(strings.videoAlt)}
         class="home-demo-poster"
         width="1200"
         height="900"
       />
     </div>
-    <figcaption>Run a query, refine it in Python, and chart the result as a color-coded map of Australian regions.</figcaption>
+    <figcaption>${strings.demoCaption}</figcaption>
   </figure>
 
   <section class="home-quickstart" aria-labelledby="home-quickstart-title">
     <div class="home-quickstart-copy">
-      <span class="home-eyebrow">Quick start</span>
-      <h2 id="home-quickstart-title">Run it on your machine in two commands.</h2>
-      <p>Install from PyPI, start the local server, and open the workspace. Your files, project database, and kernels stay on your machine.</p>
-      <a class="home-button" href="${connectHref}">Read the install guide</a>
+      <span class="home-eyebrow">${strings.quickstartEyebrow}</span>
+      <h2 id="home-quickstart-title">${strings.quickstartTitle}</h2>
+      <p>${strings.quickstartBody}</p>
+      <a class="home-button" href="${connectHref}">${strings.installGuide}</a>
     </div>
-    <div class="home-terminal" aria-label="Terminal commands">
+    <div class="home-terminal" aria-label=${JSON.stringify(strings.terminalAria)}>
       <div class="home-terminal-bar" aria-hidden="true">
         <span></span><span></span><span></span>
       </div>
@@ -345,10 +345,10 @@ hero:
     </div>
   </section>
 
-  <nav class="home-links" aria-label="Documentation">
-    <a class="home-link" href="user-guide/">User guide <span aria-hidden="true">→</span></a>
-    <a class="home-link" href="develop/">Developer guide <span aria-hidden="true">→</span></a>
-    <a class="home-link" href="https://kontext.tech/">Product overview <span aria-hidden="true">→</span></a>
+  <nav class="home-links" aria-label=${JSON.stringify(strings.linksAria)}>
+    <a class="home-link" href="user-guide/">${strings.userGuideLink} <span aria-hidden="true">→</span></a>
+    <a class="home-link" href="develop/">${strings.developerGuideLink} <span aria-hidden="true">→</span></a>
+    <a class="home-link" href="${strings.productOverviewUrl}">${strings.productOverviewLink} <span aria-hidden="true">→</span></a>
   </nav>
 
 </div>
@@ -392,7 +392,12 @@ hero:
 </script>
 `;
 
-   fs.writeFileSync(path.join(contentRoot, "index.md"), body);
+   const targetDir =
+      locale.id === DEFAULT_GUIDE_LOCALE.id
+         ? contentRoot
+         : path.join(contentRoot, locale.starlightKey);
+   fs.mkdirSync(targetDir, { recursive: true });
+   fs.writeFileSync(path.join(targetDir, "index.md"), body);
 }
 
 function writeDeveloperIndex() {
@@ -470,7 +475,9 @@ for (const entry of entries) {
    writeEntry(entry);
 }
 
-writeHomePage();
+for (const locale of GUIDE_LOCALES) {
+   writeHomePage(locale);
+}
 writeDeveloperIndex();
 copyAssets();
 
