@@ -95,20 +95,16 @@ const HomePage = () => {
       needsSetup,
       modelLabel,
       dataLabel
-   } = useWorkspaceReadiness(projects);
+   } = useWorkspaceReadiness();
 
-   // Optional tooling stays visible but comes last, and drops out of the
-   // checklist once it is ready so the checklist only lists what needs attention.
+   // Optional tooling stays visible while the checklist is open, but comes
+   // last and does not keep the panel open on its own.
    const visibleReadinessItems = useMemo(() => {
       const ordered = [...readinessItems].sort(
          (a, b) => Number(Boolean(a.optional)) - Number(Boolean(b.optional))
       );
       return ordered.filter((item) => !item.optional || item.state !== "ready");
    }, [readinessItems]);
-
-   const hasOptionalSetup = visibleReadinessItems.some(
-      (item) => item.optional && item.state !== "ready"
-   );
 
    const homeStyle = useMemo(
       () =>
@@ -308,7 +304,7 @@ const HomePage = () => {
    );
 
    const renderSetup = () =>
-      (needsSetup || hasOptionalSetup) && visibleReadinessItems.length > 0 ? (
+      needsSetup && visibleReadinessItems.length > 0 ? (
          <section className="home-setup" aria-label="Workspace setup">
             <div className="home-setup__intro">
                <span className="home-setup__badge">Setup</span>
