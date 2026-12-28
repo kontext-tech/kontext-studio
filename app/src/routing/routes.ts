@@ -100,11 +100,18 @@ export const ROUTE_CONFIG: {
       parentKey: "home",
       layout: UserLayout,
       element: () => withSuspense(SettingsPage),
-      isPublic: false,
-      visible: ({ features }) =>
-         features.includes(SiteFeature.MODEL_CONNECTIONS) ||
-         features.includes(SiteFeature.PYTHON_ENVIRONMENT) ||
-         features.includes(SiteFeature.LOCAL_MODE)
+      isPublic: false
+   },
+   [RouteNames.USER_SETTINGS_APPEARANCE]: {
+      path: "/settings/appearance",
+      pathPattern: "/settings/appearance",
+      name: RouteNames.USER_SETTINGS_APPEARANCE,
+      key: "settings-appearance",
+      label: "routes.appearance",
+      parentKey: "settings",
+      layout: UserLayout,
+      element: () => withSuspense(SettingsPage),
+      isPublic: false
    },
    [RouteNames.USER_MODEL_CONNECTIONS]: {
       path: "/settings/ai-models",

@@ -1,4 +1,5 @@
 import PageContainer from "@/components/layout/PageContainer";
+import AppearanceSettingsSection from "@/features/account/components/settings/AppearanceSettingsSection";
 import FileAccessSection from "@/features/account/components/settings/FileAccessSection";
 import ModelProvidersSection from "@/features/account/components/settings/ModelProvidersSection";
 import PythonEnvironmentSection from "@/features/account/components/settings/PythonEnvironmentSection";
@@ -7,11 +8,12 @@ import { RouteNames } from "@/types";
 import { useSiteConfigStore } from "@kontext-tech/common";
 import { useTranslation } from "@kontext-tech/i18n";
 import { SiteFeature } from "@kontext-tech/schema";
-import { Empty, Tabs } from "antd";
+import { Tabs } from "antd";
 import { useMemo, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
-type SettingsSectionKey = "ai-models" | "python-environment" | "file-access";
+type SettingsSectionKey =
+   "appearance" | "ai-models" | "python-environment" | "file-access";
 
 interface SettingsSectionDefinition {
    key: SettingsSectionKey;
@@ -21,6 +23,8 @@ interface SettingsSectionDefinition {
 }
 
 const ROUTE_TO_SECTION: Partial<Record<RouteNames, SettingsSectionKey>> = {
+   [RouteNames.USER_SETTINGS]: "appearance",
+   [RouteNames.USER_SETTINGS_APPEARANCE]: "appearance",
    [RouteNames.USER_MODEL_CONNECTIONS]: "ai-models",
    [RouteNames.USER_PYTHON_ENVIRONMENT]: "python-environment",
    [RouteNames.USER_SETTINGS_FILE_ACCESS]: "file-access"
@@ -34,7 +38,14 @@ const SettingsPage = () => {
    const features = useMemo(() => siteConfig?.features ?? [], [siteConfig]);
 
    const sections = useMemo<SettingsSectionDefinition[]>(() => {
-      const items: SettingsSectionDefinition[] = [];
+      const items: SettingsSectionDefinition[] = [
+         {
+            key: "appearance",
+            route: RouteNames.USER_SETTINGS_APPEARANCE,
+            label: t("tabs.appearance"),
+            content: () => <AppearanceSettingsSection />
+         }
+      ];
       if (features.includes(SiteFeature.MODEL_CONNECTIONS)) {
          items.push({
             key: "ai-models",
@@ -77,8 +88,8 @@ const SettingsPage = () => {
          showBreadcrumb={false}
          subContent={<span>{t("scopeNote")}</span>}
       >
-         {sections.length === 0 ? (
-            <Empty description={t("empty")} />
+         {sections.length === 1 ? (
+            sections[0].content()
          ) : (
             <Tabs
                tabPosition="left"

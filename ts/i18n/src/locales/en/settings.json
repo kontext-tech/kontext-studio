@@ -1,12 +1,13 @@
 {
    "title": "Settings",
-   "description": "Configure AI models, Python, and file access.",
-   "scopeNote": "Applies to this Kontext installation, not a single project.",
+   "description": "Configure appearance, AI models, Python, and file access.",
+   "scopeNote": "Appearance preferences apply to this browser. Other settings apply to this Kontext installation.",
    "empty": "No settings are available here.",
    "tabs": {
       "aiModels": "AI Models",
       "pythonEnvironment": "Python Environment",
-      "fileAccess": "File Access"
+      "fileAccess": "File Access",
+      "appearance": "Appearance"
    },
    "models": {
       "title": "AI Models",
@@ -85,5 +86,15 @@
       "allowAnyway": "Allow Anyway",
       "ownDataWarning": "<code>{{path}}</code> contains Kontext's managed storage (<code>{{storage}}</code>) and its configuration, database, and credentials. Kontext will be able to read and write everything in this folder. Grant a more specific subfolder when possible.",
       "loadFailed": "Failed to load file access settings."
+   },
+   "appearance": {
+      "theme": {
+         "title": "Theme",
+         "description": "Choose how Kontext Studio looks on this device."
+      },
+      "language": {
+         "title": "Language",
+         "description": "Choose the language used across the interface and API messages."
+      }
    }
 }

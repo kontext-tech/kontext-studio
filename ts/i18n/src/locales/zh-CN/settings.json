@@ -1,12 +1,13 @@
 {
    "title": "设置",
-   "description": "配置 AI 模型、Python 和文件访问。",
-   "scopeNote": "适用于此 Kontext 安装，而非单个项目。",
+   "description": "配置外观、AI 模型、Python 和文件访问。",
+   "scopeNote": "外观偏好设置应用于此浏览器。其他设置应用于整个 Kontext 安装。",
    "empty": "此处没有可用的设置。",
    "tabs": {
       "aiModels": "AI 模型",
       "pythonEnvironment": "Python 环境",
-      "fileAccess": "文件访问"
+      "fileAccess": "文件访问",
+      "appearance": "外观"
    },
    "models": {
       "title": "AI 模型",
@@ -85,5 +86,15 @@
       "allowAnyway": "仍然允许",
       "ownDataWarning": "<code>{{path}}</code> 包含 Kontext 的托管存储（<code>{{storage}}</code>）及其配置、数据库和凭据。Kontext 将可以读写此文件夹中的所有内容。请尽可能授权更具体的子文件夹。",
       "loadFailed": "加载文件访问设置失败。"
+   },
+   "appearance": {
+      "theme": {
+         "title": "主题",
+         "description": "选择 Kontext Studio 在此设备上的显示方式。"
+      },
+      "language": {
+         "title": "语言",
+         "description": "选择界面和 API 消息所使用的语言。"
+      }
    }
 }
