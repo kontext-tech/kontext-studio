@@ -57,6 +57,7 @@ async def build_chart_spec(context: AgentCreationContext) -> AgentSpec:
             delegated_specialist_line(),
             "Use the provided `data_table_id` or session-resolvable handle; validate requested fields against the schema before charting.",
             "Prefer updating an existing chart for small changes because it preserves the `chart_id`.",
+            "Prefer tool defaults for optional presentation parameters: leave them unset unless the user asks for a specific layout or the data clearly requires it.",
             "Charts render data as-is without aggregating. For an aggregated result without a suitable handle, ask the coordinator for an executed SQL result.",
         ],
         hard_stops=[

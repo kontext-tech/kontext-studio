@@ -247,7 +247,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
         :param y_field: Numeric field for the y-axis.
         :param color_field: Field that splits the bars into series by color.
         :param stack: True stacks the series bars; False places them side by side.
-            Only applies when `color_field` is set.
+            Only applies when `color_field` is set, where it defaults to True.
         :param title: Chart title.
         :param position: Optional block position.
         """
@@ -364,7 +364,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
         :param y_field: Numeric field for the y-axis.
         :param color_field: Field that splits the areas into series by color.
         :param stack: True stacks the series areas; False overlays them.
-            Only applies when `color_field` is set.
+            Only applies when `color_field` is set, where it defaults to True.
         :param title: Chart title.
         :param position: Optional block position.
         """
@@ -412,7 +412,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
         :param y_field: Numeric field for the y-axis.
         :param color_field: Field that splits the columns into series by color.
         :param stack: True stacks the series columns; False places them side by side.
-            Only applies when `color_field` is set.
+            Only applies when `color_field` is set, where it defaults to True.
         :param title: Chart title.
         :param position: Optional block position.
         """

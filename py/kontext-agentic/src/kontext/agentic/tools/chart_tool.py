@@ -502,7 +502,7 @@ class ChartTools(KontextToolkit):
         :param data_table_id: Data table ID supplying the chart data.
         :param color_field: Field that splits the bars into series by color.
         :param stack: True stacks the series bars; False places them side by side.
-            Only applies when `color_field` is set.
+            Only applies when `color_field` is set, where it defaults to True.
         :param title: Optional chart title.
         :param description: Optional description.
         :param run_context: runtime context for session state access.
@@ -606,7 +606,7 @@ class ChartTools(KontextToolkit):
         :param data_table_id: Data table ID supplying the chart data.
         :param color_field: Field that splits the areas into series by color.
         :param stack: True stacks the series areas; False overlays them.
-            Only applies when `color_field` is set.
+            Only applies when `color_field` is set, where it defaults to True.
         :param title: Optional chart title.
         :param description: Optional description.
         :param run_context: runtime context for session state access.
@@ -651,7 +651,7 @@ class ChartTools(KontextToolkit):
         :param data_table_id: Data table ID supplying the chart data.
         :param color_field: Field that splits the columns into series by color.
         :param stack: True stacks the series columns; False places them side by side.
-            Only applies when `color_field` is set.
+            Only applies when `color_field` is set, where it defaults to True.
         :param title: Optional chart title.
         :param description: Optional description.
         :param run_context: runtime context for session state access.
