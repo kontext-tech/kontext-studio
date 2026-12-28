@@ -23,6 +23,7 @@ from ..tools.project_tool import ProjectTools
 from ..utils.project_helpers import generate_sql_scope_summary
 from .chart_agent import build_chart_spec
 from .instructions import (
+    batch_tool_calls_line,
     build_role_instructions,
     clarify_after_discovery_line,
     complex_analysis_routing_line,
@@ -84,6 +85,7 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
     workflow_steps = [
         "Write each delegated task self-contained with the goal, constraints, relevant IDs or columns, and expected result; members see only the task and shared session state.",
         "Delegate one step at a time and verify returned artifact IDs or execution state before continuing.",
+        batch_tool_calls_line(),
         configured_connection_workflow_line(),
         "For charts or notebooks that need data, get an executed reusable `data_table_id` from SQL Agent first; chart tools cannot aggregate.",
         complex_analysis_routing_line(),

@@ -313,6 +313,14 @@ async def test_notebook_spec_python_instructions_require_handoff_and_persistence
         in instructions
     )
     assert "blocks without execution state are incomplete" in instructions
+    assert "Call it with only `notebook_id` and `block_id` on the saved block" in instructions
+    assert "never batch `execute_python_code` calls" in instructions
+    assert "omit `position`" in instructions
+    assert "add_chart` with a flat camelCase config" in instructions
+    assert "Verify execution state with `inspect_notebook_python_state`" in instructions
+    assert "do not rewrite or re-execute a block just to silence a warning" in instructions
+    assert "Plan the final cell list before creating any blocks" in instructions
+    assert "Batch independent tool calls into the same assistant turn" in instructions
     assert "Python blocks must run from a fresh kernel" in instructions
     assert (
         "Notebook Agent owns the notebook end-to-end, including running its Python blocks"
@@ -333,6 +341,7 @@ async def test_notebook_spec_python_instructions_require_handoff_and_persistence
 
     callable_names = _spec_callable_names(spec)
     assert "execute_python_code" in callable_names
+    assert "inspect_notebook_python_state" in callable_names
     assert "add_python" in callable_names
     assert "execute_python_script" not in callable_names
 
@@ -362,9 +371,17 @@ async def test_notebook_spec_can_disable_charts(sample_project, mock_service_pro
     enabled_names = _spec_callable_names(enabled)
     disabled_names = _spec_callable_names(disabled)
 
-    assert "add_line_chart" in enabled_names
+    assert "add_chart" in enabled_names
     assert "import_chart" in enabled_names
-    for chart_tool in ("add_line_chart", "add_bar_chart", "add_radar_chart", "import_chart"):
+    # The typed per-chart tools stay internal; the agent gets one generic tool.
+    assert "add_line_chart" not in enabled_names
+    for chart_tool in (
+        "add_chart",
+        "add_line_chart",
+        "add_bar_chart",
+        "add_radar_chart",
+        "import_chart",
+    ):
         assert chart_tool not in disabled_names
     # Only the chart tools are gated: block content and CRUD stay exposed.
     for block_tool in ("add_paragraph", "add_data_table", "delete_blocks", "get_notebook"):
@@ -427,7 +444,7 @@ async def test_agent_tool_schemas_stay_within_budget(
         "coordinator": 2_000,
         "sql": 12_000,
         "chart": 15_000,
-        "notebook": 30_000,
+        "notebook": 21_000,
         "python": 5_000,
     }
 

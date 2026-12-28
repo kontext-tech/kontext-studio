@@ -29,9 +29,10 @@ const scriptToolCall = (
 });
 
 const notebookToolCall = (
-   args: Record<string, unknown>
+   args: Record<string, unknown>,
+   toolCallId = "call-nb"
 ): Record<string, unknown> => ({
-   toolCallId: "call-nb",
+   toolCallId,
    toolName: AgentToolNames.executePythonCode,
    toolArgs: args
 });
@@ -299,6 +300,64 @@ describe("createPythonHitlResolver", () => {
 
       expect(outputs).toHaveLength(2);
       expect(hitlPorts.executeSessionPython).toHaveBeenCalledTimes(2);
+   });
+
+   it("executes paused notebook blocks sequentially so state is not clobbered", async () => {
+      const hitlPorts = makePorts({ approvalMode: "auto_approve" });
+      const order: string[] = [];
+      let releaseFirst: (() => void) | undefined;
+      const firstStarted = new Promise<void>((resolve) => {
+         hitlPorts.executeNotebookPython = jest
+            .fn()
+            .mockImplementation(
+               async (_notebookId: string, blockId: string) => {
+                  order.push(`start:${blockId}`);
+                  if (blockId === "block-1") {
+                     await new Promise<void>((release) => {
+                        releaseFirst = release;
+                        resolve();
+                     });
+                  }
+                  order.push(`end:${blockId}`);
+                  return {
+                     succeed: true,
+                     data: {
+                        success: true,
+                        message: "Executed",
+                        targetType: "notebook",
+                        executionMode: "persisted",
+                        outputs: []
+                     },
+                     error: {}
+                  };
+               }
+            );
+      });
+      const resolver = createPythonHitlResolver(hitlPorts);
+      const resolving = resolver(
+         pauseEvent([
+            notebookToolCall(
+               { notebook_id: "nb-1", block_id: "block-1" },
+               "call-a"
+            ),
+            notebookToolCall(
+               { notebook_id: "nb-1", block_id: "block-2" },
+               "call-b"
+            )
+         ])
+      );
+
+      await firstStarted;
+      // The second call must not start while the first is still executing.
+      expect(order).toEqual(["start:block-1"]);
+      releaseFirst?.();
+      await resolving;
+      expect(order).toEqual([
+         "start:block-1",
+         "end:block-1",
+         "start:block-2",
+         "end:block-2"
+      ]);
    });
 
    it("does not forward blank tool-arg code as an override", async () => {

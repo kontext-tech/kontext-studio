@@ -24,6 +24,7 @@ from kontext.schema import (
 )
 
 from .state import StateMessage, new_message_id
+from .tool_result_sanitize import sanitize_tool_result_content
 
 if TYPE_CHECKING:
     from kontext.common.contracts import AgentConfig
@@ -118,6 +119,24 @@ def _trim_history_tool_calls(
     return trimmed
 
 
+def _sanitize_model_message(message: ModelMessage) -> ModelMessage:
+    """Strip UI-only payloads and bound tool results before sending to the model."""
+    if message.role != "tool":
+        return message
+    parts = tuple(
+        ToolResultPart(
+            tool_call_id=part.tool_call_id,
+            tool_name=part.tool_name,
+            content=(sanitize_tool_result_content(part.content) if part.content else part.content),
+            is_error=part.is_error,
+        )
+        if isinstance(part, ToolResultPart)
+        else part
+        for part in message.parts
+    )
+    return ModelMessage(role=message.role, parts=parts, provider_state=message.provider_state)
+
+
 def build_model_messages(
     state_messages: Sequence[StateMessage],
     *,
@@ -141,8 +160,9 @@ def build_model_messages(
         covered = rolling_summary.get("covered_message_count")
         folded_count = covered if isinstance(covered, int) and covered > 0 else 0
 
+    folds_current_run = current_start >= 0 and folded_count > current_start
     selected_history: list[StateMessage] = []
-    if config.add_history_to_context:
+    if config.add_history_to_context and not folds_current_run:
         available = history[min(folded_count, len(history)) :]
         if config.num_history_runs is not None:
             runs = history_runs(available)
@@ -150,16 +170,33 @@ def build_model_messages(
             available = [message for run in (runs[-keep:] if keep else []) for message in run]
         selected_history = _trim_history_tool_calls(available, config.max_tool_calls_from_history)
 
-    result: list[ModelMessage] = []
-    if summary_text:
-        result.append(
-            ModelMessage(
-                role="user",
-                parts=(TextPart(text=f"Summary of earlier conversation:\n{summary_text}"),),
-            )
+    current_kept = list(current)
+    if folds_current_run and current:
+        # Mid-turn folding summarizes older steps of the active run while the
+        # user request stays verbatim at the head of the run.
+        skip_after_user = max(0, folded_count - current_start)
+        current_kept = [current[0], *current[skip_after_user:]]
+
+    summary_message = (
+        ModelMessage(
+            role="user",
+            parts=(TextPart(text=f"Summary of earlier conversation:\n{summary_text}"),),
         )
-    result.extend(state_message.message for state_message in selected_history)
-    result.extend(state_message.message for state_message in current)
+        if summary_text
+        else None
+    )
+
+    result: list[ModelMessage] = []
+    if summary_message is not None and not folds_current_run:
+        result.append(summary_message)
+    result.extend(_sanitize_model_message(m.message) for m in selected_history)
+    if folds_current_run and current_kept:
+        result.append(_sanitize_model_message(current_kept[0].message))
+        if summary_message is not None:
+            result.append(summary_message)
+        result.extend(_sanitize_model_message(m.message) for m in current_kept[1:])
+    else:
+        result.extend(_sanitize_model_message(m.message) for m in current_kept)
     return tuple(result)
 
 
@@ -181,7 +218,8 @@ def render_transcript(messages: Sequence[StateMessage]) -> str:
         elif message.role == "tool":
             for part in message.parts:
                 if isinstance(part, ToolResultPart):
-                    lines.append(f"Tool {part.tool_name} result: {part.content}")
+                    content = sanitize_tool_result_content(part.content)
+                    lines.append(f"Tool {part.tool_name} result: {content}")
     return "\n".join(lines)
 
 

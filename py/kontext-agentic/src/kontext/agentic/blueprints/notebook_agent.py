@@ -26,6 +26,7 @@ from ..tools.python_tool import NotebookPythonTools
 from ..utils import AgentConfigBuilder
 from ..utils.project_helpers import generate_project_summary
 from .instructions import (
+    batch_tool_calls_line,
     build_role_instructions,
     delegated_specialist_line,
     managed_python_environment_line,
@@ -105,7 +106,8 @@ async def build_notebook_spec(
         python_workflow = [
             "Use Python blocks only when the task needs computation, modeling, or custom analysis; narrative, linked data tables, and charts are complete without them.",
             "Python blocks must run from a fresh kernel: include imports and load inputs with `await kontext.load_data(...)` from notebook SQL/data blocks, preferring block aliases.",
-            "Create or update a Python block, then run it with `execute_python_code` before finishing; blocks without execution state are incomplete. `notebook_id` defaults when one notebook is linked; pass it explicitly otherwise.",
+            "Create or update a Python block, then run it with `execute_python_code` before finishing; blocks without execution state are incomplete. `notebook_id` defaults when one notebook is linked; pass it explicitly otherwise. Call it with only `notebook_id` and `block_id` on the saved block — edit the block first if the code must change, because draft code overrides do not record execution state. Run one block per assistant turn: never batch `execute_python_code` calls, because each execution persists state on the notebook and concurrent writes overwrite each other.",
+            "Verify execution state with `inspect_notebook_python_state` rather than re-reading full blocks. Treat non-fatal stderr warnings (such as matplotlib's non-interactive Agg notice) as informational: do not rewrite or re-execute a block just to silence a warning.",
             "Use `edit_python_code` for corrections and `kontext.list_data_sources()` to see loadable aliases and data IDs.",
             f"Supported libraries: {allowed_libraries}",
             managed_python_environment_line(),
@@ -114,7 +116,7 @@ async def build_notebook_spec(
     charts_workflow: list[str] = []
     if allow_charts:
         charts_workflow = [
-            "Prefer notebook-local charts unless the user asks for a standalone chart; use `import_chart` to reuse an existing `chart_id`.",
+            "Prefer notebook-local charts unless the user asks for a standalone chart; use `add_chart` with a flat camelCase config (`chartType` plus the kind's field keys), or `import_chart` to reuse an existing `chart_id`.",
             "Update an existing notebook chart in place with `edit_chart_block` instead of delete-and-re-add.",
             "Chart tools render the linked data table as-is without aggregating. For grouped or aggregated visuals, link the aggregated SQL `data_table_id` rather than adding Python blocks.",
         ]
@@ -139,6 +141,8 @@ async def build_notebook_spec(
             delegated_specialist_line(),
             notebook_scope_line(),
             "Keep notebooks sized to the request; prefer updating an existing `notebook_id` over creating duplicates.",
+            "Plan the final cell list before creating any blocks: create the intended blocks once and avoid create-then-delete restructuring. Then batch independent block mutations into the same assistant turn. Emit batched creation calls in document order and omit `position`: `add_paragraph` parses Markdown into multiple blocks, so explicit indices drift.",
+            batch_tool_calls_line(),
             "Inspect efficiently and prefer in-place edits because block IDs and Python execution state are identity-bearing. Use `add_data_table` so tables store a `data_ref` instead of copied rows.",
             *charts_workflow,
             *python_workflow,

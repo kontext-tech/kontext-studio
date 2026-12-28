@@ -192,13 +192,15 @@ BLACKLISTED_MODULES = {
 # Rejections whose legitimate need has a sanctioned in-cell alternative are
 # taught inline, so one rejection costs the agent no extra reasoning round.
 _BLACKLIST_HINTS = {
+    "__import__": "use a direct import instead (e.g. `import pandas as pd`; `pd.__version__`)",
     "sys": (
-        "capture versions with `platform.python_version()` and package dunder "
-        "reads (e.g. `pandas.__version__`)"
+        "capture versions with `platform.python_version()` and direct imports "
+        "(e.g. `import pandas as pd`; `pd.__version__`)"
     ),
     "importlib": (
-        "read package versions via package dunders (e.g. `pandas.__version__`); "
-        "importlib stays blocked because import_module bypasses the import gate"
+        "read package versions via direct imports and package dunders "
+        "(e.g. `import pandas as pd`; `pd.__version__`); importlib stays blocked "
+        "because import_module bypasses the import gate"
     ),
 }
 
@@ -322,7 +324,9 @@ def validate_python_code(code: str, *, shared_namespace: bool = False) -> tuple[
 
         elif isinstance(node, ast.Call):
             if isinstance(node.func, ast.Name) and node.func.id in BLACKLISTED_BUILTINS:
-                issues.append(f"Forbidden function call: '{node.func.id}'")
+                message = f"Forbidden function call: '{node.func.id}'"
+                hint = _BLACKLIST_HINTS.get(node.func.id)
+                issues.append(message if hint is None else f"{message} — {hint}")
             elif isinstance(node.func, ast.Attribute) and node.func.attr in {
                 "system",
                 "popen",

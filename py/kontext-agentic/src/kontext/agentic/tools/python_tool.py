@@ -138,9 +138,9 @@ class PythonExecutionMixin(KontextToolkit):
         external_execution=True,
         strict=True,
         description=(
-            "Required execution path for notebook Python blocks. Executing an existing block "
-            "without a code override records its execution state on the notebook (outputs, "
-            "lastExecuted); passing a code override runs a draft and leaves the notebook untouched."
+            "Required execution path for notebook Python blocks. Executes the saved block "
+            "code and records its execution state on the notebook (outputs, lastExecuted). "
+            "Edit the block first to change code; drafts are not part of the agent tool surface."
         ),
     )
     @validate_guids("notebook_id", "block_id")
@@ -148,30 +148,19 @@ class PythonExecutionMixin(KontextToolkit):
         self,
         notebook_id: str,
         block_id: str,
-        code: str | None = None,
         run_context: RuntimeToolContext | None = None,
     ) -> str:
-        """Validate and execute Python code against an existing notebook block.
+        """Execute an existing notebook Python block and record its state.
 
         :param notebook_id: Notebook ID.
         :param block_id: Existing notebook block ID to execute against.
-        :param code: Optional code override; when provided, execution runs as a
-            draft and the notebook is left untouched.
         :param run_context: runtime context.
         """
         if self.file_service is None:
             return self._build_python_error_result(
                 message="Notebook file service is not available in this runtime.",
                 notebook_id=notebook_id,
-                execution_mode=PythonExecutionMode.DRAFT,
-                target_type=PythonExecutionTargetType.NOTEBOOK,
-            )
-
-        if code is not None and not code.strip():
-            return self._build_python_error_result(
-                message="Python code cannot be empty when provided.",
-                notebook_id=notebook_id,
-                execution_mode=PythonExecutionMode.DRAFT,
+                execution_mode=PythonExecutionMode.PERSISTED,
                 target_type=PythonExecutionTargetType.NOTEBOOK,
             )
 
@@ -201,8 +190,8 @@ class PythonExecutionMixin(KontextToolkit):
                     notebook_id=notebook_id,
                     block_id=block_id,
                     chat_session_id=self.chat_session_id,
-                    code_override=code,
-                    persist_notebook_state=code is None,
+                    code_override=None,
+                    persist_notebook_state=True,
                     data_sources=scoped_data_sources,
                     owner_id=await self._resolve_execution_owner_id(),
                     triggered_by=agent_actor(self.python_execution_actor),
@@ -224,22 +213,13 @@ class PythonExecutionMixin(KontextToolkit):
 
         python_result.target_type = PythonExecutionTargetType.NOTEBOOK
         await self._register_saved_tables(python_result, run_context)
-        if code is None:
-            self.logger.info(
-                "Python tool executed notebook block for notebook=%s block=%s run=%s; "
-                "execution state recorded on the notebook.",
-                notebook_id,
-                block_id,
-                python_result.execution_run_id,
-            )
-        else:
-            self.logger.info(
-                "Python tool executed draft notebook code for notebook=%s block=%s run=%s; "
-                "notebook left untouched.",
-                notebook_id,
-                block_id,
-                python_result.execution_run_id,
-            )
+        self.logger.info(
+            "Python tool executed notebook block for notebook=%s block=%s run=%s; "
+            "execution state recorded on the notebook.",
+            notebook_id,
+            block_id,
+            python_result.execution_run_id,
+        )
         return self._wrap_result(python_result)
 
     async def _register_saved_tables(

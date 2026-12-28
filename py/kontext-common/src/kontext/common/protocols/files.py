@@ -67,6 +67,16 @@ class IFileServiceProtocol(Protocol):
         chat_session_id: UUID | str | None = None,
     ) -> FileModel: ...
 
+    async def create_generated_image(
+        self,
+        project_id: UUID | str,
+        image_bytes: bytes,
+        *,
+        mime_type: str = "image/png",
+        owner_id: UUID | str | None = None,
+        provenance: ArtifactProvenance | None = None,
+    ) -> FileModel: ...
+
     async def get_file_content(self, project_id: UUID | str, file_id: UUID | str) -> str: ...
 
     async def get_file_details(self, project_id: UUID | str, file_id: UUID | str) -> FileModel: ...

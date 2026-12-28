@@ -1,3 +1,5 @@
+import base64
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -77,6 +79,61 @@ def test_execute_notebook_python_job_is_discoverable_via_registry() -> None:
         registry.create_job_instance("python.jobs.ExecuteNotebookPythonJob"),
         ExecuteNotebookPythonJob,
     )
+
+
+class _ImageRunner:
+    async def run(self, **_kwargs):
+        from kontext.common.python_execution.runner import PythonRunnerResult
+
+        return PythonRunnerResult(
+            success=True,
+            message="Python execution completed successfully.",
+            error=None,
+            outputs=[
+                {
+                    "type": "image",
+                    "mimeType": "image/png",
+                    "content": base64.b64encode(b"fake-png").decode("ascii"),
+                }
+            ],
+            stdout="",
+            stderr="",
+        )
+
+
+@pytest.mark.asyncio
+async def test_notebook_job_persists_generated_images_as_file_refs() -> None:
+    file_service = MagicMock()
+    file_service.create_generated_image = AsyncMock(
+        return_value=SimpleNamespace(
+            id="88888888-8888-8888-8888-888888888888", name="output-abc.png"
+        )
+    )
+    context = _context_with_session_runner(_ImageRunner())
+    context.get_file_service.return_value = file_service
+    context.job_run_id = "99999999-9999-9999-9999-999999999999"
+
+    params = ExecuteNotebookPythonParams(
+        notebook_id="22222222-2222-2222-2222-222222222222",
+        block_id="33333333-3333-3333-3333-333333333333",
+        code="print('chart')",
+        data_sources={},
+    )
+    result = await ExecuteNotebookPythonJob().execute_job(context, params)
+
+    assert result.success is True
+    assert result.data is not None
+    assert result.data["outputs"] == [
+        {
+            "type": "image_ref",
+            "mimeType": "image/png",
+            "fileId": "88888888-8888-8888-8888-888888888888",
+            "name": "output-abc.png",
+        }
+    ]
+    await_args = file_service.create_generated_image.await_args
+    assert await_args is not None
+    assert await_args.args == ("11111111-1111-1111-1111-111111111111", b"fake-png")
 
 
 @pytest.mark.asyncio

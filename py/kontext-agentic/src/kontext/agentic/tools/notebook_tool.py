@@ -24,6 +24,7 @@ from kontext.schema import (
     ChartSpec,
     CodeBlockData,
     DelimiterBlockData,
+    FileModel,
     HeaderBlock,
     HeaderBlockData,
     ImageBlockData,
@@ -61,6 +62,9 @@ from .kontext_toolkit import KontextToolkit, ToolkitScope
 from .markdown_parser import markdown_to_html, parse_markdown, validate_header_level
 from .notebook._charts import NotebookChartsMixin
 from .notebook._core import NotebookCoreMixin
+from .notebook._inspection import (
+    inspect_notebook_python_state as inspect_notebook_python_state_payload,
+)
 from .notebook._python_blocks import NotebookPythonBlocksMixin
 
 # Block type -> data model. `edit_block` is intentionally generic at the tool
@@ -127,7 +131,7 @@ class NotebookTools(
             chat_session_id: Optional chat session ID for linking query sessions
             allow_python_blocks: Whether to allow python block mutation tools
             allow_python_execution_persistence: Whether to allow notebook-side persistence of Python execution state
-            allow_charts: Whether to allow chart-creation tools (`import_chart` and the `add_*_chart` tools)
+            allow_charts: Whether to allow chart-creation tools (`add_chart`, `import_chart`, `edit_chart_block`)
             engine_type: Optional default engine type
             editor_lock: Optional lock shared with the notebook Python execution
                 toolkit so block mutation and execution cannot race.
@@ -154,10 +158,10 @@ class NotebookTools(
             self.delete_blocks,
             self.list_blocks,
             self.get_notebook_outline,
+            self.inspect_notebook_python_state,
             self.get_block,
             self.get_blocks,
         ]
-
         if allow_python_blocks:
             tools.extend([self.add_python, self.edit_python_code])
 
@@ -174,19 +178,7 @@ class NotebookTools(
                 [
                     self.import_chart,
                     self.edit_chart_block,
-                    self.add_line_chart,
-                    self.add_bar_chart,
-                    self.add_pie_chart,
-                    self.add_scatter_chart,
-                    self.add_area_chart,
-                    self.add_column_chart,
-                    self.add_dual_axes_chart,
-                    self.add_funnel_chart,
-                    self.add_heatmap_chart,
-                    self.add_histogram_chart,
-                    self.add_box_chart,
-                    self.add_radar_chart,
-                    self.add_map_chart,
+                    self.add_chart,
                 ]
             )
 
@@ -228,6 +220,10 @@ class NotebookTools(
     @validate_guids("notebook_id")
     async def get_notebook(self, notebook_id: str) -> str:
         """Retrieve notebook by ID.
+
+        Returns the full notebook document including block payloads; prefer
+        ``get_notebook_outline`` for structure or ``inspect_notebook_python_state``
+        for execution state when full block contents are not needed.
 
         :param notebook_id: Notebook ID.
         """
@@ -482,13 +478,18 @@ class NotebookTools(
     ) -> str:
         """List notebooks in project with pagination.
 
+        Returns compact records (id, name, path, timestamps) capped at 20 per
+        page; use ``get_notebook_outline`` or ``get_notebook`` for contents.
+
         :param page_index: Page number (1-indexed).
-        :param page_size: Items per page.
+        :param page_size: Items per page (capped at 20).
         :param filter_string: Optional notebook name filter.
         """
         try:
+            effective_page_size = max(1, min(page_size, 20))
             self.logger.info(
-                f"Listing notebooks for project: {self.project_id} (page {page_index}, size {page_size})"
+                f"Listing notebooks for project: {self.project_id} "
+                f"(page {page_index}, size {effective_page_size})"
             )
 
             if not self.file_service:
@@ -498,21 +499,40 @@ class NotebookTools(
             paginated_result = await self.file_service.get_notebooks(
                 project_id=self.project_id,
                 page_index=page_index,
-                page_size=page_size,
+                page_size=effective_page_size,
                 filter_string=filter_string,
             )
 
-            # Extract items from paginated result
-            notebooks = paginated_result.items
+            # Extract items from paginated result. Only the identity, path and
+            # timestamps are useful to an agent; full FileModel records (uri,
+            # owner, size, schema/stats) made this result >30KB for 50 items.
+            notebooks = [
+                FileModel.model_validate(
+                    {
+                        "id": item.id,
+                        "name": item.name,
+                        "path": item.path,
+                        "projectId": item.project_id,
+                        "fileType": item.file_type,
+                        "dateCreated": item.date_created,
+                        "dateModified": item.date_modified,
+                        "isDeleted": item.is_deleted,
+                    }
+                )
+                for item in paginated_result.items
+            ]
             total_count = paginated_result.total_count
 
             result = NotebookListResult(
                 success=True,
                 notebooks=notebooks,
-                message=f"Successfully retrieved {len(notebooks)} notebooks from {total_count} total",
+                message=(
+                    f"Successfully retrieved {len(notebooks)} notebooks from {total_count} total "
+                    f"(max {effective_page_size} per page)"
+                ),
             )
 
-            pages = (total_count + page_size - 1) // page_size if page_size > 0 else 1
+            pages = (total_count + effective_page_size - 1) // effective_page_size
             self.logger.info(
                 f"Successfully retrieved {len(notebooks)} notebooks (page {page_index} of {pages})"
             )
@@ -699,9 +719,14 @@ class NotebookTools(
     ) -> str:
         """Add paragraph(s) to notebook. Supports Markdown.
 
+        Markdown (headings, lists, quotes) expands into multiple blocks. Omit
+        ``position`` to append in call order; explicit positions refer to the
+        current block list and drift once a paragraph expands. Prefer separate
+        ``add_header`` calls for section headings.
+
         :param notebook_id: Notebook ID.
         :param text: Content (Plain text or Markdown).
-        :param position: Insert position (0-based index).
+        :param position: Insert position (0-based index); omit to append.
         :param run_context: runtime context.
         """
 
@@ -1440,10 +1465,41 @@ class NotebookTools(
                 ensure_ascii=True,
             )
 
+    @tool_meta(display_name="Inspect Notebook Python State", emit_tool_call=True)
+    @validate_guids("notebook_id")
+    async def inspect_notebook_python_state(self, notebook_id: str) -> str:
+        """Inspect the execution state of Python blocks in a notebook (read-only).
+
+        Use this to confirm `lastExecuted`/execution state without downloading
+        full block outputs.
+
+        :param notebook_id: Notebook ID.
+        """
+        if self.file_service is None:
+            return json.dumps(
+                {
+                    "success": False,
+                    "notebookId": notebook_id,
+                    "error": "Notebook file service is not available in this runtime.",
+                },
+                ensure_ascii=True,
+            )
+        payload = await inspect_notebook_python_state_payload(
+            file_service=self.file_service,
+            project_id=self.project_id,
+            notebook_id=notebook_id,
+            logger=self.logger,
+        )
+        return json.dumps(payload, ensure_ascii=True)
+
     @validate_guids("notebook_id", "block_id")
     @reads_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK)
     async def get_block(self, notebook_id: str, block_id: str) -> str:
         """Get specific block.
+
+        Returns the full block payload including outputs; prefer
+        ``get_notebook_outline`` or ``inspect_notebook_python_state`` when you
+        only need block ids, titles, or execution state.
 
         :param notebook_id: Notebook ID.
         :param block_id: Block ID.
@@ -1481,6 +1537,9 @@ class NotebookTools(
     @tool_meta(NotebookBlockBatchResult, display_name="Get Blocks (Batch)", emit_tool_call=True)
     async def get_blocks(self, notebook_id: str, block_ids: list[str]) -> str:
         """Retrieve several blocks from one notebook in a single call.
+
+        Returns full block payloads including outputs; only request the blocks
+        whose contents you need.
 
         :param notebook_id: Notebook ID.
         :param block_ids: Block IDs to retrieve.

@@ -123,9 +123,71 @@ class NotebookChartsMixin(NotebookCoreMixin):
         )
 
     @staticmethod
-    def _chart_fields(**named_fields: str | None) -> dict[str, str]:
+    def _chart_fields(**named_fields: str | list[str] | None) -> dict[str, Any]:
         """Drop None entries before field validation."""
         return {k: v for k, v in named_fields.items() if v is not None}
+
+    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
+    @validate_guids("notebook_id", "data_table_id")
+    async def add_chart(
+        self,
+        notebook_id: str,
+        data_table_id: str,
+        config: dict[str, Any],
+        title: str = "Chart",
+        position: int | None = None,
+        run_context: RuntimeToolContext | None = None,
+    ) -> str:
+        """Add a chart block to a notebook from a flat camelCase chart config.
+
+        Set ``chartType`` (line, bar, column, area, pie, scatter, dualAxes,
+        funnel, heatmap, histogram, box, radar, or map), ``title``, ``height``
+        and the kind's field keys (e.g. ``xField``/``yField``, ``angleField``,
+        ``binField``, ``leftYField``/``rightYField``, or map
+        ``sourceCode``/``levelCode``/``regionIdField``/``valueField``).
+        ``colorField`` splits series. The data table is attached automatically
+        when not yet present in the notebook.
+
+        :param notebook_id: Notebook ID.
+        :param data_table_id: Data table ID supplying the chart data.
+        :param config: Flat camelCase chart configuration object.
+        :param title: Chart title used when ``config`` omits ``title``.
+        :param position: Optional block position (omit to append).
+        """
+        if not isinstance(config, dict) or not config:
+            raise ValueError("config must be a non-empty flat chart configuration object")
+        config_with_title: dict[str, Any] = {
+            "title": title,
+            "height": 400.0,
+            **config,
+        }
+        chart_type = str(config_with_title.get("chartType") or "").strip().lower()
+        if not chart_type:
+            raise ValueError(
+                "config must include an explicit 'chartType' (line, bar, column, area, pie, "
+                "scatter, dualAxes, funnel, heatmap, histogram, box, radar, map)"
+            )
+        try:
+            parsed_config = parse_flat_chart_config(config_with_title)
+        except Exception as exc:
+            raise ValueError(f"Invalid chart config: {exc}") from exc
+        fields = self._chart_fields(
+            **{
+                key: value
+                for key, value in config_with_title.items()
+                if key.endswith("Field") and isinstance(value, (str, list))
+            }
+        )
+        return await self._add_chart_block(
+            chart_kind=chart_type,
+            notebook_id=notebook_id,
+            data_table_id=data_table_id,
+            fields=fields,
+            title=str(config_with_title.get("title") or title),
+            position=position,
+            run_context=run_context,
+            build_config=lambda: parsed_config,
+        )
 
     @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
     @validate_guids("notebook_id", "data_table_id")

@@ -8,7 +8,9 @@ import logging
 import types
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Union, get_args, get_origin, get_type_hints
+from typing import Annotated, Any, Union, get_args, get_origin, get_type_hints
+
+from pydantic import BaseModel
 
 from kontext.agentic.core.artifacts import link_artifact_to_session
 from kontext.agentic.core.context import RuntimeToolContext
@@ -120,6 +122,48 @@ def _is_runtime_context_annotation(annotation: object) -> bool:
     return False
 
 
+def _coerce_argument(value: Any, hint: Any) -> Any:
+    """Coerce JSON-decoded tool arguments into Pydantic-typed parameters.
+
+    Models send plain dicts/lists for nested parameters; tool signatures that
+    annotate a Pydantic model previously received the raw dict and failed on
+    attribute access (e.g. ``metadata.model_dump``).
+    """
+    if hint is inspect.Parameter.empty or hint is Any:
+        return value
+
+    origin = get_origin(hint)
+    if origin is Annotated:
+        args = get_args(hint)
+        return _coerce_argument(value, args[0]) if args else value
+    if origin in (Union, types.UnionType):
+        for candidate in get_args(hint):
+            if candidate is type(None):
+                continue
+            coerced = _coerce_argument(value, candidate)
+            if coerced is not value:
+                return coerced
+        return value
+    if isinstance(hint, type) and issubclass(hint, BaseModel):
+        if isinstance(value, hint):
+            return value
+        if isinstance(value, dict):
+            try:
+                return hint.model_validate(value)
+            except Exception:
+                return value
+        return value
+    if origin in (list, tuple, set, frozenset) and isinstance(value, (list, tuple)):
+        args = get_args(hint)
+        if not args:
+            return value
+        coerced_items = [_coerce_argument(item, args[0]) for item in value]
+        if isinstance(value, tuple):
+            return tuple(coerced_items)
+        return coerced_items
+    return value
+
+
 def _prepare_arguments(
     tool_callable: ToolCallable,
     arguments: dict[str, Any],
@@ -140,6 +184,8 @@ def _prepare_arguments(
         hint = hints.get(param_name, parameter.annotation)
         if param_name == "run_context" or _is_runtime_context_annotation(hint):
             prepared[param_name] = runtime_ctx
+        elif param_name in prepared:
+            prepared[param_name] = _coerce_argument(prepared[param_name], hint)
     return prepared
 
 

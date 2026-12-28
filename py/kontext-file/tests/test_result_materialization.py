@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import select
 
 from kontext.common.constants import QueryConstants
+from kontext.common.utils.file_storage import GENERATED_IMAGE_PROJECT_FILE_PREFIX
 from kontext.data.database import get_engine, get_session_factory, get_sync_db_session
 from kontext.data.models import Project
 from kontext.file.helpers import InMemoryUploadFile
@@ -26,6 +27,7 @@ from kontext.schema import (
     ArtifactProvenance,
     DataColumn,
     DataTable,
+    FileFormatType,
     InlineData,
     QueryResponse,
     TriggerActorModel,
@@ -478,3 +480,28 @@ async def test_materialize_parquet_inline_data_builds_preview_and_row_store(
     model = await service.get_file_details(local_project_id, file_id)
     assert model.provenance is not None
     assert model.provenance.origin == ArtifactOrigin.AGENTPYTHON
+
+
+@pytest.mark.asyncio
+async def test_generated_image_is_content_addressed_project_file(local_project_id):
+    service = _service(local_project_id)
+    image_bytes = b"\x89PNG\r\n\x1a\nfake-generated-image"
+
+    first = await service.create_generated_image(
+        local_project_id, image_bytes, mime_type="image/png"
+    )
+    second = await service.create_generated_image(
+        local_project_id, image_bytes, mime_type="image/png"
+    )
+
+    assert first.id == second.id
+    assert first.name.startswith("output-")
+    assert first.name.endswith(".png")
+    assert first.file_type == FileFormatType.IMAGE
+    assert first.prefix == GENERATED_IMAGE_PROJECT_FILE_PREFIX
+    assert first.content_type == "image/png"
+    assert first.size == len(image_bytes)
+
+    storage = get_storage_provider(force_new=True)
+    stream = await storage.download_file(first.uri or "")
+    assert stream.getvalue() == image_bytes
