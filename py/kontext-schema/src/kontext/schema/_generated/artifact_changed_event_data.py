@@ -14,7 +14,7 @@ from .artifact_event_kind import ArtifactEventKind
 from .chat_session_artifact_model import ChatSessionArtifactModel
 
 
-class ArtifactEventData(SchemaModel):
+class ArtifactChangedEventData(SchemaModel):
     model_config = ConfigDict(
         extra="forbid",
     )

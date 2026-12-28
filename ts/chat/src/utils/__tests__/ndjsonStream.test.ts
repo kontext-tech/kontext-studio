@@ -25,8 +25,8 @@ describe("consumeNdjsonStream", () => {
 
       await consumeNdjsonStream({
          stream: streamFromChunks([
-            '{"eventType":"RunContent","content":"hel',
-            'lo"}\n{"eventType":"RunCompleted"}\n'
+            '{"eventType":"content_delta","content":"hel',
+            'lo"}\n{"eventType":"run_completed"}\n'
          ]),
          schema: SimpleRunEventStreamSchema,
          onValue: (event) => {
@@ -34,7 +34,7 @@ describe("consumeNdjsonStream", () => {
          }
       });
 
-      expect(events).toEqual([RunEvent.RunContent, RunEvent.RunCompleted]);
+      expect(events).toEqual([RunEvent.content_delta, RunEvent.run_completed]);
    });
 
    it("throws on invalid event payloads", async () => {
@@ -52,9 +52,9 @@ describe("consumeNdjsonStream", () => {
 
       await consumeNdjsonStream({
          stream: streamFromChunks([
-            '{"eventType":"ToolCallStarted","eventData":{"tool":{"toolCallId":"tool-1","toolName":"delegate_to_agent","toolArgs":{"agentName":"Notebook Agent"}}}}\n',
-            '{"eventType":"RunPaused","eventData":{"runId":"run-1","toolCalls":[{"toolCallId":"tool-2","toolName":"approve_python_execution","toolArgs":{"code":"print(1)"}}]}}\n',
-            '{"eventType":"ToolCallCompleted","eventData":{"tool":{"toolCallId":"tool-1","toolName":"delegate_to_agent","result":"delegated"}}}\n'
+            '{"eventType":"tool_call_started","eventData":{"tool":{"toolCallId":"tool-1","toolName":"delegate_to_agent","toolArgs":{"agentName":"Notebook Agent"}}}}\n',
+            '{"eventType":"run_paused","eventData":{"runId":"run-1","toolCalls":[{"toolCallId":"tool-2","toolName":"approve_python_execution","toolArgs":{"code":"print(1)"}}]}}\n',
+            '{"eventType":"tool_call_completed","eventData":{"tool":{"toolCallId":"tool-1","toolName":"delegate_to_agent","result":"delegated"}}}\n'
          ]),
          schema: SimpleRunEventStreamSchema,
          onValue: (event) => {
@@ -64,7 +64,7 @@ describe("consumeNdjsonStream", () => {
 
       expect(events).toEqual([
          expect.objectContaining({
-            eventType: RunEvent.ToolCallStarted,
+            eventType: RunEvent.tool_call_started,
             eventData: expect.objectContaining({
                tool: expect.objectContaining({
                   toolCallId: "tool-1",
@@ -73,7 +73,7 @@ describe("consumeNdjsonStream", () => {
             })
          }),
          expect.objectContaining({
-            eventType: RunEvent.RunPaused,
+            eventType: RunEvent.run_paused,
             eventData: expect.objectContaining({
                runId: "run-1",
                toolCalls: [
@@ -85,7 +85,7 @@ describe("consumeNdjsonStream", () => {
             })
          }),
          expect.objectContaining({
-            eventType: RunEvent.ToolCallCompleted,
+            eventType: RunEvent.tool_call_completed,
             eventData: expect.objectContaining({
                tool: expect.objectContaining({
                   toolCallId: "tool-1",

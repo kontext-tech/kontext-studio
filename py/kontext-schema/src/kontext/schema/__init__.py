@@ -8,5 +8,11 @@ hand-written and survive regeneration.
 from ._generated import *  # noqa: F403
 from ._generated import __all__ as _generated_all
 from .base import SchemaModel
+from .legacy_events import LEGACY_RUN_EVENT_NAMES, parse_run_event_json
 
-__all__ = [*_generated_all, "SchemaModel"]  # pyright: ignore[reportUnsupportedDunderAll]
+__all__ = [  # pyright: ignore[reportUnsupportedDunderAll]
+    *_generated_all,
+    "LEGACY_RUN_EVENT_NAMES",
+    "SchemaModel",
+    "parse_run_event_json",
+]

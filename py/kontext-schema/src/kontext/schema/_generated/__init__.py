@@ -11,7 +11,7 @@ from .aggregate_method import AggregateMethod
 from .area_chart_config import AreaChartConfig
 from .artifact_action import ArtifactAction
 from .artifact_action_type import ArtifactActionType
-from .artifact_event_data import ArtifactEventData
+from .artifact_changed_event_data import ArtifactChangedEventData
 from .artifact_event_kind import ArtifactEventKind
 from .artifact_list_response import ArtifactListResponse
 from .artifact_origin import ArtifactOrigin
@@ -108,6 +108,7 @@ from .column_stats_model import ColumnStatsModel
 from .connect_nulls import ConnectNulls
 from .connect_nulls_object import ConnectNullsObject
 from .consolidate_schemas_request import ConsolidateSchemasRequest
+from .content_delta_event_data import ContentDeltaEventData
 from .counter_type import CounterType
 from .create_chat_session_request import CreateChatSessionRequest
 from .create_file_request import CreateFileRequest
@@ -295,10 +296,8 @@ from .quote_block import QuoteBlock
 from .quote_block_data import QuoteBlockData
 from .radar_chart_config import RadarChartConfig
 from .radar_coordinate_type import RadarCoordinateType
-from .reasoning_event_data import ReasoningEventData
 from .reset_job_runs_request import ResetJobRunsRequest
 from .run_completed_event_data import RunCompletedEventData
-from .run_content_event_data import RunContentEventData
 from .run_event import RunEvent
 from .run_paused_event_data import RunPausedEventData
 from .run_started_event_data import RunStartedEventData
@@ -378,7 +377,7 @@ __all__ = [
     "AreaChartConfig",
     "ArtifactAction",
     "ArtifactActionType",
-    "ArtifactEventData",
+    "ArtifactChangedEventData",
     "ArtifactEventKind",
     "ArtifactListResponse",
     "ArtifactOrigin",
@@ -475,6 +474,7 @@ __all__ = [
     "ConnectNulls",
     "ConnectNullsObject",
     "ConsolidateSchemasRequest",
+    "ContentDeltaEventData",
     "CounterType",
     "CreateChatSessionRequest",
     "CreateFileRequest",
@@ -656,10 +656,8 @@ __all__ = [
     "QuoteBlockData",
     "RadarChartConfig",
     "RadarCoordinateType",
-    "ReasoningEventData",
     "ResetJobRunsRequest",
     "RunCompletedEventData",
-    "RunContentEventData",
     "RunEvent",
     "RunPausedEventData",
     "RunStartedEventData",

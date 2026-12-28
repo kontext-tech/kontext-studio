@@ -10,7 +10,7 @@ from pydantic import ConfigDict, Field
 from kontext.schema.base import SchemaModel
 
 
-class RunContentEventData(SchemaModel):
+class ContentDeltaEventData(SchemaModel):
     model_config = ConfigDict(
         extra="forbid",
     )

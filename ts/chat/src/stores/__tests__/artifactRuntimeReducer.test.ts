@@ -3,7 +3,7 @@
 import {
    ArtifactEventKind,
    ArtifactType,
-   type ArtifactEventData
+   type ArtifactChangedEventData
 } from "@kontext-tech/schema";
 import {
    type ArtifactRuntimeReducerState,
@@ -19,7 +19,7 @@ const baseState: ArtifactRuntimeReducerState = {
 
 describe("reduceArtifactEvent", () => {
    it("adds durable artifacts and notebook runtime actions", () => {
-      const eventData: ArtifactEventData = {
+      const eventData: ArtifactChangedEventData = {
          kind: ArtifactEventKind.created,
          artifact: {
             id: "record-1",
@@ -55,7 +55,7 @@ describe("reduceArtifactEvent", () => {
    });
 
    it("bumps chart refresh tokens without duplicating actions", () => {
-      const eventData: ArtifactEventData = {
+      const eventData: ArtifactChangedEventData = {
          kind: ArtifactEventKind.updated,
          artifact: {
             id: "record-2",
@@ -89,7 +89,7 @@ describe("reduceArtifactEvent", () => {
    });
 
    it("advances the refresh token for notebook updates so views can reconcile", () => {
-      const eventData: ArtifactEventData = {
+      const eventData: ArtifactChangedEventData = {
          kind: ArtifactEventKind.updated,
          artifact: {
             id: "record-3",
@@ -125,7 +125,7 @@ describe("reduceArtifactEvent", () => {
    });
 
    it("does not steal focus for updates to artifacts that already exist", () => {
-      const eventData: ArtifactEventData = {
+      const eventData: ArtifactChangedEventData = {
          kind: ArtifactEventKind.updated,
          artifact: {
             id: "record-4",

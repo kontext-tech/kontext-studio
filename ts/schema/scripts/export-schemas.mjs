@@ -69,7 +69,7 @@ import {
 } from "../src/ai/chat-upload-preparations.js";
 import { ExecutePythonScriptRequestSchema } from "../src/ai/python.js";
 import {
-   ArtifactEventDataSchema,
+   ArtifactChangedEventDataSchema,
    ChatErrorSegmentSchema,
    ChatMessageSchema,
    ChatMessageSegmentSchema,
@@ -82,9 +82,8 @@ import {
    ChatTextSegmentSchema,
    ChatToolCallSegmentSchema,
    EventDataSchema,
-   ReasoningEventDataSchema,
    RunCompletedEventDataSchema,
-   RunContentEventDataSchema,
+   ContentDeltaEventDataSchema,
    RunEventSchema,
    RunPausedEventDataSchema,
    RunStartedEventDataSchema,
@@ -783,8 +782,8 @@ function registerDefinitions() {
    z.globalRegistry.add(RunStartedEventDataSchema, {
       id: "RunStartedEventData"
    });
-   z.globalRegistry.add(RunContentEventDataSchema, {
-      id: "RunContentEventData"
+   z.globalRegistry.add(ContentDeltaEventDataSchema, {
+      id: "ContentDeltaEventData"
    });
    z.globalRegistry.add(RunCompletedEventDataSchema, {
       id: "RunCompletedEventData"
@@ -802,9 +801,10 @@ function registerDefinitions() {
    z.globalRegistry.add(ToolCallCompletedEventDataSchema, {
       id: "ToolCallCompletedEventData"
    });
-   z.globalRegistry.add(ReasoningEventDataSchema, { id: "ReasoningEventData" });
    z.globalRegistry.add(ArtifactTypeSchema, { id: "ArtifactType" });
-   z.globalRegistry.add(ArtifactEventDataSchema, { id: "ArtifactEventData" });
+   z.globalRegistry.add(ArtifactChangedEventDataSchema, {
+      id: "ArtifactChangedEventData"
+   });
    z.globalRegistry.add(EventDataSchema, { id: "EventData" });
    z.globalRegistry.add(SimpleRunEventSchema, { id: "SimpleRunEvent" });
    z.globalRegistry.add(ToolCallStatusSchema, { id: "ToolCallStatus" });

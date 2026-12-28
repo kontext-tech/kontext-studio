@@ -59,8 +59,8 @@ class TestStreamAgentResponse:
     def sample_events(self):
         """Sample neutral run events for testing."""
         return [
-            SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="Hello "),
-            SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="world!"),
+            SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="Hello "),
+            SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="world!"),
             SimpleRunEvent(event_type=RunEvent.RUNCOMPLETED, content="Stream complete"),
         ]
 
@@ -83,8 +83,8 @@ class TestStreamAgentResponse:
 
         # Should have content events and completion event
         assert len(events) >= 2
-        assert any(e.get("eventType") == "RunContent" for e in events)
-        assert any(e.get("eventType") == "RunCompleted" for e in events)
+        assert any(e.get("eventType") == "content_delta" for e in events)
+        assert any(e.get("eventType") == "run_completed" for e in events)
 
     @pytest.mark.asyncio
     async def test_streaming_with_session_and_user(self, chat_handler, mock_agent):
@@ -123,7 +123,7 @@ class TestStreamAgentResponse:
 
         # Should have error event
         assert len(events) > 0
-        assert any(e.get("eventType") == "RunError" for e in events)
+        assert any(e.get("eventType") == "run_error" for e in events)
 
     @pytest.mark.asyncio
     async def test_emits_artifact_event_immediately_after_tool_completion(
@@ -200,9 +200,9 @@ class TestStreamAgentResponse:
             events.append(json.loads(event_json.strip()))
 
         assert [event["eventType"] for event in events] == [
-            "ToolCallCompleted",
-            "ArtifactEvent",
-            "RunCompleted",
+            "tool_call_completed",
+            "artifact_changed",
+            "run_completed",
         ]
         assert events[1]["eventData"]["artifact"]["artifactId"] == artifact_id
 

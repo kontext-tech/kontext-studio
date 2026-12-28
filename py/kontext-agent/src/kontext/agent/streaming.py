@@ -25,9 +25,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from kontext.schema import (
+    ContentDeltaEventData,
     EventData,
-    ReasoningEventData,
-    RunContentEventData,
     RunEvent,
     SimpleRunEvent,
 )
@@ -39,7 +38,7 @@ _logger = logging.getLogger(__name__)
 
 @dataclass
 class EventBuffer:
-    """Buffer for optimizing RunContentEvent streaming."""
+    """Buffer for optimizing ``content_delta`` streaming."""
 
     # Configuration
     max_buffer_size: int = 512  # Characters to buffer before flushing
@@ -55,121 +54,59 @@ class EventBuffer:
         """Check if event should be buffered."""
         if not self.enabled:
             return False
-
-        # Buffer both RunContent and ReasoningStep events
-        if event.event_type not in (RunEvent.RUNCONTENT, RunEvent.REASONINGSTEP):
+        if event.event_type != RunEvent.CONTENTDELTA:
             return False
-
-        has_content = False
-        has_reasoning = False
-
-        # In RunContent, 'content' is normal output
-        if event.event_type == RunEvent.RUNCONTENT:
-            has_content = event.content is not None
-
-        if event.reasoning:
-            has_reasoning = True
-
-        # Check for content in ReasoningStep
-        if event.event_data and (
-            isinstance(event.event_data.root, ReasoningEventData) and event.event_data.root.content
-        ):
-            has_reasoning = True
-
-        # Fallback for ReasoningStep content
-        if event.event_type == RunEvent.REASONINGSTEP and event.content:
-            has_reasoning = True
-
-        return has_content or has_reasoning
+        return event.content is not None or bool(event.reasoning)
 
     def add_event(self, event: SimpleRunEvent) -> SimpleRunEvent | None:
-        """
-        Add event to buffer. Returns event if buffer should flush, None otherwise.
-        """
+        """Add an event to the buffer; return an event if the buffer should flush."""
         if not self.should_buffer(event):
-            # Flush any buffered content first, then return the new event
             flushed_event = self.flush()
             return flushed_event or event
 
-        # Buffer the content
-        if event.event_type == RunEvent.RUNCONTENT and event.content:
+        if event.content:
             self._buffered_content += event.content
-
-        # Buffer the reasoning content
         if event.reasoning:
             self._buffered_reasoning += event.reasoning
-        elif (
-            event.event_data
-            and isinstance(event.event_data.root, ReasoningEventData)
-            and event.event_data.root.content
-        ):
-            self._buffered_reasoning += event.event_data.root.content
-
-        # Fallback for ReasoningStep content
-        if (
-            event.event_type == RunEvent.REASONINGSTEP
-            and event.content
-            and not (
-                event.event_data
-                and isinstance(event.event_data.root, ReasoningEventData)
-                and event.event_data.root.content == event.content
-            )
-        ):
-            self._buffered_reasoning += event.content
-
         self._buffered_events.append(event)
 
-        # Check if we should flush due to size (sum of both content types)
         total_buffered = len(self._buffered_content) + len(self._buffered_reasoning)
         if total_buffered >= self.max_buffer_size:
-            # CRITICAL: Only flush if last character is a newline to avoid breaking markdown tables
-            # Markdown tables require complete lines (rows end with \n)
+            # Only flush at a newline boundary to avoid breaking markdown tables,
+            # unless the buffer is significantly over limit (prevent unbounded growth).
             last_char_content = self._buffered_content[-1] if self._buffered_content else ""
             last_char_reasoning = self._buffered_reasoning[-1] if self._buffered_reasoning else ""
-
-            # Flush if we're at a line boundary OR buffer is significantly over limit (prevent unbounded growth)
             if (
                 last_char_content == "\n"
                 or last_char_reasoning == "\n"
                 or total_buffered >= self.max_buffer_size * 2
             ):
                 return self.flush()
-
         return None
 
     def flush(self) -> SimpleRunEvent | None:
-        """Flush buffered content and return consolidated event."""
+        """Flush buffered content and return a consolidated event."""
         if not self._buffered_content and not self._buffered_reasoning:
             return None
 
-        # Create consolidated event from buffered content
-        # Use the event_data from the last event as a base, but update content-specific fields
         last_event_data = self._buffered_events[-1].event_data if self._buffered_events else None
-
         new_event_data = None
-        if last_event_data and isinstance(last_event_data.root, RunContentEventData):
-            # Clone and update
-            root = RunContentEventData(content_type=last_event_data.root.content_type)
+        if last_event_data and isinstance(last_event_data.root, ContentDeltaEventData):
+            root = ContentDeltaEventData(content_type=last_event_data.root.content_type)
             new_event_data = EventData(root=root)
         elif self._buffered_reasoning:
-            # Create new if it didn't exist but we have reasoning
-            root = RunContentEventData(
-                content_type="str",  # Default to str (Agno consistent)
-            )
+            root = ContentDeltaEventData(content_type="str")
             new_event_data = EventData(root=root)
 
         consolidated_event = SimpleRunEvent(
-            event_type=RunEvent.RUNCONTENT,
+            event_type=RunEvent.CONTENTDELTA,
             content=self._buffered_content if self._buffered_content else None,
             reasoning=self._buffered_reasoning if self._buffered_reasoning else None,
             event_data=new_event_data or last_event_data,
         )
-
-        # Reset buffer
         self._buffered_events.clear()
         self._buffered_content = ""
         self._buffered_reasoning = ""
-
         return consolidated_event
 
     def flush_on_event_type_change(self, new_event_type: RunEvent) -> SimpleRunEvent | None:

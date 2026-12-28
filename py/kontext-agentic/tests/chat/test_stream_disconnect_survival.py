@@ -207,7 +207,7 @@ def _session(project_id: uuid.UUID, user_id: uuid.UUID) -> ChatSessionModel:
 
 def _harness_events() -> list[str]:
     return [
-        SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content=c).model_dump_json(
+        SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content=c).model_dump_json(
             by_alias=True, exclude_none=True, ensure_ascii=True
         )
         + "\n"

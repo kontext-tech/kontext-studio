@@ -11,43 +11,33 @@ import { ArtifactEventKindSchema, ArtifactTypeSchema } from "./types";
  * AI/ML Event and Request/Response schemas for chat streaming and AI services.
  */
 
-// RunEvent: the neutral wire vocabulary for agent run events.
+// RunEvent: the wire vocabulary for agent run events.
 //
-// Contract note: these are behavior-named events any harness adapter may emit.
-// Adapter-emitted today:
-//   RunContent, RunIntermediateContent, RunCompleted, RunUsage, RunError,
-//   RunCancelled, RunPaused, RunContinued, ToolCallStarted, ToolCallCompleted,
-//   CustomEvent
-// and (optionally) RunStarted and the Reasoning* family; ArtifactEvent carries
-// artifact lifecycle payloads. CustomEvent may wrap harness-internal events the
-// client policy declines to surface as structured events; consumers must
-// ignore unknown/unhandled values.
+// Contract note: lower_snake_case, behavior-named events emitted by the agent
+// runtime (and replayed from persisted execution-run events): run_started,
+// content_delta (text and/or reasoning), tool_call_started,
+// tool_call_completed, run_paused, run_usage, run_completed, run_error,
+// run_cancelled; artifact_changed carries artifact lifecycle payloads.
+// Reasoning streams on content_delta.reasoning. Consumers must ignore
+// unknown/unhandled values.
 export const RunEventSchema = z.enum([
-   // Core run lifecycle events
-   "RunStarted",
-   "RunContent",
-   "RunIntermediateContent",
-   "RunCompleted",
+   // Run lifecycle events
+   "run_started",
+   "run_completed",
+   "run_error",
+   "run_cancelled",
+   "run_paused",
+   // Incremental assistant output: content (text) and/or reasoning.
+   "content_delta",
    // Token usage for one completed model call, emitted while the run streams.
-   "RunUsage",
-   "RunError",
-   "RunCancelled",
-   "RunPaused",
-   "RunContinued",
+   "run_usage",
 
    // Tool interaction events
-   "ToolCallStarted",
-   "ToolCallCompleted",
+   "tool_call_started",
+   "tool_call_completed",
 
-   // Reasoning events
-   "ReasoningStarted",
-   "ReasoningStep",
-   "ReasoningCompleted",
-
-   "ArtifactEvent",
-
-   // Custom events
-   "CustomEvent"
+   // Artifact lifecycle event
+   "artifact_changed"
 ]);
 
 export type RunEvent = z.infer<typeof RunEventSchema>;
@@ -98,10 +88,10 @@ export const RunStartedEventDataSchema = z.object({
 });
 export type RunStartedEventData = z.infer<typeof RunStartedEventDataSchema>;
 
-export const RunContentEventDataSchema = z.object({
+export const ContentDeltaEventDataSchema = z.object({
    contentType: z.string().nullable().optional().describe("Type of content")
 });
-export type RunContentEventData = z.infer<typeof RunContentEventDataSchema>;
+export type ContentDeltaEventData = z.infer<typeof ContentDeltaEventDataSchema>;
 
 export const RunTokenUsageSchema = z.object({
    inputTokens: z
@@ -229,18 +219,13 @@ export type ToolCallCompletedEventData = z.infer<
    typeof ToolCallCompletedEventDataSchema
 >;
 
-export const ReasoningEventDataSchema = z.object({
-   content: z.string().nullable().optional().describe("Reasoning content")
-});
-export type ReasoningEventData = z.infer<typeof ReasoningEventDataSchema>;
-
 export const ArtifactSchema = ChatSessionArtifactModelSchema.describe(
    "Durable chat session artifact descriptor"
 );
 
 export type Artifact = z.infer<typeof ArtifactSchema>;
 
-export const ArtifactEventDataSchema = z.object({
+export const ArtifactChangedEventDataSchema = z.object({
    kind: ArtifactEventKindSchema.describe("Artifact lifecycle kind"),
    artifact: ChatSessionArtifactModelSchema.describe("Artifact descriptor"),
    actions: z.array(ArtifactActionSchema).optional(),
@@ -251,19 +236,20 @@ export const ArtifactEventDataSchema = z.object({
       .describe("Tool call identifier that produced the artifact update")
 });
 
-export type ArtifactEventData = z.infer<typeof ArtifactEventDataSchema>;
+export type ArtifactChangedEventData = z.infer<
+   typeof ArtifactChangedEventDataSchema
+>;
 
 // Union type for all event data
 export const EventDataSchema = z.union([
    RunStartedEventDataSchema,
-   RunContentEventDataSchema,
+   ContentDeltaEventDataSchema,
    RunCompletedEventDataSchema,
    RunUsageEventDataSchema,
    RunPausedEventDataSchema,
    ToolCallStartedEventDataSchema,
    ToolCallCompletedEventDataSchema,
-   ReasoningEventDataSchema,
-   ArtifactEventDataSchema
+   ArtifactChangedEventDataSchema
 ]);
 
 export type EventData = z.infer<typeof EventDataSchema>;
@@ -298,17 +284,14 @@ export type SimpleRunEvent = z.infer<typeof SimpleRunEventSchema>;
 // through untouched, which keeps the stream forward-compatible with adapters
 // and harnesses that attach richer payloads than this contract knows about.
 const simpleRunEventDataSchemas: Partial<Record<RunEvent, z.ZodType>> = {
-   RunStarted: RunStartedEventDataSchema,
-   RunContent: RunContentEventDataSchema,
-   RunCompleted: RunCompletedEventDataSchema,
-   RunUsage: RunUsageEventDataSchema,
-   RunPaused: RunPausedEventDataSchema,
-   ToolCallStarted: ToolCallStartedEventDataSchema,
-   ToolCallCompleted: ToolCallCompletedEventDataSchema,
-   ReasoningStarted: ReasoningEventDataSchema,
-   ReasoningStep: ReasoningEventDataSchema,
-   ReasoningCompleted: ReasoningEventDataSchema,
-   ArtifactEvent: ArtifactEventDataSchema
+   run_started: RunStartedEventDataSchema,
+   content_delta: ContentDeltaEventDataSchema,
+   run_completed: RunCompletedEventDataSchema,
+   run_usage: RunUsageEventDataSchema,
+   run_paused: RunPausedEventDataSchema,
+   tool_call_started: ToolCallStartedEventDataSchema,
+   tool_call_completed: ToolCallCompletedEventDataSchema,
+   artifact_changed: ArtifactChangedEventDataSchema
 };
 
 export const SimpleRunEventStreamSchema = SimpleRunEventSchema.extend({
@@ -531,12 +514,11 @@ export const AISchemas: Record<string, z.ZodTypeAny> = {
    RunEventSchema,
    ToolCallSchema,
    RunStartedEventDataSchema,
-   RunContentEventDataSchema,
+   ContentDeltaEventDataSchema,
    RunCompletedEventDataSchema,
    ToolCallStartedEventDataSchema,
    ToolCallCompletedEventDataSchema,
-   ReasoningEventDataSchema,
-   ArtifactEventDataSchema,
+   ArtifactChangedEventDataSchema,
    EventDataSchema,
    SimpleRunEventSchema,
    ArtifactTypeSchema,

@@ -18,9 +18,9 @@ from kontext.agent.client_policy import (
 from kontext.agent.streaming import EventBuffer
 from kontext.agent.tools import ToolResultParser
 from kontext.schema import (
+    ContentDeltaEventData,
     EventData,
     RunCompletedEventData,
-    RunContentEventData,
     RunEvent,
     RunPausedEventData,
     RunStartedEventData,
@@ -92,16 +92,16 @@ def content_event(*, content: str | None = None, reasoning: str | None = None) -
     """Incremental assistant output (text and/or reasoning)."""
     if reasoning is not None and content is None:
         return SimpleRunEvent(
-            event_type=RunEvent.RUNCONTENT,
+            event_type=RunEvent.CONTENTDELTA,
             content="",
             reasoning=reasoning if should_emit_reasoning_to_client() else None,
-            event_data=EventData(root=RunContentEventData(content_type="str")),
+            event_data=EventData(root=ContentDeltaEventData(content_type="str")),
         )
     return SimpleRunEvent(
-        event_type=RunEvent.RUNCONTENT,
+        event_type=RunEvent.CONTENTDELTA,
         content=content,
         reasoning=reasoning if should_emit_reasoning_to_client() else None,
-        event_data=EventData(root=RunContentEventData(content_type="str")),
+        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
 
 

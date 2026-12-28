@@ -3,7 +3,7 @@ Test EventBuffer with markdown table scenarios to verify newline boundary handli
 """
 
 from kontext.agent.streaming import EventBuffer
-from kontext.schema import EventData, RunContentEventData, RunEvent, SimpleRunEvent
+from kontext.schema import ContentDeltaEventData, EventData, RunEvent, SimpleRunEvent
 
 
 def test_markdown_table_not_split_mid_line():
@@ -18,27 +18,27 @@ def test_markdown_table_not_split_mid_line():
 
     # Add header (24 chars)
     event1 = SimpleRunEvent(
-        event_type=RunEvent.RUNCONTENT,
+        event_type=RunEvent.CONTENTDELTA,
         content=table_header,
-        event_data=EventData(root=RunContentEventData(content_type="str")),
+        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
     result1 = buffer.add_event(event1)
     assert result1 is None, "Should not flush yet - under limit"
 
     # Add separator (24 chars, total: 48 chars - just under 50 limit)
     event2 = SimpleRunEvent(
-        event_type=RunEvent.RUNCONTENT,
+        event_type=RunEvent.CONTENTDELTA,
         content=table_separator,
-        event_data=EventData(root=RunContentEventData(content_type="str")),
+        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
     result2 = buffer.add_event(event2)
     assert result2 is None, "Should not flush yet - under limit"
 
     # Add first row (24 chars, total: 72 chars - over 50 limit)
     event3 = SimpleRunEvent(
-        event_type=RunEvent.RUNCONTENT,
+        event_type=RunEvent.CONTENTDELTA,
         content=table_row_1,
-        event_data=EventData(root=RunContentEventData(content_type="str")),
+        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
     result3 = buffer.add_event(event3)
 
@@ -58,9 +58,9 @@ def test_incomplete_table_row_waits_for_newline():
     incomplete_row = "| Column A | Column B | Column"  # 31 chars, no trailing \n
 
     event = SimpleRunEvent(
-        event_type=RunEvent.RUNCONTENT,
+        event_type=RunEvent.CONTENTDELTA,
         content=incomplete_row,
-        event_data=EventData(root=RunContentEventData(content_type="str")),
+        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
     result = buffer.add_event(event)
 
@@ -71,9 +71,9 @@ def test_incomplete_table_row_waits_for_newline():
     # Add the rest of the row with newline
     row_end = " C |\n"
     event2 = SimpleRunEvent(
-        event_type=RunEvent.RUNCONTENT,
+        event_type=RunEvent.CONTENTDELTA,
         content=row_end,
-        event_data=EventData(root=RunContentEventData(content_type="str")),
+        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
     result2 = buffer.add_event(event2)
 
@@ -91,9 +91,9 @@ def test_buffer_prevents_unbounded_growth():
     long_content = "a" * 50  # 50 chars, no newlines, exceeds 2x limit (40)
 
     event = SimpleRunEvent(
-        event_type=RunEvent.RUNCONTENT,
+        event_type=RunEvent.CONTENTDELTA,
         content=long_content,
-        event_data=EventData(root=RunContentEventData(content_type="str")),
+        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
     result = buffer.add_event(event)
 
@@ -110,9 +110,9 @@ def test_reasoning_content_newline_boundary():
     reasoning_1 = "Thinking about the problem...\n"  # 31 chars with \n
 
     event = SimpleRunEvent(
-        event_type=RunEvent.RUNCONTENT,
+        event_type=RunEvent.CONTENTDELTA,
         reasoning=reasoning_1,
-        event_data=EventData(root=RunContentEventData(content_type="str")),
+        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
     result = buffer.add_event(event)
 
@@ -128,18 +128,18 @@ def test_mixed_content_and_reasoning_newline_check():
 
     # Add content without newline (15 chars)
     event1 = SimpleRunEvent(
-        event_type=RunEvent.RUNCONTENT,
+        event_type=RunEvent.CONTENTDELTA,
         content="Some content ok",  # 15 chars, no \n
-        event_data=EventData(root=RunContentEventData(content_type="str")),
+        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
     result1 = buffer.add_event(event1)
     assert result1 is None
 
     # Add reasoning with newline (10 chars, total: 25 > 20)
     event2 = SimpleRunEvent(
-        event_type=RunEvent.RUNCONTENT,
+        event_type=RunEvent.CONTENTDELTA,
         reasoning="thinking\n",  # 9 chars with \n, total 24 > 20
-        event_data=EventData(root=RunContentEventData(content_type="str")),
+        event_data=EventData(root=ContentDeltaEventData(content_type="str")),
     )
     result2 = buffer.add_event(event2)
 

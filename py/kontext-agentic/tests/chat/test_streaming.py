@@ -276,7 +276,7 @@ async def test_stream_chat_session_prepares_and_persists_events(monkeypatch):
     runtime_factory = _RuntimeFactory(runtime_provider)
     agent_workflow = _AgentWorkflow(
         [
-            SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="hello"),
+            SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="hello"),
             SimpleRunEvent(event_type=RunEvent.RUNCOMPLETED, content="done"),
         ]
     )
@@ -402,7 +402,7 @@ async def test_stream_delivers_events_when_persistence_fails(monkeypatch):
     execution_tracker.persist_event = _failing_persist_event  # type: ignore[method-assign]
     agent_workflow = _AgentWorkflow(
         [
-            SimpleRunEvent(event_type=RunEvent.RUNCONTENT, content="hello"),
+            SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="hello"),
             SimpleRunEvent(event_type=RunEvent.RUNCOMPLETED, content="done"),
         ]
     )

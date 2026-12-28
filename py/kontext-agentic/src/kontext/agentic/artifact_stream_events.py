@@ -6,7 +6,7 @@ import logging
 from typing import TYPE_CHECKING, Protocol
 
 from kontext.schema import (
-    ArtifactEventData,
+    ArtifactChangedEventData,
     ArtifactEventKind,
     ChartResult,
     ChatSessionArtifactModel,
@@ -141,9 +141,9 @@ async def build_artifact_stream_events(
 
         events.append(
             SimpleRunEvent(
-                event_type=RunEvent.ARTIFACTEVENT,
+                event_type=RunEvent.ARTIFACTCHANGED,
                 event_data=EventData(
-                    root=ArtifactEventData(
+                    root=ArtifactChangedEventData(
                         kind=kind,
                         artifact=ChatSessionArtifactModel.model_validate(artifact),
                         actions=artifact_actions or [],

@@ -1,7 +1,7 @@
 import { isDelegationTool } from "../utils/toolNameUtils";
 import { RunEvent } from "@kontext-tech/schema";
 import type {
-   ArtifactEventData,
+   ArtifactChangedEventData,
    ChatMessage,
    ChatSessionModel,
    ChatToolCallSegment,
@@ -430,7 +430,9 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             updateAiSegments(updated);
          };
 
-         const handleArtifactEvent = (artifactEventData: ArtifactEventData) => {
+         const handleArtifactEvent = (
+            artifactEventData: ArtifactChangedEventData
+         ) => {
             set((currentState) =>
                reduceArtifactEvent(currentState, artifactEventData)
             );
@@ -466,10 +468,10 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                      ensureStreamingStatus();
 
                      switch (event.eventType) {
-                        case RunEvent.RunContent:
+                        case RunEvent.content_delta:
                            handleRunContent(event);
                            break;
-                        case RunEvent.RunCompleted: {
+                        case RunEvent.run_completed: {
                            const completedData = event.eventData as
                               RunCompletedEventData | null | undefined;
                            if (completedData?.parentRunId) {
@@ -503,14 +505,14 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                            }
                            break;
                         }
-                        case RunEvent.RunUsage: {
+                        case RunEvent.run_usage: {
                            accumulateStreamedUsage(
                               event.eventData as
                                  RunUsageEventData | null | undefined
                            );
                            break;
                         }
-                        case RunEvent.RunPaused: {
+                        case RunEvent.run_paused: {
                            const pauseData =
                               event.eventData as RunPausedEventData;
 
@@ -624,28 +626,28 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                            }
                            break;
                         }
-                        case RunEvent.RunError:
+                        case RunEvent.run_error:
                            handleRunError(event);
                            break;
-                        case RunEvent.RunCancelled:
+                        case RunEvent.run_cancelled:
                            state.updateMessage(aiMessageId, {
                               status: "completed"
                            });
                            break;
-                        case RunEvent.ToolCallStarted:
+                        case RunEvent.tool_call_started:
                            handleToolCallStarted(
                               event.eventData as ToolCallStartedEventData
                            );
                            break;
-                        case RunEvent.ToolCallCompleted: {
+                        case RunEvent.tool_call_completed: {
                            const toolCallData =
                               event.eventData as ToolCallCompletedEventData;
                            handleToolCallCompleted(toolCallData);
                            break;
                         }
-                        case RunEvent.ArtifactEvent: {
+                        case RunEvent.artifact_changed: {
                            const artifactEventData =
-                              event.eventData as ArtifactEventData;
+                              event.eventData as ArtifactChangedEventData;
                            if (artifactEventData?.artifact) {
                               handleArtifactEvent(artifactEventData);
                            }

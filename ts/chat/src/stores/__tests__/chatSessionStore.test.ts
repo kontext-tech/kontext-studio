@@ -30,7 +30,7 @@ describe("chatSessionStore artifact event flow", () => {
       const chatService: Partial<ChatSessionService> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
-               eventType: "ToolCallCompleted",
+               eventType: "tool_call_completed",
                eventData: {
                   tool: {
                      toolCallId: "tool-1",
@@ -55,7 +55,7 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
-               eventType: "RunCompleted"
+               eventType: "run_completed"
             });
             options.onComplete?.();
             return {
@@ -80,7 +80,7 @@ describe("chatSessionStore artifact event flow", () => {
       const chatService: Partial<ChatSessionService> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
-               eventType: "ToolCallCompleted",
+               eventType: "tool_call_completed",
                eventData: {
                   tool: {
                      toolCallId: "tool-1",
@@ -105,7 +105,7 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
-               eventType: "ArtifactEvent",
+               eventType: "artifact_changed",
                eventData: {
                   kind: "created",
                   artifact: {
@@ -132,7 +132,7 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
-               eventType: "RunCompleted"
+               eventType: "run_completed"
             });
             options.onComplete?.();
             return {
@@ -171,7 +171,7 @@ describe("chatSessionStore artifact event flow", () => {
       const chatService: Partial<ChatSessionService> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
-               eventType: "RunCompleted",
+               eventType: "run_completed",
                eventData: {
                   contentType: "str",
                   usage: {
@@ -208,7 +208,7 @@ describe("chatSessionStore artifact event flow", () => {
       const chatService: Partial<ChatSessionService> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
-               eventType: "RunCompleted"
+               eventType: "run_completed"
             });
             options.onComplete?.();
             return {
@@ -245,7 +245,7 @@ describe("chatSessionStore artifact event flow", () => {
       const chatService: Partial<ChatSessionService> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
-               eventType: "ToolCallStarted",
+               eventType: "tool_call_started",
                eventData: {
                   tool: {
                      toolCallId: "delegation-1",
@@ -255,7 +255,7 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
-               eventType: "ToolCallStarted",
+               eventType: "tool_call_started",
                eventData: {
                   tool: {
                      toolCallId: "member-tool-1",
@@ -265,7 +265,7 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
-               eventType: "RunCompleted",
+               eventType: "run_completed",
                eventData: {
                   contentType: "str",
                   agentId: "member-sql",
@@ -279,7 +279,7 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
-               eventType: "ToolCallCompleted",
+               eventType: "tool_call_completed",
                eventData: {
                   tool: {
                      toolCallId: "delegation-1",
@@ -289,7 +289,7 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
-               eventType: "RunCompleted",
+               eventType: "run_completed",
                eventData: {
                   contentType: "str",
                   usage: {
@@ -364,7 +364,7 @@ describe("chatSessionStore artifact event flow", () => {
       const chatService: Partial<ChatSessionService> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
-               eventType: "ToolCallStarted",
+               eventType: "tool_call_started",
                eventData: {
                   tool: {
                      toolCallId: "delegation-1",
@@ -375,7 +375,7 @@ describe("chatSessionStore artifact event flow", () => {
             });
             // Coordinator's first model call (routing)
             await options.onEvent?.({
-               eventType: "RunUsage",
+               eventType: "run_usage",
                eventData: {
                   usage: {
                      inputTokens: 10,
@@ -386,7 +386,7 @@ describe("chatSessionStore artifact event flow", () => {
             });
             // Delegated member's calls
             await options.onEvent?.({
-               eventType: "RunUsage",
+               eventType: "run_usage",
                eventData: {
                   usage: {
                      inputTokens: 10,
@@ -399,7 +399,7 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
-               eventType: "RunUsage",
+               eventType: "run_usage",
                eventData: {
                   usage: {
                      inputTokens: 8,
@@ -413,7 +413,7 @@ describe("chatSessionStore artifact event flow", () => {
             });
             // Coordinator's synthesis call
             await options.onEvent?.({
-               eventType: "RunUsage",
+               eventType: "run_usage",
                eventData: {
                   usage: {
                      inputTokens: 20,
@@ -423,7 +423,7 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
-               eventType: "RunCompleted",
+               eventType: "run_completed",
                eventData: {
                   contentType: "str",
                   agentId: "member-sql",
@@ -437,7 +437,7 @@ describe("chatSessionStore artifact event flow", () => {
                }
             });
             await options.onEvent?.({
-               eventType: "RunCompleted",
+               eventType: "run_completed",
                eventData: {
                   contentType: "str",
                   usage: {
