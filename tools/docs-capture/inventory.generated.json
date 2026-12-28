@@ -1,12 +1,12 @@
 {
   "generatedFrom": "app/src/routing/routes.ts",
-  "sourceHash": "f4ed68092f0c42b34ef43b5f524ee756323edf91149793aa5aafbad0ffdb48a8",
-  "routeCount": 17,
+  "sourceHash": "1c6d6321c64166caeb773b5397587bbdea405151d92ba91a718fe51e3a9eda2e",
+  "routeCount": 18,
   "routes": [
     {
       "name": "LOGIN",
       "pathPattern": "/login",
-      "label": "Sign In",
+      "label": "routes.login",
       "layout": "AuthLayout",
       "public": true,
       "hidden": false,
@@ -19,7 +19,7 @@
     {
       "name": "LOCAL_SETUP",
       "pathPattern": "/setup",
-      "label": "Local Setup",
+      "label": "routes.localSetup",
       "layout": "AuthLayout",
       "public": true,
       "hidden": false,
@@ -32,7 +32,7 @@
     {
       "name": "HOME",
       "pathPattern": "/",
-      "label": "Home",
+      "label": "routes.home",
       "layout": "UserLayout",
       "public": false,
       "hidden": false,
@@ -45,7 +45,20 @@
     {
       "name": "USER_SETTINGS",
       "pathPattern": "/settings",
-      "label": "Settings",
+      "label": "routes.settings",
+      "layout": "UserLayout",
+      "public": false,
+      "hidden": false,
+      "sidebar": true,
+      "adminOnly": false,
+      "permissions": [],
+      "features": [],
+      "dynamic": false
+    },
+    {
+      "name": "USER_SETTINGS_APPEARANCE",
+      "pathPattern": "/settings/appearance",
+      "label": "routes.appearance",
       "layout": "UserLayout",
       "public": false,
       "hidden": false,
@@ -58,7 +71,7 @@
     {
       "name": "USER_MODEL_CONNECTIONS",
       "pathPattern": "/settings/ai-models",
-      "label": "AI Models",
+      "label": "routes.aiModels",
       "layout": "UserLayout",
       "public": false,
       "hidden": false,
@@ -71,7 +84,7 @@
     {
       "name": "USER_PYTHON_ENVIRONMENT",
       "pathPattern": "/settings/python-environment",
-      "label": "Python Environment",
+      "label": "routes.pythonEnvironment",
       "layout": "UserLayout",
       "public": false,
       "hidden": false,
@@ -84,7 +97,7 @@
     {
       "name": "USER_SETTINGS_FILE_ACCESS",
       "pathPattern": "/settings/file-access",
-      "label": "File Access",
+      "label": "routes.fileAccess",
       "layout": "UserLayout",
       "public": false,
       "hidden": false,
@@ -97,7 +110,7 @@
     {
       "name": "PROJECT",
       "pathPattern": "/project/:projectCode",
-      "label": "New Chat",
+      "label": "routes.newChat",
       "layout": "ProjectLayout",
       "public": false,
       "hidden": false,
@@ -112,7 +125,7 @@
     {
       "name": "PROJECT_CATALOGS",
       "pathPattern": "/project/:projectCode/catalogs",
-      "label": "Data Sources",
+      "label": "routes.dataSources",
       "layout": "ProjectLayout",
       "public": false,
       "hidden": false,
@@ -127,7 +140,7 @@
     {
       "name": "PROJECT_CHAT_SESSIONS",
       "pathPattern": "/project/:projectCode/chats",
-      "label": "Chats",
+      "label": "routes.chats",
       "layout": "ProjectLayout",
       "public": false,
       "hidden": false,
@@ -161,7 +174,7 @@
     {
       "name": "PROJECT_FILES",
       "pathPattern": "/project/:projectCode/files",
-      "label": "Files",
+      "label": "routes.files",
       "layout": "ProjectLayout",
       "public": false,
       "hidden": false,
@@ -176,7 +189,7 @@
     {
       "name": "PROJECT_KNOWLEDGE",
       "pathPattern": "/project/:projectCode/knowledge",
-      "label": "Knowledge",
+      "label": "routes.knowledge",
       "layout": "ProjectLayout",
       "public": false,
       "hidden": false,
@@ -191,7 +204,7 @@
     {
       "name": "PROJECT_KNOWLEDGE_DETAIL",
       "pathPattern": "/project/:projectCode/knowledge/*",
-      "label": "Concept",
+      "label": "routes.concept",
       "layout": "ProjectLayout",
       "public": false,
       "hidden": false,
@@ -236,7 +249,7 @@
     {
       "name": "NOT_FOUND",
       "pathPattern": "*",
-      "label": "Page Not Found",
+      "label": "routes.notFound",
       "layout": "AuthLayout",
       "public": true,
       "hidden": false,

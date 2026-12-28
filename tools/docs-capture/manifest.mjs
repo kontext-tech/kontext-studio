@@ -55,6 +55,11 @@ export const manifest = {
       page: "15-settings"
    },
 
+   USER_SETTINGS_APPEARANCE: {
+      kind: "documented",
+      page: "15-settings"
+   },
+
    USER_MODEL_CONNECTIONS: {
       kind: "documented",
       page: "10-connect-a-model-provider"

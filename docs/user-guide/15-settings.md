@@ -1,8 +1,11 @@
 # Settings and file access
 
-**Settings** manages this Kontext Studio installation rather than a single
-project. Open it from the sidebar or the account menu. Its sections are:
+**Settings** holds both personal display preferences and this Kontext Studio
+installation's configuration. Open it from the sidebar or the account menu.
+Its sections are:
 
+- **Appearance** — the theme and interface language, saved in this browser.
+  This section is always available, even when the other sections are hidden.
 - **AI Models** — the model connections used for chat and other AI features.
   Adding, editing, and troubleshooting connections is covered in
   [Connect an AI model](10-connect-a-model-provider.md).
@@ -14,6 +17,14 @@ project. Open it from the sidebar or the account menu. Its sections are:
 
 Project details such as the project name and description stay in
 [Project settings](13-project-settings.md).
+
+## Appearance
+
+**Settings → Appearance** changes how Kontext Studio looks and the language it
+uses. Choose **System**, **Light**, or **Dark** for the theme, and choose the
+interface language from the available languages (currently **English** and
+**简体中文**). The interface, menus, messages, and dates update immediately, and
+both preferences are remembered in this browser for future visits.
 
 ## File Access
 

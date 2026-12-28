@@ -169,8 +169,12 @@ export const pages = [
       order: 15,
       status: "published",
       summary:
-         "Manage AI models, the Python runtime, and the files and folders Kontext may read and write.",
-      routes: ["USER_SETTINGS", "USER_SETTINGS_FILE_ACCESS"],
+         "Choose the theme and language, manage AI models and the Python runtime, and control file access.",
+      routes: [
+         "USER_SETTINGS",
+         "USER_SETTINGS_APPEARANCE",
+         "USER_SETTINGS_FILE_ACCESS"
+      ],
       flow: "workspace-settings"
    },
    {
