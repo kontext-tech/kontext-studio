@@ -1,0 +1,251 @@
+"""Unit tests for runtime history assembly, snapshots, and traces."""
+
+from __future__ import annotations
+
+import json
+
+from kontext.agent.runtime.history import (
+    build_model_messages,
+    build_snapshot_messages,
+    build_trace_record,
+)
+from kontext.agent.runtime.state import StateMessage, state_message_from_parts
+from kontext.agent.tools import ToolResultParser
+from kontext.common.contracts import (
+    AgentConfig,
+    CompactionSettings,
+    TextPart,
+    ToolCallPart,
+    ToolResultPart,
+)
+from kontext.schema import (
+    ChatMessageSegment,
+    ChatMessageType,
+    ChatTextSegment,
+    ChatToolCallSegment,
+    RunTokenUsage,
+    ToolCallStatus,
+)
+
+
+def _user(text: str) -> StateMessage:
+    return state_message_from_parts("user", (TextPart(text=text),))
+
+
+def _assistant(text: str) -> StateMessage:
+    return state_message_from_parts("assistant", (TextPart(text=text),))
+
+
+def _assistant_tools(*calls: tuple[str, str]) -> StateMessage:
+    return state_message_from_parts(
+        "assistant",
+        tuple(
+            ToolCallPart(tool_call_id=call_id, tool_name=name, arguments={"query": "x"})
+            for call_id, name in calls
+        ),
+    )
+
+
+def _tool_result(call_id: str, name: str, content: str) -> StateMessage:
+    return state_message_from_parts(
+        "tool",
+        (ToolResultPart(tool_call_id=call_id, tool_name=name, content=content),),
+    )
+
+
+def _texts(messages: tuple) -> list[str]:
+    texts: list[str] = []
+    for message in messages:
+        for part in message.parts:
+            if isinstance(part, TextPart):
+                texts.append(part.text)
+    return texts
+
+
+def test_history_window_limits_runs_and_keeps_current_turn() -> None:
+    messages = [
+        _user("u1"),
+        _assistant("a1"),
+        _user("u2"),
+        _assistant("a2"),
+        _user("u3"),
+    ]
+
+    selected = build_model_messages(
+        messages,
+        config=AgentConfig(summary=False, num_history_runs=1),
+    )
+    assert _texts(selected) == ["u2", "a2", "u3"]
+
+    no_history = build_model_messages(
+        messages,
+        config=AgentConfig(summary=False, add_history_to_context=False),
+    )
+    assert _texts(no_history) == ["u3"]
+
+
+def test_history_compaction_summary_replaces_folded_prefix() -> None:
+    messages = [_user("u1"), _assistant("a1"), _user("u2"), _assistant("a2"), _user("u3")]
+
+    selected = build_model_messages(
+        messages,
+        config=AgentConfig(summary=False, num_history_runs=5),
+        compaction={"folded_message_count": 2, "summary": "earlier turns"},
+    )
+
+    assert isinstance(selected[0].parts[0], TextPart)
+    assert "earlier turns" in selected[0].parts[0].text
+    assert _texts(selected[1:]) == ["u2", "a2", "u3"]
+
+
+def test_history_tool_call_budget_trims_old_tool_calls_and_results() -> None:
+    messages = [
+        _user("u1"),
+        _assistant_tools(("c1", "search"), ("c2", "search")),
+        _tool_result("c1", "search", '{"success": true, "message": "one"}'),
+        _tool_result("c2", "search", '{"success": true, "message": "two"}'),
+        _assistant("a1"),
+        _user("u2"),
+    ]
+
+    selected = build_model_messages(
+        messages,
+        config=AgentConfig(summary=False, num_history_runs=1, max_tool_calls_from_history=1),
+    )
+
+    tool_call_ids = [
+        part.tool_call_id
+        for message in selected
+        for part in message.parts
+        if isinstance(part, ToolCallPart)
+    ]
+    result_ids = [
+        part.tool_call_id
+        for message in selected
+        for part in message.parts
+        if isinstance(part, ToolResultPart)
+    ]
+    assert tool_call_ids == ["c2"]
+    assert result_ids == ["c2"]
+
+
+def test_rolling_summary_replaces_covered_history() -> None:
+    messages = [_user("u1"), _assistant("a1"), _user("u2"), _assistant("a2"), _user("u3")]
+
+    selected = build_model_messages(
+        messages,
+        config=AgentConfig(summary=True, compaction=CompactionSettings(enabled=False)),
+        rolling_summary={"covered_message_count": 2, "summary": "rolled summary"},
+    )
+
+    assert "rolled summary" in selected[0].parts[0].text  # type: ignore[union-attr]
+    assert _texts(selected[1:]) == ["u2", "a2", "u3"]
+
+
+def test_snapshot_merges_assistant_messages_and_embeds_delegation_trace() -> None:
+    usage = RunTokenUsage(input_tokens=12, output_tokens=3, total_tokens=15)
+    nested_segment = ChatMessageSegment(
+        ChatTextSegment(segment_type="text", content="member output", parent_id="d1")
+    )
+    messages = [
+        _user("delegate please"),
+        state_message_from_parts(
+            "assistant",
+            (
+                TextPart(text="Delegating"),
+                ToolCallPart(
+                    tool_call_id="d1",
+                    tool_name="delegate_task_to_member",
+                    arguments={"member_id": "agent-1-member-1", "task": "look it up"},
+                ),
+            ),
+        ),
+        _tool_result("d1", "delegate_task_to_member", "member output"),
+        _assistant("All done"),
+    ]
+    traces = {
+        "d1": {
+            "agent_name": "member-1",
+            "agent_id": "agent-1-member-1",
+            "usage": usage.model_dump(mode="json", exclude_none=True),
+            "segments": [nested_segment.model_dump(mode="json", exclude_none=True)],
+        }
+    }
+
+    snapshot = build_snapshot_messages(
+        state_messages=messages,
+        traces=traces,
+        system_instructions="system prompt",
+        tool_parser=ToolResultParser(),
+        session_id="snapshot-session",
+    )
+
+    assert snapshot[0].type == ChatMessageType.SYSTEM
+    assert snapshot[1].type == ChatMessageType.USER
+    assistant_messages = [m for m in snapshot if m.type == ChatMessageType.ASSISTANT]
+    assert len(assistant_messages) == 1
+    segments = assistant_messages[0].segments
+    delegation = next(
+        segment.root
+        for segment in segments
+        if isinstance(segment.root, ChatToolCallSegment) and segment.root.tool_call_id == "d1"
+    )
+    assert delegation.status is ToolCallStatus.COMPLETED
+    assert delegation.agent_name == "member-1"
+    assert delegation.usage is not None
+    assert (delegation.usage.input_tokens, delegation.usage.output_tokens) == (12, 3)
+    assert any(
+        isinstance(segment.root, ChatTextSegment)
+        and segment.root.content == "member output"
+        and segment.root.parent_id == "d1"
+        for segment in segments
+    )
+    assert any(
+        isinstance(segment.root, ChatTextSegment) and segment.root.content == "All done"
+        for segment in segments
+    )
+
+
+def test_trace_record_round_trips_with_nested_segments_and_usage() -> None:
+    member_messages = [
+        _user("member task"),
+        state_message_from_parts(
+            "assistant",
+            (
+                ToolCallPart(
+                    tool_call_id="member-tc-1",
+                    tool_name="conf_member_lookup",
+                    arguments={"query": "sales"},
+                ),
+            ),
+        ),
+        _tool_result(
+            "member-tc-1", "conf_member_lookup", '{"success": true, "tool": "conf_member_lookup"}'
+        ),
+        _assistant("SQL agent final answer"),
+    ]
+    usage = RunTokenUsage(input_tokens=680, output_tokens=70, total_tokens=750)
+
+    record = build_trace_record(
+        agent_name="SQL Agent",
+        agent_id="member-sql",
+        usage=usage,
+        messages=member_messages,
+        tool_parser=ToolResultParser(),
+        parent_id="tc-1",
+        session_id="session-1",
+    )
+
+    serialized = json.loads(json.dumps(record))
+    assert serialized["agent_name"] == "SQL Agent"
+    assert serialized["usage"]["input_tokens"] == 680
+    segments = [ChatMessageSegment.model_validate(segment) for segment in serialized["segments"]]
+    nested_tool_calls = [
+        segment.root for segment in segments if isinstance(segment.root, ChatToolCallSegment)
+    ]
+    assert [call.tool_call_id for call in nested_tool_calls] == ["member-tc-1"]
+    assert nested_tool_calls[0].parent_id == "tc-1"
+    nested_text = [
+        segment.root.content for segment in segments if isinstance(segment.root, ChatTextSegment)
+    ]
+    assert nested_text == ["SQL agent final answer"]
