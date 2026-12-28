@@ -3,6 +3,8 @@
 from kontext.common.contracts import ResolvedModelConfig
 
 from .connection_test import ModelConnectionTestResult, test_model_connection
+from .context_window import resolve_context_window
+from .model_clients import create_model_client
 from .model_connection_store import (
     ModelConnectionStore,
     register_local_model_store,
@@ -31,6 +33,7 @@ __all__ = [
     "ModelConnectionStore",
     "ModelConnectionTestResult",
     "ResolvedModelConfig",
+    "create_model_client",
     "get_connection_adapter_type",
     "get_default_endpoint_base_url",
     "get_default_provider_model_name",
@@ -40,6 +43,7 @@ __all__ = [
     "normalize_foundation_model_id",
     "register_local_model_store",
     "reset_model_resolution_hooks",
+    "resolve_context_window",
     "resolve_default_model_id",
     "resolve_model_selection",
     "resolve_runtime_credentials",

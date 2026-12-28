@@ -77,19 +77,27 @@ def _files_importing_package(package_name: str, top_level: str) -> set[str]:
 # harness (Agno -> Google ADK, ...) is a composition change, not a rewrite. To
 # keep that true, exactly one adapter module may import a harness SDK; every
 # other package must go through the neutral `kontext-agent` contracts.
-HARNESS_SDK_ROOTS = ("agno", "google.adk", "google.genai")
+HARNESS_SDK_ROOTS = ("agno", "google.adk")
 # Directories permitted to import a harness SDK: one per adapter. Everything
 # else in the workspace must go through the neutral `kontext-agent` contracts.
 _HARNESS_ADAPTER_DIRS = (PY_ROOT / "kontext-harness-agno" / "src" / "kontext" / "harness" / "agno",)
 
+# Provider SDKs are confined to the model-client implementations behind the
+# neutral `ModelClient` port; runtime and domain code never import them.
+PROVIDER_SDK_ROOTS = ("openai", "anthropic", "google.genai", "boto3", "botocore")
+_MODEL_CLIENT_DIR = PY_ROOT / "kontext-llm" / "src" / "kontext" / "llm" / "model_clients"
+_MODEL_CLIENT_TEST_DIR = PY_ROOT / "kontext-llm" / "tests" / "model_clients"
+
+
+def _in_dir(path: Path, directory: Path) -> bool:
+    return path == directory or directory in path.parents
+
 
 def _in_harness_adapter_dir(path: Path) -> bool:
-    return any(
-        path == adapter_dir or adapter_dir in path.parents for adapter_dir in _HARNESS_ADAPTER_DIRS
-    )
+    return any(_in_dir(path, adapter_dir) for adapter_dir in _HARNESS_ADAPTER_DIRS)
 
 
-def _imports_harness_sdk(path: Path) -> bool:
+def _imports_roots(path: Path, roots: tuple[str, ...]) -> bool:
     tree = ast.parse(path.read_text(encoding="utf-8"), str(path))
     for node in ast.walk(tree):
         names: list[str] = []
@@ -101,9 +109,17 @@ def _imports_harness_sdk(path: Path) -> bool:
         elif isinstance(node, ast.Import):
             names.extend(alias.name for alias in node.names)
         for name in names:
-            if any(name == root or name.startswith(f"{root}.") for root in HARNESS_SDK_ROOTS):
+            if any(name == root or name.startswith(f"{root}.") for root in roots):
                 return True
     return False
+
+
+def _imports_harness_sdk(path: Path) -> bool:
+    return _imports_roots(path, HARNESS_SDK_ROOTS)
+
+
+def _imports_provider_sdk(path: Path) -> bool:
+    return _imports_roots(path, PROVIDER_SDK_ROOTS)
 
 
 def _harness_importing_files() -> set[Path]:
@@ -116,6 +132,20 @@ def _harness_importing_files() -> set[Path]:
             if _in_harness_adapter_dir(path):
                 continue
             if _imports_harness_sdk(path):
+                offenders.add(path)
+    return offenders
+
+
+def _provider_sdk_importing_files() -> set[Path]:
+    offenders: set[Path] = set()
+    for package in sorted(set(TOP_LEVEL_MODULE_TO_PACKAGE.values())):
+        package_root = PY_ROOT / package / "src"
+        if not package_root.exists():
+            continue
+        for path in package_root.rglob("*.py"):
+            if _in_dir(path, _MODEL_CLIENT_DIR):
+                continue
+            if _imports_provider_sdk(path):
                 offenders.add(path)
     return offenders
 
@@ -461,6 +491,38 @@ def test_only_the_harness_adapter_imports_a_harness_sdk_in_tests() -> None:
     unexpected = offenders - set(KNOWN_HARNESS_SDK_TEST_OFFENDERS)
     assert not unexpected, "Harness SDK imports leaked into neutral test suites: " + ", ".join(
         sorted(unexpected)
+    )
+
+
+def test_only_model_clients_import_provider_sdks() -> None:
+    """Provider SDKs are confined to ``kontext-llm/model_clients``.
+
+    The runtime loop, tools, and the wire-contract layers speak only the neutral
+    ``ModelClient`` port; swapping or adding a provider is a client change, not
+    a runtime change.
+    """
+    offenders = {str(path.relative_to(REPO_ROOT)) for path in _provider_sdk_importing_files()}
+    assert not offenders, "Provider SDK imports leaked outside kontext-llm/model_clients/: " + (
+        ", ".join(sorted(offenders))
+    )
+
+
+def _provider_sdk_importing_test_files() -> set[Path]:
+    offenders: set[Path] = set()
+    for test_root in _harness_test_dirs():
+        for path in test_root.rglob("*.py"):
+            if _in_dir(path, _MODEL_CLIENT_TEST_DIR):
+                continue
+            if _imports_provider_sdk(path):
+                offenders.add(path)
+    return offenders
+
+
+def test_only_model_client_tests_import_provider_sdks() -> None:
+    """Only the model-client tests may import provider SDKs."""
+    offenders = {str(path.relative_to(REPO_ROOT)) for path in _provider_sdk_importing_test_files()}
+    assert not offenders, "Provider SDK imports leaked into neutral tests: " + ", ".join(
+        sorted(offenders)
     )
 
 

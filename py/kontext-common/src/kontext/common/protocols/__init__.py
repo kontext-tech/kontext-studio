@@ -18,6 +18,7 @@ _EXPORTS: dict[str, str] = {
     "AgentRuntimeStorageConfig": "agent",
     "AgentRuntimeStorageProtocol": "agent",
     "ILanguageModelProtocol": "agent",
+    "ModelClient": "model_client",
     "ICatalogIndexServiceProtocol": "catalog",
     "ICatalogManagementServiceProtocol": "catalog",
     "IChatSessionProtocol": "chat",
@@ -57,6 +58,7 @@ if TYPE_CHECKING:
     from .files import IFileServiceProtocol
     from .jobs import IJobRunServiceProtocol, JobRunLogEntry
     from .knowledge import IKnowledgeServiceProtocol, KnowledgeSearchReport
+    from .model_client import ModelClient
     from .profiling import DataProfilingResult, IDataProfilingProtocol
     from .project import IProjectServiceProtocol
     from .providers import (
