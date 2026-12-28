@@ -241,6 +241,7 @@ async def test_chart_spec_instructions_keep_sql_persistence_internal(
     assert "session-resolvable handle" in instructions
     assert "ask the coordinator for an executed SQL result" in instructions
     assert "Charts render data as-is without aggregating." in instructions
+    assert "Prefer tool defaults for optional presentation parameters" in instructions
     assert (
         "Ask a clarifying question only after discovery leaves genuine ambiguity." in instructions
     )

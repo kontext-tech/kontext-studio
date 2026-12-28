@@ -464,6 +464,7 @@ def test_chart_tool_documents_stacking_in_tool_schema(sample_project):
         assert "stack" in stack_description
         assert "series" in stack_description
         assert "color_field" in stack_description
+        assert "defaults to true" in stack_description
         assert non_stacked_word in stack_description
         # Regression guard for the ambiguous escape hatch that led agents to
         # un-stack multi-series charts without user intent.
