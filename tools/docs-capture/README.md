@@ -1,9 +1,10 @@
 # Docs capture
 
-Screenshots, clips, and chat transcripts for the user guide and the site home
-page. Every command starts an isolated Kontext stack (API plus Vite dev server)
-under a temporary HOME, seeds the fixtures in `fixtures.mjs`, and writes into
-`docs/user-guide/` and `docs-site/public/media/`.
+Screenshots, clips, and chat transcripts for the user guide, the README demo,
+and the site home page. Every command starts an isolated Kontext stack (API plus
+Vite dev server) under a temporary HOME, seeds the fixtures in `fixtures.mjs`,
+and writes into `docs/user-guide/`, `.github/assets/`, and
+`docs-site/public/media/`.
 
 ```bash
 pnpm docs:capture                       # screenshots, guide blocks, and the report

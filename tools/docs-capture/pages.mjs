@@ -34,7 +34,7 @@ export const pages = [
       order: 1,
       status: "published",
       summary:
-         "Install the released wheel, start the local server, and replace the placeholder profile.",
+         "Install the released wheel, start the local server, and create your local profile.",
       routes: ["LOCAL_SETUP"],
       flow: "first-run"
    },
@@ -95,7 +95,7 @@ export const pages = [
       group: "notebooks",
       order: 6,
       status: "published",
-      summary: "Every chart type, with the data and configuration saved in the document.",
+      summary: "Chart types, with the data and configuration saved in the document.",
       routes: ["PROJECT_FILE_DETAIL"],
       flow: "notebook-charts"
    },

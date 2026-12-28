@@ -23,16 +23,17 @@ results you see are stored with the document rather than recomputed on open.
 ## Insert and arrange blocks
 
 Hover a block to reveal its toolbar. **+** inserts a new block after it, and the
-settings button moves, duplicates, or deletes the block. **Preview** renders the
-notebook with the editing controls hidden, which is useful before sharing it.
+settings button changes the block type or level, or moves and deletes the block.
+The eye icon previews the notebook with the editing controls hidden, which is
+useful before sharing it; the pencil returns to editing.
 
-<!-- docs:capture 05-work-with-notebooks#5 hash=3d8f8c3d5f7c -->
-1. Hover a block and select **+** to insert another block. The menu lists text, table, SQL, Python, chart, diagram, and image blocks.
-   ![Hover a block and select + to insert another block. The menu lists text, table, SQL, Python, chart, diagram, and image blocks.](assets/05-work-with-notebooks/insert-menu.png)
+<!-- docs:capture 05-work-with-notebooks#5 hash=40bc50662f3e -->
+1. Hover a block and select **+** to insert another block, such as text, a table, SQL, Python code, a chart, a diagram, or an image.
+   ![Hover a block and select + to insert another block, such as text, a table, SQL, Python code, a chart, a diagram, or an image.](assets/05-work-with-notebooks/insert-menu.png)
 2. The block settings menu changes the block type and heading level, and moves it within the notebook.
    ![The block settings menu changes the block type and heading level, and moves it within the notebook.](assets/05-work-with-notebooks/block-actions.png)
-3. **Preview** hides the editing controls and renders the notebook as a reader would see it. Select the pencil to return to editing.
-   ![Preview hides the editing controls and renders the notebook as a reader would see it. Select the pencil to return to editing.](assets/05-work-with-notebooks/preview-mode.png)
+3. Select the eye icon to preview the notebook without editing controls; select the pencil to return to editing.
+   ![Select the eye icon to preview the notebook without editing controls; select the pencil to return to editing.](assets/05-work-with-notebooks/preview-mode.png)
 <!-- /docs:capture -->
 
 ## Text and structure
@@ -64,13 +65,13 @@ again. A **Python** block runs in the project runtime and stores its outputs. A
 
 ## The full SQL editor
 
-Select the code icon on a SQL block to open the full editor. It shows the query,
-an **Execute** action, and an **Output** tab with the result grid and column
-types. The editor is the place to iterate on a query before saving the block.
+Select **Open in full editor** on a SQL block to expand it. The editor shows the
+query, an **Execute** action, and an **Output** tab with the result grid and
+column types. It is the place to iterate on a query before saving the block.
 
-<!-- docs:capture 05-work-with-notebooks#2 hash=8a030425f7e2 -->
-1. Select the code icon on a SQL block to open the full editor. It shows the query, the catalog scope, and the run controls.
-   ![Select the code icon on a SQL block to open the full editor. It shows the query, the catalog scope, and the run controls.](assets/05-work-with-notebooks/sql-drawer.png)
+<!-- docs:capture 05-work-with-notebooks#2 hash=8964635689b4 -->
+1. Select **Open in full editor** on a SQL block to expand it. It shows the query, the **Execute** action, and an **Output** tab with the result grid and column types.
+   ![Select Open in full editor on a SQL block to expand it. It shows the query, the Execute action, and an Output tab with the result grid and column types.](assets/05-work-with-notebooks/sql-drawer.png)
 <!-- /docs:capture -->
 
 <!-- docs:capture 05-work-with-notebooks#4 hash=f9bd97ecbbee -->
@@ -81,9 +82,9 @@ types. The editor is the place to iterate on a query before saving the block.
 ## Saved data tables
 
 A result can also be stored as a standalone `.dt` data table in the project
-files. Opening one shows a read-only grid with the column types and row count.
+files. Opening one shows a read-only grid with its column names and row count.
 
-<!-- docs:capture 05-work-with-notebooks#3 hash=6026d5c97295 -->
-1. A saved **.dt** data table opens in a read-only grid with its column types and row count.
-   ![A saved .dt data table opens in a read-only grid with its column types and row count.](assets/05-work-with-notebooks/data-table.png)
+<!-- docs:capture 05-work-with-notebooks#3 hash=c240ad626d8b -->
+1. A saved **.dt** data table opens in a read-only grid with its column names and row count.
+   ![A saved .dt data table opens in a read-only grid with its column names and row count.](assets/05-work-with-notebooks/data-table.png)
 <!-- /docs:capture -->

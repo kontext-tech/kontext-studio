@@ -46,6 +46,6 @@ the allowed locations, the connection form reports the blocked path and offers
 allow the file the same way. Once access is granted, the action retries on its
 own.
 
-Grants apply immediately, without restarting the app. Python code that is
-already running in a chat session picks up a new grant the next time that
-session's Python runtime starts, such as in a new chat.
+Grants apply immediately, without restarting the app. A Python kernel reads the
+grant list when it starts, so an existing chat picks up a new grant when its
+kernel restarts, such as in a new chat or after the server restarts.

@@ -32,7 +32,7 @@ export default {
       {
          id: "python-code",
          caption:
-            'The Python block loads the result with `await kontext.load_data("revenue_by_country")`, adds a share column, and returns a dataframe. Python runs server-side in the project runtime.',
+            'The Python block loads the result with `await kontext.load_data("revenue_by_country")`, adds a share column, and prints the table. Python runs server-side in the project runtime.',
          target: (page) => page.locator(`[data-id="${blockIds.python.code}"]`)
       },
    ]

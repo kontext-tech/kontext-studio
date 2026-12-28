@@ -31,7 +31,7 @@ export default {
       {
          id: "upload-dialog",
          caption:
-            "**Upload Files** accepts a drag-and-drop or a file picker, shows the allowed types and size limit, and can overwrite a file with the same name.",
+            "**Upload Files** accepts drag-and-drop or a file picker, shows the allowed file types, and can overwrite a file with the same name.",
          before: async (page) => {
             await page.getByText("Upload Files", { exact: true }).click();
             await page
@@ -43,7 +43,7 @@ export default {
       {
          id: "file-search",
          caption:
-            "Search filters by name, and the file-type filter narrows the list to notebooks, charts, data tables, or uploads.",
+            "Search filters by name, and the file-type filter narrows the list by format.",
          before: async (page) => {
             await page.getByRole("button", { name: "Cancel" }).click();
             const search = page.getByPlaceholder("Search files");

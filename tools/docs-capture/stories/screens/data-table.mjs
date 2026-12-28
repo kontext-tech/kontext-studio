@@ -15,7 +15,7 @@ export default {
       {
          id: "data-table",
          caption:
-            "A saved **.dt** data table opens in a read-only grid with its column types and row count.",
+            "A saved **.dt** data table opens in a read-only grid with its column names and row count.",
          before: async (page) => {
             const search = page.getByPlaceholder("Search files");
             await search.fill("monthly-revenue.dt");

@@ -18,7 +18,7 @@ export default {
       {
          id: "setup-page",
          caption:
-            "Kontext starts with a placeholder profile. Open `/setup` before you add any data to replace it with your own name and email.",
+            "On first launch, Kontext opens the setup page to create your local profile.",
          target: (page) =>
             page.getByRole("heading", { name: "Set up Kontext Studio" })
       },

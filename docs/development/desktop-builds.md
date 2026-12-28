@@ -192,7 +192,7 @@ them.
 
 - **`cargo check` fails with "resource path does not exist"** — run
   `node desktop/scripts/ensure-resources.mjs` first.
-- **The app shows the splash forever** — open Help → Open Logs and inspect
+- **The app shows the splash forever** — open File → Open Logs and inspect
   `desktop.log`. The server's ready line and stderr are written there.
 - **The server port is occupied** — the app prefers `47800` and falls back to
   an ephemeral port. A fallback changes the webview origin, so UI preferences
