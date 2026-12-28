@@ -16,10 +16,10 @@ import logging
 import uuid
 from typing import TYPE_CHECKING
 
-from kontext.agent.runtime import AgentCreationContext
 from kontext.agentic.chat import (
     get_chat_session_resource,
 )
+from kontext.agentic.core.runtime import AgentCreationContext
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.datetime_utils import utc_now

@@ -22,7 +22,6 @@ classifiers = [
 ]
 
 dependencies = [
-    "kontext-agent",
     "kontext-auth",
     "kontext-catalog",
     "kontext-common",
@@ -38,10 +37,6 @@ dependencies = [
 Repository = "https://github.com/kontext-tech/kontext-studio"
 
 [project.optional-dependencies]
-inprocess = [
-    "kontext-common",
-    "kontext-data",
-]
 dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",

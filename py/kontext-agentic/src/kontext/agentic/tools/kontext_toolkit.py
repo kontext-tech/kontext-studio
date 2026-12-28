@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel
 
-from kontext.agent import (
+from kontext.agentic.core import (
     FrameworkToolkit,
     RuntimeToolContext,
     SharedArtifactDescriptor,
@@ -19,7 +19,7 @@ from kontext.agent import (
     get_session_state,
     get_tool_sidecar,
 )
-from kontext.agent import (
+from kontext.agentic.core import (
     link_artifact_to_session as helper_link_artifact_to_session,
 )
 from kontext.common.artifacts.provenance import build_data_identity_key

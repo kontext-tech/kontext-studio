@@ -4,20 +4,20 @@ from __future__ import annotations
 
 import logging
 
-from kontext.agent import (
+from kontext.agentic.core import (
     AgentContext,
     InMemoryToolResultSidecar,
     ToolExecutionContext,
     ToolResultEntry,
     agent_context_scope,
 )
-from kontext.agent.context import get_tool_sidecar
+from kontext.agentic.core.context import get_tool_sidecar
 
 
 def test_runtime_tool_context_can_be_used_with_validate_call():
     from pydantic import validate_call
 
-    from kontext.agent import RuntimeToolContext
+    from kontext.agentic.core import RuntimeToolContext
 
     @validate_call
     def entrypoint(run_context: RuntimeToolContext | None = None) -> bool:

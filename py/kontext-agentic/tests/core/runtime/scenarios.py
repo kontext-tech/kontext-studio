@@ -13,11 +13,11 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from kontext.agent.context import get_session_state
-from kontext.agent.shared_session_store import SharedSessionStore
-from kontext.agent.system import BaseAgenticSystem, StreamOptions
-from kontext.agent.toolkits import ToolCallable
-from kontext.agent.tools import get_tool_meta, tool_meta
+from kontext.agentic.core.context import get_session_state
+from kontext.agentic.core.shared_session_store import SharedSessionStore
+from kontext.agentic.core.system import BaseAgenticSystem, StreamOptions
+from kontext.agentic.core.toolkits import ToolCallable
+from kontext.agentic.core.tools import get_tool_meta, tool_meta
 from kontext.common.constants.tool_names import (
     DELEGATE_TASK_TO_MEMBER_TOOL_NAME,
     DELEGATION_TOOL_NAMES,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from kontext.agent.spec import AgentSpec
+from kontext.agentic.core.spec import AgentSpec
 from kontext.common.constants.tool_names import DELEGATE_TASK_TO_MEMBER_TOOL_NAME
 
 from .tool_execution import ToolBinding

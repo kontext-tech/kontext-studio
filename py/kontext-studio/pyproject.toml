@@ -24,7 +24,7 @@ dependencies = [
     "kontext-job",
     "kontext-project",
     "kontext-api",
-    "kontext-agentic[inprocess]",
+    "kontext-agentic",
     "kontext-llm",
     "kontext-schema",
     "fastapi[standard]>=0.168.3",

@@ -6,7 +6,7 @@ from importlib import import_module
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from kontext.agent.runtime import AgentCreationContext
+    from kontext.agentic.core.runtime import AgentCreationContext
     from kontext.common.contracts import AgentConfig
 
     from .adapters import (
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 _EXPORTS = {
     "AgentConfig": "kontext.common.contracts",
-    "AgentCreationContext": "kontext.agent.runtime",
+    "AgentCreationContext": "kontext.agentic.core.runtime",
     "AgentConfigBuilder": "kontext.agentic.utils",
     "DEFAULT_CHAT_AGENT_WORKFLOW": "kontext.agentic.chat_handler",
     "create_agentic_system": "kontext.agentic.adapters",

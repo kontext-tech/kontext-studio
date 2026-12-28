@@ -7,7 +7,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 PY_ROOT = REPO_ROOT / "py"
 TOP_LEVEL_MODULE_TO_PACKAGE = {
     "account": "kontext-account",
-    "agent": "kontext-agent",
     "agentic": "kontext-agentic",
     "api": "kontext-api",
     "auth": "kontext-auth",
@@ -256,17 +255,62 @@ def test_llm_does_not_depend_on_deployment_layers() -> None:
     assert "kontext-account" not in llm_imports
 
 
-def test_agent_imports_stay_within_its_contract_layer() -> None:
-    """`kontext-agent` is the shared contract leaf for the agent stack.
+_CORE_MODULE_DIR = PY_ROOT / "kontext-agentic" / "src" / "kontext" / "agentic" / "core"
+_CORE_ALLOWED_SHARED = ("kontext.schema", "kontext.common", "kontext.agentic.core")
+_CORE_ALLOWED_THIRD_PARTY = frozenset({"docstring_parser", "pydantic", "pydantic_core"})
 
-    `kontext-agentic` and `kontext-data` import it. It may therefore only depend
-    on the shared leaves; the resolved model binding lives in `kontext-common`,
-    so the contract layer never imports the model-resolution service.
+
+def _core_import_offenders() -> set[str]:
+    import sys
+
+    offenders: set[str] = set()
+    for path in _CORE_MODULE_DIR.rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"), str(path))
+        relative = path.relative_to(_CORE_MODULE_DIR)
+        package_parts = ["kontext", "agentic", "core", *relative.parent.parts]
+        package_parts = [part for part in package_parts if part not in ("", ".")]
+        # A relative import may only climb within `kontext.agentic.core`.
+        max_level = len(package_parts) - 2
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                if node.level > 0:
+                    if node.level > max_level:
+                        offenders.add(
+                            f"{path.relative_to(REPO_ROOT)}: relative import escapes core"
+                        )
+                    continue
+                names = [node.module] if node.module else []
+            elif isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            else:
+                continue
+            for name in names:
+                if name == "kontext" or name.startswith("kontext."):
+                    if not any(
+                        name == allowed or name.startswith(f"{allowed}.")
+                        for allowed in _CORE_ALLOWED_SHARED
+                    ):
+                        offenders.add(f"{path.relative_to(REPO_ROOT)}: {name}")
+                else:
+                    root = name.split(".", 1)[0]
+                    if (
+                        root not in sys.stdlib_module_names
+                        and root not in _CORE_ALLOWED_THIRD_PARTY
+                    ):
+                        offenders.add(f"{path.relative_to(REPO_ROOT)}: {name}")
+    return offenders
+
+
+def test_core_modules_depend_only_on_shared_leaves() -> None:
+    """`kontext.agentic.core` may import only shared leaves and sibling core modules.
+
+    The core owns the runtime loop, specs, tool primitives, streaming, and
+    client policy; it must not import `kontext.llm`, `kontext.data`, the
+    application layer (blueprints/chat/domain tools), or provider SDKs.
     """
-    imports = _collect_imports("kontext-agent")
-    unexpected = imports - {"kontext-common", "kontext-schema"}
-    assert not unexpected, "kontext-agent imports outside its contract layer: " + ", ".join(
-        sorted(unexpected)
+    offenders = _core_import_offenders()
+    assert not offenders, "Agentic core imports outside its boundary: " + ", ".join(
+        sorted(offenders)
     )
 
 

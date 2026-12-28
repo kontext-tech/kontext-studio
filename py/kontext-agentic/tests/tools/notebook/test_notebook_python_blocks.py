@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agent import (
+from kontext.agentic.core import (
     AgentContext,
     SharedSessionStore,
     ToolExecutionContext,
@@ -17,7 +17,7 @@ from kontext.agent import (
     create_kontext_session_state,
     unregister_session_context,
 )
-from kontext.agent.tools import get_declared_tool_meta
+from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.notebook_tool import NotebookTools
 from kontext.agentic.tools.python_tool import NotebookPythonTools
 from kontext.common.jobs.trigger_actor import agent_actor
@@ -42,7 +42,7 @@ from kontext.schema import (
 )
 
 if TYPE_CHECKING:
-    from kontext.agent import RuntimeToolContext
+    from kontext.agentic.core import RuntimeToolContext
 
 
 from .conftest import TestRuntimeContext

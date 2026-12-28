@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from kontext.agent.tools import ToolResultParser
+from kontext.agentic.core.tools import ToolResultParser
 from kontext.common.contracts import (
     ModelMessage,
     TextPart,

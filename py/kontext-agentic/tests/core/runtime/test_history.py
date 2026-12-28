@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import json
 
-from kontext.agent.runtime.history import (
+from kontext.agentic.core.runtime.history import (
     build_model_messages,
     build_snapshot_messages,
     build_trace_record,
 )
-from kontext.agent.runtime.state import StateMessage, state_message_from_parts
-from kontext.agent.tools import ToolResultParser
+from kontext.agentic.core.runtime.state import StateMessage, state_message_from_parts
+from kontext.agentic.core.tools import ToolResultParser
 from kontext.common.contracts import (
     AgentConfig,
     CompactionSettings,

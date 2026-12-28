@@ -4,7 +4,7 @@ Test script to validate event buffering optimization.
 
 import asyncio
 
-from kontext.agent.streaming import EventBuffer
+from kontext.agentic.core.streaming import EventBuffer
 from kontext.schema import (
     ContentDeltaEventData,
     EventData,

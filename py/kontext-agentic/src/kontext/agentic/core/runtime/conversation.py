@@ -8,8 +8,12 @@ from collections.abc import AsyncIterator, Sequence
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
-from kontext.agent.client_policy import should_emit_reasoning_to_client
-from kontext.agent.tools import ToolResultParser, get_tool_meta, get_tool_meta_by_display_name
+from kontext.agentic.core.client_policy import should_emit_reasoning_to_client
+from kontext.agentic.core.tools import (
+    ToolResultParser,
+    get_tool_meta,
+    get_tool_meta_by_display_name,
+)
 from kontext.common.constants.tool_names import DELEGATE_TASK_TO_MEMBER_TOOL_NAME
 from kontext.common.contracts import (
     ModelCompleted,

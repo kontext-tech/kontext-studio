@@ -1,7 +1,7 @@
 import pytest
 
-from kontext.agent.client_policy import sanitize_chat_messages_for_client
-from kontext.agent.tools import (
+from kontext.agentic.core.client_policy import sanitize_chat_messages_for_client
+from kontext.agentic.core.tools import (
     ToolAction,
     register_tool,
     reset_default_tool_registry_for_tests,

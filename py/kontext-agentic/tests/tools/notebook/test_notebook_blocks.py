@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agent import render_tool_schema
+from kontext.agentic.core import render_tool_schema
 from kontext.agentic.tools.notebook_tool import NotebookTools
 from kontext.common.protocols import IFileServiceProtocol, IQuerySessionServiceProtocol
 from kontext.file.notebook.editor import NotebookEditor
@@ -30,7 +30,7 @@ from kontext.schema import (
 )
 
 if TYPE_CHECKING:
-    from kontext.agent import RuntimeToolContext
+    from kontext.agentic.core import RuntimeToolContext
 
 from .conftest import TestRuntimeContext
 

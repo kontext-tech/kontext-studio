@@ -4,7 +4,6 @@ managed = true
 [tool.uv.workspace]
 members = [
     "py/kontext-account",
-    "py/kontext-agent",
     "py/kontext-agentic",
     "py/kontext-api",
     "py/kontext-auth",
@@ -28,7 +27,6 @@ members = [
 
 [tool.uv.sources]
 kontext-account = { workspace = true }
-kontext-agent = { workspace = true }
 kontext-agentic = { workspace = true }
 kontext-api = { workspace = true }
 kontext-auth = { workspace = true }
@@ -92,7 +90,6 @@ version_files = [
     "desktop/src-tauri/Cargo.toml:version",
     "desktop/src-tauri/tauri.conf.json:version",
     "py/kontext-account/pyproject.toml:version",
-    "py/kontext-agent/pyproject.toml:version",
     "py/kontext-agentic/pyproject.toml:version",
     "py/kontext-api/pyproject.toml:version",
     "py/kontext-auth/pyproject.toml:version",

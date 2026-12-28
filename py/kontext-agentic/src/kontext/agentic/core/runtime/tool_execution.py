@@ -10,12 +10,12 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Union, get_args, get_origin, get_type_hints
 
-from kontext.agent.artifacts import link_artifact_to_session
-from kontext.agent.context import RuntimeToolContext
-from kontext.agent.shared_session_store import SharedSessionStore
-from kontext.agent.tool_schemas import render_tool_schema
-from kontext.agent.toolkits import FrameworkToolkit
-from kontext.agent.tools import get_declared_tool_meta
+from kontext.agentic.core.artifacts import link_artifact_to_session
+from kontext.agentic.core.context import RuntimeToolContext
+from kontext.agentic.core.shared_session_store import SharedSessionStore
+from kontext.agentic.core.tool_schemas import render_tool_schema
+from kontext.agentic.core.toolkits import FrameworkToolkit
+from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.common.contracts import ModelToolSchema, ToolResultPart
 from kontext.schema import (
     ArtifactType,

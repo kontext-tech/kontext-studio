@@ -6,13 +6,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agent import (
+from kontext.agentic.core import (
     AgentContext,
     ToolExecutionContext,
     agent_context_scope,
     unregister_session_context,
 )
-from kontext.agent.tools import get_declared_tool_meta
+from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.python_tool import PythonTools
 from kontext.common.jobs.trigger_actor import agent_actor
 from kontext.common.protocols import IFileServiceProtocol

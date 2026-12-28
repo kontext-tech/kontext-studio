@@ -2,7 +2,7 @@
 Test EventBuffer with markdown table scenarios to verify newline boundary handling.
 """
 
-from kontext.agent.streaming import EventBuffer
+from kontext.agentic.core.streaming import EventBuffer
 from kontext.schema import ContentDeltaEventData, EventData, RunEvent, SimpleRunEvent
 
 

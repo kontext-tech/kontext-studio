@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 
-from kontext.agent.runtime.compaction import SUMMARY_SYSTEM_PROMPT
+from kontext.agentic.core.runtime.compaction import SUMMARY_SYSTEM_PROMPT
 from kontext.common.contracts import (
     ModelCompleted,
     ModelFailed,

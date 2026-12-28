@@ -1,4 +1,4 @@
-from kontext.agent.tools import (
+from kontext.agentic.core.tools import (
     ToolAction,
     ToolResultParser,
     create_tool_registry,

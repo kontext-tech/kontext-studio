@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from kontext.agent.runtime import AgentRuntime
+from kontext.agentic.core.runtime import AgentRuntime
 from kontext.common.constants import is_delegation_tool_name
 from kontext.common.contracts import ModelUsage
 from kontext.common.protocols import InMemorySessionPersistence

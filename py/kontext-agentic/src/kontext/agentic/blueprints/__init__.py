@@ -13,8 +13,8 @@ through this registry without further changes.
 
 from __future__ import annotations
 
-from kontext.agent import AgentKind
 from kontext.agentic.adapters import register_agent_blueprint
+from kontext.agentic.core import AgentKind
 
 from .chart_agent import build_chart_spec
 from .coordinator import build_coordinator_spec

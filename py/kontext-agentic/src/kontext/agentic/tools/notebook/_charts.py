@@ -5,8 +5,8 @@ from contextlib import suppress
 from typing import Any
 from uuid import uuid4
 
-from kontext.agent import RuntimeToolContext
-from kontext.agent.tools import (
+from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core.tools import (
     updates_artifact,
 )
 from kontext.agentic.utils.guid_validation import validate_guids

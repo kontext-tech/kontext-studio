@@ -13,10 +13,13 @@ import logging
 from collections.abc import AsyncGenerator
 from typing import Any
 
-from kontext.agent.shared_session_store import SharedSessionStore, create_kontext_session_state
-from kontext.agent.spec import collect_tools
-from kontext.agent.system import BaseAgenticSystem, StreamOptions
-from kontext.agent.tools import (
+from kontext.agentic.core.shared_session_store import (
+    SharedSessionStore,
+    create_kontext_session_state,
+)
+from kontext.agentic.core.spec import collect_tools
+from kontext.agentic.core.system import BaseAgenticSystem, StreamOptions
+from kontext.agentic.core.tools import (
     ToolRegistry,
     ToolResultParser,
     create_tool_registry,

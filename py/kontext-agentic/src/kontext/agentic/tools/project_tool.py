@@ -3,7 +3,7 @@
 import json
 from uuid import UUID
 
-from kontext.agent.tools import tool_meta
+from kontext.agentic.core.tools import tool_meta
 from kontext.common.protocols import AIToolkitServiceProviderProtocol
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.jobs import ExecutionRunService

@@ -6,8 +6,8 @@ import asyncio
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from kontext.agent import RuntimeToolContext
-from kontext.agent.tools import tool_meta
+from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core.tools import tool_meta
 from kontext.data import CatalogDataService
 from kontext.schema import (
     CatalogEntityStatsBatchResult,

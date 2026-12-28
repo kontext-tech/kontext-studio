@@ -8,17 +8,17 @@ from uuid import uuid4
 
 import pytest
 
-from kontext.agent import StreamOptions
-from kontext.agent.runtime import AgentRuntime
-from kontext.agent.runtime.compaction import (
+from kontext.agentic.core import StreamOptions
+from kontext.agentic.core.runtime import AgentRuntime
+from kontext.agentic.core.runtime.compaction import (
     SUMMARY_SYSTEM_PROMPT,
     build_summary_request,
     compaction_threshold,
     plan_compaction,
 )
-from kontext.agent.runtime.state import RuntimeState, StateMessage, serialize_messages
-from kontext.agent.shared_session_store import SharedSessionStore
-from kontext.agent.tools import tool_meta
+from kontext.agentic.core.runtime.state import RuntimeState, StateMessage, serialize_messages
+from kontext.agentic.core.shared_session_store import SharedSessionStore
+from kontext.agentic.core.tools import tool_meta
 from kontext.common.contracts import (
     AgentConfig,
     CompactionSettings,
@@ -351,7 +351,7 @@ async def test_resume_registers_saved_tables_in_shared_state(
         return True
 
     monkeypatch.setattr(
-        "kontext.agent.runtime.tool_execution.link_artifact_to_session",
+        "kontext.agentic.core.runtime.tool_execution.link_artifact_to_session",
         fake_link,
     )
     runtime = build_runtime(scenario, store=store)
@@ -451,7 +451,7 @@ def test_compaction_helpers() -> None:
     assert compaction_threshold(context_window=None, trigger_ratio=0.8) is None
     assert compaction_threshold(context_window=1000, trigger_ratio=0.8) == 800
 
-    from kontext.agent.runtime.state import state_message_from_parts
+    from kontext.agentic.core.runtime.state import state_message_from_parts
 
     def user(text: str) -> StateMessage:
         return state_message_from_parts("user", (TextPart(text=text),))
@@ -483,7 +483,7 @@ def test_compaction_helpers() -> None:
 
 
 def test_state_round_trip_and_usage_snapshot() -> None:
-    from kontext.agent.runtime.state import UsageSnapshot, state_message_from_parts
+    from kontext.agentic.core.runtime.state import UsageSnapshot, state_message_from_parts
 
     state = RuntimeState(
         messages=[state_message_from_parts("user", (TextPart(text="hi"),))],

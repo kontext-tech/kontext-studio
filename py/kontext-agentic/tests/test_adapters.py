@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
-from kontext.agent import AgentDescriptor, AgentKind, AgentSpec
-from kontext.agent.runtime import AgentCreationContext, AgentRuntime
 from kontext.agentic import adapters
+from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec
+from kontext.agentic.core.runtime import AgentCreationContext, AgentRuntime
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
 from kontext.common.protocols import AgentRuntimeProviderProtocol, InMemorySessionPersistence
 from kontext.schema import ModelReasoningEffort

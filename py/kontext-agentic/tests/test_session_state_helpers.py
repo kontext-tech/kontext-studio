@@ -1,4 +1,4 @@
-from kontext.agent import (
+from kontext.agentic.core import (
     KONTEXT_SESSION_ARTIFACT_ALIASES_KEY,
     KONTEXT_SESSION_ARTIFACTS_KEY,
     KONTEXT_SESSION_ATTACHED_DATA_SOURCES_KEY,

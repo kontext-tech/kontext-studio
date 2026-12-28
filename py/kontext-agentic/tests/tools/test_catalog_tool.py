@@ -10,8 +10,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agent import get_tool_runtime_spec
-from kontext.agent.tools import get_declared_tool_meta
+from kontext.agentic.core import get_tool_runtime_spec
+from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.catalog_tool import CatalogTools
 from kontext.schema import (
     CatalogEntityStatsBatchResult,

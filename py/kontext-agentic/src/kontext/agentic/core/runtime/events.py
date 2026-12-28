@@ -10,13 +10,13 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Any
 
-from kontext.agent.client_policy import (
+from kontext.agentic.core.client_policy import (
     should_emit_reasoning_to_client,
     should_emit_tool_call_to_client,
     should_include_tool_call_details_for_client,
 )
-from kontext.agent.streaming import EventBuffer
-from kontext.agent.tools import ToolResultParser
+from kontext.agentic.core.streaming import EventBuffer
+from kontext.agentic.core.tools import ToolResultParser
 from kontext.schema import (
     ContentDeltaEventData,
     EventData,
@@ -34,7 +34,7 @@ from kontext.schema import (
 )
 
 if TYPE_CHECKING:
-    from kontext.agent.runtime.context import AgentCreationContext
+    from kontext.agentic.core.runtime.context import AgentCreationContext
 
 __all__ = [
     "RunAttribution",
@@ -161,7 +161,7 @@ def tool_call_for_wire(
 
 
 def _tool_meta(tool_parser: ToolResultParser, tool_name: str) -> Any:
-    from kontext.agent.tools import get_tool_meta, get_tool_meta_by_display_name
+    from kontext.agentic.core.tools import get_tool_meta, get_tool_meta_by_display_name
 
     return get_tool_meta(tool_name) or get_tool_meta_by_display_name(tool_name)
 

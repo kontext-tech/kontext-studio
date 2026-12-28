@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from kontext.agent import AgentDescriptor, AgentKind, AgentSpec
+from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.python_execution.policy import whitelisted_modules
 

@@ -6,8 +6,8 @@ import os
 from typing import Any
 from uuid import uuid4
 
-from kontext.agent import RuntimeToolContext
-from kontext.agent.tools import (
+from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core.tools import (
     creates_artifact,
     deletes_artifact,
     reads_artifact,

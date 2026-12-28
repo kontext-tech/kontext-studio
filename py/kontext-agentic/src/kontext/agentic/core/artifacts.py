@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from kontext.agent.shared_session_store import (
+from kontext.agentic.core.shared_session_store import (
     SharedSessionStore,
 )
 from kontext.common.protocols import IChatSessionProtocol

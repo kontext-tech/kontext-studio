@@ -127,7 +127,6 @@
    ],
    "python.analysis.extraPaths": [
       "py/kontext-account/src",
-      "py/kontext-agent/src",
       "py/kontext-auth/src",
       "py/kontext-catalog/src",
       "py/kontext-chat/src",

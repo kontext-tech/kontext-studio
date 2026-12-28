@@ -6,9 +6,9 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import MagicMock
 
-from kontext.agent import AgentDescriptor, AgentKind, AgentSpec
-from kontext.agent.runtime import AgentCreationContext, AgentRuntime
-from kontext.agent.spec import AgentTool
+from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec
+from kontext.agentic.core.runtime import AgentCreationContext, AgentRuntime
+from kontext.agentic.core.spec import AgentTool
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
 from kontext.common.protocols import InMemorySessionPersistence
 

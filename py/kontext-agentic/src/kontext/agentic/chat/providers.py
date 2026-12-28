@@ -6,7 +6,7 @@ from collections.abc import AsyncGenerator, Mapping
 from typing import Protocol
 from uuid import UUID
 
-from kontext.agent import BaseAgenticSystem
+from kontext.agentic.core import BaseAgenticSystem
 from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
 from kontext.data import ChatSessionTokenUsageDataService
 from kontext.schema import (

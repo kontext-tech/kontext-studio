@@ -1,9 +1,9 @@
 """Application composition: agent blueprints + runtime creation.
 
-Blueprints map an :class:`~kontext.agent.AgentKind` to a declarative
-:class:`~kontext.agent.AgentSpec` (instructions and tools). This module
+Blueprints map an :class:`~kontext.agentic.core.AgentKind` to a declarative
+:class:`~kontext.agentic.core.AgentSpec` (instructions and tools). This module
 resolves the blueprint for the requested kind, builds the spec, and constructs
-the in-repo :class:`~kontext.agent.runtime.AgentRuntime` with the provider
+the in-repo :class:`~kontext.agentic.core.runtime.AgentRuntime` with the provider
 ``ModelClient`` resolved from the run's model binding.
 """
 
@@ -13,8 +13,8 @@ import logging
 from collections.abc import Awaitable, Callable
 from importlib import import_module
 
-from kontext.agent import AgentKind, AgentSpec, normalize_agent_kind
-from kontext.agent.runtime import AgentCreationContext, AgentRuntime
+from kontext.agentic.core import AgentKind, AgentSpec, normalize_agent_kind
+from kontext.agentic.core.runtime import AgentCreationContext, AgentRuntime
 from kontext.llm import create_model_client
 
 __all__ = [

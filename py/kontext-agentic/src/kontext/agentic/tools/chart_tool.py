@@ -5,8 +5,8 @@ import os
 from collections.abc import Mapping
 from typing import Any
 
-from kontext.agent import RuntimeToolContext
-from kontext.agent.tools import creates_artifact, reads_artifact, tool_meta, updates_artifact
+from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core.tools import creates_artifact, reads_artifact, tool_meta, updates_artifact
 from kontext.common.jobs.trigger_actor import agent_actor
 from kontext.common.protocols import AIToolkitServiceProviderProtocol
 from kontext.file.charts import ChartEditor, ChartFieldValidator, ChartService

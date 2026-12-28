@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from kontext.agent import AgentDescriptor, AgentKind, AgentSpec, create_kontext_session_state
+from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec, create_kontext_session_state
 from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.schema import QueryEngineType
 

@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agent import (
+from kontext.agentic.core import (
     AgentContext,
     ToolExecutionContext,
     agent_context_scope,

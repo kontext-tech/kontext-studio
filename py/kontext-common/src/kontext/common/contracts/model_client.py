@@ -1,6 +1,6 @@
 """Model-client request and stream-event DTOs.
 
-These are in-process contracts between the agent runtime (``kontext-agent``)
+These are in-process contracts between the agent runtime (``kontext.agentic.core``)
 and the provider clients (``kontext-llm``). They are not wire payloads: the
 runtime maps them to ``SimpleRunEvent``/``RunEvent`` at the boundary.
 

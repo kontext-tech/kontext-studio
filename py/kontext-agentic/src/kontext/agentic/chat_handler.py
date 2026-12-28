@@ -10,7 +10,7 @@ The concerns live in sibling modules; this class composes them:
 import logging
 from collections.abc import AsyncGenerator
 
-from kontext.agent import (
+from kontext.agentic.core import (
     BaseAgenticSystem,
     StreamOptions,
     get_tool_call_client_policy,

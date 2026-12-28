@@ -1,7 +1,7 @@
 import pytest
 from pydantic import BaseModel
 
-from kontext.agent.tools import (
+from kontext.agentic.core.tools import (
     ToolAction,
     ToolRegistry,
     ToolResultParser,
@@ -424,7 +424,7 @@ def _reload_notebook_tools() -> None:
 
 
 def test_add_paragraph_registers_multiple_result_classes() -> None:
-    from kontext.agent.tools import get_tool_meta
+    from kontext.agentic.core.tools import get_tool_meta
     from kontext.schema import NotebookMultiBlockResult
 
     _reload_notebook_tools()
@@ -434,7 +434,7 @@ def test_add_paragraph_registers_multiple_result_classes() -> None:
 
 
 def test_add_paragraph_parses_multi_block_result() -> None:
-    from kontext.agent.tools import get_tool_meta
+    from kontext.agentic.core.tools import get_tool_meta
     from kontext.schema import NotebookMultiBlockResult
 
     _reload_notebook_tools()

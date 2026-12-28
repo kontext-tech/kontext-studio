@@ -361,7 +361,7 @@ async def get_chat_session_messages(
         # Apply the same tool-call visibility/detail policy used by streaming events.
         # - Non-local: only user-visible tool calls, with args/results stripped.
         # - Local dev: include all tool calls with full details.
-        from kontext.agent.client_policy import (
+        from kontext.agentic.core.client_policy import (
             sanitize_chat_messages_for_client,
         )
 
