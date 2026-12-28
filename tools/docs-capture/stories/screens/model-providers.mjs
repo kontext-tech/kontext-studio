@@ -5,6 +5,28 @@
  * is opened but not submitted, so the screenshot never needs a real credential.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "model-providers": {
+               caption:
+                  "**设置 → AI 模型**会按提供商类型对连接进行分组。选择提供商标签页即可查看其连接；每张卡片都会显示模型、是否为默认连接以及已配置的凭据。"
+            },
+            "add-provider": {
+               caption:
+                  "**添加提供商**用于选择提供商、精选模型、显示名称以及所需的凭据或端点。对话框中的**添加提供商**按钮会在保存前检查必填字段。"
+            },
+            "edit-provider": {
+               caption:
+                  "**编辑**会重新打开已保存的连接，显示其模型、端点和可用性。已存储的凭据不会显示；若需保留凭据，请将字段留空。"
+            },
+            "provider-validation": {
+               caption:
+                  "如果未填写必填字段就保存，系统会在表单中提示，因此在表单有效之前不会存储任何内容。"
+            }
+         }
+      }
+   },
    id: "screen:model-providers",
    page: "10-connect-a-model-provider",
    stage: "configured",

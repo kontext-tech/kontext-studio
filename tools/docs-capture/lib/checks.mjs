@@ -16,6 +16,7 @@ import {
    hashContent,
    loadStories,
    markdownFiles,
+   renderSteps,
    stripCode,
    stripFencedBlocks,
    validateStories,
@@ -48,6 +49,44 @@ const MAX_MEDIA_SECONDS = 20;
 
 function relative(file) {
    return path.relative(repoRoot, file);
+}
+
+function expectedBlockContent(storiesByPageSlot, pageSlug, slot, locale) {
+   const candidates = storiesByPageSlot.get(pageSlug)?.get(slot) ?? [];
+   const mediaStories = candidates.filter(
+      (story) =>
+         (story.kind ?? "screen") === "media" &&
+         (story.destination ?? "docs") === "docs"
+   );
+   if (mediaStories.length > 0) {
+      const story = mediaStories[mediaStories.length - 1];
+      const mediaSlug = story.id.replace(/^media:/, "");
+      return renderSteps(
+         story,
+         [{ id: mediaSlug, caption: story.caption }],
+         { extension: "gif", locale }
+      );
+   }
+
+   const screenStories = candidates.filter(
+      (story) => (story.kind ?? "screen") !== "media"
+   );
+   if (screenStories.length === 0) {
+      return null;
+   }
+
+   const steps = [];
+   for (const story of screenStories) {
+      for (const step of story.steps ?? []) {
+         steps.push({
+            id: step.id,
+            caption: step.caption,
+            shot: step.shot !== false,
+            story
+         });
+      }
+   }
+   return renderSteps(screenStories[0], steps, { locale });
 }
 
 function pageImages(slug) {
@@ -191,6 +230,12 @@ export async function runChecks({ strict = false } = {}) {
    const storySlots = new Map();
    const storiesByPageSlot = new Map();
    for (const story of stories) {
+      const writesGuideBlock =
+         (story.kind ?? "screen") !== "media" ||
+         ((story.destination ?? "docs") === "docs" && Boolean(story.slot));
+      if (!writesGuideBlock) {
+         continue;
+      }
       const slot = story.slot ?? 1;
       if (!storySlots.has(story.page)) storySlots.set(story.page, new Set());
       storySlots.get(story.page).add(slot);
@@ -233,6 +278,20 @@ export async function runChecks({ strict = false } = {}) {
                   "blocks",
                   `${relative(file)} has a hand-edited generated block (${slug}). Edit the story and re-capture.`
                );
+            } else {
+               const expected = expectedBlockContent(
+                  storiesByPageSlot,
+                  pageSlug,
+                  slot,
+                  locale
+               );
+               if (expected !== null && content !== expected) {
+                  add(
+                     "error",
+                     "blocks",
+                     `${relative(file)} generated block for slot ${slot} does not match the ${locale.lang} story captions. Run \`pnpm docs:capture\`.`
+                  );
+               }
             }
 
             if (locale.id !== DEFAULT_GUIDE_LOCALE.id) {

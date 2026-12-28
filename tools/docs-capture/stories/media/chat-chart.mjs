@@ -7,6 +7,12 @@ import { CHAT_SESSION_ID } from "../../fixtures/chat.mjs";
  * needs a provider credential and matches the screenshots on the same page.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         caption:
+            "对话会保留回答以及产生回答的工具调用。产物会在对话旁打开，因此只需点击一次即可查看图表及其数据。"
+      }
+   },
    id: "media:chat-chart",
    kind: "media",
    page: "08-chat-with-an-agent",

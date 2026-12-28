@@ -26,6 +26,24 @@ const normalizeRun = async (page) => {
 };
 
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "job-details": {
+               caption:
+                  "在笔记本块上选择**运行详情**即可打开**任务运行详情**。**详情**会显示状态、耗时、触发器、尝试次数、执行 ID 和工作进程。"
+            },
+            "job-parameters": {
+               caption:
+                  "**参数**会显示该运行排队时的负载内容，便于检查运行被要求执行什么操作。"
+            },
+            "job-logs": {
+               caption:
+                  "**日志**会显示该运行的日志行，包括 Python 执行的捕获输出和耗时。"
+            }
+         }
+      }
+   },
    id: "screen:job-details",
    page: "14-jobs",
    stage: "configured",

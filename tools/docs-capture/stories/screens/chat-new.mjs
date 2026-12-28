@@ -9,6 +9,20 @@ import { repoRoot } from "../../lib/paths.mjs";
  * a file shows the attachment tray without sending a message.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "new-chat": {
+               caption:
+                  "**新建对话**会打开一个空对话。在发送第一条消息前，可在输入框中选择数据源、模型和 Python 执行审批模式。"
+            },
+            "chat-attachment": {
+               caption:
+                  "**附加文件**会为该对话暂存一个数据文件，让智能体可以同时查询该文件和项目数据。"
+            }
+         }
+      }
+   },
    id: "screen:chat-new",
    page: "08-chat-with-an-agent",
    stage: "configured",

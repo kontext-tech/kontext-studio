@@ -1,5 +1,15 @@
 /** Screen: the project settings modal. */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "project-settings": {
+               caption:
+                  "**项目设置**可从项目卡片或项目切换器打开，用于编辑项目名称和描述。"
+            }
+         }
+      }
+   },
    id: "screen:project-settings",
    page: "13-project-settings",
    stage: "configured",

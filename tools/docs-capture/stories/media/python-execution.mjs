@@ -10,6 +10,11 @@ const codeBlock = (page) =>
  * SQL alias hydration and finishes quickly enough for a short clip.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         caption: "在 Python 块上选择 **运行**。代码会在项目运行时中执行，其输出会与笔记本一同保存。"
+      }
+   },
    id: "media:python-execution",
    kind: "media",
    page: "07-python-and-data-frames",

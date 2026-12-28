@@ -6,6 +6,15 @@
  * builder used by notebook chart blocks.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "edit-chart": {
+               caption: "打开 **.chart** 文件并选择 **编辑**，以更改其类型、字段、调色板和数字格式。"
+            },
+         }
+      }
+   },
    id: "screen:chart-settings",
    page: "06-chart-results",
    stage: "configured",

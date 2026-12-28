@@ -7,6 +7,20 @@ import { CHAT_SESSION_ID } from "../../fixtures/chat.mjs";
  * tool calls, and the artifact references are stable across runs.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "chat-detail": {
+               caption:
+                  "对话会保留问题、回答以及产生回答的工具调用。展开委派调用即可查看专家的回复。"
+            },
+            "chat-artifacts": {
+               caption:
+                  "运行创建的产物（图表、数据表、笔记本和图像）会在对话旁打开，因此无需离开对话即可检查结果。"
+            }
+         }
+      }
+   },
    id: "screen:chat-detail",
    page: "08-chat-with-an-agent",
    stage: "configured",

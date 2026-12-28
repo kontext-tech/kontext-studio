@@ -162,7 +162,14 @@ function writeMarkdown(results) {
          for (const result of pageResults) {
             const slot = result.story.slot ?? 1;
             if (!slots.has(slot)) slots.set(slot, []);
-            slots.get(slot).push(...result.steps);
+            slots
+               .get(slot)
+               .push(
+                  ...result.steps.map((step) => ({
+                     ...step,
+                     story: result.story
+                  }))
+               );
          }
 
          let markdown = readPage(page.slug, locale) ?? pageSkeleton(page);

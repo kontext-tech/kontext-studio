@@ -90,7 +90,7 @@ export function renderSteps(
    const lines = [];
    let index = 1;
    for (const step of steps) {
-      const caption = localizedStepCaption(story, step, locale);
+      const caption = localizedStepCaption(step.story ?? story, step, locale);
       lines.push(`${index}. ${caption}`);
       if (step.shot !== false) {
          const image = imagePath(story.page, step.imageId ?? step.id, extension);

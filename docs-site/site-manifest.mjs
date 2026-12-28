@@ -13,6 +13,7 @@ import {
    localizedGuideIndexFile,
    localizedGuidePageFile
 } from "../tools/docs-capture/locales.mjs";
+import { useSiteTranslations } from "./i18n.mjs";
 import {
    pageGroups,
    pages
@@ -94,12 +95,15 @@ export function userGuideGroupTranslations(group) {
    return translations;
 }
 
+const GUIDE_INDEX_DESCRIPTION =
+   "Install Kontext, set up a profile, and work with projects, data sources, notebooks, and chats.";
+
 export function guideIndexMeta(locale) {
+   const t = useSiteTranslations(locale.lang);
    if (locale.id === DEFAULT_GUIDE_LOCALE.id) {
       return {
          title: "User guide",
-         description:
-            "Install Kontext, set up a profile, and work with projects, data sources, notebooks, and chats."
+         description: GUIDE_INDEX_DESCRIPTION
       };
    }
 
@@ -107,8 +111,7 @@ export function guideIndexMeta(locale) {
    return {
       title:
          (fs.existsSync(file) && readMarkdownHeading(file)) || "User guide",
-      description:
-         "Install Kontext, set up a profile, and work with projects, data sources, notebooks, and chats."
+      description: t("userGuideIndexDescription", GUIDE_INDEX_DESCRIPTION)
    };
 }
 

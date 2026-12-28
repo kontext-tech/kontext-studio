@@ -7,6 +7,15 @@ import { blockIds } from "../../fixtures/notebooks.mjs";
  * full editor with the SQL and run controls.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "sql-drawer": {
+               caption: "在 SQL 块上选择 **在完整编辑器中打开** 可将其展开。它会显示查询、**执行** 操作，以及包含结果网格和列类型的 **输出** 标签页。"
+            },
+         }
+      }
+   },
    id: "screen:sql-drawer",
    page: "05-work-with-notebooks",
    stage: "configured",

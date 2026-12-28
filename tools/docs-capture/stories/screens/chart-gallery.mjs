@@ -21,6 +21,48 @@ const charts = [
  * screenshot shows exactly what a reader gets when the notebook is reopened.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "open-gallery": {
+               caption: "从项目文件中打开图表示例笔记本。"
+            },
+            "line-chart": {
+               caption: "**折线图**展示某个指标随时间的变化，适用于呈现趋势。"
+            },
+            "bar-chart": {
+               caption: "**条形图**使用水平条比较类别，在标签较长时仍易于阅读。"
+            },
+            "column-chart": {
+               caption: "**柱形图**以垂直方向比较类别。"
+            },
+            "area-chart": {
+               caption: "**面积图**强调总量或累计值。"
+            },
+            "pie-chart": {
+               caption: "**饼图**展示构成比例；切片数量宜少。"
+            },
+            "scatter-chart": {
+               caption: "**散点图**展示两个数值指标之间的关系。"
+            },
+            "dualAxes-chart": {
+               caption: "**混合图**使用不同刻度绘制两个指标。"
+            },
+            "funnel-chart": {
+               caption: "**漏斗图**按大小对阶段或细分进行排序。"
+            },
+            "heatmap-chart": {
+               caption: "**热力图**展示两个类别之间的强度分布。"
+            },
+            "histogram-chart": {
+               caption: "**直方图**展示单个数值字段的分布。"
+            },
+            "radar-chart": {
+               caption: "**雷达图**在多个维度上比较画像。"
+            },
+         }
+      }
+   },
    id: "screen:chart-gallery",
    page: "06-chart-results",
    stage: "configured",

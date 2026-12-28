@@ -8,6 +8,30 @@ const block = (id) => (page) => page.locator(`[data-id="${id}"]`);
  * `notebook-block-types.kontext` contains one example of every content block.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "structure": {
+               caption: "笔记本是由带类型的块组成的有序列表。文本块涵盖标题、段落、列表和引用。"
+            },
+            "table": {
+               caption: "表格块保存静态行，并可包含表头行。它们适用于无需查询的简短参考表格。"
+            },
+            "sql": {
+               caption: "SQL 块会在文档中保存其查询、结果以及笔记本作用域内的别名。"
+            },
+            "python": {
+               caption: "Python 块会运行代码并保留其输出。上一个块中的 SQL 别名无需重新运行查询即可使用。"
+            },
+            "diagram": {
+               caption: "Mermaid 块会根据文本渲染图表，因此架构说明可保持可编辑。"
+            },
+            "image": {
+               caption: "图片块会嵌入文件，并可添加说明文字和边框。"
+            },
+         }
+      }
+   },
    id: "screen:notebook-blocks",
    page: "05-work-with-notebooks",
    stage: "configured",

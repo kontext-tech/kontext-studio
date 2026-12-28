@@ -25,6 +25,8 @@ const UI_STRINGS = {
       home: "首页",
       userGuide: "用户指南",
       overview: "概览",
+      userGuideIndexDescription:
+         "安装 Kontext、设置个人资料，并使用项目、数据源、笔记本和对话。",
       siteLinks: "站点链接",
       productOverview: "产品概览",
       contact: "联系我们"

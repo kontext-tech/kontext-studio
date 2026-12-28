@@ -12,6 +12,18 @@ const codeBlock = (page) =>
  * hydration while still showing the real run path.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "python-execute": {
+               caption: "在 Python 块上选择 **运行** 以执行它。输出会与笔记本一同保存，并且该块会链接到受管理的 **运行详情**。"
+            },
+            "python-run-details": {
+               caption: "**运行详情** 会报告该块运行的执行状态、耗时、触发器、尝试次数、执行 ID 和工作进程。"
+            },
+         }
+      }
+   },
    id: "screen:python-execution",
    page: "07-python-and-data-frames",
    stage: "configured",

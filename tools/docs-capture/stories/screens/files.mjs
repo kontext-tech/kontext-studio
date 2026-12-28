@@ -7,6 +7,33 @@ import { normalizeText } from "../../lib/browser.mjs";
  * data table, so the list is populated.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "file-list": {
+               caption: "**文件** 列出项目中存储的所有内容。选择名称即可打开。"
+            },
+            "add-menu": {
+               caption: "**添加** 可开始上传文件或在当前文件夹中创建笔记本。"
+            },
+            "upload-dialog": {
+               caption: "**上传文件** 支持拖放或文件选择器，会显示允许的文件类型，并可在同名时覆盖文件。"
+            },
+            "file-search": {
+               caption: "搜索会按名称筛选，文件类型筛选器会按格式缩小列表范围。"
+            },
+            "file-folder": {
+               caption: "文件夹用于归组相关文件。面包屑会显示当前文件夹，选择 **根目录** 可返回项目根目录。"
+            },
+            "delete-confirm": {
+               caption: "选择文件上的垃圾桶图标即可删除该文件。Kontext 会要求确认，因为删除文件会将其从项目中移除。"
+            },
+            "file-detail": {
+               caption: "文件会在其详情页打开，其中记录了文件类型、大小、所有者和创建日期。"
+            },
+         }
+      }
+   },
    id: "screen:files",
    page: "04-browse-and-open-files",
    stage: "configured",
