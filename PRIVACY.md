@@ -10,6 +10,10 @@ directory you choose (by default `.kontext/`).
 - Model-provider credentials, stored in the local workspace.
 - Application logs and job history.
 
+When you use a local model provider (for example Ollama or LM Studio on your
+machine), prompts and included data stay on your machine and are not sent to a
+model provider or used for training.
+
 ## When data leaves your machine
 
 Kontext Studio contacts an external service only when you configure or use one:

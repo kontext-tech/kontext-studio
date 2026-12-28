@@ -1,9 +1,9 @@
 # Ground an agent in knowledge
 
-**Knowledge** holds the project's curated business context: metric definitions,
-entities, join rules, and golden queries the agent can cite instead of guessing.
-Each entry is a concept in the Open Knowledge Format (OKF), stored in the
-project and indexed for retrieval.
+**Knowledge** is the project's curated knowledge graph: linked concepts for
+metric definitions, entities, join rules, and golden queries that the agent can
+cite instead of guessing. Each concept is stored in the Open Knowledge Format
+(OKF), the open specification introduced by Google, and indexed for retrieval.
 
 A file is source material; a concept is a reviewed statement about how the data
 should be interpreted. The agent uses concepts as context for SQL, charts, and
