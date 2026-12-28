@@ -38,7 +38,7 @@ helpers on top instead of redeclaring the models.
 
 External tool execution is a pause/resume round trip:
 
-1. The agent pauses and emits a `RunPausedEvent` containing the pending
+1. The agent pauses and emits a `run_paused` event containing the pending
    `toolCalls`.
 2. The frontend executes the tool (for example, Python via Pyodide), builds a
    typed result, and serializes it with `JSON.stringify`.
@@ -61,7 +61,7 @@ domain-layer operations:
 - `tool_result_to_payload` produces the payload dict the frontend expects.
 - `raise_for_tool_status` raises when a result reports failure.
 
-`ToolResultParser` lives in `py/kontext-agent/src/kontext/agent/tools/registry.py`
+`ToolResultParser` lives in `py/kontext-agentic/src/kontext/agentic/core/tools/registry.py`
 and owns validation; the helpers never inspect raw JSON themselves.
 
 ## Design rules
@@ -80,9 +80,9 @@ and owns validation; the helpers never inspect raw JSON themselves.
 | --- | --- |
 | `ts/schema/src/ai/tool-results.ts` | Zod schemas and the `ToolCallResult` union |
 | `py/kontext-schema/src/kontext/schema/_generated/` | Generated Pydantic models |
-| `py/kontext-agent/src/kontext/agent/tools/registry.py` | `ToolResultParser` and tool metadata |
+| `py/kontext-agentic/src/kontext/agentic/core/tools/registry.py` | `ToolResultParser` and tool metadata |
 | `py/kontext-agentic/src/kontext/agentic/utils/tool_result_utils.py` | Serialization and failure helpers |
-| `py/kontext-harness-agno/src/kontext/harness/agno/system.py` | Pause/resume result handling |
+| `py/kontext-agentic/src/kontext/agentic/core/runtime/runtime.py` | Pause/resume result handling |
 
 ## Related documentation
 

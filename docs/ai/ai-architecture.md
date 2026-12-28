@@ -1,9 +1,9 @@
 # AI architecture
 
-Kontext's AI features run through a harness-neutral agent stack. Domain code
-builds an `AgentSpec`, the active harness adapter materializes it, and every
-capability reaches the model as a typed tool. The framework is a swappable
-implementation detail; see [Harness abstraction](harness-abstraction.md).
+Kontext's AI features run through an in-repo agent stack. Domain code builds an
+`AgentSpec`, the runtime in `kontext-agentic/core` executes it, and every
+capability reaches the model as a typed tool. Provider clients sit behind the
+neutral `ModelClient` port; see [Agent runtime architecture](harness-abstraction.md).
 
 ## Layer map
 
@@ -11,45 +11,45 @@ implementation detail; see [Harness abstraction](harness-abstraction.md).
 flowchart LR
     app["app (React)"] --> api["kontext-api"] --> agentic["kontext-agentic"]
 
-    agentic --> agent["kontext-agent<br/>contracts + harness SPI"]
-    agentic --> agno["kontext-harness-agno<br/>the active adapter"]
-    agentic --> llm["kontext-llm<br/>provider catalog + resolution"]
+    agentic --> core["kontext.agentic.core<br/>runtime loop + specs + tools"]
+    agentic --> llm["kontext-llm<br/>provider catalog + model clients"]
     agentic --> query["kontext-query<br/>SQL sessions"]
     query --> engine["kontext-engine"]
     agentic --> catalog["kontext-catalog / okf<br/>catalog + knowledge retrieval"]
     agentic --> file["kontext-file / data<br/>artifacts + run state"]
 ```
 
-- `kontext-agent` is the framework-agnostic contract layer: `AgentSpec`,
-  `AgentKind`, `BaseAgenticSystem`, `AgentFrameworkAdapter`, tool metadata,
-  streaming primitives, and the `SessionPersistence` port. It imports no
-  harness SDK and contains no domain tools.
-- `kontext-agentic` is the application layer: blueprints, domain tools, chat
-  handling (sessions, streaming, Python execution), and `create_agentic_system`.
-- `kontext-harness-agno` is the only package that imports Agno. It maps a spec
-  to Agno `Agent`s (a coordinator plus delegated member Agents), builds the
-  native model, and translates run events back to neutral wire events.
-- `kontext-llm` owns provider metadata and selection resolution. The adapter
+- `kontext-agentic/core` is the runtime core: `AgentSpec`, `AgentKind`,
+  `AgentRuntime` (model loop, tool execution, delegation, compaction, HITL
+  pause/resume), tool metadata/streaming primitives, and client policy. It
+  imports only `kontext-common`, `kontext-schema`, and shared dependencies —
+  never `kontext-llm`, `kontext-data`, or the application layer.
+- `kontext-agentic` is the application layer around that core: blueprints,
+  domain tools, chat handling (sessions, streaming, Python execution), and
+  `create_agentic_system`.
+- `kontext-llm` owns provider metadata, selection resolution, and the provider
+  `ModelClient` implementations (`kontext.llm.model_clients`). The runtime
   receives a `ModelRuntime` binding plus run-scoped credentials; it never reads
   the process-global credential store.
-- `kontext-schema` owns the neutral wire contracts, including run events and
+- `kontext-schema` owns the wire contracts, including run events and
   tool-result schemas shared with the TypeScript client.
+- `kontext-common` owns the cross-package ports and DTOs: `ModelClient`,
+  `SessionPersistence`, and their request/state types.
 
-The adapter boundary is enforced by
-`py/kontext-common/tests/test_architecture_boundaries.py`.
+Boundaries are enforced by
+`py/kontext-common/tests/test_architecture_boundaries.py` (provider SDKs only in
+`kontext-llm/model_clients`; runtime core only on shared leaves).
 
 ## Coordinator composition
 
 The coordinator blueprint composes four specialist blueprints: SQL, Chart,
 Notebook, and Python. `AgentKind.COORDINATOR` is a blueprint selector, not a
-runtime type; a spec with `members` carries a `DelegationPolicy`. Agno
-materializes the coordinator as a plain `Agent` with an explicit
-`delegate_task_to_member(member_id, task)` tool that runs each member `Agent`
-inside the coordinator's run; another harness can map the same policy to its own
-sub-agent mechanism. Members share session state, so table and artifact handles
-written by one specialist are visible to the others. Member activity streams
-live, per-model-call `RunUsage` events update token totals as the run
-progresses, a member's external-execution pause propagates through the
+runtime type; a spec with `members` is executed by the same `AgentRuntime` with
+an explicit `delegate_task_to_member(member_id, task)` tool that runs each
+member inside the coordinator's run. Members share session state, so table and
+artifact handles written by one specialist are visible to the others. Member
+activity streams live, per-model-call `run_usage` events update token totals as
+the run progresses, a member's external-execution pause propagates through the
 delegation call, and the persisted snapshot embeds nested member tool calls and
 usage under the delegation call.
 
@@ -88,7 +88,7 @@ Tools are typed methods on toolkit classes in
 
 Tool results cross the HTTP boundary, so their shapes are defined once in
 `ts/schema/src/ai/tool-results.ts` and generated into Pydantic models.
-`ToolResultParser` in `kontext.agent.tools` validates payloads against the
+`ToolResultParser` in `kontext.agentic.core.tools` validates payloads against the
 registered result type. See [Tool result schemas](tool-results-schema.md).
 
 ## Request flow
@@ -96,23 +96,24 @@ registered result type. See [Tool result schemas](tool-results-schema.md).
 1. The app sends a prompt with project, data-source, and attachment context to
    `kontext-api`.
 2. `kontext-agentic` (chat workflows) creates or continues the session and calls
-   `create_agentic_system`, which resolves harness -> blueprint -> `AgentSpec`.
-3. The adapter materializes the spec with the resolved model runtime, tools, and
+   `create_agentic_system`, which resolves blueprint -> `AgentSpec` and builds an
+   `AgentRuntime` with a provider `ModelClient`.
+3. The runtime executes the spec with the resolved model runtime, tools, and
    platform-owned run-state store.
 4. The agent calls tools. SQL goes through the `kontext-query` port to the
    active engine; artifacts persist through the owning domain service.
-5. The adapter streams neutral `SimpleRunEvent`s to the API, which forwards
-   them over SSE. Per-model-call `RunUsage` events update token totals live
+5. The runtime streams neutral `SimpleRunEvent`s to the API, which forwards
+   them over SSE. Per-model-call `run_usage` events update token totals live
    while the run streams; root and sub-agent completions carry neutral
    `RunTokenUsage` (with sub-agent attribution) that reconciles the final
    totals. A client-side tool pauses the run and resumes it when the result
    returns.
-6. `SessionPersistence` stores platform-facing messages and an opaque
-   harness-state blob; the blob also carries compaction records. Post-run
-   usage is accumulated from the neutral completion events and persisted to
-   the chat session, including latest-turn and context figures; older sessions
-   are backfilled through the adapter's usage capability. The adapter owns
-   neither database nor deletion.
+6. `SessionPersistence` stores the platform-facing `ChatMessage` snapshot and
+   the runtime state document (messages, pause state, delegation traces, shared
+   session state, usage, compaction). Post-run usage is accumulated from the
+   neutral completion events and persisted to the chat session, including
+   latest-turn and context figures. The runtime owns neither database nor
+   deletion.
 
 ## Notebook generation
 
@@ -158,8 +159,8 @@ same session API serves live execution; only `shadow` changes the data source.
 
 ## Related documentation
 
-- [Harness abstraction](harness-abstraction.md) — the adapter boundary,
-  streaming contract, and storage rules.
+- [Agent runtime architecture](harness-abstraction.md) — the runtime
+  boundary, streaming contract, and storage rules.
 - [Model provider configuration](model-provider-configuration.md) — how users
   configure providers and how a selection becomes a model binding.
 - [Tool result schemas](tool-results-schema.md) — transport and domain layers

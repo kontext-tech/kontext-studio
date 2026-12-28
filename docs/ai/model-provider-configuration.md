@@ -1,15 +1,15 @@
 # Model Provider Configuration
 
 This document describes how users configure LLM providers in Kontext, and
-the design rules that keep that flow simple and harness-neutral.
+the design rules that keep that flow simple and provider-neutral.
 
 ## Goals
 
 - Make adding a provider as easy as Cline/OpenCode: pick a provider, paste a
   key (when needed), optionally set a base URL, and name a model.
 - Keep the curated catalog as **helpful defaults**, not a gate.
-- Keep the model objects harness-neutral so the Agno adapter (or a future
-  harness) can materialize them without the domain layer changing.
+- Keep model resolution provider-neutral so `kontext-llm`'s model clients
+  materialize them without the domain layer changing.
 
 ## What users configure
 
@@ -52,7 +52,7 @@ location/API-version env var names).
 from that file at import time, and `kontext.llm.provider_resolution` derives its
 display-name, API-key, and API-base lookups the same way — there are no
 hand-maintained parallel copies. Adding a provider is a JSON edit plus (when the
-adapter type is new) one factory module in the harness.
+adapter type is new) one model client in `kontext.llm.model_clients`.
 
 The loaders **raise** on malformed or duplicate definitions rather than
 returning an empty registry, and `py/kontext-llm/tests/test_service.py` asserts
@@ -96,7 +96,7 @@ It is **advisory**. Resolution rules:
   that is *in the catalog* but not supported by the chosen provider.
 - At runtime, curated models supply metadata (max tokens, context window,
   reasoning support); custom models get conservative defaults.
-- `contextWindow` drives the chat header's context meter and the harness's
+- `contextWindow` drives the chat header's context meter and the runtime's
   proactive compaction threshold. A model without a curated context window
   shows session totals without a percentage and relies on overflow recovery.
 
@@ -111,11 +111,11 @@ flowchart TD
     Resolve["kontext.llm<br/>resolve_model_selection"]
     Runtime["composition<br/>ModelRuntime(binding, credentials)"]
     Builder["AgentConfigBuilder<br/>→ AgentConfig"]
-    Harness["active harness<br/>→ Agno Model"]
+    ModelClient["kontext-llm ModelClient<br/>provider client"]
 
     UI --> API --> Account --> Resolve
     Catalog --> Resolve
-    Resolve --> Runtime --> Builder --> Harness
+    Resolve --> Runtime --> Builder --> ModelClient
 ```
 
 `ResolvedModelConfig` flattens provider config and credential refs into scalar
@@ -124,7 +124,7 @@ fields (`provider_model_name`, `endpoint_base_url`, `secret_ref`, `region`,
 The resolved `reasoning_effort` is applied by
 `AgentConfigBuilder` once, with one precedence rule: **persisted binding >
 environment override > task-profile default**. The binding is the only model
-identity the harness receives; `AgentConfig` carries behaviour knobs only, and
+identity the runtime receives; `AgentConfig` carries behaviour knobs only, and
 the factory no longer reads `MODEL_PROVIDER`, defaults to `lm_studio`, or reads
 the process-global credential store. Composition resolves an app-default
 binding when a session has no saved selection and injects the run credentials
@@ -139,7 +139,7 @@ Key modules:
   definitions plus the tables derived from them (adapter mapping, default model
   ids, env vars).
 - `py/kontext-llm/src/kontext/llm/provider_resolution.py` — provider/credential
-  resolution helpers (base URL, API key, reasoning kwargs) used by the harness.
+  resolution helpers (base URL, API key, reasoning kwargs) used by the model clients.
 - `py/kontext-common/src/kontext/common/contracts/resolved_model_config.py` —
   `ResolvedModelConfig` (shared contract type).
 - `py/kontext-llm/src/kontext/llm/model_selection.py` — selection -> resolved
@@ -148,9 +148,11 @@ Key modules:
   `ModelConnectionStore` port and composition registration seam.
 - `py/kontext-account/src/kontext/account/model_connections.py` — persistence +
   validation.
-- `py/kontext-harness-agno/src/kontext/harness/agno/providers/` — one small factory module per
-  provider, selected through the connection-kind registry; `models.py` is a thin
-  dispatcher.
+- `py/kontext-llm/src/kontext/llm/model_clients/` — one client per adapter
+  type (OpenAI-compatible, Anthropic, Gemini, Bedrock), selected through the
+  `adapterType` factory registry in `factory.py`.
+- `py/kontext-llm/src/kontext/llm/context_window.py` — curated context-window
+  lookup supplied to the runtime as `AgentCreationContext.context_window`.
 
 ## Design rules
 
@@ -165,12 +167,12 @@ Key modules:
    not surface it. Token limits come from the model catalog.
 4. **Curated is a hint, never a wall.** New models must not require a code
    change to use.
-5. **Harness-neutral contracts.** `ResolvedModelConfig` carries no SDK types
-   and no secret values; the harness adapter builds the native model.
+5. **Provider-neutral contracts.** `ResolvedModelConfig` carries no SDK types
+   and no secret values; the model client builds the provider client.
 6. **One source of truth per fact.** Provider metadata lives only in
    `model-provider-definitions.json`; runtime tables and lookups are derived.
-7. **One factory per provider.** Each provider's native model construction lives
-   in its own module, so adding a provider is additive and reviewable.
+7. **One client per adapter type.** Provider protocol translation lives in
+   `kontext.llm.model_clients`, so adding a provider is additive and reviewable.
 
 ## Adding a new model
 
@@ -188,9 +190,9 @@ and optionally `providerModelAliases`, `maxTokens`, `reasoningSupported`,
    models and SDK clients.
 2. Add a `ModelProviderDefinition` entry to `model-provider-definitions.json`
    (adapter, config/credential requirements, default model id, env var names).
-3. Add a provider factory module under
-   `py/kontext-harness-agno/src/kontext/harness/agno/providers/` and register it in that
-   package's `PROVIDER_FACTORIES` map.
+3. Add (or extend) the model client under
+   `py/kontext-llm/src/kontext/llm/model_clients/` and register it in
+   `factory.py`'s `_ADAPTER_CLIENT_FACTORIES` map.
 4. Add form copy (description + placeholders) in
    `ts/chat/src/components/modelProviderFormConfig.ts`.
-5. No changes to the resolver, account layer, or unrelated harness code.
+5. No changes to the resolver, account layer, or runtime core.

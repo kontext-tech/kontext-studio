@@ -22,15 +22,19 @@ by an AST-based test:
 | `kontext-engine` | query compute (DuckDB, live SQL) | never `query`/`catalog` |
 | `kontext-query` | query orchestration | resolves engines only via `QueryRuntimeProviderProtocol` |
 | `kontext-job` | job framework + durable run orchestration | never `query`/`engine` |
-| `kontext-llm` | model resolution | never `runtime`/`account` |
-| `kontext-harness-agno` | Agno adapter plugin | `agent`/`common`/`llm`/`schema` + `agno`; never `agentic`/`data` |
+| `kontext-llm` | model resolution + provider model clients | never `runtime`/`account`; provider SDKs only in `llm.model_clients` |
+| `kontext-agentic` | runtime core (`kontext.agentic.core`) + application layer | core: `common`/`schema` only; app layer may use `llm`/`data`/domain packages |
 | `kontext-okf` | knowledge format | never `catalog` |
 | `kontext-runtime`, `kontext-studio` | composition roots | may wire everything |
 
 Additional rules:
 
-- Harness SDKs (`agno`, `google.adk`, `google.genai`) may only be imported in
-  `py/kontext-harness-agno/src/kontext/harness/agno/`.
+- Provider SDKs (`openai`, `anthropic`, `google.genai`, `boto3`) may only be
+  imported in `py/kontext-llm/src/kontext/llm/model_clients/` (and its tests).
+- Modules under `py/kontext-agentic/src/kontext/agentic/core/` may import only
+  shared leaves (`kontext-common`, `kontext-schema`), pydantic/docstring-parser,
+  and sibling core modules — never `kontext-llm`, `kontext-data`, or the
+  application layer.
 - `@job` definitions (six registered job-definition directories) must not
   import `kontext.data`; worker-portable code reaches the platform only through
   JobContext / provider ports.

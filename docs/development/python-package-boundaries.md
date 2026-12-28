@@ -38,10 +38,8 @@ Those layers are complementary, not competing:
 | `kontext-runtime` | Deployment composition/bootstrap | Provider/backend selection, local process composition, managed Python environment, startup glue | Domain logic, heavy compute engines, API router logic |
 | `kontext-api` | HTTP/SSE/WebSocket transport | Routers, dependencies, request/auth context, thin application services, transport mapping | Direct persistence internals in routers, heavy compute implementations |
 | `kontext-studio` | Local shell/bootstrap application | Local CLI/server composition, developer workflows | Reusable domain logic that belongs in packages above |
-| `kontext-agentic` | Agent application layer | Blueprints and registry, domain tools, chat workflows (sessions, streaming, Python execution), `create_agentic_system` | Generic API routing, relational persistence internals, harness SPI definitions |
-| `kontext-agent` | Agent contracts + harness SPI | `BaseAgenticSystem`, harness SPI, run-state port, tool/streaming/client-policy primitives | LLM wiring, domain tools, blueprints, imports of `agentic`/`data` |
-| `kontext-harness-agno` | Agno harness adapter (plugin) | `AgentSpec` materialization, native model construction, event translation, Agno-specific storage bridging | Domain policy, blueprints, imports of `kontext-agentic`/`kontext-data` |
-| `kontext-llm` | LLM catalog and service wiring | Foundation model metadata, language model service wiring, the `ModelConnectionStore` resolution seam | Generic agent runtime, importing `kontext-account`/`kontext-runtime` |
+| `kontext-agentic` | Agent runtime + app layer | `agentic.core` (specs, runtime loop, tools, streaming, delegation, compaction), blueprints, tools, chat, `create_agentic_system` | API routing, persistence internals, provider SDK imports |
+| `kontext-llm` | LLM catalog + model clients | Foundation-model metadata, model service, `ModelConnectionStore` seam, provider `ModelClient`s (`llm.model_clients`) | Agent runtime, importing `kontext-account`/`kontext-runtime` |
 | `kontext-account` | Account/profile concerns | Local account/profile models and services, the local model-connection store | Generic auth/JWT infrastructure |
 | `kontext-catalog` | Catalog indexing and retrieval | Catalog indexing services, document retrieval, semantic schema search, durable OKF knowledge curation | Generic API transport, unrelated domain logic |
 | `kontext-okf` | Open Knowledge Format model and bundle I/O | OKF concept model (re-exported from `kontext-schema`), markdown/YAML bundle readers/writers, projection into the neutral knowledge contract | LanceDB internals, importing `kontext-catalog` |
@@ -50,12 +48,11 @@ Those layers are complementary, not competing:
 ## Import Name Divergences
 
 Most `py/*` distributions map to an identically named import package
-(`kontext-account` → `kontext.account`). Two intentionally diverge:
+(`kontext-account` → `kontext.account`). One intentionally diverges:
 
 | Distribution | Import package | Why |
 | --- | --- | --- |
 | `kontext-job` | `kontext.jobs` | The import path is plural to avoid shadowing the common English word `job` in call sites such as `from kontext.jobs import ...`. |
-| `kontext-harness-agno` | `kontext.harness.agno` | Harness adapters live under one `kontext.harness` namespace so additional adapters can coexist without claiming top-level package names. |
 
 Do not "fix" this to match the distribution name; it is part of the published
 import contract.
