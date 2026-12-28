@@ -8,7 +8,7 @@ import { AccessDeniedAlert } from "@kontext-tech/auth";
 import { useFileWorkflow } from "@kontext-tech/file";
 import { JobRunDetailsDrawerHost } from "@kontext-tech/job";
 import { useUser } from "@kontext-tech/identity";
-import { useTranslation } from "@kontext-tech/i18n";
+import { translate, useTranslation } from "@kontext-tech/i18n";
 import {
    NotebookEditor,
    NotebookServiceProvider,
@@ -131,14 +131,14 @@ const NotebookDetailPageContent = ({
             }
          } catch (err) {
             console.error("Error fetching notebook:", err);
-            setError(t("notebookDetail.loadFailed"));
+            setError(translate("files", "notebookDetail.loadFailed"));
          } finally {
             setIsLoading(false);
          }
       };
 
       fetchNotebook();
-   }, [fileId, loadNotebook, resource?.name, t]);
+   }, [fileId, loadNotebook, resource?.name]);
 
    const resourceId = resource?.id;
    const resourceName = resource?.name;

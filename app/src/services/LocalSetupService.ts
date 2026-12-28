@@ -3,7 +3,7 @@ import {
    LAUNCH_TOKEN_HEADER,
    getLaunchToken
 } from "@kontext-tech/common";
-import { translate } from "@kontext-tech/i18n";
+import { getLocale, translate } from "@kontext-tech/i18n";
 import type {
    AccessTokenResponse,
    SetupRequest,
@@ -30,6 +30,9 @@ export class LocalSetupService {
       const launchToken = getLaunchToken();
       if (launchToken) {
          headers.set(LAUNCH_TOKEN_HEADER, launchToken);
+      }
+      if (!headers.has("Accept-Language")) {
+         headers.set("Accept-Language", getLocale());
       }
 
       const response = await fetch(`${API_BASE_PATH}${path}`, {

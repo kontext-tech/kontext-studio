@@ -39,14 +39,31 @@ const SideMenu: React.FC<SideMenuProps> = ({
       }
 
       if (currentRoute) {
-         const keys = getRouteInstanceKey(currentRoute, currentProject);
-         return keys ? [keys] : [];
+         const routeKey = getRouteInstanceKey(currentRoute, currentProject);
+         if (!routeKey) {
+            return [];
+         }
+
+         const hasDirectMenuItem = items.some(
+            (item) =>
+               item != null && "key" in item && String(item.key) === routeKey
+         );
+         if (hasDirectMenuItem) {
+            return [routeKey];
+         }
+
+         const parentKey =
+            typeof currentRoute.parentKey === "string"
+               ? currentRoute.parentKey
+               : undefined;
+         return parentKey ? [parentKey] : [routeKey];
       }
       return [];
    }, [
       currentRoute,
       getRouteInstanceKey,
       currentProject,
+      items,
       overrideSelectedKeys
    ]);
 

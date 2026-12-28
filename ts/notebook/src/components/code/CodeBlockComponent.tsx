@@ -6,7 +6,7 @@ import {
    StopOutlined,
    UpOutlined
 } from "@kontext-tech/icons";
-import { formatDateTime, useTranslation } from "@kontext-tech/i18n";
+import { formatDateTime, translate, useTranslation } from "@kontext-tech/i18n";
 import {
    type CodeBlockData,
    type CodeExecutionOutput,
@@ -256,14 +256,16 @@ const ImageRefOutput: React.FC<{
 
       const load = async () => {
          if (!projectId || !fileSystem?.downloadFile) {
-            setError(t("codeBlock.missingProjectId"));
+            setError(translate("notebook", "codeBlock.missingProjectId"));
             return;
          }
 
          try {
             const result = await fileSystem.downloadFile(fileId, projectId);
             if (!result.succeed || !result.data?.blob) {
-               throw new Error(t("codeBlock.downloadFailed"));
+               throw new Error(
+                  translate("notebook", "codeBlock.downloadFailed")
+               );
             }
             objectUrl = URL.createObjectURL(result.data.blob);
             if (mounted) {
@@ -289,7 +291,7 @@ const ImageRefOutput: React.FC<{
             URL.revokeObjectURL(objectUrl);
          }
       };
-   }, [fileId, fileSystem, projectId, imageUrl, t]);
+   }, [fileId, fileSystem, projectId, imageUrl]);
 
    if (error) {
       return (

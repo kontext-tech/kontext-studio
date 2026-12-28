@@ -150,3 +150,17 @@ def test_http_exception_localizes_string_details_and_keeps_shape() -> None:
 
     default = client.get("/http-error")
     assert default.json() == {"detail": "Project context required"}
+
+
+def test_http_exception_localizes_default_status_phrases() -> None:
+    app = FastAPI()
+    register_exception_handlers(
+        app,
+        logger=logging.getLogger("test"),
+        include_error_details=True,
+    )
+
+    client = TestClient(app, raise_server_exceptions=False)
+    not_found = client.get("/does-not-exist", headers={"Accept-Language": "zh-CN"})
+    assert not_found.status_code == 404
+    assert not_found.json() == {"detail": "未找到"}

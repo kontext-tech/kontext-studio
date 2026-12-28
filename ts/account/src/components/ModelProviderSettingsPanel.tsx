@@ -2,7 +2,7 @@ import {
    getModelProcessingMeta,
    type ApiErrorResult
 } from "@kontext-tech/common";
-import { useTranslation } from "@kontext-tech/i18n";
+import { translate, useTranslation } from "@kontext-tech/i18n";
 import { DeleteOutlined, RightOutlined } from "@kontext-tech/icons";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import type {
@@ -226,7 +226,7 @@ export const ModelProviderSettingsPanel = forwardRef<
 
          const errorMessage = getUnknownErrorMessage(
             foundationModelsResult.reason,
-            t("errors.loadCatalog")
+            translate("account", "errors.loadCatalog")
          );
          setFoundationModels([]);
          setFoundationModelLoadError(errorMessage);
@@ -242,7 +242,7 @@ export const ModelProviderSettingsPanel = forwardRef<
       return () => {
          isCancelled = true;
       };
-   }, [loadFoundationModels, modelProviderService, t, ui]);
+   }, [loadFoundationModels, modelProviderService, ui]);
 
    useEffect(() => {
       if (

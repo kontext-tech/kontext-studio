@@ -11,13 +11,24 @@ from __future__ import annotations
 
 TITLES: dict[str, str] = {
     "Bad Request": "Bad Request",
-    "Conflict": "Conflict",
-    "Forbidden": "Forbidden",
-    "Internal Server Error": "Internal Server Error",
-    "Not Found": "Not Found",
-    "Path Access Denied": "Path Access Denied",
-    "Service Unavailable": "Service Unavailable",
     "Unauthorized": "Unauthorized",
+    "Forbidden": "Forbidden",
+    "Not Found": "Not Found",
+    "Method Not Allowed": "Method Not Allowed",
+    "Not Acceptable": "Not Acceptable",
+    "Request Timeout": "Request Timeout",
+    "Conflict": "Conflict",
+    "Gone": "Gone",
+    "Payload Too Large": "Payload Too Large",
+    "Unsupported Media Type": "Unsupported Media Type",
+    "Unprocessable Entity": "Unprocessable Entity",
+    "Too Many Requests": "Too Many Requests",
+    "Internal Server Error": "Internal Server Error",
+    "Not Implemented": "Not Implemented",
+    "Bad Gateway": "Bad Gateway",
+    "Service Unavailable": "Service Unavailable",
+    "Gateway Timeout": "Gateway Timeout",
+    "Path Access Denied": "Path Access Denied",
 }
 
 _SOURCE_MESSAGES: tuple[str, ...] = (

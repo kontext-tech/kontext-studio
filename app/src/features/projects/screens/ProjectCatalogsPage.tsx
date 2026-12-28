@@ -33,7 +33,7 @@ import {
 } from "@kontext-tech/icons";
 import { CatalogService, useProject } from "@kontext-tech/project";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
-import { useTranslation } from "@kontext-tech/i18n";
+import { translate, useTranslation } from "@kontext-tech/i18n";
 import { useSiteConfigStore } from "@kontext-tech/common";
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { SiteFeature, type CatalogConnection } from "@kontext-tech/schema";
@@ -190,12 +190,13 @@ const ProjectCatalogsPage = () => {
       } else {
          setConnections([]);
          setPageError(
-            connectionsResult.error?.title || t("dataSources.errors.load")
+            connectionsResult.error?.title ||
+               translate("projects", "dataSources.errors.load")
          );
       }
 
       setIsConnectionsLoading(false);
-   }, [catalogService, currentProjectId, t]);
+   }, [catalogService, currentProjectId]);
 
    useEffect(() => {
       const timeoutId = window.setTimeout(() => {

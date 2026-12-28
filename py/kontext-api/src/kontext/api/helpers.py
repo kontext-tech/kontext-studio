@@ -115,7 +115,7 @@ def register_exception_handlers(
         locale = negotiate_locale(request.headers.get("accept-language"))
         detail = exc.detail
         if isinstance(detail, str):
-            detail = localize_message(detail, locale)
+            detail = localize_title(detail, locale)
         return JSONResponse(
             status_code=exc.status_code,
             content={"detail": detail},

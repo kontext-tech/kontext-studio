@@ -5,13 +5,24 @@ from __future__ import annotations
 
 TITLES: dict[str, str] = {
     "Bad Request": "错误请求",
-    "Conflict": "冲突",
-    "Forbidden": "禁止访问",
-    "Internal Server Error": "服务器内部错误",
-    "Not Found": "未找到",
-    "Path Access Denied": "路径访问被拒绝",
-    "Service Unavailable": "服务不可用",
     "Unauthorized": "未授权",
+    "Forbidden": "禁止访问",
+    "Not Found": "未找到",
+    "Method Not Allowed": "方法不允许",
+    "Not Acceptable": "不可接受",
+    "Request Timeout": "请求超时",
+    "Conflict": "冲突",
+    "Gone": "已失效",
+    "Payload Too Large": "请求内容过大",
+    "Unsupported Media Type": "不支持的媒体类型",
+    "Unprocessable Entity": "无法处理的实体",
+    "Too Many Requests": "请求过于频繁",
+    "Internal Server Error": "服务器内部错误",
+    "Not Implemented": "未实现",
+    "Bad Gateway": "网关错误",
+    "Service Unavailable": "服务不可用",
+    "Gateway Timeout": "网关超时",
+    "Path Access Denied": "路径访问被拒绝",
 }
 
 MESSAGES: dict[str, str] = {
