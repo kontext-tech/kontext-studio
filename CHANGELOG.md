@@ -1,3 +1,9 @@
+## ts-packages-v0.270.0 (2026-12-29)
+
+### Feat
+
+- **i18n**: add Simplified Chinese localization (#146)
+
 ## ts-packages-v0.269.3 (2026-12-28)
 
 ### Feat
