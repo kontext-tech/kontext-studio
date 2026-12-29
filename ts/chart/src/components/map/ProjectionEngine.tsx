@@ -163,14 +163,6 @@ export function ProjectionEngine({
       };
    }, []);
 
-   if (features.length === 0) {
-      return (
-         <div className="kontext-map-status kontext-map-empty">
-            {t("map.noFeatures")}
-         </div>
-      );
-   }
-
    // Zoom re-renders only touch the <g> transform: keep projection, path and
    // label placement out of that path via useMemo.
    const geometry = useMemo(() => {
@@ -183,6 +175,14 @@ export function ProjectionEngine({
       const labels = buildVisibleLabels(features, path);
       return { paths, labels };
    }, [source, features]);
+
+   if (features.length === 0) {
+      return (
+         <div className="kontext-map-status kontext-map-empty">
+            {t("map.noFeatures")}
+         </div>
+      );
+   }
 
    const runZoomTransform = (
       callback: (

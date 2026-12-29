@@ -94,19 +94,23 @@ export default tseslint.config(
       }
    },
 
-   // React-specific configuration for apps and shared React packages
+   // React-specific configuration for apps and shared React packages.
+   // Keep this list in sync with packages that import React/antd.
    {
       files: [
          "app/**/*.{ts,tsx}",
          "ts/notebook/**/*.{ts,tsx}",
-         "ts/common/**/*.{ts,tsx}",
          "ts/account/**/*.{ts,tsx}",
          "ts/auth/**/*.{ts,tsx}",
+         "ts/chart/**/*.{ts,tsx}",
          "ts/chat/**/*.{ts,tsx}",
-         "ts/event/**/*.{ts,tsx}",
          "ts/file/**/*.{ts,tsx}",
+         "ts/i18n/**/*.{ts,tsx}",
+         "ts/icons/**/*.{ts,tsx}",
+         "ts/identity/**/*.{ts,tsx}",
          "ts/job/**/*.{ts,tsx}",
          "ts/layout/**/*.{ts,tsx}",
+         "ts/project/**/*.{ts,tsx}",
          "ts/query/**/*.{ts,tsx}",
          "ts/app-runtime/**/*.{ts,tsx}",
          "ts/theme/**/*.{ts,tsx}",
@@ -122,19 +126,7 @@ export default tseslint.config(
          "react-hooks": reactHooks
       },
       rules: {
-         ...reactHooks.configs.recommended.rules,
-         "no-restricted-imports": [
-            "error",
-            {
-               patterns: [
-                  {
-                     group: ["@icons", "@icons/*", "@antd", "@antd/*"],
-                     message:
-                        "Use the shared @/ source alias instead of legacy local aliases."
-                  }
-               ]
-            }
-         ]
+         ...reactHooks.configs.recommended.rules
       }
    },
 
@@ -155,20 +147,6 @@ export default tseslint.config(
             "warn",
             { allowConstantExport: true }
          ]
-      }
-   },
-
-   // Node.js specific configuration for repo tooling
-   {
-      files: ["tools/**/*.{ts,tsx}"],
-      languageOptions: {
-         globals: {
-            ...globals.node,
-            ...globals.browser
-         },
-         parserOptions: {
-            tsconfigRootDir: __dirname
-         }
       }
    }
 );
