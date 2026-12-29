@@ -44,15 +44,67 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: desktop-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect desktop code changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.filter.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            rust:
+              - "desktop/src-tauri/src/**"
+              - "desktop/src-tauri/Cargo.toml"
+              - "desktop/src-tauri/Cargo.lock"
+              - "desktop/src-tauri/build.rs"
+              - "desktop/src-tauri/tauri.conf.json"
+              - "desktop/src-tauri/capabilities/**"
+              - "desktop/src-tauri/permissions/**"
+              - "desktop/src-tauri/Entitlements.plist"
+              - "desktop/src-tauri/Info.plist"
+              - "desktop/scripts/**"
+              - "desktop/dmg/**"
+
   validate:
     name: Validate desktop changes
     if: github.event_name == 'pull_request'
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Ensure placeholder resources
+        run: node desktop/scripts/ensure-resources.mjs
+      - name: Version lockstep
+        run: pnpm run validate:workspace-versions
+
+  # The macOS hosted-runner pool is small and slow to acquire, so only run the
+  # Rust checks on macOS when a PR can actually change Rust/Tauri inputs. The
+  # release PR bumps desktop version files but no Rust code; its metadata check
+  # is covered by the Ubuntu `validate` job above.
+  macos-lint:
+    name: macOS Rust lint
+    needs: changes
+    if: >-
+      github.event_name == 'pull_request' &&
+      needs.changes.outputs.rust == 'true' &&
+      !startsWith(github.event.pull_request.title, 'chore(release):')
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -62,15 +114,20 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/src-tauri -> target
-      - name: Desktop checks
-        # ensure-resources + rustfmt --check + clippy, matching `desktop:check`.
-        run: pnpm run desktop:check
-      - name: Version lockstep
-        run: pnpm run validate:workspace-versions
+      - name: Ensure placeholder resources
+        run: node desktop/scripts/ensure-resources.mjs
+      - name: Rust format check
+        run: cargo fmt --manifest-path desktop/src-tauri/Cargo.toml -- --check
+      - name: Rust clippy
+        run: cargo clippy --manifest-path desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
 
   windows-lint:
     name: Windows Rust lint
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: >-
+      github.event_name == 'pull_request' &&
+      needs.changes.outputs.rust == 'true' &&
+      !startsWith(github.event.pull_request.title, 'chore(release):')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
