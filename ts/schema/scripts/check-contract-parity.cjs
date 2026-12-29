@@ -306,10 +306,7 @@ const pyPermissionMapPath = path.resolve(
    "../../../py/kontext-auth/src/kontext/auth/resources/security/project-permission-to-roles.json"
 );
 
-if (
-   fs.existsSync(tsPermissionMapPath) &&
-   fs.existsSync(pyPermissionMapPath)
-) {
+if (fs.existsSync(tsPermissionMapPath) && fs.existsSync(pyPermissionMapPath)) {
    const tsPermissionMap = fs.readFileSync(tsPermissionMapPath, "utf8");
    const pyPermissionMap = fs.readFileSync(pyPermissionMapPath, "utf8");
    assert(
