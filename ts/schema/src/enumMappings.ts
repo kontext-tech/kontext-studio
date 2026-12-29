@@ -333,20 +333,3 @@ export const EnumNumericMappings: Record<string, Record<string, number>> = {
       SessionRefresh: 54
    }
 };
-
-/**
- * Get numeric value for an enum value
- */
-export function getEnumNumericValue(
-   enumName: string,
-   enumValue: string
-): number | undefined {
-   return EnumNumericMappings[enumName]?.[enumValue];
-}
-
-/**
- * Get all enums with their numeric mappings
- */
-export function getAllEnumMappings(): Record<string, Record<string, number>> {
-   return EnumNumericMappings;
-}

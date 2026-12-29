@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ArtifactActionSchema } from "./actions";
 import { ChatSessionArtifactModelSchema } from "./chat-session";
 import { ToolCallResultSchema } from "./tool-results";
-import { ArtifactEventKindSchema, ArtifactTypeSchema } from "./types";
+import { ArtifactEventKindSchema } from "./types";
 
 /**
  * AI/ML Event and Request/Response schemas for chat streaming and AI services.
@@ -464,31 +464,3 @@ export const ChatRequestSchema = z.object({
 });
 
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
-
-// Export all schemas for global registry
-// Discriminated union approach generates proper Pydantic models without RootModel wrappers
-export const AISchemas: Record<string, z.ZodTypeAny> = {
-   RunEventSchema,
-   ToolCallSchema,
-   RunUsageEventDataSchema,
-   ToolCallStartedEventDataSchema,
-   ToolCallCompletedEventDataSchema,
-   ArtifactChangedEventDataSchema,
-   EventDataSchema,
-   SimpleRunEventSchema,
-   ArtifactTypeSchema,
-   ArtifactSchema,
-   ToolCallStatusSchema,
-   ToolCallStateSchema,
-   ChatMessageTypeSchema,
-   ChatMessageStatusSchema,
-   ChatMessageSegmentTypeSchema,
-   ChatTextSegmentSchema,
-   ChatReasoningSegmentSchema,
-   ChatToolCallSegmentSchema,
-   ChatErrorSegmentSchema,
-   ChatObjectSegmentSchema,
-   ChatMessageSegmentSchema,
-   ChatMessageSchema,
-   ChatRequestSchema
-} as const;
