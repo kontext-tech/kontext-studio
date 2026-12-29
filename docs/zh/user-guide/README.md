@@ -6,7 +6,7 @@ Kontext Studio 是一款开源、本地优先的 AI 分析师，专为敏感数�
 方便您检查和重新运行。
 
 有关产品功能和本地优先设计，请参阅
-[Kontext Studio 概览](https://kontext.tech/)。
+[Kontext Studio 概览](https://kontext.tech/zh)。
 
 每个页面介绍一个工作流程，以及所需的界面和控件。如果您是新手，请从
 安装开始；也可以直接跳转到您需要完成的任务。

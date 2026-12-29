@@ -7,7 +7,7 @@
       "failed": "失败",
       "canceled": "已取消",
       "timedOut": "已超时",
-      "deadLettered": "死信",
+      "deadLettered": "已转入死信队列",
       "unknown": "未知"
    },
    "triggerTypes": {
@@ -43,7 +43,7 @@
       "no": "否",
       "empty": "此任务运行未配置参数。",
       "definitionsErrorTitle": "加载定义出错",
-      "definitionsUnavailable": "参数定义不可用，无法显示增强信息。"
+      "definitionsUnavailable": "参数定义不可用，无法显示详细信息。"
    },
    "drawer": {
       "fetchDetailsError": "获取任务运行详情失败",
@@ -65,7 +65,7 @@
       "triggerType": "触发类型",
       "attemptCount": "尝试次数",
       "executionId": "执行 ID",
-      "worker": "工作节点",
+      "worker": "工作进程",
       "result": "结果",
       "resultType": "结果类型",
       "resultData": "结果数据",

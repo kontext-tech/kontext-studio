@@ -24,7 +24,7 @@ export default {
                caption: "Python 块会运行代码并保留其输出。上一个块中的 SQL 别名无需重新运行查询即可使用。"
             },
             "diagram": {
-               caption: "Mermaid 块会根据文本渲染图表，因此架构说明可保持可编辑。"
+               caption: "Mermaid 块会根据文本渲染图示，因此架构说明可保持可编辑。"
             },
             "image": {
                caption: "图片块会嵌入文件，并可添加说明文字和边框。"

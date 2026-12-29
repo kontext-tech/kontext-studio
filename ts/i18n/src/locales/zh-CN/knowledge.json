@@ -89,7 +89,7 @@
       "bodyLabel": "正文",
       "write": "编辑",
       "preview": "预览",
-      "bodyTooltip": "Markdown。常用标题：# 定义、# 结构、# 示例、# 计算。",
+      "bodyTooltip": "Markdown。常用标题：# 定义、# 架构、# 示例、# 计算。",
       "bodyPlaceholder": "编写定义、公式或规则。使用 [标题](/metrics/other.md) 关联相关概念。",
       "nothingToPreview": "暂无可预览内容。",
       "moreOptions": "更多选项（ID、描述、标签、审核日期、来源、资源 URL）",

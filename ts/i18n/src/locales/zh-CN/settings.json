@@ -21,10 +21,10 @@
       "askFirst": "先询问",
       "autoExecution": "自动执行",
       "askSuccess": "新对话在运行 Python 前会先询问",
-      "autoSuccess": "新对话将在不询问的情况下运行 Python",
+      "autoSuccess": "新对话运行 Python 时不再询问",
       "updateFailed": "无法更新代码执行设置",
       "askHelp": "智能体在运行 Python 前会先询问。",
-      "warningMessage": "Python 将在不询问的情况下运行",
+      "warningMessage": "Python 将直接运行，不再询问",
       "warningDescription": "智能体可以在托管的 Python 环境中运行其编写的代码。",
       "loadFailed": "加载代码执行设置失败。",
       "saveFailed": "更新代码执行设置失败。"

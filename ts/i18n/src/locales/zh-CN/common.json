@@ -93,8 +93,8 @@
       "tooltip": {
          "sqlQuery": "由{{actor}}通过 SQL 生成",
          "agentPython": "由{{actor}}通过代码生成",
-         "notebookRun": "由{{actor}}运行笔记本生成",
-         "chartCompose": "由{{actor}}组合图表生成"
+         "notebookRun": "由{{actor}}通过运行笔记本生成",
+         "chartCompose": "由{{actor}}基于组合图表生成"
       },
       "actor": {
          "aiAgent": "AI 智能体",

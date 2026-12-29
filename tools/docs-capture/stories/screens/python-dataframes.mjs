@@ -16,7 +16,7 @@ export default {
                caption: "SQL 块会保留其结果，并将其绑定到别名 **revenue_by_country**。"
             },
             "python-code": {
-               caption: "Python 块使用 `await kontext.load_data(\"revenue_by_country\")` 加载结果，新增占比列并打印表格。Python 会在项目的运行时中以服务器端方式运行。"
+               caption: "Python 块使用 `await kontext.load_data(\"revenue_by_country\")` 加载结果，新增占比列并打印表格。Python 会在项目运行时的服务器端执行。"
             },
          }
       }

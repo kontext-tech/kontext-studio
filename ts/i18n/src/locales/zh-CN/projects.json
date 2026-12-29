@@ -118,7 +118,7 @@
          "syncStatus": "同步{{status}}，已刷新 {{count}} 个实体。"
       },
       "managedStorageConfirm": {
-         "title": "允许访问 Kontext 自己的数据文件夹？",
+         "title": "允许访问 Kontext 自身的数据文件夹？",
          "content": "{{path}} 包含 Kontext 的托管存储及其配置、数据库和凭据。Kontext 将能够读写此文件夹中的所有内容。",
          "ok": "仍然允许"
       },
@@ -132,7 +132,7 @@
          "createButton": "创建数据源"
       },
       "pathDenied": {
-         "title": "此路径不在 Kontext 允许的位置内",
+         "title": "此路径不在 Kontext 的允许范围内",
          "outside": "位于托管存储文件夹之外，无法读取。",
          "allowFile": "允许访问此文件",
          "allowFolder": "允许访问文件夹 {{folder}}"

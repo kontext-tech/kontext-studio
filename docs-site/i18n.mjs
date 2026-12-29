@@ -75,10 +75,10 @@ const HOME_STRINGS = {
    "zh-CN": {
       pageTitle: "首页",
       description:
-         "Kontext Studio 是一款开源、本地优先的 AI 分析师，专为敏感数据设计。直接向数据提问，检查并重新运行每个答案背后的 SQL、Python、图表和笔记本。",
+         "Kontext Studio 是一款开源、本地优先、专为敏感数据打造的 AI 分析师。用自然语言提问，并检查或重新运行每个答案背后的 SQL、Python、图表和笔记本。",
       heroTitle: "Kontext Studio 文档",
       tagline:
-         "开源、本地优先的敏感数据分析。向您的数据提问，保留可验证的依据。",
+         "开源、本地优先，专为敏感数据打造。向您的数据提问，保留可验证的依据。",
       getStarted: "快速开始",
       readUserGuide: "阅读用户指南",
       userGuide: "用户指南",
@@ -95,7 +95,7 @@ const HOME_STRINGS = {
       developerGuideDesc: "架构、AI 运行时与仓库工作流（英文文档）。",
       productOverviewDesc: "在 kontext.tech 上了解产品功能与本地优先设计。",
       topicsTitle: "常用指南",
-      topicsDescription: "从最常见的工作流开始。",
+      topicsDescription: "从最常用的工作流开始。",
       demoTitle: "实际效果",
       demoDescription:
          "运行查询并在 Python 中进一步处理，每个步骤和图表都会保存下来。",

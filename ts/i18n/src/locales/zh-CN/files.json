@@ -23,7 +23,7 @@
       "owner": "所有者",
       "createdDate": "创建日期",
       "generatedBy": "生成来源",
-      "executionRun": "执行运行 {{id}}"
+      "executionRun": "运行 {{id}}"
    },
    "uploadModal": {
       "title": "上传文件",
@@ -45,7 +45,7 @@
       "title": "图片预览",
       "copied": "已复制 URL 到剪贴板",
       "copyFailed": "复制 URL 到剪贴板失败",
-      "copyTooltip": "复制供文章内容使用的 API URL",
+      "copyTooltip": "复制 API URL，供文章内容使用",
       "copyUrl": "复制 URL"
    },
    "imageViewer": {

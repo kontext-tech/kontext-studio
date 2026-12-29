@@ -49,7 +49,7 @@
 已保存的结果会保留在文档中。重新运行 SQL、Python 或图表块时会在您的机器上
 执行，不会调用模型。
 
-<!-- docs:capture 05-work-with-notebooks hash=07aad949d370 -->
+<!-- docs:capture 05-work-with-notebooks hash=52ab72aa5eb0 -->
 1. 笔记本是由带类型的块组成的有序列表。文本块涵盖标题、段落、列表和引用。
    ![笔记本是由带类型的块组成的有序列表。文本块涵盖标题、段落、列表和引用。](assets/05-work-with-notebooks/structure.png)
 2. 表格块保存静态行，并可包含表头行。它们适用于无需查询的简短参考表格。
@@ -58,8 +58,8 @@
    ![SQL 块会在文档中保存其查询、结果以及笔记本作用域内的别名。](assets/05-work-with-notebooks/sql.png)
 4. Python 块会运行代码并保留其输出。上一个块中的 SQL 别名无需重新运行查询即可使用。
    ![Python 块会运行代码并保留其输出。上一个块中的 SQL 别名无需重新运行查询即可使用。](assets/05-work-with-notebooks/python.png)
-5. Mermaid 块会根据文本渲染图表，因此架构说明可保持可编辑。
-   ![Mermaid 块会根据文本渲染图表，因此架构说明可保持可编辑。](assets/05-work-with-notebooks/diagram.png)
+5. Mermaid 块会根据文本渲染图示，因此架构说明可保持可编辑。
+   ![Mermaid 块会根据文本渲染图示，因此架构说明可保持可编辑。](assets/05-work-with-notebooks/diagram.png)
 6. 图片块会嵌入文件，并可添加说明文字和边框。
    ![图片块会嵌入文件，并可添加说明文字和边框。](assets/05-work-with-notebooks/image.png)
 <!-- /docs:capture -->

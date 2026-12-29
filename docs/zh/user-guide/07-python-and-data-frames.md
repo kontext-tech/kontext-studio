@@ -19,11 +19,11 @@ revenue
 别名的作用范围限于当前笔记本。结果已经物化，因此加载它不会重新运行查询，
 并且后续同一笔记本中的块都可以使用该数据帧。
 
-<!-- docs:capture 07-python-and-data-frames hash=e10b40ad6eb1 -->
+<!-- docs:capture 07-python-and-data-frames hash=bc0dd11bc887 -->
 1. SQL 块会保留其结果，并将其绑定到别名 **revenue_by_country**。
    ![SQL 块会保留其结果，并将其绑定到别名 revenue_by_country。](assets/07-python-and-data-frames/sql-alias.png)
-2. Python 块使用 `await kontext.load_data("revenue_by_country")` 加载结果，新增占比列并打印表格。Python 会在项目的运行时中以服务器端方式运行。
-   ![Python 块使用 await kontext.load_data("revenue_by_country") 加载结果，新增占比列并打印表格。Python 会在项目的运行时中以服务器端方式运行。](assets/07-python-and-data-frames/python-code.png)
+2. Python 块使用 `await kontext.load_data("revenue_by_country")` 加载结果，新增占比列并打印表格。Python 会在项目运行时的服务器端执行。
+   ![Python 块使用 await kontext.load_data("revenue_by_country") 加载结果，新增占比列并打印表格。Python 会在项目运行时的服务器端执行。](assets/07-python-and-data-frames/python-code.png)
 <!-- /docs:capture -->
 
 ## 运行块
