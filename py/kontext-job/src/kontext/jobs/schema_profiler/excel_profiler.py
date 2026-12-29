@@ -169,29 +169,6 @@ class ExcelSchemaProfiler(SchemaProfilerBase):
         except Exception as e:
             raise SchemaProfilingError(f"Failed to create Excel view: {e!s}") from e
 
-    def _extract_schema_info(self) -> list[tuple]:
-        """Extract column schema information using DESCRIBE."""
-        try:
-            result = self._conn.execute(f"DESCRIBE {self._temp_view_name}").fetchall()
-
-            # DESCRIBE returns: (column_name, column_type, null, key, default, extra)
-            schema_info = [(row[0], row[1], row[2]) for row in result]
-            self.logger.debug(f"Extracted schema: {len(schema_info)} columns")
-            return schema_info
-        except Exception as e:
-            raise SchemaProfilingError(f"Failed to extract schema info: {e!s}") from e
-
-    def _get_row_count(self) -> int:
-        """Get total row count from the Excel file."""
-        try:
-            row_count = self._query_scalar(f"SELECT COUNT(*) FROM {self._temp_view_name}")
-            row_count = int(row_count) if row_count is not None else 0
-            self.logger.debug(f"Row count: {row_count}")
-            return row_count
-        except Exception as e:
-            self.logger.warning(f"Failed to get row count: {e!s}")
-            return 0
-
     def _get_column_stats(self, col_name: str, col_type: str) -> ColumnStatsModel:
         """Get statistics for a column."""
         try:
@@ -574,12 +551,3 @@ class ExcelSchemaProfiler(SchemaProfilerBase):
             error_msg = f"Failed to profile multi-sheet Excel file: {e!s}"
             self.logger.error(error_msg, exc_info=True)
             return SchemaProfilingResult.failure_result(error_msg, [error_msg])
-
-    def _cleanup_temp_resources(self) -> None:
-        """Clean up temporary resources."""
-        if self._connection:
-            try:
-                self._conn.execute(f"DROP VIEW IF EXISTS {self._temp_view_name}")
-                self.logger.debug("Cleaned up temporary view")
-            except Exception as e:
-                self.logger.warning(f"Failed to clean up temp resources: {e!s}")
