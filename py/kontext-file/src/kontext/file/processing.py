@@ -36,7 +36,6 @@ _DOCUMENT_INDEXING_JOB_TYPE = "python.jobs.DocumentIndexingJob"
 _DOCUMENT_INDEXING_JOB_NAME = "Document Indexing"
 _DOCUMENT_INDEXING_JOB_DESCRIPTION = "Indexes project files into the document search index for RAG"
 
-
 FileProcessingTarget = Literal["lakehouse", "document", "none"]
 
 
@@ -73,24 +72,6 @@ class FileProcessingService(ProjectScopedService):
     ):
         super().__init__(project_id)
 
-    async def _queue_lakehouse_ingest(
-        self,
-        *,
-        file_ids: Sequence[UUID | str],
-        triggered_by: TriggerActorModel | None,
-    ) -> None:
-        dispatch_plan = await self._build_lakehouse_ingest_dispatch_plan(
-            file_ids=file_ids,
-            triggered_by=triggered_by,
-        )
-        if dispatch_plan is None:
-            return
-
-        await self._dispatch_job_plan(
-            dispatch_plan,
-            triggered_by=triggered_by,
-        )
-
     async def queue_document_indexing(
         self,
         *,
@@ -101,26 +82,6 @@ class FileProcessingService(ProjectScopedService):
         dispatch_plan = await self._build_document_indexing_dispatch_plan(
             file_id=file_id,
             delete_file_id=delete_file_id,
-            triggered_by=triggered_by,
-        )
-        if dispatch_plan is None:
-            return
-
-        await self._dispatch_job_plan(
-            dispatch_plan,
-            triggered_by=triggered_by,
-        )
-
-    async def _queue_lakehouse_cleanup(
-        self,
-        *,
-        file_id: UUID | str,
-        file_type: FileFormatType | str | None,
-        triggered_by: TriggerActorModel | None,
-    ) -> None:
-        dispatch_plan = await self._build_lakehouse_cleanup_dispatch_plan(
-            file_id=file_id,
-            file_type=file_type,
             triggered_by=triggered_by,
         )
         if dispatch_plan is None:
