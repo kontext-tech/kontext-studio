@@ -55,7 +55,7 @@
       "./resources/*": "./dist/resources/*"
    },
    "scripts": {
-      "build": "pnpm run type-check && tsc --build && node scripts/sync-assets.mjs",
+      "build": "node ../../scripts/clean-dist.mjs dist tsconfig.tsbuildinfo && tsc --build && node scripts/sync-assets.mjs",
       "type-check": "tsc --noEmit",
       "test": "jest",
       "dev": "tsc --watch",

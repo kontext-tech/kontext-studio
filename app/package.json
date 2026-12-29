@@ -7,21 +7,16 @@
       "build:config": "pnpm --filter @kontext-tech/build-config build",
       "predev": "pnpm run build:config",
       "dev": "vite",
-      "prestart": "pnpm run build:config",
-      "start": "vite",
       "type-check": "tsc -p tsconfig.app.json --noEmit",
       "prebuild": "pnpm run build:config",
       "build": "tsc --build && vite build",
-      "prebuild:prod": "pnpm run build:config",
-      "build:prod": "tsc -b && vite build --mode production",
       "build:analyze": "ANALYZE=true pnpm run build",
-      "build:analyze:prod": "ANALYZE=true pnpm run build:prod",
       "lint": "pnpm run lint:eslint && pnpm run lint:prettier",
       "lint:eslint": "eslint .",
       "lint:prettier": "prettier . --check",
-      "lintfix": "eslint --fix --cache . && prettier --write --list-different .",
       "prepreview": "pnpm run build:config",
-      "preview": "PUBLIC_KONTEXT_API_URL=http://localhost:8101/ VITE_PORT=8002 vite preview"
+      "preview": "PUBLIC_KONTEXT_API_URL=http://localhost:8101/ VITE_PORT=8002 vite preview",
+      "lint:fix": "eslint --fix --cache . && prettier --write --list-different ."
    },
    "dependencies": {
       "@ant-design/icons": "^6.3.4",

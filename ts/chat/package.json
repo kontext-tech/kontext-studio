@@ -14,7 +14,7 @@
       }
    },
    "scripts": {
-      "build": "pnpm run type-check && tsc --build",
+      "build": "node ../../scripts/clean-dist.mjs dist tsconfig.tsbuildinfo && tsc --build",
       "test": "jest",
       "type-check": "tsc --noEmit",
       "dev": "tsc --watch"

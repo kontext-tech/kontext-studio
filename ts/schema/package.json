@@ -25,7 +25,7 @@
       "src/schemas/*.json"
    ],
    "scripts": {
-      "build": "tsc --build && tsc-alias -p tsconfig.json && node scripts/rewrite-esm-extensions.mjs",
+      "build": "node ../../scripts/clean-dist.mjs dist tsconfig.tsbuildinfo && tsc --build && tsc-alias -p tsconfig.json && node scripts/rewrite-esm-extensions.mjs",
       "prepare": "pnpm run build",
       "dev": "tsc --watch",
       "lint": "eslint src/**/*.ts",
@@ -33,7 +33,6 @@
       "refresh-schemas": "node --import tsx scripts/export-schemas.mjs",
       "check:snapshots": "node scripts/check-snapshots.cjs",
       "check:schema-snapshot": "node scripts/check-snapshots.cjs models",
-      "check:api-snapshot": "node scripts/check-snapshots.cjs api",
       "check:openapi": "node scripts/validate-openapi.cjs",
       "check:contract-parity": "node scripts/check-contract-parity.cjs",
       "check:contracts": "pnpm run check:snapshots && pnpm run check:openapi && pnpm run check:contract-parity",
