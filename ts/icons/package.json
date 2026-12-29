@@ -32,14 +32,14 @@
       "@ant-design/icons": "^6.3.4",
       "@kontext-tech/common": "workspace:*",
       "antd": "^6.7.4",
-      "lucide": "1.94.0",
-      "react": "^19.3.1"
+      "lucide": "1.94.0"
    },
    "devDependencies": {
       "@types/node": "^26.6.12",
       "@types/react": "^19.3.4",
       "eslint": "^10.17.0",
-      "typescript": "~6.0.3"
+      "typescript": "~6.0.3",
+      "react": "^19.3.1"
    },
    "peerDependencies": {
       "react": ">=18.3.1"

@@ -12,7 +12,6 @@
       ]
    },
    "moduleNameMapper": {
-      "^.+\\.(svg|png)$": "<rootDir>/src/test/fileMock.ts",
       "^(\\.\\.?/.*)\\.js$": "$1",
       "^@kontext-tech/([^/]+)$": "<rootDir>/../$1/src/index.ts",
       "^@kontext-tech/([^/]+)/(.*)$": "<rootDir>/../$1/src/$2"
