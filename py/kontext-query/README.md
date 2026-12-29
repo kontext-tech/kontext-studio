@@ -8,9 +8,9 @@ home for query workflows.
 
 ## What This Package Owns
 
-- Query execution submission (`execute_query_sync` / `execute_query_async`)
+- Query execution submission (`execute_query_sync`)
 - Query session lifecycle, reuse, and compatibility orchestration
-- SQL validation, session storage, and session-scoped locking
+- Session storage and session-scoped locking
 - The in-process `IQuerySessionServiceProtocol` adapter
   (`InProcessQuerySessionService`) used by the local runtime profile
 
