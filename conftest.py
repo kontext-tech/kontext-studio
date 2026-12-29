@@ -225,7 +225,8 @@ def _local_launch_token(request: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     so the guard's lookup is widened for tests only. ``_cmd_serve`` persists
     the token; never let a test write it to the user's real launch token file.
     """
-    if not any(suite in str(request.path) for suite in _LOCAL_LAUNCH_TOKEN_SUITES):
+    node_path = str(request.path).replace("\\", "/")
+    if not any(suite in node_path for suite in _LOCAL_LAUNCH_TOKEN_SUITES):
         return
     from kontext.api.middleware.local_guard import allowed_hostnames
 

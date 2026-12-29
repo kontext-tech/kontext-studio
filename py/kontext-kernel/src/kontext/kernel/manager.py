@@ -553,10 +553,14 @@ class KernelManager:
         }
 
         try:
+            # `-I -S` skips site/.pth startup hooks so the harness can apply
+            # its rlimits before any site-packages code runs; the harness
+            # restores site-packages itself after installing the limits.
             process = subprocess.Popen(
                 [
                     self._python_executable,
                     "-I",
+                    "-S",
                     str(self._harness_path),
                     str(connection_path),
                     json.dumps(child_limit_config(effective_limits)),

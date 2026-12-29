@@ -2,8 +2,9 @@
 
 A kernel executes user code, so it is launched with best-effort OS caps: POSIX
 ``rlimit`` values (address space, CPU seconds, file size, open files, processes)
-applied by the kernel harness itself right after exec, and, on Windows, a Job
-Object that kills the kernel when the supervisor dies. Limits are passed as a
+applied by the kernel harness itself right after interpreter startup, before
+``site``/``.pth`` hooks or user code run, and, on Windows, a Job Object that
+kills the kernel when the supervisor dies. Limits are passed as a
 JSON argv to the harness rather than a ``preexec_fn``: running Python callbacks
 between fork and exec is unsafe in a multithreaded supervisor (it crashes the
 child before exec on macOS once extension libraries are loaded). Defaults

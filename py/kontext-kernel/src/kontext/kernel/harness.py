@@ -1161,11 +1161,12 @@ def _install_sigint_handler() -> None:
 
 
 def _apply_process_limits(raw: str | None) -> None:
-    """Apply the supervisor-computed rlimits before any user code runs.
+    """Apply the supervisor-computed rlimits before startup hooks or user code.
 
     The parent avoids ``preexec_fn`` (unsafe between fork/exec in a
     multithreaded supervisor), so the resolved caps arrive as JSON argv and
-    are applied here, best-effort.
+    are applied here, best-effort. The supervisor launches this script with
+    ``-S`` so ``site``/.pth hooks cannot run before these caps are installed.
     """
     if not raw:
         return
@@ -1201,8 +1202,16 @@ def _apply_process_limits(raw: str | None) -> None:
             resource.setrlimit(resource.RLIMIT_NPROC, (nproc, nproc))
 
 
+def _enable_site_packages() -> None:
+    """Finish site initialization now that process limits are installed."""
+    import site
+
+    site.main()
+
+
 def main() -> int:
     _apply_process_limits(sys.argv[2] if len(sys.argv) > 2 else None)
+    _enable_site_packages()
     _install_sigint_handler()
 
     connection_path = Path(sys.argv[1]).resolve()
