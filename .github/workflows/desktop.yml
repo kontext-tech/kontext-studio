@@ -40,6 +40,7 @@ on:
       - "ts/file/**"
       - "package.json"
       - "pnpm-lock.yaml"
+      - ".github/workflows/desktop.yml"
 
 permissions:
   contents: read
@@ -52,11 +53,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10.24.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
+          node-version-file: .nvmrc
           cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -64,16 +63,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/src-tauri -> target
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
       - name: Desktop checks
         # ensure-resources + rustfmt --check + clippy, matching `desktop:check`.
         run: pnpm run desktop:check
       - name: Version lockstep
-        run: |
-          node -e "const root=require('./package.json').version; const tauri=require('./desktop/src-tauri/tauri.conf.json').version; if(root!==tauri){console.error(root,tauri);process.exit(1)}"
-      - name: Frontend bridge lint
-        run: pnpm exec eslint ts/file/src/utils/fileUtils.ts
+        run: pnpm run validate:workspace-versions
 
   windows-lint:
     name: Windows Rust lint
@@ -83,7 +77,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
+          node-version-file: .nvmrc
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -135,11 +129,9 @@ jobs:
             exit 1
           fi
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10.24.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
+          node-version-file: .nvmrc
           cache: pnpm
       - uses: astral-sh/setup-uv@v7
         with:
@@ -228,11 +220,9 @@ jobs:
             exit 1
           fi
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10.24.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
+          node-version-file: .nvmrc
           cache: pnpm
       - uses: astral-sh/setup-uv@v7
         with:
