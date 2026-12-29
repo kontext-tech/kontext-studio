@@ -49,10 +49,30 @@ jobs:
   validate:
     name: Validate desktop changes
     if: github.event_name == 'pull_request'
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Ensure placeholder resources
+        run: node desktop/scripts/ensure-resources.mjs
+      - name: Version lockstep
+        run: pnpm run validate:workspace-versions
+
+  # The macOS hosted-runner pool is small and slow to acquire, so only run the
+  # Rust checks on macOS when a PR can actually change Rust/Tauri inputs. The
+  # release PR bumps desktop version files but no Rust code; its metadata check
+  # is covered by the Ubuntu `validate` job above.
+  macos-lint:
+    name: macOS Rust lint
+    if: >-
+      github.event_name == 'pull_request' &&
+      !startsWith(github.event.pull_request.title, 'chore(release):')
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -62,15 +82,18 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/src-tauri -> target
-      - name: Desktop checks
-        # ensure-resources + rustfmt --check + clippy, matching `desktop:check`.
-        run: pnpm run desktop:check
-      - name: Version lockstep
-        run: pnpm run validate:workspace-versions
+      - name: Ensure placeholder resources
+        run: node desktop/scripts/ensure-resources.mjs
+      - name: Rust format check
+        run: cargo fmt --manifest-path desktop/src-tauri/Cargo.toml -- --check
+      - name: Rust clippy
+        run: cargo clippy --manifest-path desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
 
   windows-lint:
     name: Windows Rust lint
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request' &&
+      !startsWith(github.event.pull_request.title, 'chore(release):')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
