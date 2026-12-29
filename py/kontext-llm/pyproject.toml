@@ -23,7 +23,7 @@ dependencies = [
     "httpx>=0.27.0",
     "kontext-common",
     "kontext-schema",
-    "openai>=2.0.0,<3.0.0",
+    "openai>=3.76.1,<4.0.0",
     "anthropic>=1.0.0,<2.0.0",
 ]
 
