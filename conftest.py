@@ -206,3 +206,39 @@ def pytest_sessionfinish(session: Any, exitstatus: int) -> None:
     _arm_shutdown_watchdog()
     _shutdown_leaked_executors()
     _log_live_non_daemon_threads()
+
+
+# The API and local-server suites run against a launch token, but tests must
+# not depend on or overwrite the developer's real token. Applies only to those
+# suites so other package tests keep the default launch-token behavior.
+_LOCAL_LAUNCH_TOKEN_SUITES = ("/kontext-api/tests/", "/kontext-studio/tests/")
+_TEST_LAUNCH_TOKEN = "test-launch-token"
+
+
+@pytest.fixture(autouse=True)
+def _local_launch_token(request: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give the app a known launch token instead of the user's real one.
+
+    Patching ``get_launch_token`` (not only the environment) keeps the token
+    stable in tests that replace ``os.environ`` wholesale. Starlette's
+    TestClient sends ``Host: testserver``, which is not trusted in production,
+    so the guard's lookup is widened for tests only. ``_cmd_serve`` persists
+    the token; never let a test write it to the user's real launch token file.
+    """
+    if not any(suite in str(request.path) for suite in _LOCAL_LAUNCH_TOKEN_SUITES):
+        return
+    from kontext.api.middleware.local_guard import allowed_hostnames
+
+    monkeypatch.setenv("KONTEXT_LOCAL_LAUNCH_TOKEN", _TEST_LAUNCH_TOKEN)
+    monkeypatch.setattr(
+        "kontext.runtime.local.launch_token.get_launch_token",
+        lambda: _TEST_LAUNCH_TOKEN,
+    )
+    monkeypatch.setattr(
+        "kontext.api.middleware.local_guard.allowed_hostnames",
+        lambda: allowed_hostnames() | {"testserver"},
+    )
+    monkeypatch.setattr(
+        "kontext.runtime.local.launch_token.persist_launch_token",
+        lambda token, **_kwargs: None,
+    )

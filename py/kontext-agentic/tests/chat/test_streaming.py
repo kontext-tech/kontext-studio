@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
@@ -11,10 +10,8 @@ import pytest
 from kontext.agentic.chat import ChatAccessContext, ChatStreamContext
 from kontext.agentic.chat.streaming import stream_chat_session
 from kontext.schema import (
-    AccessLevel,
     ChatRequest,
     ChatSessionModel,
-    ProjectConfiguration,
     ProjectModel,
     PythonExecutionApprovalMode,
     RunEvent,
@@ -22,20 +19,7 @@ from kontext.schema import (
     TriggerActorModel,
 )
 
-
-def _project_model(project_id: uuid.UUID) -> ProjectModel:
-    return ProjectModel(
-        id=str(project_id),
-        project_name="Test Project",
-        project_code="test",
-        access_level=AccessLevel("Private"),
-        configuration=ProjectConfiguration(
-            features=[],
-            allowed_file_types=[],
-        ),
-        owner_id=str(uuid.uuid4()),
-        is_deleted=False,
-    )
+from ._streaming_helpers import RuntimeFactory, RuntimeProvider, project_model
 
 
 def _chat_session(
@@ -54,29 +38,6 @@ def _chat_session(
         python_execution_approval_mode=PythonExecutionApprovalMode.ALWAYSASK,
         is_deleted=False,
     )
-
-
-class _RuntimeProvider:
-    def __init__(self, chat_session_service: Any = None) -> None:
-        self._chat_session_service = chat_session_service
-
-    def get_chat_session_service(self) -> Any:
-        return self._chat_session_service
-
-
-class _RuntimeFactory:
-    def __init__(self, runtime_provider: _RuntimeProvider) -> None:
-        self.runtime_provider = runtime_provider
-        self.calls: list[tuple[str, dict[str, str]]] = []
-
-    async def create_runtime_provider(
-        self,
-        *,
-        project_id: uuid.UUID | str,
-        headers: Mapping[str, str],
-    ) -> Any:
-        self.calls.append((str(project_id), dict(headers)))
-        return self.runtime_provider
 
 
 class _AgentWorkflow:
@@ -257,8 +218,8 @@ async def test_stream_chat_session_prepares_and_persists_events(monkeypatch):
         _get_stream_chat_session,
     )
 
-    runtime_provider = _RuntimeProvider(chat_session_service=object())
-    runtime_factory = _RuntimeFactory(runtime_provider)
+    runtime_provider = RuntimeProvider(chat_session_service=object())
+    runtime_factory = RuntimeFactory(runtime_provider)
     agent_workflow = _AgentWorkflow(
         [
             SimpleRunEvent(event_type=RunEvent.CONTENTDELTA, content="hello"),
@@ -277,7 +238,7 @@ async def test_stream_chat_session_prepares_and_persists_events(monkeypatch):
             access=ChatAccessContext(
                 project_id=project_id,
                 user_id=user_id,
-                project=_project_model(project_id),
+                project=project_model(project_id),
             ),
             headers={"Authorization": "Bearer token"},
         ),
@@ -341,11 +302,11 @@ async def test_stream_chat_session_resumes_waiting_run(monkeypatch):
             access=ChatAccessContext(
                 project_id=project_id,
                 user_id=user_id,
-                project=_project_model(project_id),
+                project=project_model(project_id),
             ),
             headers={},
         ),
-        runtime_factory=_RuntimeFactory(_RuntimeProvider()),
+        runtime_factory=RuntimeFactory(RuntimeProvider()),
         agent_workflow=agent_workflow,
         execution_tracker=execution_tracker,
     )
@@ -402,11 +363,11 @@ async def test_stream_delivers_events_when_persistence_fails(monkeypatch):
             access=ChatAccessContext(
                 project_id=project_id,
                 user_id=user_id,
-                project=_project_model(project_id),
+                project=project_model(project_id),
             ),
             headers={},
         ),
-        runtime_factory=_RuntimeFactory(_RuntimeProvider()),
+        runtime_factory=RuntimeFactory(RuntimeProvider()),
         agent_workflow=agent_workflow,
         execution_tracker=execution_tracker,
     )

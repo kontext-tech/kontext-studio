@@ -2,48 +2,9 @@
 Shared test fixtures and configuration for kontext-agentic tests.
 """
 
-import asyncio
-from pathlib import Path
-from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from dotenv import load_dotenv
-
-
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an instance of the default event loop for the test session."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest.fixture
-def load_test_env():
-    """Load test environment variables."""
-    env_file = Path(__file__).parent.parent.parent.parent / ".env.local"
-    if env_file.exists():
-        load_dotenv(env_file)
-
-
-@pytest.fixture
-def mock_service_factory():
-    """Create a mock service factory for testing."""
-    factory = MagicMock()
-
-    # Mock project service
-    project_service = AsyncMock()
-    factory.create_project_service.return_value = project_service
-
-    # Mock catalog service
-    catalog_service = AsyncMock()
-    factory.create_catalog_service.return_value = catalog_service
-
-    # Mock the get_service method
-    factory.get_service.return_value = AsyncMock()
-
-    return factory
 
 
 @pytest.fixture
@@ -106,18 +67,6 @@ def mock_service_provider(mock_query_session_service):
 
 
 @pytest.fixture
-def sample_project_data() -> dict[str, Any]:
-    """Create sample project data for testing."""
-    return {
-        "id": "demo-project-id",
-        "code": "demo-project",
-        "name": "Demo Project",
-        "description": "A demo project for testing",
-        "is_active": True,
-    }
-
-
-@pytest.fixture
 def sample_project():
     """Create a sample ProjectModel for testing."""
     from kontext.schema import ProjectModel
@@ -132,46 +81,3 @@ def sample_project():
         configuration={},
         owner_id="1eb96811-39fe-47a4-7e25-08de0be1d150",
     )
-
-
-@pytest.fixture
-def sample_sql_queries() -> dict[str, dict[str, Any]]:
-    """Sample SQL queries and their expected components for testing."""
-    return {
-        "simple_count": {
-            "question": "How many customers are there?",
-            "expected_sql_patterns": ["SELECT", "COUNT", "customers"],
-            "expected_tables": ["customers"],
-        },
-        "join_query": {
-            "question": "What are the top 5 customers by total transaction amount?",
-            "expected_sql_patterns": [
-                "SELECT",
-                "SUM",
-                "JOIN",
-                "GROUP BY",
-                "ORDER BY",
-                "LIMIT",
-            ],
-            "expected_tables": ["customers", "transactions"],
-        },
-        "filter_query": {
-            "question": "Show me all pending transactions",
-            "expected_sql_patterns": ["SELECT", "WHERE", "status", "pending"],
-            "expected_tables": ["transactions"],
-        },
-    }
-
-
-@pytest.fixture
-def mock_query_execution_result():
-    """Mock result from query execution."""
-    return {
-        "success": True,
-        "data": [
-            {"customer_count": 150},
-        ],
-        "columns": ["customer_count"],
-        "execution_time_ms": 45,
-        "row_count": 1,
-    }
