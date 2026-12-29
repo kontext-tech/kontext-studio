@@ -1,7 +1,11 @@
 import { downloadBlob, logger } from "@kontext-tech/common";
 import { translate, useLocale, useTranslation } from "@kontext-tech/i18n";
 import type { ArtifactAction } from "@kontext-tech/schema";
-import { type BlockAPI, default as EditorJS } from "@editorjs/editorjs";
+import {
+   type BlockAPI,
+   default as EditorJS,
+   type OutputData
+} from "@editorjs/editorjs";
 import {
    EditOutlined,
    ExportOutlined,
@@ -363,6 +367,8 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    const initializationInProgress = useRef(false);
    const lastDocumentId = useRef<number | null>(null);
    const lastRenderedContent = useRef<string | null>(null);
+   const editorLocaleRef = useRef<string | null>(null);
+   const preserveBaselineOnReadyRef = useRef(false);
    const editorInstanceId = useRef<string>(crypto.randomUUID()); // Unique instance ID
 
    // Memoize editor tools configuration to prevent unnecessary re-initializations
@@ -794,10 +800,13 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       }
 
       // Don't reinitialize if already initialized for the same document
+      const localeChanged =
+         editorLocaleRef.current !== null && editorLocaleRef.current !== locale;
       if (
          isInitialized.current &&
          editorRef.current &&
-         lastDocumentId.current === document.modified
+         lastDocumentId.current === document.modified &&
+         !localeChanged
       ) {
          logger.debug(
             "✅ Editor already initialized for document (modified:",
@@ -807,11 +816,12 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
          return;
       }
 
-      // Only reinitialize if document modified timestamp changed or editor is not initialized
+      // Only reinitialize if document modified timestamp changed, locale changed, or editor is not initialized
       const shouldInitialize =
          !isInitialized.current ||
          !editorRef.current ||
-         lastDocumentId.current !== document.modified;
+         lastDocumentId.current !== document.modified ||
+         localeChanged;
 
       if (!shouldInitialize) {
          logger.debug("🚫 Should not initialize, conditions not met");
@@ -827,10 +837,42 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       initializationInProgress.current = true;
 
       // Add a small delay to prevent React Strict Mode double initialization
-      const initTimeout = setTimeout(() => {
+      const initTimeout = setTimeout(async () => {
          // Double-check that we should still initialize (prevents race conditions)
          if (!initializationInProgress.current) {
             logger.debug("🚫 Initialization cancelled during delay");
+            return;
+         }
+
+         const reinitializeForLocale =
+            editorLocaleRef.current !== null &&
+            editorLocaleRef.current !== locale &&
+            isInitialized.current &&
+            editorRef.current !== null &&
+            lastDocumentId.current === document.modified;
+
+         let currentEditorData: OutputData;
+         if (reinitializeForLocale) {
+            const savableEditor = await getSavableEditor(editorRef.current);
+            if (!savableEditor) {
+               initializationInProgress.current = false;
+               return;
+            }
+            try {
+               currentEditorData = await savableEditor.save();
+            } catch (error) {
+               console.warn(
+                  "EditorJS locale switch failed to save current content",
+                  error
+               );
+               initializationInProgress.current = false;
+               return;
+            }
+         } else {
+            currentEditorData = convertToEditorJSFormat(document);
+         }
+
+         if (!initializationInProgress.current) {
             return;
          }
 
@@ -856,8 +898,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
             containerRef.current?.classList.remove("dark");
          }
 
-         // Get current editor data at initialization time
-         const currentEditorData = convertToEditorJSFormat(document);
+         preserveBaselineOnReadyRef.current = reinitializeForLocale;
 
          // Suppress initial change events during render/rehydration.
          suppressEditorOnChangeRef.current = true;
@@ -876,6 +917,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                initializationInProgress.current = false;
                isInitialized.current = true;
                lastDocumentId.current = document.modified;
+               editorLocaleRef.current = locale;
                setIsEditorLoading(false);
 
                // Initialize the structural hash to prevent immediate re-render
@@ -894,14 +936,22 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                   lastRenderedContent.current
                );
 
-               // Establish baseline hash from the loaded document (and later normalize from editor save).
-               baselineContentHashRef.current =
-                  computeStableHashFromDocument(document);
+               // Keep the existing baseline and dirty state when the editor
+               // was rebuilt only for a locale change.
+               const shouldSetBaseline = !preserveBaselineOnReadyRef.current;
+               preserveBaselineOnReadyRef.current = false;
+               if (shouldSetBaseline) {
+                  // Establish baseline hash from the loaded document (and later normalize from editor save).
+                  baselineContentHashRef.current =
+                     computeStableHashFromDocument(document);
+               }
 
                // Allow onChange after the editor has finished mounting.
                // Use a macrotask to avoid the "first" onChange some tools emit after ready.
                setTimeout(() => {
                   suppressEditorOnChangeRef.current = false;
+
+                  if (!shouldSetBaseline) return;
 
                   // Some tools normalize block data on first interaction.
                   // Capture the editor's serialized baseline once after mount.
@@ -1011,8 +1061,9 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [
       document?.modified, // Only re-initialize when document modified timestamp changes
-      readonly
-      // Removed effectivePreviewMode from dependencies to prevent cleanup on mode switch
+      readonly,
+      locale,
+      effectivePreviewMode
    ]);
 
    // Separate cleanup effect for component unmount
