@@ -14,9 +14,6 @@ from kontext.data.event_service import EventDataService
 from kontext.data.models import Event
 from kontext.jobs.service import JobService
 from kontext.schema import (
-    CatalogEntityCreatedEventData,
-    CatalogEntityDeletedEventData,
-    CatalogEntityUpdatedEventData,
     EventType,
     FileCreatedEventData,
     FileDeletedEventData,
@@ -28,7 +25,6 @@ from kontext.schema import (
 from .job_run_dispatch import create_queued_job_run
 
 logger = logging.getLogger(__name__)
-
 
 # =============================================================================
 # Event-to-Job Converters
@@ -91,7 +87,6 @@ class LakehouseCleanupJobConverter(EventJobConverter):
 EVENT_TO_JOB_MAPPINGS: dict[EventType, list[EventJobConverter]] = {
     EventType.DELETEFILE: [LakehouseCleanupJobConverter()],
 }
-
 
 # =============================================================================
 # Event Service
@@ -245,82 +240,6 @@ class EventService:
         )
 
     # =========================================================================
-    # Catalog Entity Event Recording
-    # =========================================================================
-
-    async def record_catalog_entity_created(
-        self,
-        entity_id: UUID,
-        entity_name: str,
-        connection_id: UUID | None = None,
-        user_id: UUID | None = None,
-        ip_address: str | None = None,
-    ) -> Event:
-        """Record a catalog entity creation event."""
-        event_data = CatalogEntityCreatedEventData(
-            project_id=self._project_id,
-            entity_id=str(entity_id),
-            entity_name=entity_name,
-            connection_id=str(connection_id) if connection_id else None,
-        )
-
-        return await self._record_event(
-            event_type=EventType.CREATECATALOGENTITY,
-            title=f"Created catalog entity: {entity_name}",
-            data=event_data,
-            user_id=user_id,
-            ip_address=ip_address,
-        )
-
-    async def record_catalog_entity_updated(
-        self,
-        entity_id: UUID,
-        entity_name: str,
-        connection_id: UUID | None = None,
-        user_id: UUID | None = None,
-        ip_address: str | None = None,
-    ) -> Event:
-        """Record a catalog entity update event."""
-        event_data = CatalogEntityUpdatedEventData(
-            project_id=self._project_id,
-            entity_id=str(entity_id),
-            entity_name=entity_name,
-            connection_id=str(connection_id) if connection_id else None,
-        )
-
-        return await self._record_event(
-            event_type=EventType.UPDATECATALOGENTITY,
-            title=f"Updated catalog entity: {entity_name}",
-            data=event_data,
-            user_id=user_id,
-            ip_address=ip_address,
-        )
-
-    async def record_catalog_entity_deleted(
-        self,
-        entity_id: UUID,
-        entity_name: str,
-        connection_id: UUID | None = None,
-        user_id: UUID | None = None,
-        ip_address: str | None = None,
-    ) -> Event:
-        """Record a catalog entity deletion event."""
-        event_data = CatalogEntityDeletedEventData(
-            project_id=self._project_id,
-            entity_id=str(entity_id),
-            entity_name=entity_name,
-            connection_id=str(connection_id) if connection_id else None,
-        )
-
-        return await self._record_event(
-            event_type=EventType.DELETECATALOGENTITY,
-            title=f"Deleted catalog entity: {entity_name}",
-            data=event_data,
-            user_id=user_id,
-            ip_address=ip_address,
-        )
-
-    # =========================================================================
     # Event Processing (Job Scheduling)
     # =========================================================================
 
@@ -444,46 +363,6 @@ class EventService:
                 # Continue with other converters
 
         return scheduled_job_run_ids
-
-    async def process_event(self, event: Event) -> list[UUID]:
-        """
-        Process an event and schedule triggered jobs.
-
-        Note: This is typically called internally by record_* methods.
-        Use this for manual/batch event processing scenarios.
-
-        Args:
-            event: The event to process
-
-        Returns:
-            List of scheduled job run IDs
-        """
-        return await self._schedule_jobs_for_event(event)
-
-    async def mark_event_processed(self, event_id: UUID, error: str | None = None) -> None:
-        """
-        Mark an event as processed.
-
-        Args:
-            event_id: Event ID to mark
-            error: Optional error message if processing failed
-        """
-        data_service = EventDataService(self._project_id)
-        await data_service.mark_event_processed_async(event_id, error)
-
-    async def get_unprocessed_events(self, limit: int = 100) -> list[Event]:
-        """
-        Get unprocessed events for batch processing.
-
-        Args:
-            limit: Maximum number of events to return
-
-        Returns:
-            List of unprocessed events ordered by creation date
-        """
-        data_service = EventDataService(self._project_id)
-        events = await data_service.get_unprocessed_events_async(limit)
-        return list(events)
 
     # =========================================================================
     # Private Methods

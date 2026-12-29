@@ -148,10 +148,16 @@ class InternalIcebergCatalogProvider(CatalogProvider):
         return await self.lakehouse_service.list_connection_snapshots(connection)
 
 
-class SqlAlchemyExternalCatalogProvider(CatalogProvider):
-    """SQLAlchemy-based provider for external relational catalogs."""
+class _ExternalCatalogProvider(CatalogProvider):
+    """Shared setup and default request for profile-backed external providers."""
 
-    def __init__(self, project_id: str, profile: ExternalProviderProfile) -> None:
+    def __init__(
+        self,
+        project_id: str,
+        profile: ExternalProviderProfile,
+        *,
+        capabilities: CatalogConnectionCapabilities,
+    ) -> None:
         self.project_id = str(project_id)
         self.provider_kind = profile.provider_kind
         self.connection_kind = CatalogConnectionKind.EXTERNAL
@@ -159,12 +165,8 @@ class SqlAlchemyExternalCatalogProvider(CatalogProvider):
         self.source_category = profile.source_category
         self.auth_types = profile.auth_types
         self.execution_modes = profile.execution_modes
-        self.capabilities = _external_capabilities(
-            supports_duckdb_federation=profile.supports_duckdb_federation,
-            supports_query_pushdown=profile.supports_native_pushdown,
-        )
+        self.capabilities = capabilities
         self._profile = profile
-        self._catalog_data_service = CatalogDataService(self.project_id)
 
     def default_request(self, *, project_id: str | None = None) -> CatalogConnectionRequest:
         return CatalogConnectionRequest(
@@ -177,6 +179,21 @@ class SqlAlchemyExternalCatalogProvider(CatalogProvider):
             config=CatalogConnectionConfig.model_validate(dict(self._profile.default_config)),
             capabilities=self.capabilities,
         )
+
+
+class SqlAlchemyExternalCatalogProvider(_ExternalCatalogProvider):
+    """SQLAlchemy-based provider for external relational catalogs."""
+
+    def __init__(self, project_id: str, profile: ExternalProviderProfile) -> None:
+        super().__init__(
+            project_id,
+            profile,
+            capabilities=_external_capabilities(
+                supports_duckdb_federation=profile.supports_duckdb_federation,
+                supports_query_pushdown=profile.supports_native_pushdown,
+            ),
+        )
+        self._catalog_data_service = CatalogDataService(self.project_id)
 
     async def validate(self, connection: CatalogConnection) -> CatalogConnectionValidationResult:
         secret_value = await self._catalog_data_service.get_connection_secret_async(
@@ -295,33 +312,17 @@ class SqlAlchemyExternalCatalogProvider(CatalogProvider):
         )
 
 
-class DuckDbExternalCatalogProvider(CatalogProvider):
+class DuckDbExternalCatalogProvider(_ExternalCatalogProvider):
     """DuckDB-file provider for local/external DuckDB catalogs."""
 
     def __init__(self, project_id: str, profile: ExternalProviderProfile) -> None:
-        self.project_id = str(project_id)
-        self.provider_kind = profile.provider_kind
-        self.connection_kind = CatalogConnectionKind.EXTERNAL
-        self.display_name = profile.display_name
-        self.source_category = profile.source_category
-        self.auth_types = profile.auth_types
-        self.execution_modes = profile.execution_modes
-        self.capabilities = _external_capabilities(
-            supports_duckdb_federation=True,
-            supports_query_pushdown=False,
-        )
-        self._profile = profile
-
-    def default_request(self, *, project_id: str | None = None) -> CatalogConnectionRequest:
-        return CatalogConnectionRequest(
-            provider_kind=self.provider_kind,
-            connection_kind=self.connection_kind,
-            display_name=self.display_name,
-            source_category=self.source_category,
-            auth_type=self.auth_types[0] if self.auth_types else None,
-            execution_mode=self.execution_modes[0] if self.execution_modes else None,
-            config=CatalogConnectionConfig.model_validate(dict(self._profile.default_config)),
-            capabilities=self.capabilities,
+        super().__init__(
+            project_id,
+            profile,
+            capabilities=_external_capabilities(
+                supports_duckdb_federation=True,
+                supports_query_pushdown=False,
+            ),
         )
 
     async def validate(self, connection: CatalogConnection) -> CatalogConnectionValidationResult:

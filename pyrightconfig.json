@@ -28,14 +28,16 @@
             "py/kontext-engine/src",
             "py/kontext-file/src",
             "py/kontext-job/src",
-            "py/kontext-studio/src",
+            "py/kontext-kernel/src",
             "py/kontext-llm/src",
+            "py/kontext-map-data/src",
             "py/kontext-okf/src",
             "py/kontext-project/src",
             "py/kontext-query/src",
             "py/kontext-runtime/src",
             "py/kontext-schema/src",
-            "py/kontext-storage/src"
+            "py/kontext-storage/src",
+            "py/kontext-studio/src"
          ]
       }
    ]

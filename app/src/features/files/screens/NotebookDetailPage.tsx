@@ -14,6 +14,7 @@ import {
    NotebookServiceProvider,
    notebookInstanceId,
    useNotebookFileHelpers,
+   useNotebookInstance,
    useNotebookStore,
    type NotebookDocument
 } from "@kontext-tech/notebook";
@@ -49,15 +50,8 @@ const NotebookDetailPageContent = ({
 
    // Use multi-instance notebook store (instance per file)
    const instanceId = fileId ? notebookInstanceId(fileId) : null;
-   const createInstance = useNotebookStore((state) => state.createInstance);
-   const removeInstance = useNotebookStore((state) => state.removeInstance);
-   const setDocument = useNotebookStore((state) => state.setDocument);
-   const setReadonly = useNotebookStore((state) => state.setReadonly);
    const storeDocument = useNotebookStore((state) =>
       instanceId ? state.getInstanceState(instanceId)?.document : null
-   );
-   const instanceState = useNotebookStore((state) =>
-      instanceId ? state.getInstanceState(instanceId) : undefined
    );
 
    // Get isDirty state from the Zustand store
@@ -194,49 +188,10 @@ const NotebookDetailPageContent = ({
       [resourceId, resourceName, currentProjectId, saveNotebook, message, t]
    );
 
-   // Ensure a dedicated store instance exists for this resource; update doc/config idempotently
-   useEffect(() => {
-      if (!notebook || !instanceId) return;
-
-      if (!instanceState) {
-         // Create once for this resource
-         createInstance(instanceId, {
-            document: notebook,
-            isDarkMode: false,
-            readonly: false
-         });
-         return;
-      }
-
-      // Instance exists: only update document if the notebook was reloaded from server
-      // (older modified timestamp indicates server update)
-      const currentDoc = instanceState.document;
-      const isServerUpdate =
-         !currentDoc ||
-         (notebook.modified && notebook.modified > (currentDoc.modified || 0));
-
-      if (isServerUpdate) {
-         setDocument(notebook, instanceId);
-      }
-
-      // Keep readonly in sync with permission changes without recreating instance
-      if (instanceState.readonly) {
-         setReadonly(false, instanceId);
-      }
-   }, [
-      notebook,
-      instanceId,
-      instanceState,
-      createInstance,
-      setDocument,
-      setReadonly
-   ]);
-
-   // Cleanup the store instance on unmount or when instanceId changes
-   useEffect(() => {
-      if (!instanceId) return;
-      return () => removeInstance(instanceId);
-   }, [instanceId, removeInstance]);
+   useNotebookInstance({
+      instanceId: instanceId ?? undefined,
+      document: notebook
+   });
 
    // Authentication loading check
    if (isUserLoading) {

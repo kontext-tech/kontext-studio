@@ -1,9 +1,9 @@
 import { translate } from "@kontext-tech/i18n";
-import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
-import { AccountService } from "@kontext-tech/account";
-import { useService } from "@kontext-tech/app-runtime/hooks";
+import {
+   useAccountSettingsMutation,
+   useAccountSettingsQuery
+} from "@/hooks/useAccountSettings";
 import type { PythonEnvironmentInfo } from "@kontext-tech/schema";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const PYTHON_ENVIRONMENT_QUERY_KEY = ["python-environment"] as const;
 
@@ -13,62 +13,26 @@ const PYTHON_ENVIRONMENT_QUERY_KEY = ["python-environment"] as const;
  * hand-rolls loading/error/refresh state.
  */
 export function usePythonEnvironment(options?: { enabled?: boolean }) {
-   const apiErrorHandler = useApiErrorHandler();
-   const accountService = useService(AccountService, apiErrorHandler);
-   const queryClient = useQueryClient();
-
-   const query = useQuery<PythonEnvironmentInfo>({
+   const { query } = useAccountSettingsQuery<PythonEnvironmentInfo>({
       queryKey: PYTHON_ENVIRONMENT_QUERY_KEY,
-      enabled: options?.enabled ?? true,
-      queryFn: async () => {
-         const response = await accountService.getPythonEnvironment();
-
-         if (!response.succeed || !response.data) {
-            throw new Error(
-               response.error?.messages?.[0] ??
-                  translate("settings", "python.loadFailed")
-            );
-         }
-
-         return response.data;
-      },
-      staleTime: 30_000
+      enabled: options?.enabled,
+      fallbackMessage: translate("settings", "python.loadFailed"),
+      fetcher: (service) => service.getPythonEnvironment()
    });
 
-   const prepare = useMutation({
-      mutationFn: async () => {
-         const response = await accountService.preparePythonEnvironment();
-
-         if (!response.succeed || !response.data) {
-            throw new Error(
-               response.error?.messages?.[0] ??
-                  translate("settings", "python.prepareError")
-            );
-         }
-
-         return response.data;
-      },
-      onSuccess: (data) => {
-         queryClient.setQueryData(PYTHON_ENVIRONMENT_QUERY_KEY, data);
-      }
+   const prepare = useAccountSettingsMutation<PythonEnvironmentInfo, void>({
+      queryKey: PYTHON_ENVIRONMENT_QUERY_KEY,
+      fallbackMessage: translate("settings", "python.prepareError"),
+      mutate: (service) => service.preparePythonEnvironment()
    });
 
-   const installPackages = useMutation({
-      mutationFn: async (specs: string[]) => {
-         const response = await accountService.installPythonPackages({ specs });
-
-         if (!response.succeed || !response.data) {
-            throw new Error(
-               response.error?.messages?.[0] ??
-                  translate("settings", "python.installError")
-            );
-         }
-
-         return response.data;
-      },
-      onSuccess: (data) => {
-         queryClient.setQueryData(PYTHON_ENVIRONMENT_QUERY_KEY, data);
-      }
+   const installPackages = useAccountSettingsMutation<
+      PythonEnvironmentInfo,
+      string[]
+   >({
+      queryKey: PYTHON_ENVIRONMENT_QUERY_KEY,
+      fallbackMessage: translate("settings", "python.installError"),
+      mutate: (service, specs) => service.installPythonPackages({ specs })
    });
 
    return {
@@ -79,7 +43,7 @@ export function usePythonEnvironment(options?: { enabled?: boolean }) {
          prepare.error instanceof Error ? prepare.error.message : null,
       isPreparing: prepare.isPending,
       refresh: () => query.refetch(),
-      prepare: prepare.mutateAsync,
+      prepare: () => prepare.mutateAsync(),
       installPackages: installPackages.mutateAsync,
       isInstalling: installPackages.isPending,
       installErrorMessage:

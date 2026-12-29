@@ -43,7 +43,7 @@ Install the pre-commit hooks:
 
 ```bash
 uv tool install pre-commit
-pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
+pre-commit install --hook-type pre-commit --hook-type pre-push
 ```
 
 ## Common commands
@@ -63,8 +63,9 @@ pnpm run generate:models        # regenerate the Pydantic models
 
 # Structural validators (same set CI runs):
 pnpm run validate:workspace-graph      # package.json deps ↔ tsconfig refs
-pnpm run validate:workspace-versions   # lockstep version + changelog consistency
+pnpm run validate:workspace-versions   # lockstep versions across packages/tooling
 pnpm run validate:agent-docs           # AGENTS.md ↔ skills topology
+pnpm run validate:env-docs             # .env.example ↔ environment docs
 pnpm run validate:tool-pins            # pinned tool versions consistent
 
 # Schema hub contract check:

@@ -69,15 +69,6 @@ class AuthBase(ABC):
             and datetime.now(UTC) < self.credentials_expires_at
         )
 
-    def get_credentials(self) -> str | None:
-        """
-        Get the current stored credentials
-
-        Returns:
-            Credentials string if available, None otherwise
-        """
-        return self.auth_credentials
-
     def set_credentials(self, credentials: str, expires_in: int | None = None) -> None:
         """
         Set credentials and optional expiration time

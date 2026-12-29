@@ -245,35 +245,6 @@ class SharedReactRootManager {
    }
 
    /**
-    * Check if a portal exists
-    */
-   hasPortal(blockId: string): boolean {
-      return this.portals.has(blockId);
-   }
-
-   /**
-    * Get portal count (for debugging)
-    */
-   getPortalCount(): number {
-      return this.portals.size;
-   }
-
-   /**
-    * Get status information
-    */
-   getStatus() {
-      return {
-         isInitialized: this.isInitialized,
-         isDestroying: this.isDestroying,
-         hasContainer: !!this.container,
-         portalCount: this.portals.size,
-         containerInDOM: this.container
-            ? document.body.contains(this.container)
-            : false
-      };
-   }
-
-   /**
     * Schedule a render (debounced to avoid excessive renders)
     */
    private scheduleRender(): void {

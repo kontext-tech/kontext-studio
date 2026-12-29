@@ -1,23 +1,6 @@
 {
    "extends": "../build-config/tsconfig/library-package.json",
    "compilerOptions": {
-      "target": "ES2020",
-      "useDefineForClassFields": true,
-      "lib": ["ES2020", "DOM", "DOM.Iterable"],
-      "module": "ESNext",
-      "skipLibCheck": true,
-      "noEmitOnError": true,
-      "moduleResolution": "bundler",
-      "resolveJsonModule": true,
-      "isolatedModules": true,
-      "noEmit": false,
-      "jsx": "react-jsx",
-      "allowSyntheticDefaultImports": true,
-      "declaration": true,
-      "sourceMap": true,
-      "strict": true,
-      "composite": true,
-      "esModuleInterop": true,
       "forceConsistentCasingInFileNames": true,
       "outDir": "./dist",
       "rootDir": "./src",
@@ -25,7 +8,9 @@
          "@kontext-tech/i18n": ["../i18n/src/index.ts"],
          "@kontext-tech/common": ["../common/src/index.ts"],
          "@kontext-tech/common/*": ["../common/src/*"],
-         "@kontext-tech/icons": ["../icons/src/index.ts"]
+         "@kontext-tech/icons": ["../icons/src/index.ts"],
+         "@kontext-tech/i18n/*": ["../i18n/src/*"],
+         "@kontext-tech/icons/*": ["../icons/src/*"]
       }
    },
    "references": [

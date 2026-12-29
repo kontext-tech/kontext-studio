@@ -2,7 +2,7 @@
 
 Run once after changing the Chinook SQL or the notebook structure:
 
-    .venv/bin/python tools/docs-capture/fixtures/generate_notebooks.py
+    uv run python tools/docs-capture/fixtures/generate_notebooks.py
 
 The output is committed. Aggregates are deterministic because Chinook 1.4.5 is
 vendored under fixtures/chinook/.
@@ -579,31 +579,6 @@ def main() -> None:
         ),
     ]
 
-    sql_execution_blocks = [
-        {
-            "id": uid(400),
-            "type": "header",
-            "data": {"text": "SQL execution", "level": 2},
-        },
-        {
-            "id": uid(401),
-            "type": "paragraph",
-            "data": {
-                "text": "Select Run on a SQL block to execute it against the notebook's "
-                "query session. The block keeps the result and links to the managed run."
-            },
-        },
-        {
-            "id": uid(402),
-            "type": "sql",
-            "data": {
-                "title": "Query check",
-                "code": "select 1 as check_value;",
-                "showResults": True,
-            },
-        },
-    ]
-
     data_table = {
         "title": "Monthly revenue",
         "table": table(
@@ -668,12 +643,6 @@ def main() -> None:
             "modified": EPOCH,
             "blocks": python_execution_blocks,
         },
-        "sqlExecutionNotebook": {
-            "title": "SQL execution",
-            "created": EPOCH,
-            "modified": EPOCH,
-            "blocks": sql_execution_blocks,
-        },
         "dataTableDocument": data_table,
     }
 
@@ -706,9 +675,6 @@ def main() -> None:
         "   },",
         "   pythonExecution: {",
         f'      code: "{uid(302)}",',
-        "   },",
-        "   sqlExecution: {",
-        f'      sql: "{uid(402)}",',
         "   },",
         "};",
         "",

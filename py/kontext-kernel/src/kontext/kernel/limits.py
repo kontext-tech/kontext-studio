@@ -1,11 +1,16 @@
 """Resource limits for kernel child processes.
 
 A kernel executes user code, so it is launched with best-effort OS caps: POSIX
-``rlimit`` values via ``preexec_fn`` (address space, CPU seconds, file size,
-open files, processes) and, on Windows, a Job Object that kills the kernel when
-the supervisor dies. Defaults target real-data cells (multi-GB pandas frames,
-minutes-long fits); pass ``cpu_seconds=0`` to skip the cumulative CPU cap,
-which session kernels do because one process serves every cell of a session.
+``rlimit`` values (address space, CPU seconds, file size, open files, processes)
+applied by the kernel harness itself right after interpreter startup, before
+``site``/``.pth`` hooks or user code run, and, on Windows, a Job Object that
+kills the kernel when the supervisor dies. Limits are passed as a
+JSON argv to the harness rather than a ``preexec_fn``: running Python callbacks
+between fork and exec is unsafe in a multithreaded supervisor (it crashes the
+child before exec on macOS once extension libraries are loaded). Defaults
+target real-data cells (multi-GB pandas frames, minutes-long fits); pass
+``cpu_seconds=0`` to skip the cumulative CPU cap, which session kernels do
+because one process serves every cell of a session.
 
 Every limit is best-effort: a platform or sandbox that rejects ``setrlimit`` must
 not prevent the kernel from starting.
@@ -84,57 +89,38 @@ class ProcessLimits:
     file_size_limit_bytes: int = DEFAULT_FILE_SIZE_LIMIT_BYTES
 
 
-def _posix_preexec(limits: ProcessLimits) -> Any:
-    import resource
+def child_limit_config(limits: ProcessLimits) -> dict[str, int | None]:
+    """Resolve the numeric caps the kernel harness applies to itself.
 
-    # Computed in the parent (before fork) because ``_count_user_tasks`` must not
-    # run between fork and exec, where importing/locking is unsafe.
+    Computed in the parent (where ``/proc`` task accounting is available) and
+    handed to the child as JSON so the child only applies values.
+    """
     current_tasks = _count_user_tasks()
     nproc_cap = None if current_tasks is None else current_tasks + _NPROC_HEADROOM
-
-    def _preexec() -> None:
-        os.setsid()
-        # Skip RLIMIT_AS on darwin: macOS (like Windows) counts *virtual*
-        # address space against the cap, and CPython/numpy reserve huge VA
-        # ranges, so the cap can kill perfectly healthy kernels mid-import.
-        # Linux keeps it: there the cap meaningfully bounds runaway heaps.
-        if sys.platform != "darwin":  # pragma: no cover - platform branch
-            with suppress(Exception):
-                resource.setrlimit(
-                    resource.RLIMIT_AS,
-                    (
-                        limits.memory_limit_mb * 1024 * 1024,
-                        limits.memory_limit_mb * 1024 * 1024,
-                    ),
-                )
-        if limits.cpu_seconds > 0:
-            with suppress(Exception):
-                resource.setrlimit(
-                    resource.RLIMIT_CPU, (limits.cpu_seconds, limits.cpu_seconds + 1)
-                )
-        with suppress(Exception):
-            resource.setrlimit(
-                resource.RLIMIT_FSIZE,
-                (limits.file_size_limit_bytes, limits.file_size_limit_bytes),
-            )
-        with suppress(Exception):
-            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-        with suppress(Exception):
-            resource.setrlimit(
-                resource.RLIMIT_NOFILE, (DEFAULT_OPEN_FILE_LIMIT, DEFAULT_OPEN_FILE_LIMIT)
-            )
-        if nproc_cap is not None:
-            with suppress(Exception):
-                resource.setrlimit(resource.RLIMIT_NPROC, (nproc_cap, nproc_cap))
-
-    return _preexec
+    return {
+        # Skip RLIMIT_AS on darwin: macOS counts virtual address space against
+        # the cap, and CPython/numpy reserve huge VA ranges. Linux keeps it.
+        "memory_limit_bytes": (
+            None if sys.platform == "darwin" else limits.memory_limit_mb * 1024 * 1024
+        ),
+        "cpu_seconds": limits.cpu_seconds or None,
+        "file_size_limit_bytes": limits.file_size_limit_bytes,
+        "open_files": DEFAULT_OPEN_FILE_LIMIT,
+        "nproc": nproc_cap,
+    }
 
 
 def _popen_limit_kwargs(limits: ProcessLimits) -> dict[str, Any]:
-    """Return ``Popen`` kwargs that impose *limits* (POSIX) or set up Windows."""
+    """Return ``Popen`` kwargs that start the kernel in its own session.
+
+    Resource limits travel to the child through ``child_limit_config`` rather
+    than ``preexec_fn``; see the module docstring. ``limits`` is accepted for
+    call-site symmetry with :func:`child_limit_config`.
+    """
+    del limits
     if os.name == "nt":  # pragma: no cover - Windows-only
         return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
-    return {"preexec_fn": _posix_preexec(limits)}
+    return {"start_new_session": True}
 
 
 class WindowsJobObject:

@@ -77,15 +77,3 @@ export const NotebookBlockSchema = z.discriminatedUnion(
 );
 
 export type NotebookBlock = z.infer<typeof NotebookBlockSchema>;
-
-export function getBlockSchema(blockType: BlockType): z.ZodSchema {
-   return BLOCK_SCHEMAS[blockType];
-}
-
-export function getAllBlockTypes(): BlockType[] {
-   return Object.keys(BLOCK_SCHEMAS) as BlockType[];
-}
-
-export function hasBlockSchema(blockType: string): blockType is BlockType {
-   return blockType in BLOCK_SCHEMAS;
-}

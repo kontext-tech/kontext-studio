@@ -38,27 +38,6 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def format_datetime_utc(dt: datetime) -> str:
-    """Format a datetime as ISO 8601 string with UTC timezone and 'Z' suffix.
-
-    Args:
-        dt: The datetime to format.
-
-    Returns:
-        ISO 8601 formatted string with microseconds
-        (e.g., '2025-11-30T08:56:09.123456Z').
-
-    Notes:
-        - If dt is naive (no timezone), assumes UTC.
-        - If dt has a timezone, converts to UTC.
-        - Includes microsecond precision for proper log ordering.
-    """
-    normalized_dt = normalize_datetime_utc(dt)
-    if normalized_dt is None:
-        raise ValueError("dt must not be None")
-    return normalized_dt.isoformat().replace("+00:00", "Z")
-
-
 def utc_now_iso() -> str:
     """Get the current UTC time as an ISO 8601 string with 'Z' suffix.
 

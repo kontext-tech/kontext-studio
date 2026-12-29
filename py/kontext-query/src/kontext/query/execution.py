@@ -23,7 +23,6 @@ from kontext.schema import (
     ArtifactOrigin,
     ArtifactProvenance,
     CreateQueryRequest,
-    ExecutionRunModel,
     JobTriggerType,
     QueryEngineType,
     QueryExecRequest,
@@ -142,24 +141,6 @@ async def execute_query_sync(
             execution_run_id=str(job_run_id),
         ),
     )
-
-
-async def execute_query_async(
-    *,
-    request: QueryExecRequest,
-    access_context: QueryAccessContext,
-) -> ExecutionRunModel:
-    session = _get_authorized_active_session(request=request, access_context=access_context)
-
-    job_run = await _create_query_execution_run(
-        request=request,
-        project_id=UUID(str(session.project_id)),
-        session=session,
-        engine_type=session.engine_type,
-        user_id=access_context.user_id,
-        actor_label=access_context.actor_label,
-    )
-    return _EXECUTION_LIFECYCLE.project_job_run(job_run)
 
 
 def _get_authorized_active_session(

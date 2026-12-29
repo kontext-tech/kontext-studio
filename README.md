@@ -121,7 +121,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and
 
 ## Repository layout
 
-- `app/`: React + Vite labs application (Ant Design v6).
+- `app/`: React + Vite web application (Ant Design v6).
 - `ts/`: TypeScript packages published as `@kontext-tech/*`; `ts/schema` is the
   contract hub and `ts/schema/src/generated/` holds the committed API types.
 - `py/`: Python packages built as `kontext-*`.
@@ -130,7 +130,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and
   [docs.kontext.tech](https://docs.kontext.tech).
 - `docs-site/`: Astro Starlight site built from `docs/`; see
   [docs-site/README.md](docs-site/README.md).
-- `scripts/`: build, test, image, and release helpers.
+- `scripts/`: build, test, and release helpers.
 
 ## License
 

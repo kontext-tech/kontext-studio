@@ -1,9 +1,11 @@
 import { translate } from "@kontext-tech/i18n";
-import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
-import { AccountService } from "@kontext-tech/account";
-import { useService } from "@kontext-tech/app-runtime/hooks";
+import {
+   unwrapAccountResult,
+   useAccountSettingsMutation,
+   useAccountSettingsQuery
+} from "@/hooks/useAccountSettings";
 import type { FileAccessSettings } from "@kontext-tech/schema";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 const FILE_ACCESS_QUERY_KEY = ["settings", "file-access"] as const;
 
@@ -13,73 +15,42 @@ const FILE_ACCESS_QUERY_KEY = ["settings", "file-access"] as const;
  * the site features.
  */
 export function useFileAccessSettings(options?: { enabled?: boolean }) {
-   const apiErrorHandler = useApiErrorHandler();
-   const accountService = useService(AccountService, apiErrorHandler);
+   const loadFailedMessage = translate("settings", "fileAccess.loadFailed");
+   const updateFailedMessage = translate("settings", "fileAccess.updateFailed");
+   const { accountService, query } =
+      useAccountSettingsQuery<FileAccessSettings>({
+         queryKey: FILE_ACCESS_QUERY_KEY,
+         enabled: options?.enabled,
+         fallbackMessage: loadFailedMessage,
+         fetcher: (service) => service.getFileAccessSettings()
+      });
    const queryClient = useQueryClient();
 
-   const query = useQuery<FileAccessSettings>({
+   const save = useAccountSettingsMutation<FileAccessSettings, string[]>({
       queryKey: FILE_ACCESS_QUERY_KEY,
-      enabled: options?.enabled ?? true,
-      queryFn: async () => {
-         const response = await accountService.getFileAccessSettings();
-
-         if (!response.succeed || !response.data) {
-            throw new Error(
-               response.error?.messages?.[0] ??
-                  translate("settings", "fileAccess.loadFailed")
-            );
-         }
-
-         return response.data;
-      },
-      staleTime: 30_000
-   });
-
-   const save = useMutation({
-      mutationFn: async (allowedPaths: string[]) => {
-         const response = await accountService.updateFileAccessSettings({
-            allowedPaths
-         });
-
-         if (!response.succeed || !response.data) {
-            throw new Error(
-               response.error?.messages?.[0] ??
-                  translate("settings", "fileAccess.updateFailed")
-            );
-         }
-
-         return response.data;
-      },
-      onSuccess: (data) => {
-         queryClient.setQueryData(FILE_ACCESS_QUERY_KEY, data);
-      }
+      fallbackMessage: updateFailedMessage,
+      mutate: (service, allowedPaths) =>
+         service.updateFileAccessSettings({ allowedPaths })
    });
 
    // Reads the latest server state before appending so a grant triggered from a
    // form cannot overwrite folders added elsewhere since this page loaded.
-   const addPath = useMutation({
-      mutationFn: async (folder: string) => {
-         const current = await accountService.getFileAccessSettings();
-         if (!current.succeed || !current.data) {
-            throw new Error(
-               current.error?.messages?.[0] ??
-                  translate("settings", "fileAccess.loadFailed")
-            );
-         }
-         if (current.data.allowedPaths.includes(folder)) {
-            return current.data;
+   const addPath = useMutation<FileAccessSettings, Error, string>({
+      mutationFn: async (folder) => {
+         const current = unwrapAccountResult(
+            await accountService.getFileAccessSettings(),
+            loadFailedMessage
+         );
+         if (current.allowedPaths.includes(folder)) {
+            return current;
          }
 
-         const response = await accountService.updateFileAccessSettings({
-            allowedPaths: [...current.data.allowedPaths, folder]
-         });
-         if (!response.succeed || !response.data) {
-            throw new Error(
-               response.error?.messages?.[0] ??
-                  translate("settings", "fileAccess.updateFailed")
-            );
-         }
-         return response.data;
+         return unwrapAccountResult(
+            await accountService.updateFileAccessSettings({
+               allowedPaths: [...current.allowedPaths, folder]
+            }),
+            updateFailedMessage
+         );
       },
       onSuccess: (data) => {
          queryClient.setQueryData(FILE_ACCESS_QUERY_KEY, data);

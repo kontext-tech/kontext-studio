@@ -1,15 +1,13 @@
+import { formatTimeAgo } from "@kontext-tech/common";
 import { DeleteOutlined } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
 import { UserAvatarById } from "@kontext-tech/identity";
 import { type ChatSessionModel, type ProjectModel } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import { Button, Empty, Flex, Space, Tooltip, Typography, theme } from "antd";
-import dayjs from "dayjs";
-import relativeTime from "dayjs/plugin/relativeTime";
 import React from "react";
 
 const { Text } = Typography;
-dayjs.extend(relativeTime);
 
 export interface ChatSessionListProps {
    sessions: ChatSessionModel[];
@@ -93,9 +91,9 @@ const ChatSessionList: React.FC<ChatSessionListProps> = ({
                                  •{" "}
                               </>
                            )}
-                           {dayjs(
+                           {formatTimeAgo(
                               session.dateModified || session.dateCreated
-                           ).fromNow()}
+                           )}
                         </Text>
                      </Flex>
                   </Flex>

@@ -29,9 +29,6 @@ const DEFAULT_FPS = 15;
 const DEFAULT_PAUSE_MS = 1200;
 const DEFAULT_HOLD_MS = 800;
 
-export const MEDIA_GIF_BUDGET_BYTES = 8 * 1024 * 1024;
-export const MEDIA_MAX_SECONDS = 20;
-
 export function mediaSlug(story) {
    return story.id.replace(/^media:/, "");
 }

@@ -61,13 +61,11 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: 10.24.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
+          node-version-file: .nvmrc
           cache: "pnpm"
           cache-dependency-path: pnpm-lock.yaml
 
@@ -160,13 +158,8 @@ jobs:
           sha256sum ./*.whl > ../SHA256SUMS
           cat ../SHA256SUMS
 
-      - name: Smoke test CLI entry points
-        run: |
-          set -euo pipefail
-          WHEEL=$(ls dist/python/kontext_studio-*.whl | head -n1)
-          uv tool install --force "$WHEEL"
-          kontext --help
-          kontext serve --help
+      - name: Smoke test wheel install and CLI entry points
+        run: bash scripts/uv/smoke-wheel.sh
 
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v7

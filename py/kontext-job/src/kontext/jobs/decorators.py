@@ -6,7 +6,7 @@ while associating a Pydantic parameter model for automatic validation.
 """
 
 from enum import Enum
-from typing import Any, get_type_hints
+from typing import Any, Literal, get_args, get_origin, get_type_hints
 
 from pydantic import RootModel
 from pydantic.fields import FieldInfo
@@ -47,6 +47,23 @@ def _python_type_to_job_param_type(python_type: type) -> JobParameterType:
         return JobParameterType.STRING
 
 
+def _possible_values(python_type: type) -> list[str]:
+    """Extract allowed values from Literal types and Enum annotations."""
+    origin = get_origin(python_type)
+    if origin is Literal:
+        return [str(arg) for arg in get_args(python_type)]
+    if origin is not None:
+        for arg in get_args(python_type):
+            if arg is type(None):
+                continue
+            values = _possible_values(arg)
+            if values:
+                return values
+    if isinstance(python_type, type) and issubclass(python_type, Enum):
+        return [str(member.value) for member in python_type]
+    return []
+
+
 def _field_to_job_parameter(
     name: str, field_info: FieldInfo, python_type: type
 ) -> UnifiedJobParameterModel:
@@ -83,8 +100,7 @@ def _field_to_job_parameter(
                 max_length = meta.max_length
 
     # Get possible values from Literal types or enum constraints
-    possible_values: list[str] = []
-    # TODO: Extract from Literal types or enum fields if needed
+    possible_values = _possible_values(python_type)
 
     return UnifiedJobParameterModel(
         name=name,

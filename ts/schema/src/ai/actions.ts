@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CodeExecutionOutputSchema } from "../notebook/blocks/code";
-import { ArtifactActionType, ArtifactActionTypeSchema } from "./types";
+import { ArtifactActionTypeSchema } from "./types";
 
 /**
  * Universal Artifact Action schemas for streaming granular updates.
@@ -295,46 +295,3 @@ export const ArtifactActionSchema = z.discriminatedUnion("actionType", [
 ]);
 
 export type ArtifactAction = z.infer<typeof ArtifactActionSchema>;
-
-// ============================================================================
-// Helper Types for Action Handling
-// ============================================================================
-
-/**
- * Type guard to check if an action targets notebooks.
- */
-export function isNotebookAction(
-   action: ArtifactAction
-): action is NotebookActionPayload {
-   const notebookActions: ArtifactActionType[] = [
-      "upsertBlock",
-      "patchBlockContent",
-      "setBlockOutput",
-      "removeBlock",
-      "updateMetadata"
-   ];
-   return notebookActions.includes(action.actionType as ArtifactActionType);
-}
-
-/**
- * Type guard to check if an action targets charts.
- */
-export function isChartAction(
-   action: ArtifactAction
-): action is ChartActionPayload {
-   const chartActions: ArtifactActionType[] = [
-      "updateChartConfig",
-      "setChartData"
-   ];
-   return chartActions.includes(action.actionType as ArtifactActionType);
-}
-
-/**
- * Type guard to check if an action targets data tables.
- */
-export function isDataTableAction(
-   action: ArtifactAction
-): action is DataTableActionPayload {
-   const dataTableActions: ArtifactActionType[] = ["openDataTable"];
-   return dataTableActions.includes(action.actionType as ArtifactActionType);
-}

@@ -110,21 +110,6 @@ export abstract class BaseReactBlock implements BlockTool {
    }
 
    /**
-    * Update an existing portal with new component
-    */
-   protected updatePortal(
-      portalId: string,
-      component: React.ReactElement
-   ): void {
-      const portalInfo = this.portals.get(portalId);
-      if (portalInfo) {
-         // Remove old portal and create new one
-         this.removePortal(portalId);
-         this.createPortal(portalId, portalInfo.container, component);
-      }
-   }
-
-   /**
     * Clean up all portals - called automatically in destroy()
     */
    protected cleanupPortals(): void {
@@ -178,23 +163,6 @@ export abstract class BaseReactBlock implements BlockTool {
     * Should be implemented by subclasses
     */
    static renderPreview?(props: BlockPreviewProps): React.ReactElement | null;
-
-   /**
-    * Creates a JSON markdown code block that preserves all block data including metadata
-    * @param languageCode - The markdown language code (e.g., 'kontext-sql-block', 'kontext-chart-block')
-    * @param blockData - The complete block data to serialize
-    * @param blockId - The unique block ID
-    * @param blockType - The block type (e.g., 'sql', 'chart')
-    * @returns Markdown string with JSON data
-    */
-
-   /**
-    * Parses a JSON markdown code block back into block data
-    * @param markdownCode - The markdown code node
-    * @param expectedLanguageCode - The expected language code
-    * @param expectedBlockType - The expected block type
-    * @returns Parsed block data or null if invalid
-    */
 
    /**
     * Set the block ID from loaded data (called after constructor during block restoration)

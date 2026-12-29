@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
@@ -24,10 +23,8 @@ from kontext.agentic.chat import ChatAccessContext, ChatStreamContext
 from kontext.agentic.chat import streaming as streaming_module
 from kontext.agentic.chat.streaming import stream_chat_session
 from kontext.schema import (
-    AccessLevel,
     ChatRequest,
     ChatSessionModel,
-    ProjectConfiguration,
     ProjectModel,
     PythonExecutionApprovalMode,
     RunEvent,
@@ -35,40 +32,7 @@ from kontext.schema import (
     TriggerActorModel,
 )
 
-
-def _project_model(project_id: uuid.UUID) -> ProjectModel:
-    return ProjectModel(
-        id=str(project_id),
-        project_name="Test Project",
-        project_code="test",
-        access_level=AccessLevel("Private"),
-        configuration=ProjectConfiguration(
-            features=[],
-            allowed_file_types=[],
-        ),
-        owner_id=str(uuid.uuid4()),
-        is_deleted=False,
-    )
-
-
-class _RuntimeProvider:
-    def get_chat_session_service(self) -> Any:
-        return None
-
-
-class _RuntimeFactory:
-    def __init__(self, runtime_provider: _RuntimeProvider) -> None:
-        self.runtime_provider = runtime_provider
-        self.calls: list[tuple[str, dict[str, str]]] = []
-
-    async def create_runtime_provider(
-        self,
-        *,
-        project_id: uuid.UUID | str,
-        headers: Mapping[str, str],
-    ) -> Any:
-        self.calls.append((str(project_id), dict(headers)))
-        return self.runtime_provider
+from ._streaming_helpers import RuntimeFactory, RuntimeProvider, project_model
 
 
 class _SlowAgentWorkflow:
@@ -173,7 +137,7 @@ def _context(project_id: uuid.UUID, user_id: uuid.UUID) -> ChatStreamContext:
         access=ChatAccessContext(
             project_id=project_id,
             user_id=user_id,
-            project=_project_model(project_id),
+            project=project_model(project_id),
         ),
         headers={"Authorization": "Bearer token"},
     )
@@ -232,7 +196,7 @@ async def test_disconnect_does_not_kill_tracked_turn(_fake_session: Any) -> None
 
     stream_gen = await stream_chat_session(
         context=_context(project_id, user_id),
-        runtime_factory=_RuntimeFactory(_RuntimeProvider()),
+        runtime_factory=RuntimeFactory(RuntimeProvider()),
         agent_workflow=harness,
         execution_tracker=tracker,
     )
@@ -281,7 +245,7 @@ async def test_disconnected_turn_retains_no_unconsumed_lines(
 
     stream_gen = await stream_chat_session(
         context=_context(project_id, user_id),
-        runtime_factory=_RuntimeFactory(_RuntimeProvider()),
+        runtime_factory=RuntimeFactory(RuntimeProvider()),
         agent_workflow=harness,
         execution_tracker=tracker,
     )
@@ -302,7 +266,7 @@ async def test_tracked_stream_relays_persisted_lines(_fake_session: Any) -> None
 
     stream_gen = await stream_chat_session(
         context=_context(project_id, user_id),
-        runtime_factory=_RuntimeFactory(_RuntimeProvider()),
+        runtime_factory=RuntimeFactory(RuntimeProvider()),
         agent_workflow=harness,
         execution_tracker=tracker,
     )
@@ -325,7 +289,7 @@ async def test_untracked_turn_still_cancels_on_disconnect(monkeypatch: Any) -> N
     harness = _SlowAgentWorkflow(_harness_events(), delay=0.05)
     stream_gen = await stream_chat_session(
         context=_context(project_id, user_id),
-        runtime_factory=_RuntimeFactory(_RuntimeProvider()),
+        runtime_factory=RuntimeFactory(RuntimeProvider()),
         agent_workflow=harness,
         execution_tracker=None,
     )

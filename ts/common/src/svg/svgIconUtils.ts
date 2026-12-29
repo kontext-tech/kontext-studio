@@ -39,7 +39,7 @@ import {
 export type IconNode = [string, Record<string, string | number | undefined>][];
 
 // Helper to convert Lucide IconNode to SVG string
-export const lucideToSvg = (
+const lucideToSvg = (
    iconNode: IconNode,
    size: number = 24,
    strokeWidth: number = 2

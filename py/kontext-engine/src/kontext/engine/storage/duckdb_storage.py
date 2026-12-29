@@ -19,9 +19,10 @@ class DuckDBStorageManager:
     """
     Manager for DuckDB storage configuration.
 
-    With only local storage supported, this manager handles local path
-    resolution for DuckDB external tables. No cloud extensions or secrets
-    are configured.
+    With only local storage supported, no cloud extensions or secrets are
+    configured. ``setup_extension``, ``create_secret``, and ``drop_secret``
+    remain as intentional no-ops so the engine can call the same storage
+    interface regardless of provider.
     """
 
     def __init__(self, config: StorageConfig):
@@ -33,15 +34,6 @@ class DuckDBStorageManager:
         """
         self.config = config
         self.logger = logging.getLogger("storage.duckdb")
-
-    def get_extension_name(self) -> str | None:
-        """
-        Get the DuckDB extension name for the configured provider.
-
-        Returns:
-            None (local storage requires no extension)
-        """
-        return None
 
     def setup_extension(
         self,
@@ -67,22 +59,6 @@ class DuckDBStorageManager:
         """
         self.logger.debug(
             "No DuckDB secret required for provider: %s",
-            self.config.provider,
-        )
-        return ""
-
-    def create_container_secret(
-        self,
-        connection: "duckdb.DuckDBPyConnection",
-        container_or_bucket: str | None = None,
-        project_id: str | None = None,
-        secret_name: str | None = None,
-    ) -> str:
-        """
-        Create a DuckDB secret for accessing storage with container/bucket scope.
-        """
-        self.logger.debug(
-            "No DuckDB container secret required for provider: %s",
             self.config.provider,
         )
         return ""
@@ -120,7 +96,3 @@ class DuckDBStorageManager:
             or os.path.expanduser("~/.kontext/storage")
         )
         return str(pathlib.Path(base) / resource_uri)
-
-
-# Backwards compatibility alias
-DuckDBSecretManager = DuckDBStorageManager

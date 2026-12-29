@@ -5,8 +5,6 @@ from __future__ import annotations
 from typing import Any, cast
 from uuid import UUID
 
-from fastapi import HTTPException
-
 from kontext.agentic.chat.workflow import (
     create_agent,
     resolve_emit_tool_call_events,
@@ -31,6 +29,7 @@ from kontext.schema import (
     SimpleRunEvent,
 )
 
+from ..transport_adapters import domain_error_to_http
 from .agent_run_tracking import LIFECYCLE_SERVICE as _LIFECYCLE_SERVICE
 from .agent_run_tracking import (
     create_agent_execution_run_async,
@@ -85,7 +84,7 @@ async def validate_run_input_request_async(
             get_chat_session=get_stream_chat_session_service,
         )
     except ExecutionRunInputValidationError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise domain_error_to_http(exc) from exc
 
 
 async def resume_execution_run_input_async(

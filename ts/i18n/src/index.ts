@@ -1,5 +1,5 @@
 export { formatDateTime, formatNumber } from "./format";
-export { applyDocumentLocale, getLocale, i18n, setLocale } from "./i18n";
+export { getLocale, i18n, setLocale } from "./i18n";
 export {
    DEFAULT_LOCALE,
    LOCALE_OPTIONS,

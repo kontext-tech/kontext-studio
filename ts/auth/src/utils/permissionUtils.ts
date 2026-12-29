@@ -2,7 +2,9 @@ import projectPermissionToRoles from "@kontext-tech/common/resources/security/pr
 
 /**
  * Utility for mapping project-scoped permissions to roles.
- * Single source of truth is maintained in ts/common/src/resources/security/project-permission-to-roles.json
+ * Mirrors the server-side map in
+ * py/kontext-auth/src/kontext/auth/resources/security/project-permission-to-roles.json;
+ * both copies must stay byte-identical (enforced by check-contract-parity).
  */
 export const ProjectPermissionUtils = {
    /**

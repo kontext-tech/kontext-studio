@@ -1,12 +1,9 @@
+import { formatTimeAgo } from "@kontext-tech/common";
 import { MessageOutlined, SettingOutlined } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
 import { ProjectFeature, type ProjectModel } from "@kontext-tech/schema";
 import { Button, Tooltip, Typography, theme } from "antd";
-import dayjs from "dayjs";
-import relativeTime from "dayjs/plugin/relativeTime";
 import React from "react";
-
-dayjs.extend(relativeTime);
 
 export interface HomeProjectCardProps {
    project: ProjectModel;
@@ -39,9 +36,9 @@ export const HomeProjectCard: React.FC<HomeProjectCardProps> = ({
       ProjectFeature.Chat
    );
    const modifiedLabel = project.dateModified
-      ? t("card.edited", { time: dayjs(project.dateModified).fromNow() })
+      ? t("card.edited", { time: formatTimeAgo(project.dateModified) })
       : project.dateCreated
-        ? t("card.created", { time: dayjs(project.dateCreated).fromNow() })
+        ? t("card.created", { time: formatTimeAgo(project.dateCreated) })
         : "";
 
    const openChat = (event: React.MouseEvent) => {

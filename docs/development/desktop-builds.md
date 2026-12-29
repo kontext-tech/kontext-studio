@@ -28,8 +28,10 @@ flowchart LR
 
 ```text
 desktop/
+  dmg/Read Me First.txt    # shown in the DMG window
   runtime.lock.json        # pinned python-build-standalone assets
   scripts/assemble.py      # runtime + wheelhouse assembly
+  scripts/make-dmg.sh      # hdiutil-based DMG builder
   scripts/bundle-windows.mjs
   scripts/ensure-resources.mjs
   scripts/make-icon.py
@@ -83,7 +85,7 @@ still expects an assembled `desktop/src-tauri/resources/` runtime.
 | `--arch arm64\|x64\|win-x64` | Target architecture; defaults to the host |
 | `--wheel PATH` | Reuse an existing desktop wheel |
 | `--skip-app-build` | Reuse the current `app/dist` |
-| `--skip-wheelhouse` | Skip the offline kernel package download |
+| `--skip-wheelhouse` | Reuse an existing kernel wheelhouse (must already exist) |
 | `--skip-smoke` | Skip the import smoke test |
 
 Cross-arch builds must run on a matching macOS runner; `uv pip install` needs to

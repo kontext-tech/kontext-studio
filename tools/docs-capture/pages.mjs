@@ -10,10 +10,6 @@
  * harness is filled in. `pnpm docs:check --strict` treats drafts as failures and
  * is the mode CI uses once every page is captured.
  *
- * `flow` names the journey that makes this page reachable from the narrative.
- * Routes on a page with no flow are only documented as isolated reference
- * screens.
- *
  * `group` is the navigation group the page belongs to. It orders the guide
  * index and the published site sidebar. On the docs site, Starlight supplies
  * previous/next pagination, so pages do not carry their own "Next steps" links.

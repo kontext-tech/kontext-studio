@@ -1,11 +1,7 @@
-import {
-   MoonOutlined,
-   SunMoonOutlined,
-   SunOutlined
-} from "@kontext-tech/icons";
 import { translate } from "@kontext-tech/i18n";
 import type { MenuProps } from "antd";
 import { ThemeMode } from "./themeMode";
+import { THEME_MODE_OPTIONS, themeModeOption } from "./themeModeOptions";
 
 /**
  * The three canonical theme menu entries (system/light/dark). Both the
@@ -15,37 +11,15 @@ import { ThemeMode } from "./themeMode";
 export function themeMenuItems(
    handleThemeModeChange: (mode: ThemeMode) => void
 ): NonNullable<MenuProps["items"]> {
-   return [
-      {
-         key: ThemeMode.System,
-         icon: <SunMoonOutlined />,
-         label: translate("common", "theme.syncWithSystem"),
-         onClick: () => handleThemeModeChange(ThemeMode.System)
-      },
-      {
-         key: ThemeMode.Light,
-         icon: <SunOutlined />,
-         label: translate("common", "theme.light"),
-         onClick: () => handleThemeModeChange(ThemeMode.Light)
-      },
-      {
-         key: ThemeMode.Dark,
-         icon: <MoonOutlined />,
-         label: translate("common", "theme.dark"),
-         onClick: () => handleThemeModeChange(ThemeMode.Dark)
-      }
-   ];
+   return THEME_MODE_OPTIONS.map(({ value, icon, menuLabelKey }) => ({
+      key: value,
+      icon,
+      label: translate("common", menuLabelKey),
+      onClick: () => handleThemeModeChange(value)
+   }));
 }
 
 /** Human label for a theme mode ("System" | "Light" | "Dark"). */
 export function themeModeLabel(mode: ThemeMode): string {
-   switch (mode) {
-      case ThemeMode.System:
-         return translate("common", "theme.system");
-      case ThemeMode.Dark:
-         return translate("common", "theme.dark");
-      case ThemeMode.Light:
-      default:
-         return translate("common", "theme.light");
-   }
+   return translate("common", themeModeOption(mode).shortLabelKey);
 }

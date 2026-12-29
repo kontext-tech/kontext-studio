@@ -289,6 +289,32 @@ if (fs.existsSync(tsSiteFeaturePath) && fs.existsSync(pySiteFeaturePath)) {
    }
 }
 
+// ---------------------------------------------------------------------------
+// Project permission map TS <-> Python mirror parity
+//
+// `py/kontext-auth` owns the server-enforced role mapping and `ts/common`
+// ships a byte-identical mirror for client-side permission checks. A
+// one-sided edit would silently desynchronize server authorization from the
+// frontend, so keep the two copies identical.
+// ---------------------------------------------------------------------------
+const tsPermissionMapPath = path.resolve(
+   __dirname,
+   "../../common/src/resources/security/project-permission-to-roles.json"
+);
+const pyPermissionMapPath = path.resolve(
+   __dirname,
+   "../../../py/kontext-auth/src/kontext/auth/resources/security/project-permission-to-roles.json"
+);
+
+if (fs.existsSync(tsPermissionMapPath) && fs.existsSync(pyPermissionMapPath)) {
+   const tsPermissionMap = fs.readFileSync(tsPermissionMapPath, "utf8");
+   const pyPermissionMap = fs.readFileSync(pyPermissionMapPath, "utf8");
+   assert(
+      tsPermissionMap === pyPermissionMap,
+      "project-permission-to-roles.json copies drifted: ts/common and py/kontext-auth must stay byte-identical"
+   );
+}
+
 if (failures.length > 0) {
    throw new Error(
       `Contract parity checks failed:\n${failures

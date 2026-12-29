@@ -162,7 +162,7 @@ export const COLOR_PALETTE_NAMES: Record<ColorPalette, string> = {
  * All palette colors extracted from Ant Design Charts documentation
  * Contains both discrete and continuous palettes as unified color arrays
  */
-export const PALETTE_COLORS: Record<string, string[]> = {
+const PALETTE_COLORS: Record<string, string[]> = {
    // Discrete palettes (each has exactly 10 colors for consistency)
    kontext: [
       "#3B82F6", // Blue
@@ -843,7 +843,7 @@ export const DEFAULT_COLOR_PALETTE: ColorPalette = "kontext";
  * proper names (Viridis, Tableau10, ...) stay as-is; descriptive names are
  * translated through the chart catalog.
  */
-export function getColorPaletteName(palette: ColorPalette): string {
+function getColorPaletteName(palette: ColorPalette): string {
    const key = TRANSLATED_PALETTE_NAMES[palette];
    return key
       ? translate("chart", key, {

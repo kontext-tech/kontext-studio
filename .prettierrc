@@ -2,7 +2,6 @@
    "endOfLine": "auto",
    "tabWidth": 3,
    "quoteProps": "consistent",
-   "plugins": [],
    "semi": true,
    "trailingComma": "none"
 }

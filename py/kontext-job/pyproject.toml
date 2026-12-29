@@ -28,22 +28,15 @@ dependencies = [
     # DuckDB requires pytz to return TIMESTAMPTZ values (e.g. current_timestamp).
     "pytz>=2026.6",
     "openpyxl>=3.1.0",
+    "pyarrow>=26.0.1",
     "pydantic>=2.14.4,<3.0.0",
+    "pydantic-core>=2.50.5,<3.0.0",
+    "sqlalchemy>=2.1.10",
     "kontext-schema",
 ]
 
 [project.urls]
 Repository = "https://github.com/kontext-tech/kontext-studio"
-
-[project.optional-dependencies]
-dev = [
-    "ruff",
-    "pytest",
-    "pytest-asyncio",
-]
-catalog = [
-    "lancedb>=0.39.0",
-]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/kontext"]

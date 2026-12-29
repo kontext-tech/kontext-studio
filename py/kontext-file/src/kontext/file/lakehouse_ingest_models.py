@@ -6,6 +6,8 @@ from typing import Any
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
+from kontext.common.utils.text_utils import optional_str
+
 
 class _LakehouseIngestModel(BaseModel):
     """Shared configuration for serialized lakehouse ingest payloads."""
@@ -28,18 +30,12 @@ class LakehouseIngestFailure(_LakehouseIngestModel):
     @field_validator("file_id", mode="before")
     @classmethod
     def _coerce_file_id(cls, value: Any) -> str | None:
-        if value is None:
-            return None
-        text = str(value).strip()
-        return text or None
+        return optional_str(value)
 
     @field_validator("error", mode="before")
     @classmethod
     def _coerce_error(cls, value: Any) -> str:
-        if value is None:
-            return "Lakehouse ingest failed"
-        text = str(value).strip()
-        return text or "Lakehouse ingest failed"
+        return optional_str(value) or "Lakehouse ingest failed"
 
     def to_job_result_payload(self) -> dict[str, str]:
         payload = {"error": self.error}
@@ -60,10 +56,7 @@ class LakehouseIngestResultData(_LakehouseIngestModel):
     @field_validator("connection_id", mode="before")
     @classmethod
     def _coerce_connection_id(cls, value: Any) -> str | None:
-        if value is None:
-            return None
-        text = str(value).strip()
-        return text or None
+        return optional_str(value)
 
     @field_validator("successful_file_ids", mode="before")
     @classmethod

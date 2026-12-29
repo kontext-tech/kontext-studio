@@ -14,13 +14,13 @@
       }
    },
    "scripts": {
-      "build": "pnpm run type-check && tsc --build",
+      "build": "node ../../scripts/clean-dist.mjs dist tsconfig.tsbuildinfo && tsc --build",
       "test": "jest",
       "type-check": "tsc --noEmit",
       "dev": "tsc --watch"
    },
    "dependencies": {
-      "@ant-design/x": "^2.10.0",
+      "@ant-design/x": "catalog:",
       "@kontext-tech/account": "workspace:*",
       "@kontext-tech/common": "workspace:*",
       "@kontext-tech/file": "workspace:*",
@@ -31,27 +31,25 @@
       "@kontext-tech/app-runtime": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
-      "@tanstack/react-query": "^5.108.9",
-      "antd": "^6.7.4",
-      "dayjs": "^1.11.23",
-      "react": "^19.3.1",
+      "antd": "catalog:",
       "react-markdown": "^10.1.0",
       "rehype-raw": "^7.0.0",
       "remark-gfm": "^4.0.1",
-      "zustand": "^5.1.0"
+      "zustand": "catalog:"
    },
    "devDependencies": {
-      "@testing-library/jest-dom": "^8.0.0",
-      "@testing-library/react": "^16.3.3",
-      "@types/jest": "^30.0.0",
-      "@types/node": "^26.6.12",
-      "@types/react": "^19.3.4",
-      "@types/react-dom": "^19.3.0",
-      "jest": "^30.5.2",
-      "jest-environment-jsdom": "^30.5.2",
-      "react-dom": "^19.3.1",
-      "ts-jest": "^29.4.15",
-      "typescript": "~6.0.3"
+      "@testing-library/jest-dom": "catalog:",
+      "@testing-library/react": "catalog:",
+      "@types/jest": "catalog:",
+      "@types/node": "catalog:",
+      "@types/react": "catalog:",
+      "@types/react-dom": "catalog:",
+      "jest": "catalog:",
+      "jest-environment-jsdom": "catalog:",
+      "react-dom": "catalog:",
+      "ts-jest": "catalog:",
+      "typescript": "catalog:",
+      "react": "catalog:"
    },
    "peerDependencies": {
       "react": ">=18.3.1"

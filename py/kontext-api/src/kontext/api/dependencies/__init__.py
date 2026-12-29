@@ -9,7 +9,6 @@ from .auth import (
     get_auth_context,
     get_project_name,
     get_user_id,
-    get_user_id_as_uuid,
     require_project_authorization,
 )
 from .params import (
@@ -19,9 +18,7 @@ from .params import (
     ENTITY_ID_PATH,
     FILE_ID_PATH,
     FILTER_QUERY,
-    JOB_ID_PATH,
     JOB_TYPE_PATH,
-    LIMIT_QUERY,
     MY_OWNED_ONLY_QUERY,
     PAGE_INDEX_QUERY,
     PAGE_SIZE_QUERY,
@@ -33,10 +30,8 @@ from .params import (
 )
 from .site_features import require_site_feature
 from .utils import (
-    ensure_uuid_param,
     extract_path_param,
     get_client_ip,
-    parse_uuid_param,
 )
 
 __all__ = [
@@ -46,9 +41,7 @@ __all__ = [
     "ENTITY_ID_PATH",
     "FILE_ID_PATH",
     "FILTER_QUERY",
-    "JOB_ID_PATH",
     "JOB_TYPE_PATH",
-    "LIMIT_QUERY",
     "MY_OWNED_ONLY_QUERY",
     "PAGE_INDEX_QUERY",
     "PAGE_SIZE_QUERY",
@@ -60,14 +53,11 @@ __all__ = [
     "AccessScope",
     "AuthContext",
     "create_auth_dependency",
-    "ensure_uuid_param",
     "extract_path_param",
     "get_auth_context",
     "get_client_ip",
     "get_project_name",
     "get_user_id",
-    "get_user_id_as_uuid",
-    "parse_uuid_param",
     "require_project_authorization",
     "require_site_feature",
 ]

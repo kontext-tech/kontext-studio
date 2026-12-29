@@ -14,7 +14,7 @@
       }
    },
    "scripts": {
-      "build": "pnpm run type-check && tsc --build",
+      "build": "node ../../scripts/clean-dist.mjs dist tsconfig.tsbuildinfo && tsc --build",
       "type-check": "tsc --noEmit",
       "dev": "tsc --watch"
    },
@@ -22,13 +22,13 @@
       "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
-      "antd": "^6.7.4",
-      "react": "^19.3.1"
+      "antd": "catalog:"
    },
    "devDependencies": {
-      "@types/node": "^26.6.12",
-      "@types/react": "^19.3.4",
-      "typescript": "~6.0.3"
+      "@types/node": "catalog:",
+      "@types/react": "catalog:",
+      "typescript": "catalog:",
+      "react": "catalog:"
    },
    "peerDependencies": {
       "react": ">=18.3.1"

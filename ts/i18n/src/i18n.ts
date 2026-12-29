@@ -26,7 +26,7 @@ const DAYJS_LOCALES: Record<Locale, string> = {
    "zh-CN": "zh-cn"
 };
 
-export function applyDocumentLocale(locale: Locale): void {
+function applyDocumentLocale(locale: Locale): void {
    dayjs.locale(DAYJS_LOCALES[locale]);
 
    if (typeof document !== "undefined") {

@@ -120,7 +120,7 @@ function codeNames() {
       /getEnvVar\(\s*["']([A-Z][A-Z0-9_]+)["']/g
    ];
 
-   for (const root of ["py", "tools", "app", "ts", "docs-site"]) {
+   for (const root of ["py", "tools", "app", "ts", "docs-site", "scripts", "desktop/scripts"]) {
       const absolute = path.join(rootDir, root);
       if (!fs.existsSync(absolute)) continue;
       for (const file of walk(absolute)) {

@@ -50,6 +50,7 @@ jobs:
               - "pnpm-workspace.yaml"
               - "eslint.config.js"
               - "tsconfig*.json"
+              - ".nvmrc"
               - ".github/workflows/ci.yml"
             python:
               - "py/**"
@@ -70,11 +71,15 @@ jobs:
               - "py/kontext-api/**"
               - "py/kontext-schema/**"
               # `check:contract-parity` pins this Python mirror of the
-              # generated `SiteFeature` enum.
+              # generated `SiteFeature` enum and the duplicated project
+              # permission map.
               - "py/kontext-common/src/kontext/common/constants/site_features.py"
+              - "py/kontext-auth/src/kontext/auth/resources/security/project-permission-to-roles.json"
+              - "ts/common/src/resources/security/project-permission-to-roles.json"
               - "pyproject.toml"
               - "uv.lock"
               - "pnpm-lock.yaml"
+              - ".nvmrc"
               - ".github/workflows/ci.yml"
             wheel:
               - "app/**"
@@ -86,6 +91,8 @@ jobs:
               - "pyproject.toml"
               - "uv.lock"
               - "scripts/uv/build-kontext-studio-wheel.py"
+              - "scripts/uv/smoke-wheel.sh"
+              - ".nvmrc"
               - ".github/workflows/ci.yml"
             validations:
               - "AGENTS.md"
@@ -105,6 +112,9 @@ jobs:
               - "pnpm-workspace.yaml"
               - "eslint.config.js"
               - "tsconfig*.json"
+              - ".pre-commit-config.yaml"
+              - "desktop/scripts/**"
+              - ".nvmrc"
             docs:
               - "docs/**"
               - "docs-site/**"
@@ -114,6 +124,7 @@ jobs:
               - "app/src/types/routeTypes.ts"
               - "package.json"
               - "pnpm-lock.yaml"
+              - ".nvmrc"
               - ".github/workflows/ci.yml"
               - ".github/workflows/publish-docs.yml"
 
@@ -129,18 +140,11 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: 10.24.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
-          cache: "pnpm"
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          node-version-file: .nvmrc
 
       - name: Validate workspace graph
         run: pnpm run validate:workspace-graph
@@ -154,6 +158,9 @@ jobs:
       - name: Validate environment docs
         run: pnpm run validate:env-docs
 
+      - name: Validate tool pins
+        run: pnpm run validate:tool-pins
+
   typescript-lint:
     name: TypeScript lint
     runs-on: ubuntu-latest
@@ -166,13 +173,11 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: 10.24.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
+          node-version-file: .nvmrc
           cache: "pnpm"
           cache-dependency-path: pnpm-lock.yaml
 
@@ -206,13 +211,11 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: 10.24.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
+          node-version-file: .nvmrc
           cache: "pnpm"
           cache-dependency-path: pnpm-lock.yaml
 
@@ -247,13 +250,11 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: 10.24.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
+          node-version-file: .nvmrc
           cache: "pnpm"
           cache-dependency-path: pnpm-lock.yaml
 
@@ -342,8 +343,8 @@ jobs:
 
       - name: Run tests with coverage
         # `[tool.coverage.report] fail_under` enforces a conservative floor that
-        # ratchets upward as the suite grows; see the coverage job for details.
-        run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=40
+        # ratchets upward as the suite grows; see pyproject.toml for details.
+        run: uv run pytest --cov --cov-report=term-missing
 
   generated-code:
     name: Generated code freshness
@@ -357,13 +358,11 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: 10.24.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
+          node-version-file: .nvmrc
           cache: "pnpm"
           cache-dependency-path: pnpm-lock.yaml
 
@@ -415,13 +414,11 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: 10.24.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22.23.4
+          node-version-file: .nvmrc
           cache: "pnpm"
           cache-dependency-path: pnpm-lock.yaml
 
@@ -478,12 +475,5 @@ jobs:
           print(f"Wheel contains {len(names)} entries including the local server and app assets.")
           PY
 
-      - name: Install wheel with uv tool install
-        run: |
-          WHEEL=$(ls dist/python/kontext_studio-*.whl | head -n1)
-          uv tool install --force "$WHEEL"
-
-      - name: Smoke test CLI entry points
-        run: |
-          kontext --help
-          kontext serve --help
+      - name: Smoke test wheel install and CLI entry points
+        run: bash scripts/uv/smoke-wheel.sh

@@ -1,11 +1,6 @@
 import { theme, type ThemeConfig } from "antd";
 import { tokens } from "./tokens";
 
-export const getThemeTokens = () => {
-   const { token } = theme.useToken();
-   return token;
-};
-
 export const createThemeConfig = (isDark: boolean): ThemeConfig => {
    const { darkAlgorithm, defaultAlgorithm } = theme;
    const algorithm = isDark ? [darkAlgorithm] : defaultAlgorithm;
@@ -80,47 +75,5 @@ export const createThemeConfig = (isDark: boolean): ThemeConfig => {
             colorBgTitle: "transparent"
          }
       } as ThemeConfig["components"]
-   };
-};
-
-export const getThemeStyles = (isDark = false) => {
-   const t = isDark ? tokens.dark : tokens.light;
-   return {
-      colorPrimary: t.primary,
-      colorSuccess: t.success,
-      colorError: t.error,
-      colorWarning: t.warning,
-      colorInfo: t.info,
-      colorBgContainer: t.bgContainer,
-      colorBgElevated: t.bgElevated,
-      colorBgLayout: t.bgLayout,
-      colorBgSpotlight: t.bgSpotlight,
-      colorBorder: t.border,
-      colorBorderSecondary: t.borderSecondary,
-      colorText: isDark ? "rgba(255, 255, 255, 0.85)" : "rgba(0, 0, 0, 0.88)",
-      colorTextSecondary: isDark
-         ? "rgba(255, 255, 255, 0.65)"
-         : "rgba(0, 0, 0, 0.65)",
-      colorTextTertiary: isDark
-         ? "rgba(255, 255, 255, 0.45)"
-         : "rgba(0, 0, 0, 0.45)",
-      colorTextDisabled: isDark
-         ? "rgba(255, 255, 255, 0.25)"
-         : "rgba(0, 0, 0, 0.25)",
-      borderRadius: tokens.shared.borderRadius,
-      borderRadiusLG: tokens.shared.borderRadiusLG,
-      borderRadiusSM: tokens.shared.borderRadiusSM,
-      fontSizeSM: 12,
-      fontSize: 14,
-      fontSizeLG: 16,
-      lineHeight: 1.5715,
-      margin: 16,
-      marginSM: 8,
-      marginLG: 24,
-      padding: 16,
-      paddingSM: 12,
-      paddingLG: 24,
-      boxShadow: "none",
-      boxShadowSecondary: "none"
    };
 };

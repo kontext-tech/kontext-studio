@@ -6,8 +6,6 @@ const rootDir = process.cwd();
 const tsRoot = path.join(rootDir, "ts");
 const require = createRequire(import.meta.url);
 
-const referenceAllowlist = new Map([["site", new Set()]]);
-
 function loadTypeScript() {
    const candidates = [
       () => require("typescript"),
@@ -28,6 +26,53 @@ function loadTypeScript() {
 
 const ts = loadTypeScript();
 
+function stripJsonComments(source) {
+   // Remove // and /* */ comments only outside string literals: tsconfig
+   // path aliases such as "@kontext-tech/i18n/*" contain slash-star text.
+   let output = "";
+   let inString = false;
+   let escaped = false;
+   for (let index = 0; index < source.length; index += 1) {
+      const char = source[index];
+      if (inString) {
+         output += char;
+         if (escaped) {
+            escaped = false;
+         } else if (char === "\\") {
+            escaped = true;
+         } else if (char === '"') {
+            inString = false;
+         }
+         continue;
+      }
+      if (char === '"') {
+         inString = true;
+         output += char;
+         continue;
+      }
+      if (char === "/" && source[index + 1] === "/") {
+         while (index < source.length && source[index] !== "\n") {
+            index += 1;
+         }
+         if (index < source.length) output += source[index];
+         continue;
+      }
+      if (char === "/" && source[index + 1] === "*") {
+         index += 2;
+         while (
+            index < source.length &&
+            !(source[index] === "*" && source[index + 1] === "/")
+         ) {
+            index += 1;
+         }
+         index += 1;
+         continue;
+      }
+      output += char;
+   }
+   return output;
+}
+
 function parseJsonc(filePath) {
    if (ts) {
       const raw = fs.readFileSync(filePath, "utf8");
@@ -45,9 +90,8 @@ function parseJsonc(filePath) {
    }
 
    const raw = fs.readFileSync(filePath, "utf8");
-   const withoutBlockComments = raw.replace(/\/\*[\s\S]*?\*\//g, "");
-   const withoutLineComments = withoutBlockComments.replace(/^\s*\/\/.*$/gm, "");
-   const withoutTrailingCommas = withoutLineComments.replace(/,(\s*[}\]])/g, "$1");
+   const withoutComments = stripJsonComments(raw);
+   const withoutTrailingCommas = withoutComments.replace(/,(\s*[}\]])/g, "$1");
    return JSON.parse(withoutTrailingCommas);
 }
 
@@ -140,17 +184,11 @@ for (const pkg of packages.values()) {
 
    referenceGraph.set(pkg.dir, [...referencedDirs].sort());
 
-   const allowedExtraReferences = referenceAllowlist.get(pkg.dir) ?? new Set();
-
    const missingReferences = [...dependencyDirs]
       .filter((dependencyDir) => !referencedDirs.has(dependencyDir))
       .sort();
    const extraReferences = [...referencedDirs]
-      .filter(
-         (referenceDir) =>
-            !dependencyDirs.has(referenceDir) &&
-            !allowedExtraReferences.has(referenceDir)
-      )
+      .filter((referenceDir) => !dependencyDirs.has(referenceDir))
       .sort();
 
    if (missingReferences.length > 0) {

@@ -19,7 +19,6 @@ from kontext.query.jobs.initialize_session_job import (
 )
 from kontext.schema import (
     CreateQuerySessionRequest,
-    ExecutionRunModel,
     JobTriggerType,
     PaginatedListOfQuerySessionModel,
     QueryEngineType,
@@ -128,26 +127,6 @@ async def initialize_session_sync(
         job_run_id=str(job_run_id),
         error_message=poll_result.error_message or "Session initialization failed",
     )
-
-
-async def initialize_session_async(
-    *,
-    request: SessionInitRequest,
-    access_context: QueryAccessContext,
-) -> ExecutionRunModel:
-    _validate_project_match(request=request, access_context=access_context)
-
-    session_vm = _get_session_for_execution(request=request, access_context=access_context)
-    if session_vm.status == QuerySessionStatus.ACTIVE:
-        raise QueryServiceError(409, f"Session {request.session_id} is already active")
-
-    job_run = await _create_session_initialization_run(
-        request=request,
-        session_engine_type=session_vm.engine_type,
-        user_id=access_context.user_id,
-        actor_label=access_context.actor_label,
-    )
-    return _EXECUTION_LIFECYCLE.project_job_run(job_run)
 
 
 def list_query_sessions(

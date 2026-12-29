@@ -1,13 +1,16 @@
-"""
-DuckDB utility functions for query engine management.
-"""
+"""Shared DuckDB resource-guard configuration for the query engine and jobs."""
+
+from __future__ import annotations
 
 import os
 import tempfile
-
-import duckdb
+from typing import Protocol
 
 from kontext.common.constants import QueryConstants
+
+
+class _ExecutableConnection(Protocol):
+    def execute(self, query: str) -> object: ...
 
 
 def _default_temp_directory() -> str:
@@ -20,16 +23,14 @@ def _default_temp_directory() -> str:
 
 
 def get_duckdb_config() -> dict:
-    """
-    Get the recommended DuckDB configuration dictionary for connections.
+    """Get the recommended DuckDB configuration dictionary for connections.
 
     Includes:
     - extension_directory from KONTEXT_EXTENSIONS_DIR
     - memory_limit / threads / temp_directory resource guards
     """
-    config: dict[str, str] = {}
+    config: dict = {}
 
-    # Set extension directory if configured via environment
     ext_dir = os.environ.get("KONTEXT_EXTENSIONS_DIR")
     if ext_dir and os.path.exists(ext_dir):
         config["extension_directory"] = ext_dir
@@ -43,14 +44,8 @@ def get_duckdb_config() -> dict:
     return config
 
 
-def configure_duckdb_engine(connection: duckdb.DuckDBPyConnection) -> None:
-    """
-    Apply common configuration settings to a DuckDB connection.
-
-    Handles:
-    - Setting default thread count
-    - Bounding memory usage and configuring a spill directory
-    """
+def configure_duckdb_engine(connection: _ExecutableConnection) -> None:
+    """Apply the common threads/memory/spill guards to a DuckDB connection."""
     connection.execute(f"SET threads={QueryConstants.DUCKDB_MAX_THREADS}")
     connection.execute(f"SET memory_limit='{QueryConstants.DUCKDB_MEMORY_LIMIT}'")
     temp_dir = _default_temp_directory().replace("'", "''")

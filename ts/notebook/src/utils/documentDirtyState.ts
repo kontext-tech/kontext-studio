@@ -92,7 +92,7 @@ const normalizeBlocks = (
       };
    });
 
-export const normalizeNotebookForDirtyState = ({
+const normalizeNotebookForDirtyState = ({
    title,
    metadata,
    blocks

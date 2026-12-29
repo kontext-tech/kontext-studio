@@ -34,6 +34,7 @@ Those layers are complementary, not competing:
 | `kontext-query` | Query sessions and query orchestration | Query submission, session services, SQL validation, session storage, the in-process query-session adapter | FastAPI routing, generic auth, importing `kontext-engine` |
 | `kontext-job` | Job framework and durable run orchestration | Job contracts, context, registry, execution, job definitions, run projection, events/logs, lifecycle, local adapters, DB claim transport | DuckDB engines, API bootstrap, home for domain jobs |
 | `kontext-engine` | In-process compute implementations | DuckDB engines, live-SQL engine, in-process dispatchers | Deployment bootstrap, API transport, importing `kontext-query`/`kontext-catalog` |
+| `kontext-map-data` | Offline map-data preparation and release packaging | Map-data build/publish pipeline and manifest generation | Query execution, API transport |
 | `kontext-kernel` | Separate-process Python execution topology | Execution contracts, validation policy, child harness, wire protocol, kernel manager/pool, runner backends | Deployment composition, other Kontext domain deps, provider selection |
 | `kontext-runtime` | Deployment composition/bootstrap | Provider/backend selection, local process composition, managed Python environment, startup glue | Domain logic, heavy compute engines, API router logic |
 | `kontext-api` | HTTP/SSE/WebSocket transport | Routers, dependencies, request/auth context, thin application services, transport mapping | Direct persistence internals in routers, heavy compute implementations |

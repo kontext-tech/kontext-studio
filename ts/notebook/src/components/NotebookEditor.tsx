@@ -1,23 +1,8 @@
 import { downloadBlob, logger } from "@kontext-tech/common";
 import { translate, useLocale, useTranslation } from "@kontext-tech/i18n";
 import type { ArtifactAction } from "@kontext-tech/schema";
-import {
-   type BlockAPI,
-   default as EditorJS,
-   type OutputData
-} from "@editorjs/editorjs";
-import {
-   EditOutlined,
-   ExportOutlined,
-   EyeOutlined,
-   ImportOutlined,
-   MoreOutlined,
-   PanelRightCloseOutlined,
-   PanelRightOpenOutlined,
-   PrinterOutlined,
-   SaveOutlined,
-   SettingOutlined
-} from "@kontext-tech/icons";
+import { default as EditorJS, type OutputData } from "@editorjs/editorjs";
+import { SaveOutlined } from "@kontext-tech/icons";
 import { ThemeProvider, useTheme } from "@kontext-tech/theme";
 import {
    ChartBlock,
@@ -42,7 +27,9 @@ import type {
    NotebookEditorProps,
    NotebookMetadata
 } from "@notebook/types/notebook";
+import { applyNotebookActionsToEditor } from "@notebook/utils/applyNotebookActions";
 import { convertToEditorJSFormat } from "@notebook/utils/documentConverter";
+import { NotebookEditorHeader } from "./NotebookEditorHeader";
 import {
    cleanupEditor,
    createUpdatedDocument,
@@ -54,19 +41,7 @@ import {
    hashString
 } from "@notebook/utils/documentDirtyState";
 import { sharedReactRoot } from "@notebook/utils/sharedReactRoot";
-import {
-   App,
-   Button,
-   Checkbox,
-   Drawer,
-   Dropdown,
-   Flex,
-   Input,
-   Layout,
-   Space,
-   theme,
-   Tooltip
-} from "antd";
+import { App, Drawer, Layout, theme } from "antd";
 import React, {
    useCallback,
    useEffect,
@@ -261,7 +236,6 @@ const findScrollContainer = (start: HTMLElement | null): HTMLElement | null => {
  * in the notebookDocumentStore and accessible to all SQL blocks in the document.
  *
  * @param instanceId - Required instance ID (must match parent's createInstance call)
- * @param document - Optional NotebookDocument to edit (deprecated, use store)
  * @param defaultTitle - Default title for new documents (defaults to "Untitled Notebook")
  * @param onSave - Callback when document is saved
  * @param onExport - Callback when document is exported
@@ -280,7 +254,6 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    saveButtonIcon = <SaveOutlined />,
    enableSqlBlock: enableDataBlocks = false,
    enableChartBlock: enableChartBlocks = false,
-   includeFrontmatter: _includeFrontmatter = true,
    showArticleMetadata = false,
    showSaveAsDraft = true,
    defaultTitle,
@@ -1277,227 +1250,13 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
             // Suppress our own onchange to avoid feedback loops
             suppressEditorOnChangeRef.current = true;
 
-            const getBlockIndexSafe = (cid: string): number => {
-               try {
-                  // Check existence first to avoid console console errors from getBlockIndex
-                  const block = editor.blocks.getById(cid);
-                  if (!block) return -1;
-                  return editor.blocks.getBlockIndex(cid);
-               } catch {
-                  return -1;
-               }
-            };
-
-            for (const action of actionsToProcess) {
-               try {
-                  switch (action.actionType) {
-                     case "upsertBlock": {
-                        const { cid, blockType, data, position } =
-                           action.payload;
-
-                        // Check if block exists
-                        const blockIndex = getBlockIndexSafe(cid);
-
-                        if (blockIndex !== -1) {
-                           // 1. Check if type changed
-                           const blockCount = editor.blocks.getBlocksCount();
-                           const existingBlock =
-                              blockIndex >= 0 && blockIndex < blockCount
-                                 ? editor.blocks.getBlockByIndex(blockIndex)
-                                 : null;
-
-                           const currentType = (existingBlock as BlockAPI)
-                              ?.name;
-
-                           if (
-                              existingBlock &&
-                              currentType &&
-                              currentType !== blockType
-                           ) {
-                              logger.debug(
-                                 `[NotebookEditor] Block type changed from ${currentType} to ${blockType}, replacing...`
-                              );
-                              editor.blocks.delete(blockIndex);
-                              await editor.blocks.insert(
-                                 blockType,
-                                 data,
-                                 {},
-                                 position ?? blockIndex,
-                                 true,
-                                 false,
-                                 cid
-                              );
-                           } else {
-                              // 2. Update data
-                              try {
-                                 // Check if block exists before update to prevent errors
-                                 const currentIdx = getBlockIndexSafe(cid);
-                                 if (currentIdx !== -1) {
-                                    await editor.blocks.update(cid, data);
-                                 }
-                              } catch (updateErr) {
-                                 // Ignore update errors as they can occur during rapid changes
-                                 logger.debug(
-                                    `[NotebookEditor] Checked failed update for block ${cid}:`,
-                                    updateErr
-                                 );
-                              }
-
-                              // 3. Update position if needed
-                              if (position !== undefined && position !== null) {
-                                 const currentIdx = getBlockIndexSafe(cid);
-                                 if (
-                                    currentIdx !== -1 &&
-                                    currentIdx !== position
-                                 ) {
-                                    const blockCount =
-                                       editor.blocks.getBlocksCount();
-                                    const maxIndex = Math.max(
-                                       0,
-                                       blockCount - 1
-                                    );
-                                    const nextIdx = Math.max(
-                                       0,
-                                       Math.min(position, maxIndex)
-                                    );
-
-                                    // Validate indices before calling move (EditorJS throws if out of bounds)
-                                    if (
-                                       currentIdx >= 0 &&
-                                       currentIdx < blockCount &&
-                                       nextIdx >= 0 &&
-                                       nextIdx < blockCount
-                                    ) {
-                                       try {
-                                          // EditorJS: move(toIndex, fromIndex)
-                                          editor.blocks.move(
-                                             nextIdx,
-                                             currentIdx
-                                          );
-                                       } catch (moveErr) {
-                                          console.warn(
-                                             `[NotebookEditor] Move failed:`,
-                                             moveErr
-                                          );
-                                       }
-                                    }
-                                 }
-                              }
-                           }
-                        } else {
-                           // New block
-                           try {
-                              await editor.blocks.insert(
-                                 blockType,
-                                 data,
-                                 {},
-                                 position ?? editor.blocks.getBlocksCount(),
-                                 true,
-                                 false,
-                                 cid
-                              );
-                           } catch (insertError) {
-                              console.error(
-                                 `[NotebookEditor] Failed to insert block ${cid} (type: ${blockType}):`,
-                                 insertError
-                              );
-                           }
-                        }
-                        break;
-                     }
-                     case "patchBlockContent": {
-                        const { cid, field, value } = action.payload;
-                        if (!field) break;
-
-                        const blockIndex = getBlockIndexSafe(cid);
-
-                        const existingBlock =
-                           blockIndex !== -1
-                              ? editor.blocks.getBlockByIndex(blockIndex)
-                              : null;
-
-                        if (existingBlock) {
-                           try {
-                              const currentData = await existingBlock.save();
-                              if (currentData?.data) {
-                                 const idx = getBlockIndexSafe(cid);
-                                 if (idx !== -1) {
-                                    editor.blocks.update(cid, {
-                                       ...currentData.data,
-                                       [field]: value
-                                    });
-                                 }
-                              }
-                           } catch (err) {
-                              console.error(
-                                 `[NotebookEditor] Failed to patch block ${cid}:`,
-                                 err
-                              );
-                           }
-                        } else {
-                           console.warn(
-                              `[NotebookEditor] Cannot patch block ${cid}: not found`
-                           );
-                        }
-                        break;
-                     }
-                     case "removeBlock": {
-                        const { cid } = action.payload;
-                        const blockIndex = getBlockIndexSafe(cid);
-
-                        if (blockIndex !== -1) {
-                           editor.blocks.delete(blockIndex);
-                        } else {
-                           console.warn(
-                              `[NotebookEditor] Cannot remove block ${cid}: not found`
-                           );
-                        }
-                        break;
-                     }
-                     case "setBlockOutput": {
-                        // setBlockOutput is mostly for state, but some blocks (like SQL)
-                        // might need to refresh their UI if the output is passed in config.
-                        // For now, we update data to trigger block-internal re-renders.
-                        const { cid, outputs } = action.payload;
-
-                        const blockIndex = getBlockIndexSafe(cid);
-
-                        const existingBlock =
-                           blockIndex !== -1
-                              ? editor.blocks.getBlockByIndex(blockIndex)
-                              : null;
-
-                        if (existingBlock) {
-                           try {
-                              const currentData = await existingBlock.save();
-                              if (currentData?.data) {
-                                 const idx = getBlockIndexSafe(cid);
-                                 if (idx !== -1) {
-                                    editor.blocks.update(cid, {
-                                       ...currentData.data,
-                                       outputs
-                                    });
-                                 }
-                              }
-                           } catch (err) {
-                              console.error(
-                                 `[NotebookEditor] Failed to set block output for ${cid}:`,
-                                 err
-                              );
-                           }
-                        }
-                        break;
-                     }
-                  }
-               } catch (err) {
-                  console.error(
-                     "[NotebookEditor] Failed to apply incremental action:",
-                     action,
-                     err
-                  );
-                  // Force a full re-render on next structural change as recovery
-                  lastRenderedContent.current = null;
-               }
+            const succeeded = await applyNotebookActionsToEditor(
+               editor,
+               actionsToProcess
+            );
+            if (!succeeded) {
+               // Force a full re-render on next structural change as recovery
+               lastRenderedContent.current = null;
             }
 
             // Successfully processed these actions, remove them from store
@@ -1751,208 +1510,35 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
          className={`kontext-notebook-editor ${isDarkMode ? "dark" : ""}`}
       >
          {showHeader && (
-            <Flex
-               style={{
-                  background: token.colorBgContainer,
-                  minHeight: "var(--app-chrome-row-height, 56px)",
-                  padding: "0 var(--app-page-content-padding, 24px)",
-                  borderBottom: `1px solid ${token.colorBorder}`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  position: "sticky",
-                  top: 0,
-                  zIndex: 100,
-                  gap: token.paddingSM
-               }}
-            >
-               <div style={{ display: "flex", alignItems: "center", flex: 1 }}>
-                  {readonly || effectivePreviewMode ? (
-                     <div
-                        style={{
-                           fontSize: "16px",
-                           fontWeight: 600,
-                           padding: "4px 8px",
-                           marginRight: "16px",
-                           flex: 1,
-                           minWidth: 0,
-                           color: token.colorText,
-                           overflow: "hidden",
-                           textOverflow: "ellipsis",
-                           whiteSpace: "nowrap"
-                        }}
-                     >
-                        {document?.title || resolvedDefaultTitle}
-                     </div>
-                  ) : (
-                     <Input
-                        value={document?.title || ""}
-                        onChange={handleTitleChange}
-                        onBlur={handleTitleBlur}
-                        onPressEnter={(e) =>
-                           (e.target as HTMLInputElement).blur()
-                        }
-                        placeholder={resolvedDefaultTitle}
-                        disabled={readonly}
-                        onMouseEnter={() => setIsTitleHovered(true)}
-                        onMouseLeave={() => setIsTitleHovered(false)}
-                        style={{
-                           fontSize: "16px",
-                           fontWeight: 600,
-                           border: "none",
-                           boxShadow: "none",
-                           padding: "4px 8px",
-                           marginRight: "16px",
-                           borderRadius: token.borderRadius,
-                           flex: 1,
-                           minWidth: 0,
-                           color: token.colorText,
-                           transition: "background-color 0.2s ease-in-out",
-                           backgroundColor:
-                              isTitleHovered && !readonly
-                                 ? token.colorBgTextHover
-                                 : "transparent",
-                           overflow: "hidden",
-                           textOverflow: "ellipsis",
-                           whiteSpace: "nowrap"
-                        }}
-                     />
-                  )}
-               </div>
-               <Space size="middle">
-                  {showSaveButton && (
-                     <Button
-                        icon={saveButtonIcon}
-                        type="primary"
-                        onClick={handleSave}
-                        disabled={isEditorLoading || !isDirty}
-                     >
-                        {resolvedSaveButtonText}
-                     </Button>
-                  )}
-
-                  <Space size={4}>
-                     {showEditToggleButton && (
-                        <Tooltip
-                           title={
-                              effectivePreviewMode
-                                 ? t("editor.switchToEditMode")
-                                 : t("editor.switchToPreviewMode")
-                           }
-                        >
-                           <Button
-                              icon={
-                                 effectivePreviewMode ? (
-                                    <EditOutlined />
-                                 ) : (
-                                    <EyeOutlined />
-                                 )
-                              }
-                              type="text"
-                              onClick={handlePreviewToggle}
-                              disabled={isEditButtonDisabled}
-                              style={{ border: "none" }}
-                           />
-                        </Tooltip>
-                     )}
-                     {effectivePreviewMode && (
-                        <Tooltip title={t("editor.printOrSavePdf")}>
-                           <Button
-                              type="text"
-                              icon={<PrinterOutlined />}
-                              onClick={handlePrint}
-                              disabled={isEditorLoading}
-                              style={{ border: "none" }}
-                           />
-                        </Tooltip>
-                     )}
-                     {!effectivePreviewMode && sidebarMode === "sidebar" && (
-                        <Tooltip
-                           title={
-                              rightPanelOpen
-                                 ? t("editor.closeSidebar")
-                                 : t("editor.openSidebar")
-                           }
-                        >
-                           <Button
-                              type="text"
-                              icon={
-                                 rightPanelOpen ? (
-                                    <PanelRightCloseOutlined />
-                                 ) : (
-                                    <PanelRightOpenOutlined />
-                                 )
-                              }
-                              onClick={() => setRightPanelOpen(!rightPanelOpen)}
-                              style={{ border: "none" }}
-                           />
-                        </Tooltip>
-                     )}
-                     {!effectivePreviewMode && sidebarMode === "popup" && (
-                        <Tooltip title={t("editor.notebookSettings")}>
-                           <Button
-                              type="text"
-                              icon={<SettingOutlined />}
-                              onClick={() => setShowMetadataModal(true)}
-                              style={{ border: "none" }}
-                           />
-                        </Tooltip>
-                     )}
-                     {!effectivePreviewMode && (
-                        <Dropdown
-                           menu={{
-                              items: [
-                                 {
-                                    key: "import-notebook",
-                                    label: t("editor.importNotebook"),
-                                    icon: <ImportOutlined />,
-                                    onClick: handleNotebookImport,
-                                    disabled: isEditorLoading || readonly
-                                 },
-                                 {
-                                    key: "toggle-sidebar-mode",
-                                    label: (
-                                       <Checkbox
-                                          checked={sidebarMode === "sidebar"}
-                                          onChange={(e) =>
-                                             setSidebarMode(
-                                                e.target.checked
-                                                   ? "sidebar"
-                                                   : "popup",
-                                                instanceId || "default"
-                                             )
-                                          }
-                                       >
-                                          {t("editor.dockSidebar")}
-                                       </Checkbox>
-                                    )
-                                 },
-                                 {
-                                    type: "divider"
-                                 },
-                                 {
-                                    key: "export-notebook",
-                                    label: t("editor.exportNotebook"),
-                                    icon: <ExportOutlined />,
-                                    onClick: handleExport,
-                                    disabled: isEditorLoading || readonly
-                                 }
-                              ]
-                           }}
-                           trigger={["click"]}
-                           placement="bottomRight"
-                        >
-                           <Button
-                              type="text"
-                              icon={<MoreOutlined />}
-                              disabled={isEditorLoading}
-                              style={{ border: "none" }}
-                           />
-                        </Dropdown>
-                     )}
-                  </Space>
-               </Space>
-            </Flex>
+            <NotebookEditorHeader
+               titleValue={document?.title || ""}
+               fallbackTitle={resolvedDefaultTitle}
+               readonly={readonly}
+               effectivePreviewMode={effectivePreviewMode}
+               isEditorLoading={isEditorLoading}
+               isTitleHovered={isTitleHovered}
+               showSaveButton={showSaveButton}
+               isDirty={isDirty}
+               saveButtonIcon={saveButtonIcon}
+               saveButtonText={resolvedSaveButtonText}
+               showEditToggleButton={showEditToggleButton}
+               isEditButtonDisabled={isEditButtonDisabled}
+               rightPanelOpen={rightPanelOpen}
+               sidebarMode={sidebarMode}
+               onTitleChange={handleTitleChange}
+               onTitleBlur={handleTitleBlur}
+               onTitleHoverChange={setIsTitleHovered}
+               onSave={handleSave}
+               onPreviewToggle={handlePreviewToggle}
+               onPrint={handlePrint}
+               onToggleRightPanel={() => setRightPanelOpen(!rightPanelOpen)}
+               onOpenMetadata={() => setShowMetadataModal(true)}
+               onImport={handleNotebookImport}
+               onExport={handleExport}
+               onSidebarModeChange={(mode) =>
+                  setSidebarMode(mode, instanceId || "default")
+               }
+            />
          )}
 
          <Layout

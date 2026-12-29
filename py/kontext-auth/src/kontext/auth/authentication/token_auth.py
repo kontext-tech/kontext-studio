@@ -33,7 +33,7 @@ class TokenAuthConfig(KontextBaseModel):
             # Use the same logic as ApiServiceFactory for consistency
             api_base_url = os.getenv(
                 ApiEnvVars.INTERNAL_API_URL,
-                os.getenv(ApiEnvVars.INTERNAL_API_URL, ApiEnvVars.DEFAULT_API_URL),
+                os.getenv(ApiEnvVars.PUBLIC_API_URL, ApiEnvVars.DEFAULT_API_URL),
             )
 
         return cls(

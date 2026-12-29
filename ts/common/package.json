@@ -51,15 +51,11 @@
          "types": "./dist/stores/*.d.ts",
          "import": "./dist/stores/*.js"
       },
-      "./assets": {
-         "types": "./dist/assets/index.d.ts",
-         "import": "./dist/assets/index.js"
-      },
       "./assets/*": "./dist/assets/*",
       "./resources/*": "./dist/resources/*"
    },
    "scripts": {
-      "build": "pnpm run type-check && tsc --build && node scripts/sync-assets.mjs",
+      "build": "node ../../scripts/clean-dist.mjs dist tsconfig.tsbuildinfo && tsc --build && node scripts/sync-assets.mjs",
       "type-check": "tsc --noEmit",
       "test": "jest",
       "dev": "tsc --watch",
@@ -79,17 +75,17 @@
       "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "date-fns": "^4.4.0",
-      "lucide": "1.94.0",
+      "lucide": "catalog:",
       "openapi-fetch": "^0.17.0",
-      "zustand": "^5.1.0"
+      "zustand": "catalog:"
    },
    "devDependencies": {
-      "@types/jest": "^30.0.0",
-      "@types/node": "^26.6.12",
-      "eslint": "^10.17.0",
-      "jest": "^30.5.2",
-      "ts-jest": "^29.4.15",
-      "typescript": "~6.0.3"
+      "@types/jest": "catalog:",
+      "@types/node": "catalog:",
+      "eslint": "catalog:",
+      "jest": "catalog:",
+      "ts-jest": "catalog:",
+      "typescript": "catalog:"
    },
    "files": [
       "dist"

@@ -3,7 +3,6 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
-from dataclasses import dataclass
 from pathlib import Path
 
 from .manifest import Manifest
@@ -15,17 +14,6 @@ MANIFEST_FILENAME = "manifest.json"
 
 class PublishingError(RuntimeError):
     """Raised when map data cannot be packaged into release assets."""
-
-
-@dataclass(frozen=True)
-class LevelPublication:
-    key: str
-    asset: str
-    sha256: str
-    bytes: int
-    etag: str
-    source_version: str
-    feature_count: int
 
 
 def level_asset_name(source_code: str, level_name: str) -> str:

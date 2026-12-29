@@ -7,10 +7,7 @@
          "ts-jest",
          {
             "useESM": true,
-            "tsconfig": {
-               "ignoreDeprecations": "6.0",
-               "types": ["node", "jest"]
-            }
+            "tsconfig": "tsconfig.test.json"
          }
       ]
    },

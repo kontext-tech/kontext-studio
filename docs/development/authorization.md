@@ -55,7 +55,10 @@ public API contract and stay stable across deployments.
 | `reader` | Read-only access to project content. |
 
 Role-to-permission mapping
-([`project-permission-to-roles.json`](../../py/kontext-auth/src/kontext/auth/resources/security/project-permission-to-roles.json)):
+([`project-permission-to-roles.json`](../../py/kontext-auth/src/kontext/auth/resources/security/project-permission-to-roles.json)).
+This Python copy is the server-enforced source of truth; the frontend mirror
+at `ts/common/src/resources/security/project-permission-to-roles.json` must
+stay byte-identical, and `check-contract-parity` fails on drift.
 
 | Permission | Roles |
 | --- | --- |

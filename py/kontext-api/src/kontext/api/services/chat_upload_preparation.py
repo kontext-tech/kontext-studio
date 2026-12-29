@@ -18,6 +18,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from pydantic.alias_generators import to_camel
 
+from kontext.common.utils.text_utils import optional_str
 from kontext.file.lakehouse_ingest_models import LakehouseIngestResultData
 from kontext.jobs import parse_engine_metadata_json
 from kontext.schema import (
@@ -69,15 +70,8 @@ def parse_payload_model[TModel: BaseModel](
         return None
 
 
-def _as_optional_str(value: Any) -> str | None:
-    if value is None:
-        return None
-    text = str(value).strip()
-    return text or None
-
-
 def as_optional_uuid_str(value: Any) -> str | None:
-    text = _as_optional_str(value)
+    text = optional_str(value)
     if text is None:
         return None
     try:
@@ -121,12 +115,12 @@ class _LooseChatUploadPreparationFailure(BaseModel):
     @field_validator("file_id", "filename", "code", mode="before")
     @classmethod
     def _coerce_optional_text(cls, value: Any) -> str | None:
-        return _as_optional_str(value)
+        return optional_str(value)
 
     @field_validator("error", mode="before")
     @classmethod
     def _coerce_error(cls, value: Any) -> str:
-        return _as_optional_str(value) or "Upload preparation failed"
+        return optional_str(value) or "Upload preparation failed"
 
 
 def _parse_chat_upload_accepted_files(
@@ -181,7 +175,7 @@ class ChatUploadPreparationMetadata(BaseModel):
     @field_validator("internal_catalog_connection_id", mode="before")
     @classmethod
     def _coerce_connection_id(cls, value: Any) -> str | None:
-        return _as_optional_str(value)
+        return optional_str(value)
 
     @field_validator("accepted_files", mode="before")
     @classmethod

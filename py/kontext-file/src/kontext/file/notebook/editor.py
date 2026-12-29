@@ -19,8 +19,6 @@ from kontext.schema import (
     CodeBlockData,
     CodeExecutionOutput,
     DataRef,
-    FileModel,
-    FileUploadResponse,
     InlineData,
     NotebookBlock,
     NotebookDocument,
@@ -31,9 +29,7 @@ from kontext.schema import (
     NotebookUpdateMetadataActionPayload,
     NotebookUpsertBlockAction,
     NotebookUpsertBlockActionPayload,
-    QueryResponse,
     SqlBlock,
-    TriggerActorModel,
 )
 
 _UNSET = object()
@@ -345,152 +341,6 @@ class NotebookEditor:
         return self.notebook.blocks
 
     # Data table management (SQL execution)
-    async def execute_sql_block(
-        self,
-        block_id: str,
-        project_id: str,
-        session_id: str | None = None,
-        triggered_by: TriggerActorModel | None = None,
-    ) -> QueryResponse:
-        """
-        Execute the SQL in a SQL block using QuerySessionService and update
-        the data tables.
-
-        Args:
-            block_id: ID of the SQL block
-            project_id: Project ID for the query session
-            session_id: Optional session ID to reuse
-            triggered_by: Optional trigger source (e.g., "Agent", "UI:{userId}")
-
-        Returns:
-            QueryResponse with execution results containing:
-            - results: List of Result objects with columns, rows, metadata
-            - totalExecutionTimeMs: Total execution time
-            - success: Whether execution was successful
-            - errorMessage: Error message if execution failed
-        """
-        self.logger.info(
-            f"Starting SQL block execution: block_id={block_id}, "
-            f"project_id={project_id}, session_id={session_id}"
-        )
-
-        if not self.query_session_service:
-            self.logger.error("QuerySessionService not provided - cannot execute SQL block")
-            raise ValueError("QuerySessionService not provided. Cannot execute SQL block.")
-
-        block = self.get_block(block_id)
-        if not block:
-            self.logger.error(f"Block not found: block_id={block_id}")
-            raise ValueError(f"Block {block_id} not found")
-
-        # Block from get_block is always wrapped
-        block_to_check = cast(Any, block.root)
-        if not isinstance(block_to_check, SqlBlock):
-            self.logger.error(
-                f"Block is not a SQL block: block_id={block_id}, block_type={type(block_to_check)}"
-            )
-            raise ValueError(f"Block {block_id} is not a SQL block")
-
-        self.logger.info(
-            f"Validated SQL block: block_id={block_id}, sql_length={len(block_to_check.data.code)}"
-        )
-
-        try:
-            # Execute query using QuerySessionService
-            self.logger.info(f"Executing SQL query for block: {block_id}")
-            query_response = await self.query_session_service.execute_sql_with_session_management(
-                project_id=project_id,
-                sql_query=block_to_check.data.code,
-                session_id=session_id,
-                triggered_by=triggered_by,
-                store_result_as_resource=True,  # Store as resource for notebooks
-            )
-
-            self.logger.info(
-                f"SQL execution completed: success={query_response.success}, "
-                f"execution_time={query_response.total_execution_time_ms}ms"
-            )
-
-            # Only link the data table if execution was successful
-            if query_response.success:
-                ds_id_from_response = (
-                    str(query_response.data_id) if query_response.data_id else None
-                )
-
-                # Results are always stored as resources now
-                if ds_id_from_response:
-                    self.logger.info(
-                        "Query returned a data_table_id; linking block to "
-                        "resource-backed data table: "
-                        f"{ds_id_from_response}"
-                    )
-
-                    # Simply link the block to the resource ID
-                    # No need to load or store data-table content in notebook
-                    self._link_block_to_data_table(block_id, ds_id_from_response)
-
-                    self._update_modified()
-                else:
-                    self.logger.warning(
-                        "SQL execution succeeded but no data_table_id returned. "
-                        "This may indicate an empty result set."
-                    )
-
-                self.logger.info(f"SQL block execution completed successfully: block_id={block_id}")
-
-            else:
-                self.logger.warning(
-                    f"SQL execution failed: block_id={block_id}, "
-                    f"error={query_response.error_message}"
-                )
-
-            # Return the QueryResponse directly
-            return query_response
-        except Exception as e:
-            # Return error QueryResponse for consistent error handling
-            self.logger.error(
-                f"SQL block execution failed: block_id={block_id}, error={e!s}",
-                exc_info=True,
-            )
-            return QueryResponse(
-                result=None,
-                total_execution_time_ms=0,
-                success=False,
-                error_message=f"SQL execution failed: {e!s}",
-                data_id=None,
-            )
-
-    def _link_block_to_data_table(self, block_id: str, data_table_id: str) -> None:
-        """
-        Link a block to a data table by updating the block's data reference.
-
-        Args:
-            block_id: ID of the block to link
-            data_table_id: ID of the data table to link to
-        """
-        block = self.get_block(block_id)
-        if block:
-            # Block from get_block is always wrapped
-            block_to_check = block.root
-            if isinstance(block_to_check, SqlBlock):
-                block_to_check.data.data_ref = DataRef(data_id=data_table_id)
-                # Bind the df_N alias before the action payload is serialized
-                # so client surfaces see the name the block just acquired.
-                normalize_sql_aliases(self.notebook)
-                # Record action
-                self._pending_actions.append(
-                    ArtifactAction(
-                        root=NotebookUpsertBlockAction(
-                            sequence=self._next_action_sequence(),
-                            action_type="upsertBlock",
-                            payload=NotebookUpsertBlockActionPayload(
-                                cid=block_id,
-                                block_type=self._block_type_value(block_to_check.type),
-                                data=cast(Any, block_to_check.data).model_dump(by_alias=True),
-                            ),
-                        )
-                    )
-                )
 
     def validate_data_table_exists(self, data_table_id: str) -> bool:
         """
@@ -787,63 +637,6 @@ class NotebookEditor:
         self.notebook.modified = int(time.time() * 1000)
 
     # File service integration
-    async def create_notebook_file(
-        self, project_id: str, name: str | None = None
-    ) -> FileUploadResponse:
-        """
-        Create the current notebook as a file in the platform.
-
-        Args:
-            project_id: The project ID to create the notebook in
-            name: Optional name for the file (defaults to notebook title)
-
-        Returns:
-            FileUploadResponse containing the created file
-
-        Raises:
-            ValueError: If file_service is not provided or notebook validation fails
-        """
-        if not self.file_service:
-            raise ValueError("FileService not provided. Cannot create notebook file.")
-
-        # Validate notebook before saving
-        validation_errors = self.validate_notebook()
-        if validation_errors:
-            raise ValueError(f"Notebook validation failed. Errors: {', '.join(validation_errors)}")
-
-        file_name = name or self.notebook.title
-        return await self.file_service.create_notebook(
-            project_id=project_id, notebook=self.notebook, name=file_name
-        )
-
-    async def update_notebook_file(
-        self, project_id: str, file_id: str, name: str | None = None
-    ) -> FileModel:
-        """
-        Update an existing notebook file with the current notebook content.
-
-        Args:
-            project_id: The project ID for authorization
-            file_id: The file ID to update
-            name: Optional new name for the file
-
-        Returns:
-            FileModel of the updated file
-
-        Raises:
-            ValueError: If file_service is not provided or notebook validation fails
-        """
-        if not self.file_service:
-            raise ValueError("FileService not provided. Cannot update notebook file.")
-
-        # Validate notebook before saving
-        validation_errors = self.validate_notebook()
-        if validation_errors:
-            raise ValueError(f"Notebook validation failed. Errors: {', '.join(validation_errors)}")
-
-        return await self.file_service.update_notebook(
-            project_id=project_id, file_id=file_id, notebook=self.notebook, name=name
-        )
 
     # Validation
     def validate_notebook(self) -> list[str]:
@@ -901,25 +694,3 @@ class NotebookEditor:
         await self.file_service.update_notebook(
             project_id=project_id, file_id=file_id, notebook=self.notebook, name=name
         )
-
-    async def save_if_modified(
-        self, project_id: str, file_id: str, name: str | None = None
-    ) -> bool:
-        """
-        Save the notebook only if it has been modified since last save.
-
-        Args:
-            project_id: The project ID for authorization
-            file_id: The file ID to save to
-            name: Optional new name for the file
-
-        Returns:
-            True if saved, False if not modified
-
-        Raises:
-            ValueError: If file_service is not provided
-        """
-        # For now, always save since we don't track modification state
-        # In the future, we could add a dirty flag
-        await self.save_notebook(project_id, file_id, name)
-        return True

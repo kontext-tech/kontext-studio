@@ -13,7 +13,6 @@
    },
    "moduleNameMapper": {
       "^(\\.\\.?/.*)\\.js$": "$1",
-      "^@charts/(.*)$": "<rootDir>/src/$1",
       "^@kontext-tech/([^/]+)/(.*)$": "<rootDir>/../$1/src/$2",
       "^@kontext-tech/([^/]+)$": "<rootDir>/../$1/src/index.ts"
    },

@@ -51,7 +51,7 @@ const readNumber = (
       : undefined;
 };
 
-export const parseToolResult = (result: unknown): JsonRecord | null => {
+const parseToolResult = (result: unknown): JsonRecord | null => {
    if (typeof result === "string") {
       const trimmed = result.trim();
       if (!trimmed || trimmed === "null") {

@@ -1,5 +1,4 @@
-export { createThemeConfig, getThemeStyles, getThemeTokens } from "./antd";
-export { tailwindColors } from "./tailwind";
+export { createThemeConfig } from "./antd";
 export { ThemeMode } from "./themeMode";
 export {
    ThemeContext,
@@ -14,3 +13,8 @@ export {
 export { tokens } from "./tokens";
 export { useTheme } from "./useTheme";
 export { themeMenuItems, themeModeLabel } from "./themeMenuItems";
+export {
+   THEME_MODE_OPTIONS,
+   themeModeOption,
+   type ThemeModeOption
+} from "./themeModeOptions";

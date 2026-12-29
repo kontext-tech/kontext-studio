@@ -8,7 +8,8 @@ declared dependencies they never imported (``engine -> query``,
 or import.
 
 This test derives the real per-package import roots from ``src/kontext/<root>``
-and compares them against the declared ``kontext-*`` dependencies.
+and compares them against the declared ``kontext-*`` dependencies, and checks
+direct third-party imports against the declared distributions.
 
 Rules:
 
@@ -18,11 +19,16 @@ Rules:
   runtime graph for deployment.
 - ``ALLOWED_IMPLICIT`` lists the *known* violations that are intentionally
   retained. Add a package there only with an inline justification.
+- Direct third-party imports must be declared in ``dependencies`` or an
+  optional extra; ``ALLOWED_IMPLICIT_THIRD_PARTY`` pins the intentional
+  exceptions.
 """
 
 from __future__ import annotations
 
+import ast
 import re
+import sys
 import tomllib
 from pathlib import Path
 
@@ -37,6 +43,34 @@ ALLOWED_IMPLICIT: dict[str, set[str]] = {}
 #: ``kontext-runtime`` and ``kontext-studio`` are the composition roots;
 #: ``kontext-api`` is the hosted entrypoint with the same role.
 COMPOSITION_ROOTS = {"kontext-api", "kontext-studio", "kontext-runtime"}
+
+#: Import roots whose distribution name differs from the import name.
+_IMPORT_TO_DISTRIBUTION = {
+    "PIL": "pillow",
+    "cv2": "opencv-python",
+    "dateutil": "python-dateutil",
+    "docstring_parser": "docstring-parser",
+    "dotenv": "python-dotenv",
+    "fitz": "pymupdf",
+    "google": "google-genai",
+    "jwt": "pyjwt",
+    "pydantic_core": "pydantic-core",
+    "pydantic_settings": "pydantic-settings",
+    "pythonjsonlogger": "python-json-logger",
+    "shapefile": "pyshp",
+    "sklearn": "scikit-learn",
+    "yaml": "pyyaml",
+}
+
+#: Third-party import roots that are intentionally not declared dependencies.
+ALLOWED_IMPLICIT_THIRD_PARTY: dict[str, set[str]] = {
+    # The kernel runs in a managed runtime venv that installs these; imports
+    # are lazy and optional for the distribution itself.
+    "kontext-kernel": {"matplotlib", "pandas", "pyarrow"},
+    # pytest loads this plugin via the pytest11 entry point; pytest is test
+    # tooling pinned in the root dev group, not a runtime dependency.
+    "kontext-common": {"pytest"},
+}
 
 _IMPORT_ROOT_RE = re.compile(r"^\s*(?:from|import)\s+kontext\.([a-z_][a-z0-9_]*)", re.MULTILINE)
 
@@ -138,4 +172,80 @@ def test_allowlisted_violations_are_exhaustive() -> None:
         for root in allowed - still_missing:
             stale.append(f"{dist_name}: {root} is now declared; drop the entry")
 
+    assert not stale, "\n".join(stale)
+
+
+def _normalize_distribution(name: str) -> str:
+    return name.lower().replace("_", "-")
+
+
+def _distribution_for_import(root: str) -> str:
+    return _normalize_distribution(_IMPORT_TO_DISTRIBUTION.get(root, root))
+
+
+def _third_party_imports(package_dir: Path) -> set[str]:
+    """Top-level non-stdlib, non-kontext import roots in package source."""
+    roots: set[str] = set()
+    stdlib = sys.stdlib_module_names
+    for source in sorted((package_dir / "src").rglob("*.py")):
+        try:
+            tree = ast.parse(source.read_text(errors="ignore"))
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                names = [node.module] if node.level == 0 and node.module else []
+            else:
+                continue
+            for name in names:
+                top = name.split(".")[0]
+                if top != "kontext" and top not in stdlib:
+                    roots.add(top)
+    return roots
+
+
+def _declared_distributions(package_dir: Path) -> set[str]:
+    manifest = tomllib.loads((package_dir / "pyproject.toml").read_text())
+    project = manifest["project"]
+    requirement_lists = [project.get("dependencies", [])]
+    requirement_lists.extend(project.get("optional-dependencies", {}).values())
+    declared: set[str] = set()
+    for requirements in requirement_lists:
+        for requirement in requirements:
+            name = re.match(r"[A-Za-z0-9_.-]+", requirement)
+            if name:
+                declared.add(_normalize_distribution(name.group(0)))
+    return declared
+
+
+def test_declared_third_party_dependencies_match_source_imports() -> None:
+    packages = _workspace_packages()
+    problems: list[str] = []
+    for dist_name in sorted(packages):
+        package_dir = packages[dist_name]
+        declared = _declared_distributions(package_dir)
+        missing = sorted(
+            root
+            for root in _third_party_imports(package_dir)
+            if _distribution_for_import(root) not in declared
+            and root not in ALLOWED_IMPLICIT_THIRD_PARTY.get(dist_name, set())
+        )
+        if missing:
+            problems.append(f"{dist_name}: imports third-party {missing} without declaring them")
+    assert not problems, "\n".join(problems)
+
+
+def test_third_party_allowlist_is_exhaustive() -> None:
+    """Keep the third-party allowlist honest: entries must still be needed."""
+    packages = _workspace_packages()
+    stale: list[str] = []
+    for dist_name, allowed in ALLOWED_IMPLICIT_THIRD_PARTY.items():
+        package_dir = packages[dist_name]
+        declared = _declared_distributions(package_dir)
+        imported = _third_party_imports(package_dir)
+        for root in allowed:
+            if _distribution_for_import(root) in declared or root not in imported:
+                stale.append(f"{dist_name}: {root} is declared or unused; drop the entry")
     assert not stale, "\n".join(stale)

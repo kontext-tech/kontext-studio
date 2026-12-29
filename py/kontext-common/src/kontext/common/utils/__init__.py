@@ -11,12 +11,12 @@ from typing import TYPE_CHECKING
 
 _EXPORTS: dict[str, str] = {
     "poll_until": "async_utils",
-    "format_datetime_utc": "datetime_utils",
     "utc_now": "datetime_utils",
     "utc_now_iso": "datetime_utils",
     "is_local_dev_environment": "environment",
     "get_file_storage_path": "file_storage",
     "model_validate_stored": "json_compat",
+    "optional_str": "text_utils",
     "ALLOWED_PATHS_ENV": "path_policy",
     "PathAccessDeniedError": "path_policy",
     "ensure_within_allowed_roots": "path_policy",
@@ -26,7 +26,7 @@ _EXPORTS: dict[str, str] = {
 
 if TYPE_CHECKING:
     from .async_utils import poll_until
-    from .datetime_utils import format_datetime_utc, utc_now, utc_now_iso
+    from .datetime_utils import utc_now, utc_now_iso
     from .environment import is_local_dev_environment
     from .file_storage import get_file_storage_path
     from .json_compat import model_validate_stored
@@ -37,6 +37,7 @@ if TYPE_CHECKING:
         get_allowed_roots,
         is_within_allowed_roots,
     )
+    from .text_utils import optional_str
 
 
 def __getattr__(name: str):

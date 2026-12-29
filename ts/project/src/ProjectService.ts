@@ -17,22 +17,6 @@ export class ProjectService extends HttpApiService {
       super(authContext, errorHandler, customBasePath);
    }
 
-   async getUserProjects(filter?: string): Promise<ApiResult<ProjectModel[]>> {
-      return this.wrap(async () => {
-         const result = await this.createHostClient().getProjects({ filter });
-         return result.items || [];
-      });
-   }
-
-   async getProject(projectId: string): Promise<ApiResult<ProjectModel>> {
-      return this.wrap(async () => {
-         const result = await this.requestJson<ProjectModel>(
-            `/project/${encodeURIComponent(projectId)}`
-         );
-         return result;
-      });
-   }
-
    async createProject(
       project: CreateProjectRequest
    ): Promise<ApiResult<ProjectModel>> {
@@ -85,18 +69,6 @@ export class ProjectService extends HttpApiService {
          const result =
             await this.createHostClient().getProjectByCode(projectCode);
          return result;
-      });
-   }
-
-   async deleteProject(projectId: string): Promise<ApiResult<void>> {
-      return this.wrap(async () => {
-         await this.requestJson<void>(
-            `/project/${encodeURIComponent(projectId)}`,
-            {
-               method: "DELETE"
-            }
-         );
-         return undefined;
       });
    }
 

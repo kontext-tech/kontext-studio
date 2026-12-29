@@ -42,6 +42,7 @@ from .base import (
     parse_tool_arguments,
 )
 from .errors import extract_error_message, failed_from_exception
+from .stop_reasons import map_stop_reason
 
 if TYPE_CHECKING:
     from openai import AsyncAzureOpenAI, AsyncOpenAI
@@ -201,15 +202,6 @@ def extract_openai_usage(usage: object) -> ModelUsage | None:
     )
 
 
-def _map_stop_reason(raw: str | None, *, has_tool_calls: bool) -> ModelStopReason:
-    if raw is None:
-        return "tool_calls" if has_tool_calls else "stop"
-    mapped = _STOP_REASONS.get(raw.lower(), "stop")
-    if has_tool_calls and mapped == "stop":
-        return "tool_calls"
-    return mapped
-
-
 async def translate_chat_stream(
     stream: AsyncIterable[object],
 ) -> AsyncIterator[ModelStreamEvent]:
@@ -265,7 +257,14 @@ async def translate_chat_stream(
         )
     if usage is not None:
         yield usage
-    yield ModelCompleted(stop_reason=_map_stop_reason(finish_reason, has_tool_calls=bool(pending)))
+    yield ModelCompleted(
+        stop_reason=map_stop_reason(
+            finish_reason,
+            has_tool_calls=bool(pending),
+            mapping=_STOP_REASONS,
+            normalize=str.lower,
+        )
+    )
 
 
 class OpenAIClient:

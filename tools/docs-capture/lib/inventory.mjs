@@ -185,7 +185,3 @@ export function buildInventory() {
 export function serializeInventory(inventory) {
    return `${JSON.stringify(inventory, null, 2)}\n`;
 }
-
-export function readInventory() {
-   return JSON.parse(fs.readFileSync(new URL("../inventory.generated.json", import.meta.url)));
-}

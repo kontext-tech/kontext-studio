@@ -68,35 +68,6 @@ export type NotebookDocumentMetadata = z.infer<
 >;
 
 // ============================================================================
-// Data Table Content Schema (REMOVED - now in core/data.ts)
-// ============================================================================
-
-// ============================================================================
-// Data Table Schema (REMOVED - now in core/data.ts)
-// ============================================================================
-
-// ============================================================================
-// Validation Result Types
-// ============================================================================
-
-export const NotebookValidationErrorSchema = z
-   .object({
-      field: z.string().describe("Field path where validation failed"),
-      message: z.string().describe("Human-readable error message"),
-      code: z.string().optional().describe("Zod error code")
-   })
-   .describe("Individual validation error");
-
-export const NotebookValidationResultSchema = z
-   .object({
-      valid: z.boolean().describe("Whether validation passed"),
-      errors: z
-         .array(NotebookValidationErrorSchema)
-         .describe("Array of validation errors")
-   })
-   .describe("Validation result with error details");
-
-// ============================================================================
 // Type Exports
 // ============================================================================
 

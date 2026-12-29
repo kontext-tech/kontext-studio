@@ -14,15 +14,15 @@ members = [
     "py/kontext-file",
     "py/kontext-job",
     "py/kontext-kernel",
-    "py/kontext-map-data",
-    "py/kontext-studio",
     "py/kontext-llm",
+    "py/kontext-map-data",
     "py/kontext-okf",
     "py/kontext-project",
     "py/kontext-query",
     "py/kontext-runtime",
     "py/kontext-schema",
     "py/kontext-storage",
+    "py/kontext-studio",
 ]
 
 [tool.uv.sources]
@@ -50,8 +50,6 @@ kontext-storage = { workspace = true }
 [dependency-groups]
 dev = [
     "commitizen>=4.20.2,<5",
-    "fastapi[standard]>=0.168.3,<0.169.0",
-    "starlette>=1.11.2,<1.12.0",
     "pytest>=9.2.0,<9.3.0",
     "pytest-asyncio>=1.5.0,<1.6.0",
     "pytest-cov>=7.1.0,<8.0.0",
@@ -59,7 +57,6 @@ dev = [
     # hook resolve the same version from this file and the lockfile.
     "ruff==0.17.8",
     "pyright>=1.1.390,<2",
-    "setuptools>=84.2.1",
     # Optional provider SDKs (extras of kontext-llm). Distributions install
     # them only via the bedrock/gemini extras; the dev environment keeps them
     # so the model-client tests exercise the real SDK classes.
@@ -175,7 +172,7 @@ omit = [
 ]
 
 [tool.coverage.report]
-# The minimum overall line coverage required by CI (`coverage` job). This is an
+# The minimum overall line coverage required by CI (`python-test` job). This is an
 # intentionally conservative floor: it establishes the gate and ratchets upward
 # as the test suite grows, rather than failing today's build.
 fail_under = 40

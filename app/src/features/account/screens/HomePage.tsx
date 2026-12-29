@@ -2,7 +2,7 @@ import PageContainer from "@/components/layout/PageContainer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
-import { PAGE_SIZE_OPTIONS } from "@kontext-tech/common";
+import { PAGE_SIZE_OPTIONS, formatTimeAgo } from "@kontext-tech/common";
 import {
    ArrowRightOutlined,
    CheckCircleOutlined,
@@ -32,8 +32,6 @@ import {
    Typography,
    theme
 } from "antd";
-import dayjs from "dayjs";
-import relativeTime from "dayjs/plugin/relativeTime";
 import { useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import ProjectSettingsModal from "@/features/projects/components/ProjectSettingsModal";
@@ -43,8 +41,6 @@ import {
    useWorkspaceReadiness,
    type ReadinessItem
 } from "../hooks/useHomeData";
-
-dayjs.extend(relativeTime);
 
 const { Text } = Typography;
 
@@ -143,11 +139,6 @@ const HomePage = () => {
    };
 
    const openProject = (project: ProjectModel) => {
-      setCurrentProject(project);
-      navigate(getProjectChatPath(project));
-   };
-
-   const openProjectChat = (project: ProjectModel) => {
       setCurrentProject(project);
       navigate(getProjectChatPath(project));
    };
@@ -355,9 +346,9 @@ const HomePage = () => {
                         </span>
                         <span className="home-recent-card__meta">
                            {project.projectName} ·{" "}
-                           {dayjs(
+                           {formatTimeAgo(
                               session.dateModified ?? session.dateCreated
-                           ).fromNow()}
+                           )}
                         </span>
                      </span>
                      <ArrowRightOutlined className="home-recent-card__arrow" />
@@ -460,7 +451,7 @@ const HomePage = () => {
                      key={project.id}
                      project={project}
                      onOpenProject={openProject}
-                     onOpenChat={openProjectChat}
+                     onOpenChat={openProject}
                      onOpenSettings={openProjectSettings}
                   />
                ))}

@@ -126,15 +126,6 @@ for _definition in load_model_provider_definitions():
 del _definition, _kind, _adapter
 
 
-def get_provider_display_names() -> dict[str, str]:
-    return {
-        kind: display_name
-        for definition in load_model_provider_definitions()
-        if (kind := enum_value(definition.connection_kind))
-        and (display_name := definition.display_name)
-    }
-
-
 def get_connection_adapter_type(
     connection_kind: str | ModelConnectionKind | None,
 ) -> str | None:

@@ -45,7 +45,7 @@ export {
 export { validateChartConfig as validateChart } from "./schemas/validation";
 
 // Export converters (charts-specific utilities)
-export * from "./schemas/converters";
+export { convertChartConfig } from "./schemas/converters";
 
 // Export chart utilities
 export * from "./utils/chartExport";

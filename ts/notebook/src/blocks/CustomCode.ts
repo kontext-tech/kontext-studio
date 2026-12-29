@@ -9,7 +9,6 @@ import {
 import type { BlockPreviewProps } from "@notebook/types/notebook";
 import { normalizeCodeBlockData } from "@notebook/utils/codeBlock";
 import { createBlockId } from "@notebook/utils/coreUtils";
-import { sharedReactRoot } from "@notebook/utils/sharedReactRoot";
 import React from "react";
 import { type BaseBlockConfig, BaseReactBlock } from "./BaseReactBlock";
 
@@ -93,7 +92,7 @@ export class CustomCode extends BaseReactBlock {
       const currentDataString = JSON.stringify(this.data);
       if (this.lastRenderedData === currentDataString) return;
 
-      sharedReactRoot.removePortal(`${this.blockId}-main`);
+      this.removePortal("main");
 
       const MainComponent = React.createElement(CodeBlockComponent, {
          id: this.blockId,
@@ -105,11 +104,7 @@ export class CustomCode extends BaseReactBlock {
          ref: this.componentRef
       });
 
-      sharedReactRoot.createPortal(
-         `${this.blockId}-main`,
-         this.container,
-         MainComponent
-      );
+      this.createPortal("main", this.container, MainComponent);
 
       this.lastRenderedData = currentDataString;
    }
@@ -133,11 +128,7 @@ export class CustomCode extends BaseReactBlock {
    }
 
    destroy(): void {
-      sharedReactRoot.removePortal(`${this.blockId}-main`);
       super.destroy();
       this.container = null;
    }
-
-   /**
-    */
 }

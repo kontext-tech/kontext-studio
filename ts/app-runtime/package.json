@@ -26,20 +26,20 @@
       }
    },
    "scripts": {
-      "build": "tsc --build",
-      "type-check": "tsc --build && tsc --noEmit",
+      "build": "node ../../scripts/clean-dist.mjs dist tsconfig.tsbuildinfo && tsc --build",
+      "type-check": "tsc --noEmit",
       "dev": "tsc --watch"
    },
    "dependencies": {
       "@kontext-tech/common": "workspace:*",
-      "@tanstack/react-query": "^5.108.9",
-      "react": "^19.3.1"
+      "@tanstack/react-query": "catalog:"
    },
    "devDependencies": {
-      "@types/node": "^26.6.12",
-      "@types/react": "^19.3.4",
-      "react-router-dom": "^7.18.8",
-      "typescript": "~6.0.3"
+      "@types/node": "catalog:",
+      "@types/react": "catalog:",
+      "react-router-dom": "catalog:",
+      "typescript": "catalog:",
+      "react": "catalog:"
    },
    "peerDependencies": {
       "react": ">=18.3.1",

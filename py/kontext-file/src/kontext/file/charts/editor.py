@@ -177,20 +177,9 @@ class ChartEditor:
         self._file_id = chart_id  # Store file ID separately
         return chart_doc
 
-    def load_chart(self, chart: ChartDocument) -> None:
-        """Load an existing chart document for management."""
-        self.chart = chart
-
     def get_chart(self) -> ChartDocument | None:
         """Get the current chart document."""
         return self.chart
-
-    def update_name(self, name: str) -> None:
-        """Update the chart name."""
-        if not self.chart:
-            raise ValueError("No chart loaded")
-        self.chart.name = name
-        self._update_modified()
 
     def update_config(self, config: ChartConfig) -> None:
         """Update the chart configuration."""
@@ -213,46 +202,6 @@ class ChartEditor:
                 )
             )
         )
-
-    def set_data_ref(self, data_ref: DataRef, clear_embedded: bool = True) -> None:
-        """
-        Set a reference to an external data table.
-
-        This is typically used for larger result sets or SQL query outputs.
-        """
-        if not self.chart:
-            raise ValueError("No chart loaded")
-        self.chart.data_ref = data_ref
-        # Optionally clear embedded data to keep file lightweight
-        if clear_embedded:
-            self.chart.inline_data = None
-        self._update_modified()
-
-    def set_embedded_data(self, inline_data: InlineData) -> None:
-        """
-        Set embedded data directly in the chart.
-
-        This is typically used for small, static, or LLM-generated data tables.
-        Embedded data takes priority over dataRef during rendering.
-        """
-        if not self.chart:
-            raise ValueError("No chart loaded")
-        self.chart.inline_data = inline_data
-        self._update_modified()
-
-    def clear_data_ref(self) -> None:
-        """Clear the external data-table reference."""
-        if not self.chart:
-            raise ValueError("No chart loaded")
-        self.chart.data_ref = None
-        self._update_modified()
-
-    def clear_embedded_data(self) -> None:
-        """Clear the embedded data."""
-        if not self.chart:
-            raise ValueError("No chart loaded")
-        self.chart.inline_data = None
-        self._update_modified()
 
     def update_metadata(self, **kwargs) -> None:
         """
@@ -280,14 +229,6 @@ class ChartEditor:
         if not self.chart:
             return None
         return self.chart.metadata
-
-    def has_embedded_data(self) -> bool:
-        """Check if the chart has embedded data."""
-        return self.chart is not None and self.chart.inline_data is not None
-
-    def has_data_ref(self) -> bool:
-        """Check if the chart has a data-table reference."""
-        return self.chart is not None and self.chart.data_ref is not None
 
     def _update_modified(self) -> None:
         """Update the modified timestamp in metadata."""
@@ -338,27 +279,3 @@ class ChartEditor:
             if response and response.file:
                 self._file_id = response.file.id
                 self._loaded_from_service = True
-
-    def validate_chart(self) -> list[str]:
-        """
-        Validate the current chart.
-
-        Returns:
-            List of validation error messages (empty if valid)
-        """
-        errors = []
-
-        if not self.chart:
-            errors.append("No chart loaded")
-            return errors
-
-        if not self.chart.name or len(self.chart.name.strip()) == 0:
-            errors.append("Chart name is required")
-
-        if not self.chart.config:
-            errors.append("Chart configuration is required")
-
-        if not self.has_embedded_data() and not self.has_data_ref():
-            errors.append("Chart must have either embedded data or a data-table reference")
-
-        return errors

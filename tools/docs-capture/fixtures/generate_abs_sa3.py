@@ -10,7 +10,7 @@ resident population, Statistical Areas Level 3, Australia") of:
 
 Download the workbook to a directory of its own, then run:
 
-    .venv/bin/python tools/docs-capture/fixtures/generate_abs_sa3.py \
+    uv run python tools/docs-capture/fixtures/generate_abs_sa3.py \
         /path/to/32180DS0003_2001-25.xlsx
 
 The output CSV is committed. It is deterministic for a given workbook, and the

@@ -21,20 +21,12 @@ classifiers = [
 ]
 dependencies = [
     "kontext-common",
-    "pydantic>=2.14.4,<3.0.0",
     "pyyaml>=6.0.5",
     "kontext-schema",
 ]
 
 [project.urls]
 Repository = "https://github.com/kontext-tech/kontext-studio"
-
-[project.optional-dependencies]
-dev = [
-    "ruff",
-    "pytest",
-    "pytest-asyncio",
-]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/kontext"]

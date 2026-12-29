@@ -70,18 +70,10 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
-"**/tests/**" = [
-    "ARG",  # unused function arguments in test fixtures
-    "PLR2004", # magic values in tests
-    "S101", # use of assert in tests is expected
-]
 "__init__.py" = ["F401"]  # re-exporting symbols is the point of __init__.py
 
 [lint.isort]
 known-first-party = ["kontext"]
-
-[lint.pydocstyle]
-convention = "google"
 
 [format]
 # Match the line-length above so formatting and linting agree.

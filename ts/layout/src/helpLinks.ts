@@ -17,7 +17,7 @@ export interface HelpLink {
    description?: string;
 }
 
-export const getHelpLinks = (): HelpLink[] => [
+const getHelpLinks = (): HelpLink[] => [
    {
       key: "docs",
       icon: React.createElement(BookOutlined),

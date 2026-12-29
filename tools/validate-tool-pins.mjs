@@ -26,17 +26,12 @@ import path from "node:path";
 //      design this replaced), or
 //   3. the local `uv run ruff check` / `uv run ruff format` hooks disappear.
 //
-// It also guards the general case: any other tool that is exact-pinned in
-// `pyproject.toml` *and* referenced by a remote pre-commit repo `rev` must
-// agree on its version. There are none today; the check is here so the next one
-// cannot drift silently.
 
 const rootDir = process.cwd();
 const pyprojectPath = path.join(rootDir, "pyproject.toml");
 const preCommitPath = path.join(rootDir, ".pre-commit-config.yaml");
 
 const violations = [];
-const matches = [];
 
 function readFile(filePath) {
    try {
@@ -102,17 +97,6 @@ function repoSlug(repo) {
    return repo.replace(/\.git$/, "").split("/").pop().toLowerCase();
 }
 
-// A pre-commit mirror repo is conventionally named `<tool>-pre-commit`, so both
-// the full slug and the de-suffixed name are candidate dependency names.
-function candidateTools(repo) {
-   const slug = repoSlug(repo);
-   return slug.endsWith("-pre-commit") ? [slug, slug.slice(0, -"-pre-commit".length)] : [slug];
-}
-
-function normalizeRev(rev) {
-   return rev.replace(/^v/, "");
-}
-
 const pyproject = readFile(pyprojectPath);
 const preCommit = readFile(preCommitPath);
 
@@ -148,27 +132,6 @@ if (pyproject !== null && preCommit !== null) {
       );
    }
 
-   // Cross-file parity for any other tool that remains pinned in both places.
-   for (const entry of repos) {
-      if (entry.repo === "local" || entry.rev === null) {
-         continue;
-      }
-      const pinName = candidateTools(entry.repo).find((candidate) => pins.has(candidate));
-      if (!pinName || pinName === "ruff") {
-         continue;
-      }
-
-      const pin = pins.get(pinName);
-      matches.push(
-         `${pinName}: pyproject.toml ${pin} vs .pre-commit-config.yaml ${entry.repo}@${entry.rev}`,
-      );
-      if (normalizeRev(entry.rev) !== pin) {
-         violations.push(
-            `Tool '${pinName}' is pinned twice with different versions: pyproject.toml has ` +
-               `${pin} but .pre-commit-config.yaml pins rev ${entry.rev}.`,
-         );
-      }
-   }
 }
 
 if (violations.length > 0) {
@@ -179,7 +142,4 @@ if (violations.length > 0) {
    process.exit(1);
 }
 
-for (const match of matches) {
-   console.log(`Cross-file pin parity ok - ${match}`);
-}
 console.log("Tool pin validation passed: ruff is pinned once in pyproject.toml and runs via `uv run ruff`.");

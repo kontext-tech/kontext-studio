@@ -50,25 +50,32 @@ export const MapChart: React.FC<MapChartProps> = ({
    const { token } = theme.useToken();
    const { t } = useTranslation("chart");
    const { isDarkMode } = useTheme();
-   const [features, setFeatures] = useState<KontextFeature[] | null>(null);
-   const [loadError, setLoadError] = useState<{
-      message: string;
-      kind: "missingRelease" | "levelMissing" | "error";
+   const requestKey =
+      sourceCode && levelCode ? `${sourceCode}:${levelCode}` : null;
+   const [loaded, setLoaded] = useState<{
+      key: string;
+      features: KontextFeature[] | null;
+      error: {
+         message: string;
+         kind: "missingRelease" | "levelMissing" | "error";
+      } | null;
    } | null>(null);
 
    ensureMapChartStyles();
 
    useEffect(() => {
       let cancelled = false;
-      if (!sourceCode || !levelCode) {
+      if (!sourceCode || !levelCode || !requestKey) {
          return undefined;
       }
-      setFeatures(null);
-      setLoadError(null);
       loadTopologyFeatures(sourceCode, levelCode)
          .then((resolvedFeatures) => {
             if (!cancelled) {
-               setFeatures(resolvedFeatures);
+               setLoaded({
+                  key: requestKey,
+                  features: resolvedFeatures,
+                  error: null
+               });
             }
          })
          .catch((loadError: unknown) => {
@@ -79,19 +86,27 @@ export const MapChart: React.FC<MapChartProps> = ({
                      : loadError instanceof MapLevelUnavailableError
                        ? ("levelMissing" as const)
                        : ("error" as const);
-               setLoadError({
-                  kind,
-                  message:
-                     loadError instanceof Error
-                        ? loadError.message
-                        : String(loadError)
+               setLoaded({
+                  key: requestKey,
+                  features: null,
+                  error: {
+                     kind,
+                     message:
+                        loadError instanceof Error
+                           ? loadError.message
+                           : String(loadError)
+                  }
                });
             }
          });
       return () => {
          cancelled = true;
       };
-   }, [sourceCode, levelCode]);
+   }, [requestKey, sourceCode, levelCode]);
+
+   const current = loaded?.key === requestKey ? loaded : null;
+   const features = current?.features ?? null;
+   const loadError = current?.error ?? null;
 
    const metricRows = useMemo(() => {
       if (!data || !regionIdField || !valueField) {

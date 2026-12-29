@@ -13,7 +13,7 @@
       }
    },
    "scripts": {
-      "build": "pnpm run type-check && tsc --build",
+      "build": "node ../../scripts/clean-dist.mjs dist tsconfig.tsbuildinfo && tsc --build",
       "type-check": "tsc --noEmit",
       "dev": "tsc --watch",
       "lint": "eslint src/**/*.{ts,tsx}",
@@ -29,17 +29,17 @@
    "author": "Kontext Tech",
    "license": "MIT",
    "dependencies": {
-      "@ant-design/icons": "^6.3.4",
+      "@ant-design/icons": "catalog:",
       "@kontext-tech/common": "workspace:*",
-      "antd": "^6.7.4",
-      "lucide": "1.94.0",
-      "react": "^19.3.1"
+      "antd": "catalog:",
+      "lucide": "catalog:"
    },
    "devDependencies": {
-      "@types/node": "^26.6.12",
-      "@types/react": "^19.3.4",
-      "eslint": "^10.17.0",
-      "typescript": "~6.0.3"
+      "@types/node": "catalog:",
+      "@types/react": "catalog:",
+      "eslint": "catalog:",
+      "typescript": "catalog:",
+      "react": "catalog:"
    },
    "peerDependencies": {
       "react": ">=18.3.1"

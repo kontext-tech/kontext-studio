@@ -15,11 +15,8 @@
          "import": "./dist/vite/index.js",
          "types": "./dist/vite/index.d.ts"
       },
-      "./tsconfig/library-package": "./tsconfig/library-package.json",
       "./tsconfig/library-package.json": "./tsconfig/library-package.json",
-      "./tsconfig/react-app": "./tsconfig/react-app.json",
       "./tsconfig/react-app.json": "./tsconfig/react-app.json",
-      "./tsconfig/vite-node": "./tsconfig/vite-node.json",
       "./tsconfig/vite-node.json": "./tsconfig/vite-node.json"
    },
    "scripts": {
@@ -30,8 +27,9 @@
       "access": "public"
    },
    "devDependencies": {
-      "typescript": "~6.0.3",
-      "vite": "^8.4.4"
+      "typescript": "catalog:",
+      "vite": "catalog:",
+      "@types/node": "catalog:"
    },
    "peerDependencies": {
       "vite": "^7.0.0 || ^8.0.0"

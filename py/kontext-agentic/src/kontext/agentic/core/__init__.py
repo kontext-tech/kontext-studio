@@ -3,11 +3,9 @@
 from kontext.common.artifacts.provenance import build_data_identity_key
 
 from .artifacts import (
-    add_artifact_to_state,
     link_artifact_to_session,
 )
 from .client_policy import (
-    ToolCallClientPolicy,
     get_tool_call_client_policy,
     sanitize_chat_messages_for_client,
     should_emit_reasoning_to_client,
@@ -22,7 +20,6 @@ from .context import (
     ToolExecutionContext,
     agent_context_scope,
     get_session_state,
-    get_tool_context,
     get_tool_sidecar,
 )
 from .metadata import AgentDescriptor, AgentKind
@@ -69,19 +66,16 @@ __all__ = [
     "SharedArtifactDescriptor",
     "SharedSessionStore",
     "StreamOptions",
-    "ToolCallClientPolicy",
     "ToolCallable",
     "ToolExecutionContext",
     "ToolResultEntry",
     "ToolResultSidecar",
     "Toolkit",
-    "add_artifact_to_state",
     "agent_context_scope",
     "build_data_identity_key",
     "create_kontext_session_state",
     "get_session_state",
     "get_tool_call_client_policy",
-    "get_tool_context",
     "get_tool_sidecar",
     "link_artifact_to_session",
     "normalize_agent_kind",

@@ -1,15 +1,4 @@
-import {
-   AreaChartOutlined,
-   BarChartOutlined,
-   ChartNoAxesCombinedOutlined,
-   ColumnChartOutlined,
-   DashboardOutlined,
-   DotChartOutlined,
-   FilterOutlined,
-   GlobalOutlined,
-   LineChartOutlined,
-   PieChartOutlined
-} from "@kontext-tech/icons";
+import { createIconFromName } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
 import type { TabularData } from "@kontext-tech/schema";
 import { Card, Col, Input, Row, Select, Space, Typography, theme } from "antd";
@@ -27,23 +16,6 @@ import { createChartConfigComponent } from "./config";
 
 const { Text } = Typography;
 const { Option } = Select;
-
-// Helper function to get icon component by name
-const getChartIcon = (iconName: string) => {
-   const iconMap = {
-      LineChartOutlined: <LineChartOutlined />,
-      BarChartOutlined: <BarChartOutlined />,
-      ColumnChartOutlined: <ColumnChartOutlined />,
-      AreaChartOutlined: <AreaChartOutlined />,
-      PieChartOutlined: <PieChartOutlined />,
-      DotChartOutlined: <DotChartOutlined />,
-      ChartNoAxesCombinedOutlined: <ChartNoAxesCombinedOutlined />,
-      FilterOutlined: <FilterOutlined />,
-      DashboardOutlined: <DashboardOutlined />,
-      GlobalOutlined: <GlobalOutlined />
-   };
-   return iconMap[iconName as keyof typeof iconMap] || null;
-};
 
 export interface ChartBuilderProps {
    /** The chart block data to edit */
@@ -207,7 +179,9 @@ export const ChartBuilder: React.FC<ChartBuilderProps> = ({
                               ).map((key) => (
                                  <Option key={key} value={key}>
                                     <Space>
-                                       {getChartIcon(CHART_TYPE_ICONS[key])}
+                                       {createIconFromName(
+                                          CHART_TYPE_ICONS[key]
+                                       )}
                                        {getChartTypeName(key)}
                                     </Space>
                                  </Option>

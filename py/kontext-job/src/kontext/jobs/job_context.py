@@ -221,10 +221,3 @@ class JobContext:
     def remaining_time_minutes(self) -> float:
         """Get remaining time in minutes before timeout"""
         return max(0, self.timeout_minutes - self.elapsed_minutes)
-
-    async def check_timeout(self) -> None:
-        """Check for timeout and raise exception if exceeded"""
-        if self.is_timeout_exceeded:
-            error_msg = f"Job execution exceeded timeout of {self.timeout_minutes} minutes"
-            await self.log_error(error_msg)
-            raise TimeoutError(error_msg)

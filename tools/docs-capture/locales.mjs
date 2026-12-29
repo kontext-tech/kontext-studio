@@ -34,21 +34,8 @@ export const GUIDE_LOCALES = [
 
 export const DEFAULT_GUIDE_LOCALE = GUIDE_LOCALES[0];
 
-export function getGuideLocale(idOrLang) {
-   return GUIDE_LOCALES.find(
-      (locale) =>
-         locale.id === idOrLang ||
-         locale.lang === idOrLang ||
-         locale.starlightKey === idOrLang
-   );
-}
-
 export function localizedGuideDir(locale) {
    return path.join(docsDir, ...locale.sourceDir.split("/"));
-}
-
-export function localizedGuideAssetsDir(locale) {
-   return path.join(localizedGuideDir(locale), "assets");
 }
 
 export function localizedGuidePageFile(locale, slug) {
@@ -72,34 +59,9 @@ export function getStoryTranslation(story, locale) {
 }
 
 /**
- * Return a story with localized captions applied. Handlers and selectors are
- * shared: localized captions translate the guide prose, while screenshots use
- * the app state the story drives. Unknown or missing translations fall back to
- * the English caption.
+ * Resolve the localized caption for one story step, falling back to the story
+ * caption and finally the English caption.
  */
-export function localizeStory(story, locale) {
-   if (locale.id === DEFAULT_GUIDE_LOCALE.id) {
-      return story;
-   }
-
-   const translation = getStoryTranslation(story, locale);
-   if (!translation) {
-      return story;
-   }
-
-   const stepTranslations = translation.steps ?? {};
-   return {
-      ...story,
-      caption: translation.caption ?? story.caption,
-      steps: story.steps?.map((step) => {
-         const stepTranslation = stepTranslations[step.id];
-         return stepTranslation?.caption
-            ? { ...step, caption: stepTranslation.caption }
-            : step;
-      })
-   };
-}
-
 export function localizedStepCaption(story, step, locale) {
    if (locale.id === DEFAULT_GUIDE_LOCALE.id) {
       return step.caption;

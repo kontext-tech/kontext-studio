@@ -19,6 +19,7 @@
       "./ts/chat",
       "./ts/common",
       "./ts/file",
+      "./ts/i18n",
       "./ts/icons",
       "./ts/identity",
       "./ts/job",
@@ -124,6 +125,8 @@
    ],
    "python.analysis.extraPaths": [
       "py/kontext-account/src",
+      "py/kontext-agentic/src",
+      "py/kontext-api/src",
       "py/kontext-auth/src",
       "py/kontext-catalog/src",
       "py/kontext-common/src",
@@ -131,16 +134,16 @@
       "py/kontext-engine/src",
       "py/kontext-file/src",
       "py/kontext-job/src",
-      "py/kontext-agentic/src",
-      "py/kontext-api/src",
-      "py/kontext-studio/src",
+      "py/kontext-kernel/src",
       "py/kontext-llm/src",
+      "py/kontext-map-data/src",
       "py/kontext-okf/src",
       "py/kontext-project/src",
       "py/kontext-query/src",
       "py/kontext-runtime/src",
       "py/kontext-schema/src",
-      "py/kontext-storage/src"
+      "py/kontext-storage/src",
+      "py/kontext-studio/src"
    ],
    "files.watcherExclude": {
       "**/.git/objects/**": true,

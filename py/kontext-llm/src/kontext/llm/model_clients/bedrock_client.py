@@ -33,6 +33,7 @@ from .base import (
     parse_tool_arguments,
 )
 from .errors import failed_from_exception
+from .stop_reasons import map_stop_reason
 
 
 class _BedrockEventStream(Protocol):
@@ -158,15 +159,6 @@ def _extract_bedrock_usage(usage: Mapping[str, object]) -> ModelUsage | None:
     )
 
 
-def _map_stop_reason(raw: str | None, *, has_tool_calls: bool) -> ModelStopReason:
-    if raw is None:
-        return "tool_calls" if has_tool_calls else "stop"
-    mapped = _STOP_REASONS.get(raw, "stop")
-    if has_tool_calls and mapped == "stop":
-        return "tool_calls"
-    return mapped
-
-
 class BedrockStreamTranslator:
     """Translate Bedrock ``converse_stream`` events to neutral stream events."""
 
@@ -207,7 +199,11 @@ class BedrockStreamTranslator:
             events.append(self._usage)
         events.append(
             ModelCompleted(
-                stop_reason=_map_stop_reason(self._stop_reason, has_tool_calls=self._saw_tool_use)
+                stop_reason=map_stop_reason(
+                    self._stop_reason,
+                    has_tool_calls=self._saw_tool_use,
+                    mapping=_STOP_REASONS,
+                )
             )
         )
         return events

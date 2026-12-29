@@ -18,4 +18,3 @@ export const routeTypesSource = path.join(
    "types",
    "routeTypes.ts"
 );
-export const appDist = path.join(repoRoot, "app", "dist");

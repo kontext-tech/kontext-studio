@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from uuid import UUID
-
 from pydantic import Field, field_validator
 
 from kontext.auth import FilePermissions, JobPermissions
@@ -18,6 +16,7 @@ from kontext.jobs.job_result import JobResult
 from kontext.jobs.python_data_hydration import hydrate_data_payloads
 from kontext.schema import ArtifactOrigin, JobCategory, TriggerActorModel
 
+from ._validators import validate_uuid_string
 from .python_host_bridge import ManagedPythonBridge
 
 
@@ -56,10 +55,7 @@ class ExecuteNotebookPythonParams(BaseJobParams):
     @field_validator("notebook_id", "block_id", "chat_session_id")
     @classmethod
     def _validate_uuid(cls, value: str | None) -> str | None:
-        if value in (None, ""):
-            return value
-        UUID(value)
-        return value
+        return validate_uuid_string(value)
 
 
 @job(

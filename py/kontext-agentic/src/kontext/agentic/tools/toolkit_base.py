@@ -73,17 +73,6 @@ class ToolkitScope:
 class ToolkitBase(Toolkit):
     """Shared service resolution and result helpers for Kontext toolkits."""
 
-    def _coerce_engine_type(
-        self, engine_type: QueryEngineType | str | None
-    ) -> QueryEngineType | None:
-        """Normalize engine type values from enum, API payloads, or lowercase aliases."""
-        if engine_type is None:
-            return None
-
-        if isinstance(engine_type, QueryEngineType):
-            return engine_type
-        return parse_query_engine_type(str(engine_type))
-
     def __init__(
         self,
         name: str,
@@ -150,7 +139,7 @@ class ToolkitBase(Toolkit):
 
         # Cast to QueryEngineType if provided as string
         if isinstance(engine_type, str):
-            resolved_engine_type = self._coerce_engine_type(engine_type)
+            resolved_engine_type = parse_query_engine_type(engine_type)
             if resolved_engine_type is None:
                 self.engine_type = QueryEngineType("DuckDB")
             else:
@@ -253,7 +242,7 @@ class ToolkitBase(Toolkit):
             self.default_entity_id = str(chat_session.default_entity_id)
 
         if self.engine_type is None and chat_session.engine_type:
-            resolved_engine_type = self._coerce_engine_type(chat_session.engine_type)
+            resolved_engine_type = parse_query_engine_type(chat_session.engine_type)
             if resolved_engine_type is None:
                 self.logger.warning(
                     "Ignoring invalid engine_type '%s' on chat session %s",

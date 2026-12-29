@@ -14,8 +14,8 @@
       }
    },
    "scripts": {
-      "build": "pnpm run type-check && tsc --build",
-      "type-check": "tsc --build && tsc --noEmit",
+      "build": "node ../../scripts/clean-dist.mjs dist tsconfig.tsbuildinfo && tsc --build",
+      "type-check": "tsc --noEmit",
       "dev": "tsc --watch"
    },
    "dependencies": {
@@ -25,14 +25,14 @@
       "@kontext-tech/app-runtime": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
-      "antd": "^6.7.4",
-      "dayjs": "^1.11.23",
-      "react": "^19.3.1"
+      "antd": "catalog:",
+      "dayjs": "catalog:"
    },
    "devDependencies": {
-      "@types/node": "^26.6.12",
-      "@types/react": "^19.3.4",
-      "typescript": "~6.0.3"
+      "@types/node": "catalog:",
+      "@types/react": "catalog:",
+      "typescript": "catalog:",
+      "react": "catalog:"
    },
    "peerDependencies": {
       "react": ">=18.3.1"

@@ -10,6 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor
+from kontext.common.utils.text_utils import optional_str
 from kontext.data import (
     ExecutionRunContextDataService,
     JobRunDataService,
@@ -49,7 +50,6 @@ from .workflow_models import (
     _build_terminal_error_message,
     _build_workflow_result_data,
     _calculate_progress,
-    _coerce_optional_str,
     _determine_terminal_status,
     _find_step,
     _has_active_steps,
@@ -94,7 +94,6 @@ __all__ = [
     "_build_terminal_error_message",
     "_build_workflow_result_data",
     "_calculate_progress",
-    "_coerce_optional_str",
     "_determine_terminal_status",
     "_find_step",
     "_has_active_steps",
@@ -211,7 +210,7 @@ class WorkflowOrchestrationService:
         if step is None:
             return
 
-        current_run_id = _coerce_optional_str(step.run_id)
+        current_run_id = optional_str(step.run_id)
         if current_run_id and current_run_id != str(run_id):
             return
 
@@ -228,7 +227,7 @@ class WorkflowOrchestrationService:
 
         if (
             step.status == next_status
-            and _coerce_optional_str(step.completed_at)
+            and optional_str(step.completed_at)
             and current_run_id == str(run_id)
         ):
             return
@@ -287,7 +286,7 @@ class WorkflowOrchestrationService:
         }
 
         for step in workflow_state.steps:
-            run_id = _coerce_optional_str(step.run_id)
+            run_id = optional_str(step.run_id)
             if run_id and run_id in child_runs_by_id:
                 child_run = child_runs_by_id[run_id]
                 if child_run.status in _CANCELLABLE_JOB_STATUSES:
@@ -325,62 +324,6 @@ class WorkflowOrchestrationService:
             error_message=reason or f"Cancelled by {requested_by_label}",
             completion_message=(f"Workflow '{workflow_state.workflow_name}' cancelled"),
         )
-
-    async def retry_workflow_async(
-        self,
-        *,
-        project_id: UUID,
-        root_run_id: UUID,
-        requested_by: TriggerActorModel,
-        reason: str,
-    ) -> UUID | None:
-        context_service = ExecutionRunContextDataService(project_id)
-        root_context = await context_service.get_by_run_id_async(root_run_id)
-        workflow_state = _load_root_workflow_state(root_context)
-        if workflow_state is None:
-            return None
-
-        retry_request = WorkflowStartRequest(
-            workflow_key=workflow_state.workflow_key,
-            workflow_name=workflow_state.workflow_name,
-            description=workflow_state.workflow_description,
-            triggered_by=requested_by,
-            trigger_type=JobTriggerType.RETRY,
-            trigger_configuration={
-                "originalWorkflowRunId": str(root_run_id),
-                "reason": reason,
-            },
-            parameters={
-                "workflowKey": workflow_state.workflow_key,
-                "retryOfRunId": str(root_run_id),
-            },
-            steps=[
-                WorkflowJobStepDefinition(
-                    key=step.key,
-                    name=step.name,
-                    job_type=step.dispatch.job_type,
-                    job_name=step.dispatch.job_name,
-                    parameters=dict(step.dispatch.parameters),
-                    depends_on=list(step.depends_on),
-                    job_id=_coerce_optional_str(step.dispatch.job_id),
-                    job_description=_coerce_optional_str(step.dispatch.job_description),
-                    timeout_seconds=step.dispatch.timeout_seconds,
-                    priority=int(step.dispatch.priority or 5),
-                )
-                for step in workflow_state.steps
-            ],
-        )
-        new_root_run_id = await self.start_workflow_async(
-            project_id=project_id,
-            workflow=retry_request,
-        )
-        await self._append_log_async(
-            project_id=project_id,
-            run_id=root_run_id,
-            message=(f"Workflow manually retried. New retry attempt created: {new_root_run_id}"),
-            data={"reason": reason},
-        )
-        return new_root_run_id
 
     async def rebind_step_retry_async(
         self,
@@ -616,13 +559,13 @@ class WorkflowOrchestrationService:
         step: WorkflowStepState,
     ) -> None:
         dispatch = step.dispatch
-        job_id = _coerce_optional_str(dispatch.job_id)
+        job_id = optional_str(dispatch.job_id)
         if job_id is None:
             job_service = JobService(project_id=project_id)
             job_entity = await job_service.ensure_job_exists_async(
                 job_type=dispatch.job_type,
                 name=dispatch.job_name,
-                description=_coerce_optional_str(dispatch.job_description),
+                description=optional_str(dispatch.job_description),
                 timeout=int(dispatch.timeout_seconds or 300),
                 created_by=workflow_state.requested_by,
             )

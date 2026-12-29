@@ -29,14 +29,6 @@ export class ServiceContainer {
       this.syncInstances();
    }
 
-   public mergeAuthContext(context: Partial<ApiAuthContext>): void {
-      this.authContext = {
-         ...this.authContext,
-         ...context
-      };
-      this.syncInstances();
-   }
-
    public createAuthContext(
       overrides: Partial<ApiAuthContext> = {}
    ): ApiAuthContext {
@@ -53,23 +45,9 @@ export class ServiceContainer {
       this.syncInstances();
    }
 
-   public getAuthContext(): ApiAuthContext {
-      return this.createAuthContext();
-   }
-
    public getErrorHandler():
       ((error: ApiErrorResult) => Promise<void>) | undefined {
       return this.errorHandler;
-   }
-
-   public has(key: string): boolean {
-      return this.serviceInstances.has(key);
-   }
-
-   public register<T>(key: string, instance: T): T {
-      const configuredInstance = this.configureService(instance);
-      this.serviceInstances.set(key, configuredInstance);
-      return configuredInstance;
    }
 
    public getOrCreate<T>(key: string, factory: ServiceFactory<T>): T {
@@ -80,7 +58,13 @@ export class ServiceContainer {
       return this.resolve<T>(key);
    }
 
-   public resolve<T>(key: string): T {
+   private register<T>(key: string, instance: T): T {
+      const configuredInstance = this.configureService(instance);
+      this.serviceInstances.set(key, configuredInstance);
+      return configuredInstance;
+   }
+
+   private resolve<T>(key: string): T {
       const instance = this.serviceInstances.get(key);
 
       if (!instance) {
@@ -88,14 +72,6 @@ export class ServiceContainer {
       }
 
       return instance as T;
-   }
-
-   public remove(key: string): void {
-      this.serviceInstances.delete(key);
-   }
-
-   public clear(): void {
-      this.serviceInstances.clear();
    }
 
    private syncInstances(): void {

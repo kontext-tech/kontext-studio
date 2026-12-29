@@ -56,21 +56,6 @@ def get_project_sessions_directory(project_id: str) -> str:
     return get_project_storage_path(project_id.lower(), "sessions")
 
 
-def ensure_session_directory_exists(project_id: str) -> str:
-    """
-    Ensure the session directory exists for a project and return its path.
-
-    Args:
-        project_id: The project ID
-
-    Returns:
-        str: Path to the project's sessions directory
-    """
-    project_dir = get_project_sessions_directory(project_id)
-    Path(project_dir).mkdir(parents=True, exist_ok=True)
-    return project_dir
-
-
 def delete_session_database_file(project_id: str, session_id: str) -> bool:
     """
     Delete a session's database file from disk.

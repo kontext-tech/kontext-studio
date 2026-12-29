@@ -35,9 +35,6 @@ export const blockIds = {
    pythonExecution: {
       code: "bd065cfd-124a-5cdb-b160-e2d36033a40e",
    },
-   sqlExecution: {
-      sql: "f900f101-ecb2-55f4-8ae1-f236183507af",
-   },
 };
 
 export const chartDocument = {
@@ -2959,38 +2956,6 @@ export const pythonExecutionNotebook = {
                   "content": "  country  revenue  share_pct\n      USA   523.06       43.1\n   Canada   303.96       25.1\n   France   195.10       16.1\n   Brazil   190.10       15.7"
                }
             ]
-         }
-      }
-   ]
-};
-
-export const sqlExecutionNotebook = {
-   "title": "SQL execution",
-   "created": 1771232400000,
-   "modified": 1771232400000,
-   "blocks": [
-      {
-         "id": "9970a2f5-c960-5219-8a03-d807a6f823de",
-         "type": "header",
-         "data": {
-            "text": "SQL execution",
-            "level": 2
-         }
-      },
-      {
-         "id": "e55c8d40-5d74-5df0-a1e3-f6629983dc64",
-         "type": "paragraph",
-         "data": {
-            "text": "Select Run on a SQL block to execute it against the notebook's query session. The block keeps the result and links to the managed run."
-         }
-      },
-      {
-         "id": "f900f101-ecb2-55f4-8ae1-f236183507af",
-         "type": "sql",
-         "data": {
-            "title": "Query check",
-            "code": "select 1 as check_value;",
-            "showResults": true
          }
       }
    ]

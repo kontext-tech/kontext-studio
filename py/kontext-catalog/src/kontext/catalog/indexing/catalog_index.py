@@ -7,7 +7,7 @@ import json
 import logging
 import re
 from dataclasses import replace
-from typing import Any, cast
+from typing import Any
 from urllib.parse import unquote
 from uuid import UUID
 
@@ -103,10 +103,6 @@ class CatalogIndexService:
         from kontext.common.protocols import resolve_agent_runtime_storage_provider
 
         return resolve_agent_runtime_storage_provider(runtime_provider)
-
-    def get_vector_client(self) -> LanceDBKnowledgeIndex:
-        """Return the provider-neutral index wrapper for compatibility."""
-        return cast(LanceDBKnowledgeIndex, self._knowledge_index)
 
     async def search(
         self,

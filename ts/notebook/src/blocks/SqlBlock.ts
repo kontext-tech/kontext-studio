@@ -8,12 +8,8 @@ import {
    type SqlBlockComponentRef
 } from "@notebook/components/sql";
 import type { BlockPreviewProps } from "@notebook/types/notebook";
-import { sharedReactRoot } from "@notebook/utils/sharedReactRoot";
 import React from "react";
 import { type BaseBlockConfig, BaseReactBlock } from "./BaseReactBlock";
-
-// Constants
-export const KONTEXT_SQL_BLOCK_LANGUAGE = "kontext-sql-block";
 
 /**
  * SQL Block for executing SQL queries with document-level session management
@@ -112,7 +108,7 @@ export class SqlBlock extends BaseReactBlock {
       logger.debug(`[SqlBlock ${this.blockId}] Rendering main component`);
 
       // Clear any existing portal first
-      sharedReactRoot.removePortal(`${this.blockId}-main`);
+      this.removePortal("main");
 
       const MainComponent = React.createElement(SqlBlockComponent, {
          id: this.blockId,
@@ -123,11 +119,7 @@ export class SqlBlock extends BaseReactBlock {
          ref: this.componentRef
       });
 
-      sharedReactRoot.createPortal(
-         `${this.blockId}-main`,
-         this.container,
-         MainComponent
-      );
+      this.createPortal("main", this.container, MainComponent);
 
       // Remember what we rendered
       this.lastRenderedData = currentDataString;
@@ -192,12 +184,6 @@ export class SqlBlock extends BaseReactBlock {
       this.renderMain();
    }
 
-   /**
-    * Get the block ID for serialization purposes
-    */
-   public getBlockId(): string {
-      return this.blockId;
-   }
    save(): SqlBlockData {
       // Sync any pending changes before saving
       this.syncPendingChanges();
@@ -206,9 +192,6 @@ export class SqlBlock extends BaseReactBlock {
    }
 
    destroy(): void {
-      // Clean up the shared React root portal
-      sharedReactRoot.removePortal(`${this.blockId}-main`);
-
       super.destroy();
       this.container = null;
    }
