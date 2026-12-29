@@ -16,6 +16,7 @@ import type {
    ToolCallCompletedEventData,
    ToolCallStartedEventData
 } from "@kontext-tech/schema";
+import type { ChatSessionState } from "./chatSessionStore";
 import type { StoreContext } from "./storeContextTypes";
 import { reduceArtifactEvent } from "./artifactRuntimeReducer";
 import {
@@ -37,6 +38,27 @@ export type SendMessage = (
       ) => Promise<ToolCall | ToolCall[] | void>;
    }
 ) => Promise<void>;
+
+/** Append an error segment to the assistant message and mark the turn failed. */
+function markAiMessageError(
+   state: ChatSessionState,
+   aiMessageId: string,
+   errorMessage: string
+): void {
+   const currentMessage = state.messages.find(
+      (message) => message.id === aiMessageId
+   );
+   const segments = currentMessage
+      ? [...currentMessage.segments, createErrorSegment(errorMessage)]
+      : [createErrorSegment(errorMessage)];
+   state.updateMessage(aiMessageId, {
+      segments,
+      status: "error",
+      error: errorMessage
+   });
+   state.setLoading(false);
+   state.setError(errorMessage);
+}
 
 /**
  * Builds the `sendMessage` streaming action against the provided store context.
@@ -675,28 +697,7 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                   },
 
                   onError: (error: Error) => {
-                     const currentState = get();
-                     const currentMessage = currentState.messages.find(
-                        (m: ChatMessage) => m.id === aiMessageId
-                     );
-                     if (currentMessage) {
-                        state.updateMessage(aiMessageId, {
-                           segments: [
-                              ...currentMessage.segments,
-                              createErrorSegment(error.message)
-                           ],
-                           status: "error",
-                           error: error.message
-                        });
-                     } else {
-                        state.updateMessage(aiMessageId, {
-                           segments: [createErrorSegment(error.message)],
-                           status: "error",
-                           error: error.message
-                        });
-                     }
-                     state.setLoading(false);
-                     state.setError(error.message);
+                     markAiMessageError(get(), aiMessageId, error.message);
                   }
                }
             );
@@ -711,32 +712,11 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
          state.setLoading(false);
       } catch (error) {
          console.error("Error sending message:", error);
-         const currentState = get();
-         const currentMessage = currentState.messages.find(
-            (m: ChatMessage) => m.id === aiMessageId
-         );
          const errMsg =
             error instanceof Error
                ? error.message
                : translate("chat", "errors.unexpectedError");
-         if (currentMessage) {
-            state.updateMessage(aiMessageId, {
-               segments: [
-                  ...currentMessage.segments,
-                  createErrorSegment(errMsg)
-               ],
-               status: "error",
-               error: errMsg
-            });
-         } else {
-            state.updateMessage(aiMessageId, {
-               segments: [createErrorSegment(errMsg)],
-               status: "error",
-               error: errMsg
-            });
-         }
-         state.setLoading(false);
-         state.setError(errMsg);
+         markAiMessageError(get(), aiMessageId, errMsg);
       }
    };
 }

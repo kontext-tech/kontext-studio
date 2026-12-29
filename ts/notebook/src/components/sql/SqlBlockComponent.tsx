@@ -15,17 +15,14 @@ import { useNotebookStore } from "@notebook/stores/notebookStore";
 import {
    Alert,
    Button,
-   Drawer,
    Input,
    Space,
-   Splitter,
-   Tabs,
    Tag,
    theme,
    Tooltip,
    Typography
 } from "antd";
-import React, { lazy, Suspense } from "react";
+import React from "react";
 import { useNotebookServices } from "../../context/NotebookServiceContext";
 import { useExecuteCell } from "../../hooks/useExecuteCell";
 import {
@@ -36,9 +33,7 @@ import { useTheme } from "../../hooks/useTheme";
 import { resolveNotebookExecutionId } from "../../utils/notebookExecution";
 import { BlockSummaryCard } from "../BlockSummaryCard";
 import ExecutionRunLink from "../ExecutionRunLink";
-
-// Lazy load SqlEditor for consistency with SqlWorkspacePanel
-const LazySqlEditor = lazy(() => import("@kontext-tech/query/sql-editor"));
+import { SqlBlockEditorDrawer } from "./SqlBlockEditorDrawer";
 
 const { Text } = Typography;
 
@@ -552,192 +547,25 @@ export const SqlBlockComponent = React.forwardRef<
                )}
          </div>
 
-         {/* Drawer editor for full SQL authoring */}
-         <Drawer
-            title={
-               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <DatabaseOutlined />
-                  <Text strong>{localTitle}</Text>
-               </div>
-            }
+         <SqlBlockEditorDrawer
             open={isEditorOpen}
             onClose={handleCloseEditor}
-            size="large"
-            styles={{ body: { padding: 0 } }}
-            destroyOnHidden
-         >
-            <div
-               style={{
-                  height: "100%",
-                  display: "flex",
-                  flexDirection: "column"
-               }}
-            >
-               {/* Header Row */}
-               <div
-                  style={{
-                     display: "flex",
-                     alignItems: "center",
-                     gap: token.marginSM,
-                     padding: token.paddingSM,
-                     borderBottom: `1px solid ${token.colorBorder}`,
-                     backgroundColor: token.colorBgContainer,
-                     flexWrap: "wrap",
-                     justifyContent: "space-between"
-                  }}
-               >
-                  <Button
-                     type="primary"
-                     onClick={handleExecuteQuery}
-                     disabled={isExecuteDisabled}
-                     loading={isExecuting}
-                     icon={<PlayCircleOutlined />}
-                  >
-                     {t("sqlBlock.execute")}
-                  </Button>
-                  {/* Reachable while authoring; the block card header stays
-                     free of it. */}
-                  <ExecutionRunLink executionRunId={executionRunId} />
-               </div>
-
-               {/* Main Workspace with Splitter */}
-               <div style={{ flex: 1, minHeight: 0 }}>
-                  <Splitter orientation="vertical" style={{ height: "100%" }}>
-                     <Splitter.Panel
-                        defaultSize="50%"
-                        min="300"
-                        style={{
-                           display: "flex",
-                           flexDirection: "column"
-                        }}
-                     >
-                        <div
-                           style={{
-                              height: "100%",
-                              width: "100%",
-                              display: "flex",
-                              flexDirection: "column"
-                              // paddingTop: token.paddingMD
-                           }}
-                        >
-                           <Suspense
-                              fallback={
-                                 <div
-                                    style={{
-                                       display: "flex",
-                                       justifyContent: "center",
-                                       alignItems: "center",
-                                       height: "200px"
-                                    }}
-                                 >
-                                    <Text>{t("sqlBlock.loadingEditor")}</Text>
-                                 </div>
-                              }
-                           >
-                              <div
-                                 style={{
-                                    flex: 1,
-                                    minHeight: 0,
-                                    height: "100%"
-                                 }}
-                              >
-                                 <LazySqlEditor
-                                    value={localCode}
-                                    onChange={handleCodeChange}
-                                    placeholder={
-                                       readonly
-                                          ? t("sqlBlock.noQuery")
-                                          : t("sqlBlock.placeholder")
-                                    }
-                                    readOnly={readonly}
-                                    isDarkMode={isDarkMode}
-                                    borderRadius={0}
-                                    borderless={true}
-                                    fillParentHeight={true}
-                                 />
-                              </div>
-                           </Suspense>
-                        </div>
-                     </Splitter.Panel>
-
-                     <Splitter.Panel
-                        defaultSize="50%"
-                        style={{ padding: token.padding }}
-                     >
-                        <Tabs
-                           defaultActiveKey="output"
-                           items={[
-                              {
-                                 key: "output",
-                                 label: t("sqlBlock.output"),
-                                 children:
-                                    !dataId && !table ? (
-                                       <Text
-                                          type="secondary"
-                                          style={{ padding: token.paddingMD }}
-                                       >
-                                          {isExecuting
-                                             ? t("sqlBlock.executingQuery")
-                                             : t("sqlBlock.noOutput")}
-                                       </Text>
-                                    ) : isLoadingResults ? (
-                                       <LoadingSpinner
-                                          size="large"
-                                          style={{
-                                             minHeight: 200,
-                                             padding: token.paddingMD
-                                          }}
-                                       />
-                                    ) : loadError ? (
-                                       <Alert
-                                          type="error"
-                                          showIcon
-                                          banner
-                                          title={t("sqlBlock.loadOutputFailed")}
-                                          description={
-                                             loadError.message ||
-                                             t(
-                                                "sqlBlock.loadOutputFailedDescription"
-                                             )
-                                          }
-                                          style={{ margin: token.paddingMD }}
-                                       />
-                                    ) : table ? (
-                                       <QueryResultsView
-                                          response={{
-                                             result: table,
-                                             success: true,
-                                             dataId: dataId
-                                          }}
-                                          loading={isExecuting}
-                                       />
-                                    ) : (
-                                       <Alert
-                                          type="info"
-                                          showIcon
-                                          banner
-                                          title={t("sqlBlock.noDataAvailable")}
-                                          description={t("sqlBlock.noRows")}
-                                          style={{ margin: token.paddingMD }}
-                                       />
-                                    )
-                              }
-                           ]}
-                           style={{
-                              flex: 1,
-                              display: "flex",
-                              flexDirection: "column"
-                           }}
-                           tabBarStyle={{
-                              paddingLeft: token.paddingMD,
-                              paddingRight: token.paddingMD
-                           }}
-                        />
-                     </Splitter.Panel>
-                  </Splitter>
-               </div>
-            </div>
-         </Drawer>
+            title={localTitle}
+            onExecute={() => {
+               void handleExecuteQuery();
+            }}
+            isExecuting={isExecuting}
+            isExecuteDisabled={isExecuteDisabled}
+            executionRunId={executionRunId}
+            code={localCode}
+            onCodeChange={handleCodeChange}
+            readonly={readonly}
+            isDarkMode={isDarkMode}
+            dataId={dataId}
+            table={table}
+            isLoadingResults={isLoadingResults}
+            loadError={loadError}
+         />
       </div>
    );
 });
