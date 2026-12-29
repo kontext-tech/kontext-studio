@@ -39,10 +39,10 @@ const HOME_STRINGS = {
    en: {
       pageTitle: "Home",
       description:
-         "Kontext Studio is an open-source, local-first AI analyst for sensitive data. Ask questions and inspect or re-run the SQL, Python, charts, and notebooks behind every answer.",
+         "Kontext Studio is an open-source, local-first AI analyst that keeps data under your control. Ask questions and inspect or re-run the SQL, Python, charts, and notebooks behind every answer.",
       heroTitle: "Kontext Studio Docs",
       tagline:
-         "Open-source, local-first AI analysis for sensitive data. Ask your data. Keep the proof.",
+         "Open-source, local-first AI analysis that keeps data under your control. Ask your data. Keep the proof.",
       getStarted: "Get started",
       readUserGuide: "Read the user guide",
       userGuide: "User guide",
@@ -75,10 +75,10 @@ const HOME_STRINGS = {
    "zh-CN": {
       pageTitle: "首页",
       description:
-         "Kontext Studio 是一款开源、本地优先、专为敏感数据打造的 AI 分析师。用自然语言提问，并检查或重新运行每个答案背后的 SQL、Python、图表和笔记本。",
+         "Kontext Studio 是一款开源、本地优先的 AI 分析师，让数据由您掌控。用自然语言提问，并检查或重新运行每个答案背后的 SQL、Python、图表和笔记本。",
       heroTitle: "Kontext Studio 文档",
       tagline:
-         "开源、本地优先，专为敏感数据打造。向您的数据提问，保留可验证的依据。",
+         "开源、本地优先，让数据由您掌控。向您的数据提问，保留可验证的依据。",
       getStarted: "快速开始",
       readUserGuide: "阅读用户指南",
       userGuide: "用户指南",
