@@ -12,9 +12,6 @@ import { sharedReactRoot } from "@notebook/utils/sharedReactRoot";
 import React from "react";
 import { type BaseBlockConfig, BaseReactBlock } from "./BaseReactBlock";
 
-// Constants
-export const KONTEXT_SQL_BLOCK_LANGUAGE = "kontext-sql-block";
-
 /**
  * SQL Block for executing SQL queries with document-level session management
  */

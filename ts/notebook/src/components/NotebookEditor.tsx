@@ -261,7 +261,6 @@ const findScrollContainer = (start: HTMLElement | null): HTMLElement | null => {
  * in the notebookDocumentStore and accessible to all SQL blocks in the document.
  *
  * @param instanceId - Required instance ID (must match parent's createInstance call)
- * @param document - Optional NotebookDocument to edit (deprecated, use store)
  * @param defaultTitle - Default title for new documents (defaults to "Untitled Notebook")
  * @param onSave - Callback when document is saved
  * @param onExport - Callback when document is exported
@@ -280,7 +279,6 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    saveButtonIcon = <SaveOutlined />,
    enableSqlBlock: enableDataBlocks = false,
    enableChartBlock: enableChartBlocks = false,
-   includeFrontmatter: _includeFrontmatter = true,
    showArticleMetadata = false,
    showSaveAsDraft = true,
    defaultTitle,

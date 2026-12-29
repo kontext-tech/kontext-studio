@@ -45,7 +45,6 @@ export interface NotebookEditorProps {
    saveButtonIcon?: React.ReactNode;
    enableSqlBlock?: boolean;
    enableChartBlock?: boolean;
-   includeFrontmatter?: boolean;
    showArticleMetadata?: boolean;
    showSaveAsDraft?: boolean;
    maxHeight?: string;

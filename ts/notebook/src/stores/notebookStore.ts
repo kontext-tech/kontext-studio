@@ -20,8 +20,6 @@ interface NotebookInstanceState {
    // Document state (persistent)
    document: NotebookDocument | null;
    isDirty: boolean;
-   mode: "editor" | "preview";
-   isInitialized: boolean;
 
    // Runtime state (not persisted)
    // Note: data tables are managed by querySessionStore for session creation
@@ -104,7 +102,6 @@ interface NotebookActions {
       updater: (doc: NotebookDocument) => NotebookDocument,
       instanceId: string
    ) => void;
-   setMode: (mode: "editor" | "preview", instanceId: string) => void;
    setDirty: (isDirty: boolean, instanceId: string) => void;
    updateMetadata: (
       metadata: Partial<NotebookMetadata>,
@@ -191,8 +188,6 @@ const getOrCreateInstance = (
       return {
          document: null,
          isDirty: false,
-         mode: "editor",
-         isInitialized: false,
          isDarkMode: false,
          readonly: false,
          sidebarMode: "sidebar",
@@ -250,8 +245,6 @@ export const useNotebookStore = create<NotebookStore>()(
                         readonly,
                         sidebarMode,
                         isDirty: false,
-                        mode: "editor",
-                        isInitialized: true,
                         lastAppliedSequence: 0,
                         appliedSequences: new Set<string>(),
                         pendingActions: [],
@@ -322,22 +315,6 @@ export const useNotebookStore = create<NotebookStore>()(
                },
                false,
                "updateDocument"
-            );
-         },
-
-         setMode: (mode, instanceId) => {
-            set(
-               (state) => {
-                  const instance = getOrCreateInstance(state, instanceId);
-                  return {
-                     instances: {
-                        ...state.instances,
-                        [instanceId]: { ...instance, mode }
-                     }
-                  };
-               },
-               false,
-               "setMode"
             );
          },
 

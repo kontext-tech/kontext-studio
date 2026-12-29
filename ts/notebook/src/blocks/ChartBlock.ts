@@ -12,9 +12,6 @@ import type { MessageInstance } from "antd/es/message/interface";
 import React from "react";
 import { BaseReactBlock, type BaseBlockConfig } from "./BaseReactBlock";
 
-// Constants
-export const KONTEXT_CHART_BLOCK_LANGUAGE = "kontext-chart-block";
-
 // Shared defaults for all Chart blocks to ensure consistency between constructor and renderPreview
 const DEFAULT_CHART_CONFIG = {
    chartType: "line" as const,
