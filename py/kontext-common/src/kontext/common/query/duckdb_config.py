@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import os
 import tempfile
-from typing import TYPE_CHECKING
+from typing import Protocol
 
 from kontext.common.constants import QueryConstants
 
-if TYPE_CHECKING:
-    import duckdb
+
+class _ExecutableConnection(Protocol):
+    def execute(self, query: str) -> object: ...
 
 
 def _default_temp_directory() -> str:
@@ -43,7 +44,7 @@ def get_duckdb_config() -> dict:
     return config
 
 
-def configure_duckdb_engine(connection: duckdb.DuckDBPyConnection) -> None:
+def configure_duckdb_engine(connection: _ExecutableConnection) -> None:
     """Apply the common threads/memory/spill guards to a DuckDB connection."""
     connection.execute(f"SET threads={QueryConstants.DUCKDB_MAX_THREADS}")
     connection.execute(f"SET memory_limit='{QueryConstants.DUCKDB_MEMORY_LIMIT}'")

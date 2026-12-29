@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor
+from kontext.common.utils.text_utils import optional_str
 from kontext.data import ExecutionRunContext
 from kontext.schema import (
     ExecutionRunStatus,
@@ -499,7 +500,7 @@ def _build_terminal_error_message(workflow_state: WorkflowRootState) -> str | No
             _RUN_STATUS_FAILED,
             _RUN_STATUS_CANCELLED,
         }:
-            error_message = _coerce_optional_str(step.error_message)
+            error_message = optional_str(step.error_message)
             if error_message:
                 return error_message
             return f"Workflow step '{step.name}' {step.status}"
@@ -573,10 +574,3 @@ def _status_to_log_level(status: str) -> LogLevel:
     if status in {_RUN_STATUS_CANCELLED, _STEP_STATUS_SKIPPED}:
         return LogLevel.WARNING
     return LogLevel.ERROR
-
-
-def _coerce_optional_str(value: Any) -> str | None:
-    if value is None:
-        return None
-    text = str(value).strip()
-    return text or None

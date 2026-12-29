@@ -26,6 +26,7 @@ from kontext.llm.provider_definitions import get_project_id_env_var, get_region_
 
 from .base import ModelClientSettings, as_int, as_sequence, field_of, new_tool_call_id
 from .errors import failed_from_exception
+from .stop_reasons import map_stop_reason
 
 if TYPE_CHECKING:
     from google.genai import Client as GenaiClient
@@ -262,15 +263,6 @@ def extract_gemini_usage(metadata: object) -> ModelUsage | None:
     )
 
 
-def _map_stop_reason(raw: str | None, *, has_tool_calls: bool) -> ModelStopReason:
-    if raw is None:
-        return "tool_calls" if has_tool_calls else "stop"
-    mapped = _STOP_REASONS.get(raw.upper(), "stop")
-    if has_tool_calls and mapped == "stop":
-        return "tool_calls"
-    return mapped
-
-
 async def translate_gemini_stream(
     stream: AsyncIterable[object],
 ) -> AsyncIterator[ModelStreamEvent]:
@@ -326,7 +318,12 @@ async def translate_gemini_stream(
     if usage is not None:
         yield usage
     yield ModelCompleted(
-        stop_reason=_map_stop_reason(finish_reason, has_tool_calls=saw_tool_calls),
+        stop_reason=map_stop_reason(
+            finish_reason,
+            has_tool_calls=saw_tool_calls,
+            mapping=_STOP_REASONS,
+            normalize=str.upper,
+        ),
         provider_state={"parts": provider_parts} if provider_parts else None,
     )
 

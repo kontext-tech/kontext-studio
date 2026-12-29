@@ -24,6 +24,7 @@ from kontext.common.contracts import (
 
 from .base import ModelClientSettings, parse_tool_arguments
 from .errors import failed_from_exception
+from .stop_reasons import map_stop_reason
 
 if TYPE_CHECKING:
     from anthropic import AsyncAnthropic
@@ -116,15 +117,6 @@ def build_anthropic_tools(request: ModelRequest) -> list[dict[str, Any]]:
     ]
 
 
-def _map_stop_reason(raw: str | None, *, has_tool_calls: bool) -> ModelStopReason:
-    if raw is None:
-        return "tool_calls" if has_tool_calls else "stop"
-    mapped = _STOP_REASONS.get(raw, "stop")
-    if has_tool_calls and mapped == "stop":
-        return "tool_calls"
-    return mapped
-
-
 class AnthropicStreamTranslator:
     """Stateful translation of Anthropic raw stream events to neutral events."""
 
@@ -173,7 +165,11 @@ class AnthropicStreamTranslator:
         provider_state = {"content": blocks} if blocks else None
         events.append(
             ModelCompleted(
-                stop_reason=_map_stop_reason(self._stop_reason, has_tool_calls=self._saw_tool_use),
+                stop_reason=map_stop_reason(
+                    self._stop_reason,
+                    has_tool_calls=self._saw_tool_use,
+                    mapping=_STOP_REASONS,
+                ),
                 provider_state=provider_state,
             )
         )

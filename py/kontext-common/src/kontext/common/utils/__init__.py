@@ -16,6 +16,7 @@ _EXPORTS: dict[str, str] = {
     "is_local_dev_environment": "environment",
     "get_file_storage_path": "file_storage",
     "model_validate_stored": "json_compat",
+    "optional_str": "text_utils",
     "ALLOWED_PATHS_ENV": "path_policy",
     "PathAccessDeniedError": "path_policy",
     "ensure_within_allowed_roots": "path_policy",
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
         get_allowed_roots,
         is_within_allowed_roots,
     )
+    from .text_utils import optional_str
 
 
 def __getattr__(name: str):

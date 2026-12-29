@@ -46,11 +46,7 @@ class BaseQuerySessionService(IQuerySessionServiceProtocol):
     def _coerce_engine_type(
         engine_type: QueryEngineType | str | None,
     ) -> QueryEngineType | None:
-        if engine_type is None:
-            return None
-        if isinstance(engine_type, QueryEngineType):
-            return engine_type
-        return parse_query_engine_type(str(engine_type))
+        return parse_query_engine_type(engine_type)
 
     def _reuse_owner_filter(self) -> str | None:
         """Owner filter applied when listing reusable sessions (None = any)."""
