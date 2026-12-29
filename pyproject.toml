@@ -49,7 +49,7 @@ kontext-storage = { workspace = true }
 
 [dependency-groups]
 dev = [
-    "commitizen>=4.20.2,<5",
+    "commitizen>=4.21.1,<5",
     "pytest>=9.2.0,<9.3.0",
     "pytest-asyncio>=1.5.0,<1.6.0",
     "pytest-cov>=7.1.0,<8.0.0",
@@ -60,7 +60,7 @@ dev = [
     # Optional provider SDKs (extras of kontext-llm). Distributions install
     # them only via the bedrock/gemini extras; the dev environment keeps them
     # so the model-client tests exercise the real SDK classes.
-    "boto3>=1.40",
+    "boto3>=1.45.8",
     "google-genai>=3.12.0",
 ]
 
@@ -68,7 +68,7 @@ dev = [
 # install the codegen toolchain; the generation scripts opt in explicitly with
 # `uv run --group codegen`. The exact version is pinned by uv.lock.
 codegen = [
-    "datamodel-code-generator>=0.114.0,<0.115",
+    "datamodel-code-generator>=0.117.0,<0.118",
 ]
 
 [tool.commitizen]

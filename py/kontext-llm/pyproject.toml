@@ -23,13 +23,13 @@ dependencies = [
     "httpx>=0.27.0",
     "kontext-common",
     "kontext-schema",
-    "openai>=2.0.0,<3.0.0",
-    "anthropic>=1.0.0,<2.0.0",
+    "openai>=3.76.1,<4.0.0",
+    "anthropic>=2.25.0,<3.0.0",
 ]
 
 [project.optional-dependencies]
 gemini = ["google-genai>=3.12.0"]
-bedrock = ["boto3>=1.40"]
+bedrock = ["boto3>=1.45.8"]
 
 [project.urls]
 Repository = "https://github.com/kontext-tech/kontext-studio"
