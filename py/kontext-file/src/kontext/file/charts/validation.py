@@ -7,7 +7,6 @@ ensuring that field references (x_field, y_field, etc.) exist in data tables.
 
 from kontext.schema import (
     ChartConfig,
-    DataColumn,
     DataTable,
     DataTableSummary,
     InlineData,
@@ -110,20 +109,6 @@ class ChartFieldValidator:
             return [col.name for col in data_table_summary.columns]
 
         return []
-
-    @staticmethod
-    def get_column_names_from_columns(columns: list[DataColumn] | None) -> list[str]:
-        """Extract column names from a list of DataColumn objects.
-
-        Args:
-            columns: List of DataColumn objects
-
-        Returns:
-            List of column names
-        """
-        if not columns:
-            return []
-        return [col.name for col in columns]
 
     @staticmethod
     def validate_fields(

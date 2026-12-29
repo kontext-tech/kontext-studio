@@ -29,7 +29,6 @@ _EXPORTS: dict[str, str] = {
     "session_execution_lock": "session_locks",
     "hydrate_session_scope": "session_scope",
     "delete_session_database_file": "session_storage",
-    "ensure_session_directory_exists": "session_storage",
     "get_project_sessions_directory": "session_storage",
     "get_session_database_path": "session_storage",
 }
@@ -48,7 +47,6 @@ if TYPE_CHECKING:
     from .session_scope import hydrate_session_scope
     from .session_storage import (
         delete_session_database_file,
-        ensure_session_directory_exists,
         get_project_sessions_directory,
         get_session_database_path,
     )

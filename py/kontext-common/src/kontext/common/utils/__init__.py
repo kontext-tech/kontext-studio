@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 
 _EXPORTS: dict[str, str] = {
     "poll_until": "async_utils",
-    "format_datetime_utc": "datetime_utils",
     "utc_now": "datetime_utils",
     "utc_now_iso": "datetime_utils",
     "is_local_dev_environment": "environment",
@@ -26,7 +25,7 @@ _EXPORTS: dict[str, str] = {
 
 if TYPE_CHECKING:
     from .async_utils import poll_until
-    from .datetime_utils import format_datetime_utc, utc_now, utc_now_iso
+    from .datetime_utils import utc_now, utc_now_iso
     from .environment import is_local_dev_environment
     from .file_storage import get_file_storage_path
     from .json_compat import model_validate_stored

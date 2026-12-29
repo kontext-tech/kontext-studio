@@ -2,7 +2,6 @@
 
 import importlib
 import inspect
-import json
 import logging
 import os
 import pkgutil
@@ -23,17 +22,6 @@ class JobValidationError(Exception):
 
 class JobValidationHelpers:
     """Helper methods for validating job definitions"""
-
-    @staticmethod
-    def is_valid_json(data: str) -> bool:
-        """Validates that the string is valid JSON"""
-        if not data or not data.strip():
-            return True
-        try:
-            json.loads(data)
-            return True
-        except (json.JSONDecodeError, TypeError):
-            return False
 
     @staticmethod
     def validate_job_registration(metadata: PythonJobRegistration) -> None:

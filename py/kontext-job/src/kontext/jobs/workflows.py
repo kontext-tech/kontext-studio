@@ -326,62 +326,6 @@ class WorkflowOrchestrationService:
             completion_message=(f"Workflow '{workflow_state.workflow_name}' cancelled"),
         )
 
-    async def retry_workflow_async(
-        self,
-        *,
-        project_id: UUID,
-        root_run_id: UUID,
-        requested_by: TriggerActorModel,
-        reason: str,
-    ) -> UUID | None:
-        context_service = ExecutionRunContextDataService(project_id)
-        root_context = await context_service.get_by_run_id_async(root_run_id)
-        workflow_state = _load_root_workflow_state(root_context)
-        if workflow_state is None:
-            return None
-
-        retry_request = WorkflowStartRequest(
-            workflow_key=workflow_state.workflow_key,
-            workflow_name=workflow_state.workflow_name,
-            description=workflow_state.workflow_description,
-            triggered_by=requested_by,
-            trigger_type=JobTriggerType.RETRY,
-            trigger_configuration={
-                "originalWorkflowRunId": str(root_run_id),
-                "reason": reason,
-            },
-            parameters={
-                "workflowKey": workflow_state.workflow_key,
-                "retryOfRunId": str(root_run_id),
-            },
-            steps=[
-                WorkflowJobStepDefinition(
-                    key=step.key,
-                    name=step.name,
-                    job_type=step.dispatch.job_type,
-                    job_name=step.dispatch.job_name,
-                    parameters=dict(step.dispatch.parameters),
-                    depends_on=list(step.depends_on),
-                    job_id=_coerce_optional_str(step.dispatch.job_id),
-                    job_description=_coerce_optional_str(step.dispatch.job_description),
-                    timeout_seconds=step.dispatch.timeout_seconds,
-                    priority=int(step.dispatch.priority or 5),
-                )
-                for step in workflow_state.steps
-            ],
-        )
-        new_root_run_id = await self.start_workflow_async(
-            project_id=project_id,
-            workflow=retry_request,
-        )
-        await self._append_log_async(
-            project_id=project_id,
-            run_id=root_run_id,
-            message=(f"Workflow manually retried. New retry attempt created: {new_root_run_id}"),
-            data={"reason": reason},
-        )
-        return new_root_run_id
-
     async def rebind_step_retry_async(
         self,
         *,

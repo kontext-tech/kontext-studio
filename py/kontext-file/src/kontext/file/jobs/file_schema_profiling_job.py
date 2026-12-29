@@ -10,12 +10,11 @@ from uuid import UUID
 from pydantic import Field, field_validator
 
 from kontext.auth import FilePermissions, JobPermissions
-from kontext.common.constants import DataLakeConstants
 from kontext.jobs.base import BaseJobParams, BasePythonJob
 from kontext.jobs.decorators import job
 from kontext.jobs.job_context import JobContext
 from kontext.jobs.job_result import JobResult
-from kontext.schema import FileFormatType, JobCategory
+from kontext.schema import JobCategory
 
 
 class FileSchemaProfilingParams(BaseJobParams):
@@ -60,11 +59,6 @@ class FileSchemaProfilingParams(BaseJobParams):
 )
 class FileSchemaProfilingJob(BasePythonJob[FileSchemaProfilingParams]):
     """Job for profiling data files to extract schema and statistics."""
-
-    @staticmethod
-    def is_supported_file_type(file_type: FileFormatType) -> bool:
-        """Check if a file type is supported for profiling."""
-        return DataLakeConstants.is_supported_data_file_type(file_type)
 
     async def execute_job(
         self, context: JobContext, parameters: FileSchemaProfilingParams

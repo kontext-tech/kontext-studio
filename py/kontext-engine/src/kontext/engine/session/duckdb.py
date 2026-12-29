@@ -523,23 +523,6 @@ class DuckDBQueryEngine:
         except Exception as exc:
             self.logger.debug("Failed to persist catalog revision: %s", exc)
 
-    def _get_qualified_table_name(self, table_name: str, schema_name: str | None = None) -> str:
-        """
-        Generate fully qualified table name with schema
-
-        Args:
-            table_name: The base table name
-            schema_name: Optional specific schema name, uses current schema if None
-
-        Returns:
-            Qualified table name with schema if available
-        """
-        schema = schema_name or self.current_schema
-        if schema:
-            return f'"{schema}"."{table_name}"'
-        else:
-            return f'"{table_name}"'
-
     def _install_storage_extension(self) -> None:
         """Install and verify storage extension for DuckDB based on provider"""
         if not self.connection:
@@ -927,12 +910,6 @@ class DuckDBQueryEngine:
             failed_views,
         )
 
-    def session_exists(self) -> bool:
-        """Check if the session database file exists (for persistent sessions)"""
-        return bool(
-            self.config.persistent and self.database_path and os.path.exists(self.database_path)
-        )
-
     def get_session_file_size(self) -> int | None:
         """Get the size of the session database file in bytes"""
         if self.database_path and os.path.exists(self.database_path):
@@ -1153,46 +1130,6 @@ class DuckDBQueryEngine:
         schemas = self.list_schemas()
         return list({schema.schema_name for schema in schemas if schema.schema_name is not None})
 
-    async def close_session_async(self) -> bool:
-        """
-        Close the session asynchronously (deletes from database and closes connection)
-
-        Returns:
-            True if successful, False otherwise
-        """
-        if not self.config.session_id:
-            self.logger.warning("Session ID is not set, cannot close session")
-            return False
-
-        try:
-            self.logger.info(f"Closing session {self.config.session_id}")
-
-            # Close the session via API
-            success = await self._query_session_service.close_query_session(
-                self.config.session_id, self.config.project_id
-            )
-
-            # Locally close the DuckDB connection
-            self.close_session()
-
-            return success
-
-        except Exception as e:
-            self.logger.error(f"Failed to close session: {e}")
-            return False
-
-    async def update_session_timeout(self, timeout_minutes: int) -> QuerySessionModel | None:
-        """
-        Update the session's timeout (convenience method)
-
-        Args:
-            timeout_minutes: New timeout in minutes
-
-        Returns:
-            Updated QuerySessionModel if successful, None otherwise
-        """
-        return await self.update_session(timeout_minutes=timeout_minutes)
-
     async def update_session(
         self,
         timeout_minutes: int | None = None,
@@ -1259,23 +1196,3 @@ class DuckDBQueryEngine:
     def __exit__(self, exc_type, exc_val, exc_tb):
         """Context manager exit - ensure session is closed"""
         self.close_session()
-
-    def to_query_session_model(self) -> QuerySessionModel:
-        """
-        Convert the DuckDB session to a QuerySessionModel for API responses
-        """
-        return QuerySessionModel(
-            id=self.config.session_id,
-            session_name=self.config.effective_session_name,
-            project_id=self.config.project_id,
-            catalog_connection_id=self.config.catalog_connection_id,
-            default_namespace=self.config.default_namespace,
-            default_entity_id=self.config.default_entity_id,
-            owner_id=self.config.user_id,
-            status=QuerySessionStatus.ACTIVE,
-            engine_type=QueryEngineType("DuckDB"),
-            created_at=self.created_at,
-            last_accessed_at=self.created_at,
-            is_persistent=self.config.persistent,
-            database_size_bytes=self.get_session_file_size(),
-        )

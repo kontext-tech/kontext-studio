@@ -24,15 +24,10 @@ from .provider_definitions import (
     get_api_base_env_var,
     get_api_key_env_var,
     get_default_endpoint_base_url,
-    get_provider_display_names,
 )
 
 if TYPE_CHECKING:
     from kontext.schema import FoundationModel, ModelReasoningEffort
-
-
-def get_provider_display_name(provider: str) -> str:
-    return get_provider_display_names().get(provider, provider)
 
 
 def normalize_reasoning_kwargs(
