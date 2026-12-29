@@ -5,9 +5,9 @@ import { Alert, Flex, theme } from "antd";
 import React, { useEffect, useRef } from "react";
 import { useChatSessionStore } from "../stores/chatSessionStore";
 import type {
-   ChatMessageRole,
    ChatMessageSegment,
-   ChatMessageStatus
+   ChatMessageStatus,
+   ChatMessageType
 } from "../types/chat";
 import {
    isChatErrorSegment,
@@ -23,7 +23,7 @@ import ToolCallDisplay from "./ToolCallDisplay";
 export interface MessageSegmentsDisplayProps {
    segments: ChatMessageSegment[];
    allSegments?: ChatMessageSegment[];
-   messageType?: ChatMessageRole;
+   messageType?: ChatMessageType;
    status?: ChatMessageStatus;
    isLast?: boolean;
    nested?: boolean;

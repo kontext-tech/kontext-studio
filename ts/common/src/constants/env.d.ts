@@ -14,7 +14,6 @@ declare global {
          PUBLIC_KONTEXT_URL?: string;
          PUBLIC_KONTEXT_APP_URL?: string;
          PUBLIC_KONTEXT_DOCS_URL?: string;
-         PUBLIC_KONTEXT_UPDATES_PROJECT_ID?: string;
          KONTEXT_LOCAL_MODE?: string;
          VERSION?: string;
          IS_DEVELOPMENT?: boolean;

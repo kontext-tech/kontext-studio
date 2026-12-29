@@ -30,11 +30,6 @@ export type {
    ToolCallState
 };
 
-/**
- * Convenience aliases for backward compatibility
- */
-export type ChatMessageRole = ChatMessageType;
-
 // Type guards for segments with discriminated union pattern
 export const isTextSegment = (
    segment: ChatMessageSegment

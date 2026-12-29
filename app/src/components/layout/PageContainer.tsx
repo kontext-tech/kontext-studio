@@ -9,7 +9,7 @@ import BreadcrumbNav from "./BreadcrumbNav";
 export interface PageContainerProps {
    title: string;
    subTitle?: string;
-   /** Accepted for call-site compatibility; title-only MetaTags ignores it. */
+   /** Rendered as the document meta description. */
    description?: string;
    routeName: RouteNames;
    project?: ProjectNavModel | ProjectModel | null;
@@ -27,6 +27,7 @@ export interface PageContainerProps {
 const PageContainer: React.FC<PageContainerProps> = ({
    title,
    subTitle,
+   description,
    routeName,
    project,
    actions,
@@ -84,6 +85,7 @@ const PageContainer: React.FC<PageContainerProps> = ({
          <MetaTags
             title={title}
             subTitle={subTitle}
+            description={description}
             projectName={project?.projectName}
          />
          {showPageTitle ? (

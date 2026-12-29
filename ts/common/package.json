@@ -51,10 +51,6 @@
          "types": "./dist/stores/*.d.ts",
          "import": "./dist/stores/*.js"
       },
-      "./assets": {
-         "types": "./dist/assets/index.d.ts",
-         "import": "./dist/assets/index.js"
-      },
       "./assets/*": "./dist/assets/*",
       "./resources/*": "./dist/resources/*"
    },

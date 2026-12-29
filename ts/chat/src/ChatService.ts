@@ -11,9 +11,10 @@ import {
    type ExecutePythonScriptRequest,
    type PaginatedChatSessionResponse,
    type PythonExecutionResult,
+   type SimpleRunEvent,
    type UpdateChatSessionRequest
 } from "@kontext-tech/schema";
-import type { AIChatStreamOptions, SimpleRunEvent } from "./types/aiChat";
+import type { AIChatStreamOptions } from "./types/aiChat";
 import type { ChatSessionService } from "./types/chatSessionService";
 import { consumeNdjsonStream } from "./utils/ndjsonStream";
 

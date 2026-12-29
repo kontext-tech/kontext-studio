@@ -56,10 +56,8 @@ const ChartDocumentView: React.FC<ChartDocumentViewProps> = ({
 
    const isEmbedded = !!chart?.inlineData;
    const dataId = chart?.dataRef?.dataId;
-   const isChartDataLoading = isEmbedded ? false : isRemoteDataLoading;
-   const chartDataError = isEmbedded ? undefined : remoteDataError;
-   const isLoading = isChartDataLoading || isRemoteDataLoading;
-   const error = chartDataError || remoteDataError;
+   const isLoading = isRemoteDataLoading;
+   const error = remoteDataError;
 
    const handleDataRefreshed = async (response: QueryResponse) => {
       try {

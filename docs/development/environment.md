@@ -152,7 +152,6 @@ AWS SDK variables used by Bedrock) are documented with the provider matrix in
 | `PUBLIC_KONTEXT_URL` | `https://kontext.tech` | Public Kontext site used for Help, About, and Contact links. |
 | `PUBLIC_KONTEXT_APP_URL` | `/` | App URL; the dev server uses `http://localhost:8002`. |
 | `PUBLIC_KONTEXT_DOCS_URL` | `https://docs.kontext.tech` | Help → Docs link. |
-| `PUBLIC_KONTEXT_UPDATES_PROJECT_ID` | Built-in UUID | Project used for Kontext update messages. |
 | `IS_DEVELOPMENT` | Unset | Frontend development-mode hint. |
 | `VITE_PORT` | `8002` | Vite dev-server port. |
 

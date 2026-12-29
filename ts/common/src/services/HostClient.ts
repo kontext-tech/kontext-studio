@@ -2,7 +2,6 @@ import type {
    AccessTokenResponse,
    PaginatedListOfProjectModel,
    ProjectModel,
-   SiteConfigResponse,
    UserWithRolesModel
 } from "@kontext-tech/schema";
 import { getLocale } from "@kontext-tech/i18n";
@@ -12,7 +11,6 @@ export type HostMode = "local" | "hosted";
 
 export type HostUser = UserWithRolesModel;
 export type HostProject = ProjectModel;
-export type HostConfig = SiteConfigResponse;
 
 export interface HostAuthBootstrap {
    mode: HostMode;
@@ -80,10 +78,6 @@ export class HostClient {
 
    async logout(): Promise<void> {
       await this.request<void>("/host/auth/logout", { method: "POST" });
-   }
-
-   async getConfig(): Promise<HostConfig> {
-      return this.request<HostConfig>("/host/config");
    }
 
    async getProjects(

@@ -8,9 +8,6 @@
 // Import types from @kontext-tech/schema - single source of truth
 import type { SimpleRunEvent, ToolCall } from "@kontext-tech/schema";
 
-// Re-export SimpleRunEvent for backward compatibility
-export type { SimpleRunEvent };
-
 /**
  * Handler for streaming AI chat responses
  */

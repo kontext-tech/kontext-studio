@@ -106,17 +106,6 @@ export const getDataApiUrl = (): string => {
 };
 
 /**
- * Gets the Kontext updates project ID from environment variables
- * @returns The project ID for Kontext updates
- */
-export const getKontextUpdatesProjectId = (): string => {
-   return (
-      getEnvVar("PUBLIC_KONTEXT_UPDATES_PROJECT_ID") ||
-      "7561fe4e-6ffd-5631-96d6-cf89fdadba83"
-   );
-};
-
-/**
  * Checks if the application is running in development mode
  * @returns True if running in development mode, false otherwise
  */

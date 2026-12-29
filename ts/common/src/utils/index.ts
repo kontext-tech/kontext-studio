@@ -12,7 +12,6 @@ export {
    getBaseUrl,
    getDataApiUrl,
    getDocsUrl,
-   getKontextUpdatesProjectId,
    getPlatformPageUrl,
    isLocalMode,
    isDevelopment

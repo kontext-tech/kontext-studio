@@ -1,4 +1,4 @@
-import PageContainer from "@/components/layout/SeoPageContainer";
+import PageContainer from "@/components/layout/PageContainer";
 import ConceptEditorModal from "@/features/knowledge/components/ConceptEditorModal";
 import ConceptStatusTag from "@/features/knowledge/components/ConceptStatusTag";
 import ConceptTrustTag from "@/features/knowledge/components/ConceptTrustTag";
