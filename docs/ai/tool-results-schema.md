@@ -40,8 +40,8 @@ External tool execution is a pause/resume round trip:
 
 1. The agent pauses and emits a `run_paused` event containing the pending
    `toolCalls`.
-2. The frontend executes the tool (for example, Python via Pyodide), builds a
-   typed result, and serializes it with `JSON.stringify`.
+2. The host executes the tool (for example, local Python in the managed
+   runtime), builds a typed result, and serializes it with `JSON.stringify`.
 3. The frontend sends the tool call back with `result` as a JSON string.
 4. The backend parses it with `ToolResultParser`, which validates the payload
    against the registered result type for that tool.

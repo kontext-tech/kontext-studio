@@ -2,7 +2,7 @@
 
 Run once after changing the Chinook SQL or the notebook structure:
 
-    .venv/bin/python tools/docs-capture/fixtures/generate_notebooks.py
+    uv run python tools/docs-capture/fixtures/generate_notebooks.py
 
 The output is committed. Aggregates are deterministic because Chinook 1.4.5 is
 vendored under fixtures/chinook/.

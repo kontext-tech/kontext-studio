@@ -335,8 +335,8 @@ jobs:
 
       - name: Run tests with coverage
         # `[tool.coverage.report] fail_under` enforces a conservative floor that
-        # ratchets upward as the suite grows; see the coverage job for details.
-        run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=40
+        # ratchets upward as the suite grows; see pyproject.toml for details.
+        run: uv run pytest --cov --cov-report=term-missing
 
   generated-code:
     name: Generated code freshness

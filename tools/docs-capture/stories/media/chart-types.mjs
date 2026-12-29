@@ -16,6 +16,7 @@ export default {
    page: "06-chart-results",
    stage: "configured",
    destination: "docs",
+   formats: ["gif"],
    order: 92,
    slot: 3,
    caption:

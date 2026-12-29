@@ -18,6 +18,7 @@ export default {
    page: "05-work-with-notebooks",
    stage: "configured",
    destination: "docs",
+   formats: ["gif"],
    order: 93,
    slot: 4,
    caption:

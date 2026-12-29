@@ -20,6 +20,7 @@ export default {
    page: "07-python-and-data-frames",
    stage: "configured",
    destination: "docs",
+   formats: ["gif"],
    order: 91,
    slot: 3,
    caption:

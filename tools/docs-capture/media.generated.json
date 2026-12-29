@@ -6,18 +6,17 @@
          "page": "06-chart-results",
          "destination": "docs",
          "formats": [
-            "gif",
-            "mp4"
+            "gif"
          ],
          "gif": "docs/user-guide/assets/06-chart-results/chart-types.gif",
-         "mp4": "docs/user-guide/assets/06-chart-results/chart-types.mp4",
+         "mp4": null,
          "poster": null,
          "width": 1200,
          "height": 750,
          "fps": 15,
          "durationSeconds": 11.2,
          "gifBytes": 1262290,
-         "mp4Bytes": 201122,
+         "mp4Bytes": 0,
          "encoder": "ffmpeg"
       },
       {
@@ -25,18 +24,17 @@
          "page": "08-chat-with-an-agent",
          "destination": "docs",
          "formats": [
-            "gif",
-            "mp4"
+            "gif"
          ],
          "gif": "docs/user-guide/assets/08-chat-with-an-agent/chat-chart.gif",
-         "mp4": "docs/user-guide/assets/08-chat-with-an-agent/chat-chart.mp4",
+         "mp4": null,
          "poster": null,
          "width": 1200,
          "height": 750,
          "fps": 15,
          "durationSeconds": 9.73,
          "gifBytes": 958086,
-         "mp4Bytes": 173399,
+         "mp4Bytes": 0,
          "encoder": "ffmpeg"
       },
       {
@@ -62,18 +60,17 @@
          "page": "07-python-and-data-frames",
          "destination": "docs",
          "formats": [
-            "gif",
-            "mp4"
+            "gif"
          ],
          "gif": "docs/user-guide/assets/07-python-and-data-frames/python-execution.gif",
-         "mp4": "docs/user-guide/assets/07-python-and-data-frames/python-execution.mp4",
+         "mp4": null,
          "poster": null,
          "width": 1200,
          "height": 750,
          "fps": 15,
          "durationSeconds": 6.93,
          "gifBytes": 1008474,
-         "mp4Bytes": 155391,
+         "mp4Bytes": 0,
          "encoder": "ffmpeg"
       },
       {
@@ -81,18 +78,17 @@
          "page": "05-work-with-notebooks",
          "destination": "docs",
          "formats": [
-            "gif",
-            "mp4"
+            "gif"
          ],
          "gif": "docs/user-guide/assets/05-work-with-notebooks/sql-run.gif",
-         "mp4": "docs/user-guide/assets/05-work-with-notebooks/sql-run.mp4",
+         "mp4": null,
          "poster": null,
          "width": 1200,
          "height": 750,
          "fps": 15,
          "durationSeconds": 7.53,
          "gifBytes": 1070781,
-         "mp4Bytes": 183233,
+         "mp4Bytes": 0,
          "encoder": "ffmpeg"
       }
    ]

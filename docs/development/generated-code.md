@@ -67,8 +67,8 @@ authority. If the gate fails, run the commands locally and commit the output.
    endpoint, screen, or Python model consumes are removed so the contract tracks
    the local-first product rather than the retired hosted platform.
 2. **Types live in `ts/schema`.** They are a single committed file compiled with
-   the package, so there is no separate generated package or `prepare` build
-   step. `ts/common` imports the `paths` type through
+   the package, so there is no separate generated package; the `prepare` scripts
+   in `ts/schema` and `ts/notebook` simply build the package on install. `ts/common` imports the `paths` type through
    `@kontext-tech/schema/api`.
 3. **Generated output is excluded from hand-run formatters and linters.**
    `ts/schema/src/generated/` is ignored by Prettier, ESLint, and whitespace

@@ -18,6 +18,7 @@ export default {
    page: "08-chat-with-an-agent",
    stage: "configured",
    destination: "docs",
+   formats: ["gif"],
    order: 90,
    slot: 4,
    caption:

@@ -172,7 +172,7 @@ omit = [
 ]
 
 [tool.coverage.report]
-# The minimum overall line coverage required by CI (`coverage` job). This is an
+# The minimum overall line coverage required by CI (`python-test` job). This is an
 # intentionally conservative floor: it establishes the gate and ratchets upward
 # as the test suite grows, rather than failing today's build.
 fail_under = 40
