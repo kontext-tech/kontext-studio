@@ -6,7 +6,7 @@ import {
    PlayCircleOutlined,
    UpOutlined
 } from "@kontext-tech/icons";
-import { useTranslation } from "@kontext-tech/i18n";
+import { translate, useLocale, useTranslation } from "@kontext-tech/i18n";
 import QueryResultsView from "@kontext-tech/query/query-results";
 import type { SqlBlockData } from "@kontext-tech/schema";
 import { CopyOutlined } from "@kontext-tech/icons";
@@ -221,6 +221,7 @@ export const SqlBlockComponent = React.forwardRef<
    SqlBlockComponentProps
 >(({ data, config, onChange, readonly = false, id }, ref) => {
    const { t } = useTranslation("notebook");
+   const { locale } = useLocale();
    const instanceId = config.instanceId;
    const { token } = theme.useToken();
    const { isDarkMode } = useTheme(instanceId);
@@ -242,9 +243,11 @@ export const SqlBlockComponent = React.forwardRef<
    const notebookId = resolveNotebookExecutionId(contextNotebookId, instanceId);
 
    // Local state - only sync when needed
+   const defaultTitle = translate("notebook", "sqlBlock.defaultTitle");
+   const defaultTitleRef = React.useRef(defaultTitle);
    const [localCode, setLocalCode] = React.useState(data.code || "");
    const [localTitle, setLocalTitle] = React.useState(
-      data.title || t("sqlBlock.defaultTitle")
+      data.title || defaultTitle
    );
    const [showResults, setShowResults] = React.useState(
       data.showResults ?? true
@@ -280,13 +283,19 @@ export const SqlBlockComponent = React.forwardRef<
 
    // Sync local state with external data changes
    React.useEffect(() => {
+      const defaultTitle = translate("notebook", "sqlBlock.defaultTitle");
       const timeoutId = window.setTimeout(() => {
          setLocalCode(data.code || "");
-         setLocalTitle(data.title || t("sqlBlock.defaultTitle"));
+         setLocalTitle((prev) => {
+            if (data.title) return data.title;
+            if (!prev || prev === defaultTitleRef.current) return defaultTitle;
+            return prev;
+         });
+         defaultTitleRef.current = defaultTitle;
       }, 0);
 
       return () => window.clearTimeout(timeoutId);
-   }, [data.code, data.title, t]);
+   }, [data.code, data.title, locale]);
 
    // Resource ID for query results (always stored as resource now)
    const dataId = sqlBlock?.data?.dataRef?.dataId || data.dataRef?.dataId;

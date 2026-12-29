@@ -33,6 +33,7 @@
       "artifact": {
          "title": "First output",
          "checking": "Checking saved results...",
+         "unavailable": "Status unavailable",
          "results_one": "{{count}} saved result",
          "results_other": "{{count}} saved results",
          "ask": "Ask a question and keep the chart, table, or notebook"

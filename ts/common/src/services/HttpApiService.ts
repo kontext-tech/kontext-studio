@@ -18,9 +18,15 @@ export abstract class HttpApiService extends ApiBaseService {
       const configHeaders = (config.headers ?? {}) as Record<string, string>;
 
       for (const [key, value] of Object.entries(configHeaders)) {
+         if (
+            key.toLowerCase() === "accept-language" &&
+            hasExplicitAcceptLanguage
+         ) {
+            continue;
+         }
          headers.set(key, value);
       }
-      if (!hasExplicitAcceptLanguage) {
+      if (!headers.has("Accept-Language")) {
          headers.set("Accept-Language", getLocale());
       }
 

@@ -59,7 +59,9 @@ export abstract class ApiBaseService {
       // effect without recreating every service's client.
       client.use({
          onRequest({ request }) {
-            request.headers.set("Accept-Language", getLocale());
+            if (!request.headers.has("Accept-Language")) {
+               request.headers.set("Accept-Language", getLocale());
+            }
             return request;
          }
       });
@@ -94,9 +96,7 @@ export abstract class ApiBaseService {
          : "same-origin";
 
       // Base headers object - we'll add Origin for cross-origin requests
-      const baseHeaders: Record<string, string> = {
-         "Accept-Language": getLocale()
-      };
+      const baseHeaders: Record<string, string> = {};
 
       // Add authorization header if using access token
       if (this.currentAuthContext.accessToken) {

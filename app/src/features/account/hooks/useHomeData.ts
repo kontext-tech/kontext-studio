@@ -363,7 +363,7 @@ export function useWorkspaceReadiness() {
             key: "artifact",
             state: "unknown",
             title: t("readiness.artifact.title"),
-            detail: t("readiness.data.unavailable")
+            detail: t("readiness.artifact.unavailable")
          };
       }
 
@@ -399,7 +399,7 @@ export function useWorkspaceReadiness() {
             key: "artifact",
             state: "unknown",
             title: t("readiness.artifact.title"),
-            detail: t("readiness.data.unavailable")
+            detail: t("readiness.artifact.unavailable")
          };
       }
 

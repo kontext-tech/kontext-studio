@@ -30,7 +30,8 @@ const UI_STRINGS = {
       siteLinks: "站点链接",
       productOverview: "产品概览",
       productOverviewUrl: "https://kontext.tech/zh",
-      contact: "联系我们"
+      contact: "联系我们",
+      contactUrl: "https://kontext.tech/zh/contact"
    }
 };
 

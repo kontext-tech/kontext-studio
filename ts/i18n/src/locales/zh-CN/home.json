@@ -33,6 +33,7 @@
       "artifact": {
          "title": "首个输出",
          "checking": "正在检查已保存的结果…",
+         "unavailable": "状态不可用",
          "results_one": "已保存 {{count}} 个结果",
          "results_other": "已保存 {{count}} 个结果",
          "ask": "提出一个问题，并保留图表、表格或笔记本"
