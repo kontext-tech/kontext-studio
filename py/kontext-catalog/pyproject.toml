@@ -26,6 +26,7 @@ dependencies = [
     "kontext-schema",
     "kontext-storage",
     "duckdb>=2.0.0",
+    "pydantic>=2.14.4,<3.0.0",
     # DuckDB requires pytz to return TIMESTAMPTZ values (e.g. current_timestamp).
     "pytz>=2025.2",
     "lancedb>=0.38.0",

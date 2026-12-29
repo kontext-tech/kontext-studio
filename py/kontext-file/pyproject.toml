@@ -28,6 +28,7 @@ dependencies = [
     "kontext-schema",
     "kontext-storage",
     "pyarrow>=26.0.1",
+    "pydantic>=2.14.4,<3.0.0",
 ]
 
 [project.urls]
