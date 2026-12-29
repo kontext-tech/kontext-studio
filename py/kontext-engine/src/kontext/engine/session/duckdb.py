@@ -46,6 +46,10 @@ from kontext.common.protocols import (
     QueryRuntimeProviderProtocol,
 )
 from kontext.common.pydantic import KontextBaseModel
+from kontext.common.query.duckdb_config import (
+    configure_duckdb_engine,
+    get_duckdb_config,
+)
 from kontext.common.query.session_storage import get_session_database_path
 from kontext.common.utils.path_policy import ensure_within_allowed_roots
 from kontext.data import CatalogDataService
@@ -68,10 +72,6 @@ from kontext.schema import (
 from kontext.storage import get_storage_config
 
 from .catalog_loader import CatalogLoader
-from .duckdb_utils import (
-    configure_duckdb_engine,
-    get_duckdb_config,
-)
 from .schema_manager import SchemaManager
 
 

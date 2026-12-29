@@ -5,14 +5,15 @@ Uses DuckDB for in-memory schema analysis of local files.
 """
 
 import logging
-import os
-import tempfile
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any
 
 import duckdb
 
-from kontext.common.constants import QueryConstants
+from kontext.common.query.duckdb_config import (
+    configure_duckdb_engine,
+    get_duckdb_config,
+)
 from kontext.common.utils.datetime_utils import utc_now
 from kontext.common.utils.sql_utils import parse_describe_nullability
 from kontext.schema import (
@@ -31,34 +32,6 @@ if TYPE_CHECKING:
     from kontext.schema import ColumnStatsModel
 
     from .models import SchemaProfilingResult
-
-
-def _default_temp_directory() -> str:
-    """Resolve the directory DuckDB may spill to when memory is exhausted."""
-    configured = os.environ.get("KONTEXT_DUCKDB_TEMP_DIR")
-    if configured:
-        os.makedirs(configured, exist_ok=True)
-        return configured
-    return tempfile.gettempdir()
-
-
-def get_duckdb_config() -> dict:
-    """Same resource guards as the query engine (see engine/session/duckdb_utils)."""
-    config: dict[str, str] = {}
-    ext_dir = os.environ.get("KONTEXT_EXTENSIONS_DIR")
-    if ext_dir and os.path.exists(ext_dir):
-        config["extension_directory"] = ext_dir
-    config.setdefault("memory_limit", QueryConstants.DUCKDB_MEMORY_LIMIT)
-    config.setdefault("threads", str(QueryConstants.DUCKDB_MAX_THREADS))
-    config.setdefault("temp_directory", _default_temp_directory())
-    return config
-
-
-def configure_duckdb_engine(connection: duckdb.DuckDBPyConnection) -> None:
-    connection.execute(f"SET threads={QueryConstants.DUCKDB_MAX_THREADS}")
-    connection.execute(f"SET memory_limit='{QueryConstants.DUCKDB_MEMORY_LIMIT}'")
-    temp_dir = _default_temp_directory().replace("'", "''")
-    connection.execute(f"SET temp_directory='{temp_dir}'")
 
 
 class SchemaProfilerBase(ABC):
