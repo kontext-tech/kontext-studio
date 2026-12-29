@@ -109,9 +109,9 @@ both environments only allow deployments from `main`.
 The `@kontext-tech/*` TypeScript packages are versioned in lockstep with
 [Commitizen](https://commitizen-tools.github.io/commitizen/), configured under
 `[tool.commitizen]` in the root `pyproject.toml`. A release goes through a
-release pull request: the first `release.yml` dispatch commits the bump,
-changelog, and tag on a `release/v<version>` branch, and after it merges the
-second dispatch tags and publishes (see [Cut a release](#cut-a-release)).
+release pull request: the first `release.yml` dispatch commits the bump and
+changelog on a `release/v<version>` branch, and after it merges the second
+dispatch tags and publishes (see [Cut a release](#cut-a-release)).
 
 ### Bump and tag
 

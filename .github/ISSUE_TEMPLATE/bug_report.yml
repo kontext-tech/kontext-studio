@@ -62,6 +62,6 @@ body:
     attributes:
       label: Environment
       description: OS, Node/pnpm version, Python/uv version, and how you installed.
-      placeholder: macOS 15, Node 22.23.2, pnpm 10.24.0, Python 3.12, uv sync
+      placeholder: macOS 15, Node 22.23.4, pnpm 10.24.0, Python 3.12, uv sync
     validations:
       required: true

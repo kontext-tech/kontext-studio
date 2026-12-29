@@ -50,6 +50,7 @@ jobs:
               - "pnpm-workspace.yaml"
               - "eslint.config.js"
               - "tsconfig*.json"
+              - ".nvmrc"
               - ".github/workflows/ci.yml"
             python:
               - "py/**"
@@ -78,6 +79,7 @@ jobs:
               - "pyproject.toml"
               - "uv.lock"
               - "pnpm-lock.yaml"
+              - ".nvmrc"
               - ".github/workflows/ci.yml"
             wheel:
               - "app/**"
@@ -89,6 +91,8 @@ jobs:
               - "pyproject.toml"
               - "uv.lock"
               - "scripts/uv/build-kontext-studio-wheel.py"
+              - "scripts/uv/smoke-wheel.sh"
+              - ".nvmrc"
               - ".github/workflows/ci.yml"
             validations:
               - "AGENTS.md"
@@ -108,6 +112,9 @@ jobs:
               - "pnpm-workspace.yaml"
               - "eslint.config.js"
               - "tsconfig*.json"
+              - ".pre-commit-config.yaml"
+              - "desktop/scripts/**"
+              - ".nvmrc"
             docs:
               - "docs/**"
               - "docs-site/**"
@@ -117,6 +124,7 @@ jobs:
               - "app/src/types/routeTypes.ts"
               - "package.json"
               - "pnpm-lock.yaml"
+              - ".nvmrc"
               - ".github/workflows/ci.yml"
               - ".github/workflows/publish-docs.yml"
 

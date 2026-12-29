@@ -67,7 +67,9 @@ repos:
                 app/.*|
                 ts/.*|
                 tools/.*|
-                docs-site/.*
+                docs-site/.*|
+                scripts/.*|
+                desktop/scripts/.*
             )$
 
        - id: regenerate-api-types-reminder
