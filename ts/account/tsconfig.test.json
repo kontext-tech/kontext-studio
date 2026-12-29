@@ -1,8 +1,6 @@
 {
    "extends": ["./tsconfig.json", "../../ts/build-config/tsconfig/test.json"],
-   "compilerOptions": {
-      "moduleResolution": "bundler"
-   },
+   "compilerOptions": {},
    "include": [
       "src/**/*",
       "**/*.test.ts",
