@@ -1,4 +1,5 @@
 import { downloadBlob } from "@kontext-tech/common";
+import { BlockSummaryCard } from "@notebook/components/BlockSummaryCard";
 import { useTranslation } from "@kontext-tech/i18n";
 import {
    CodeOutlined,
@@ -104,70 +105,65 @@ export const CustomMermaid: React.FC<CustomMermaidProps> = ({
    };
 
    const SummaryCard = (
-      <div
+      <BlockSummaryCard
          className="mermaid-block__card"
-         style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: 12,
-            borderBottom: "1px solid var(--editor-border)",
-            background: "var(--editor-bg-secondary)",
-            gap: 12
-         }}
-      >
-         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+         padding={12}
+         borderBottom="1px solid var(--editor-border)"
+         background="var(--editor-bg-secondary)"
+         left={
             <Text strong ellipsis style={{ maxWidth: 360 }}>
                {resolvedTitle}
             </Text>
-         </div>
-         <Flex gap={4}>
-            {!readonly && (
-               <>
-                  <Tooltip title={t("mermaid.rename")}>
-                     <Button
-                        type="text"
-                        size="small"
-                        icon={<EditOutlined />}
-                        onClick={handleOpenTitleModal}
-                        style={{ minWidth: 0 }}
-                     />
-                  </Tooltip>
-                  {onChange && (
-                     <Tooltip title={t("mermaid.editDiagram")}>
+         }
+         right={
+            <Flex gap={4}>
+               {!readonly && (
+                  <>
+                     <Tooltip title={t("mermaid.rename")}>
                         <Button
                            type="text"
                            size="small"
-                           icon={<CodeOutlined />}
-                           onClick={handleOpenEditModal}
+                           icon={<EditOutlined />}
+                           onClick={handleOpenTitleModal}
                            style={{ minWidth: 0 }}
                         />
                      </Tooltip>
-                  )}
-               </>
-            )}
-            <Tooltip title={t("mermaid.maximize")}>
-               <Button
-                  type="text"
-                  size="small"
-                  icon={<ExpandAltOutlined />}
-                  onClick={() => setIsMaxModalOpen(true)}
-                  style={{ minWidth: 0 }}
-                  disabled={code.trim().length === 0}
-               />
-            </Tooltip>
-            <Tooltip title={t("mermaid.downloadSvg")}>
-               <Button
-                  type="text"
-                  size="small"
-                  icon={<DownloadOutlined />}
-                  onClick={handleDownload}
-                  style={{ minWidth: 0 }}
-                  disabled={code.trim().length === 0}
-               />
-            </Tooltip>
-         </Flex>
-      </div>
+                     {onChange && (
+                        <Tooltip title={t("mermaid.editDiagram")}>
+                           <Button
+                              type="text"
+                              size="small"
+                              icon={<CodeOutlined />}
+                              onClick={handleOpenEditModal}
+                              style={{ minWidth: 0 }}
+                           />
+                        </Tooltip>
+                     )}
+                  </>
+               )}
+               <Tooltip title={t("mermaid.maximize")}>
+                  <Button
+                     type="text"
+                     size="small"
+                     icon={<ExpandAltOutlined />}
+                     onClick={() => setIsMaxModalOpen(true)}
+                     style={{ minWidth: 0 }}
+                     disabled={code.trim().length === 0}
+                  />
+               </Tooltip>
+               <Tooltip title={t("mermaid.downloadSvg")}>
+                  <Button
+                     type="text"
+                     size="small"
+                     icon={<DownloadOutlined />}
+                     onClick={handleDownload}
+                     style={{ minWidth: 0 }}
+                     disabled={code.trim().length === 0}
+                  />
+               </Tooltip>
+            </Flex>
+         }
+      />
    );
 
    return (

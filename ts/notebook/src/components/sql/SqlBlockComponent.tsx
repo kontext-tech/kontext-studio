@@ -9,7 +9,6 @@ import {
 import { translate, useLocale, useTranslation } from "@kontext-tech/i18n";
 import QueryResultsView from "@kontext-tech/query/query-results";
 import type { SqlBlockData } from "@kontext-tech/schema";
-import { CopyOutlined } from "@kontext-tech/icons";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import type { BaseBlockConfig } from "@notebook/blocks/BaseReactBlock";
 import { useNotebookStore } from "@notebook/stores/notebookStore";
@@ -18,7 +17,6 @@ import {
    Button,
    Drawer,
    Input,
-   Popover,
    Space,
    Splitter,
    Tabs,
@@ -35,8 +33,8 @@ import {
    useNotebookInlineData
 } from "../../hooks/useInlineData";
 import { useTheme } from "../../hooks/useTheme";
-import { findSqlAliasError, sqlLoadDataSnippet } from "../../utils/sqlAlias";
 import { resolveNotebookExecutionId } from "../../utils/notebookExecution";
+import { BlockSummaryCard } from "../BlockSummaryCard";
 import ExecutionRunLink from "../ExecutionRunLink";
 
 // Lazy load SqlEditor for consistency with SqlWorkspacePanel
@@ -81,140 +79,7 @@ export interface SqlBlockComponentRef {
    syncPendingChanges: () => void;
 }
 
-/**
- * Notebook-scope alias chip for SQL block results: shows the alias the
- * block's results are loadable by (`await kontext.load_data("df_1")`),
- * offers copy-to-clipboard of the exact snippet and a rename popover with
- * pattern/uniqueness validation. Renders nothing while no alias is bound
- * (Jupyter semantics: a name exists once the block saved results).
- */
-const SqlAliasTag = ({
-   alias,
-   blockId,
-   instanceId,
-   readonly,
-   onCommit
-}: {
-   alias: string | undefined;
-   blockId: string;
-   instanceId: string;
-   readonly: boolean;
-   onCommit: (alias: string | undefined) => void;
-}) => {
-   const { t } = useTranslation("notebook");
-   const { token } = theme.useToken();
-   const [open, setOpen] = React.useState(false);
-   const [draft, setDraft] = React.useState(alias ?? "");
-   const [error, setError] = React.useState<string | null>(null);
-
-   if (!alias) {
-      return null;
-   }
-
-   const commit = () => {
-      const trimmed = draft.trim();
-      if (!trimmed) {
-         onCommit(undefined);
-         setOpen(false);
-         setError(null);
-         return;
-      }
-      const documentBlocks =
-         useNotebookStore.getState().instances[instanceId]?.document?.blocks ??
-         [];
-      const aliasError = findSqlAliasError(trimmed, documentBlocks, blockId);
-      if (aliasError) {
-         setError(aliasError);
-         return;
-      }
-      onCommit(trimmed);
-      setOpen(false);
-      setError(null);
-   };
-
-   const copySnippet = async () => {
-      try {
-         await navigator.clipboard?.writeText(sqlLoadDataSnippet(alias));
-      } catch {
-         // Clipboard may be unavailable (permissions/jsdom); ignore silently.
-      }
-   };
-
-   return (
-      <Space.Compact>
-         <Popover
-            open={open}
-            trigger={readonly ? [] : "click"}
-            onOpenChange={(nextOpen) => {
-               setOpen(nextOpen);
-               if (nextOpen) {
-                  setDraft(alias);
-                  setError(null);
-               }
-            }}
-            title={t("sqlBlock.alias.popoverTitle")}
-            content={
-               <div
-                  style={{
-                     display: "flex",
-                     flexDirection: "column",
-                     gap: 6,
-                     width: 260
-                  }}
-               >
-                  <Input
-                     size="small"
-                     value={draft}
-                     onChange={(event) => setDraft(event.target.value)}
-                     onPressEnter={commit}
-                     placeholder={t("sqlBlock.alias.placeholder")}
-                     data-testid="sql-alias-input"
-                  />
-                  {error && (
-                     <Typography.Text type="danger" style={{ fontSize: 12 }}>
-                        {error}
-                     </Typography.Text>
-                  )}
-                  <Button
-                     size="small"
-                     type="primary"
-                     onClick={commit}
-                     data-testid="sql-alias-save"
-                  >
-                     {t("sqlBlock.alias.save")}
-                  </Button>
-               </div>
-            }
-         >
-            <Tag
-               data-testid="sql-alias-tag"
-               color="geekblue"
-               style={{
-                  fontFamily: token.fontFamilyCode,
-                  cursor: readonly ? "default" : "pointer",
-                  marginInlineEnd: 0
-               }}
-            >
-               {alias}
-            </Tag>
-         </Popover>
-         <Tooltip
-            title={t("sqlBlock.alias.copyTooltip", {
-               snippet: sqlLoadDataSnippet(alias)
-            })}
-         >
-            <Button
-               type="text"
-               size="small"
-               icon={<CopyOutlined />}
-               onClick={copySnippet}
-               style={{ minWidth: 0 }}
-               aria-label={t("sqlBlock.alias.copyAria")}
-            />
-         </Tooltip>
-      </Space.Compact>
-   );
-};
+import { SqlAliasTag } from "./SqlAliasTag";
 
 export const SqlBlockComponent = React.forwardRef<
    SqlBlockComponentRef,
@@ -502,155 +367,151 @@ export const SqlBlockComponent = React.forwardRef<
 
    // Compact summary card content
    const SummaryCard = (
-      <div
+      <BlockSummaryCard
          className="sql-block__card"
-         style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "8px 12px",
-            borderBottom:
-               (dataId || table) &&
-               showResults &&
-               !isLoadingResults &&
-               !loadError &&
-               table
-                  ? `1px solid ${token.colorBorderSecondary}`
-                  : "none",
-            background: token.colorFillAlter,
-            gap: 12
-         }}
-      >
-         <div
-            style={{
-               display: "flex",
-               alignItems: "center",
-               gap: 4,
-               flex: 1
-            }}
-         >
-            <DatabaseOutlined style={{ marginRight: 4 }} />
-            <span
-               style={{
-                  fontWeight: 600,
-                  fontSize: "14px",
-                  color: token.colorTextSecondary,
-                  userSelect: "none"
-               }}
-            >
-               SQL
-            </span>
-            <span
-               style={{
-                  color: token.colorTextQuaternary,
-                  fontSize: "14px",
-                  marginLeft: 0
-               }}
-            >
-               /
-            </span>
-            <Input
-               variant="borderless"
-               placeholder={t("sqlBlock.titlePlaceholder")}
-               value={localTitle}
-               onChange={(e) => {
-                  const val = e.target.value;
-                  setLocalTitle(val);
-                  updateData({ title: val });
-               }}
-               style={{
-                  fontWeight: 600,
-                  fontSize: "14px",
-                  padding: 0,
-                  flex: localTitle ? "0 1 auto" : "1",
-                  minWidth: 100,
-                  maxWidth: 360
-               }}
-            />
-            <SqlAliasTag
-               alias={data.alias}
-               blockId={id}
-               instanceId={instanceId || "default"}
-               readonly={readonly}
-               onCommit={(nextAlias) => updateData({ alias: nextAlias })}
-            />
-            {dataId ? (
-               isLoadingResults ? (
-                  <Tag icon={<LoadingOutlined />} color="processing">
-                     {t("sqlBlock.loadingResults")}
-                  </Tag>
-               ) : loadError ? (
-                  <Tag color="warning">{t("sqlBlock.errorLoading")}</Tag>
-               ) : (
+         background={token.colorFillAlter}
+         borderBottom={
+            (dataId || table) &&
+            showResults &&
+            !isLoadingResults &&
+            !loadError &&
+            table
+               ? `1px solid ${token.colorBorderSecondary}`
+               : "none"
+         }
+         leftGap={4}
+         leftStyle={{ flex: 1 }}
+         left={
+            <>
+               <DatabaseOutlined style={{ marginRight: 4 }} />
+               <span
+                  style={{
+                     fontWeight: 600,
+                     fontSize: "14px",
+                     color: token.colorTextSecondary,
+                     userSelect: "none"
+                  }}
+               >
+                  SQL
+               </span>
+               <span
+                  style={{
+                     color: token.colorTextQuaternary,
+                     fontSize: "14px",
+                     marginLeft: 0
+                  }}
+               >
+                  /
+               </span>
+               <Input
+                  variant="borderless"
+                  placeholder={t("sqlBlock.titlePlaceholder")}
+                  value={localTitle}
+                  onChange={(e) => {
+                     const val = e.target.value;
+                     setLocalTitle(val);
+                     updateData({ title: val });
+                  }}
+                  style={{
+                     fontWeight: 600,
+                     fontSize: "14px",
+                     padding: 0,
+                     flex: localTitle ? "0 1 auto" : "1",
+                     minWidth: 100,
+                     maxWidth: 360
+                  }}
+               />
+               <SqlAliasTag
+                  alias={data.alias}
+                  blockId={id}
+                  instanceId={instanceId || "default"}
+                  readonly={readonly}
+                  onCommit={(nextAlias) => updateData({ alias: nextAlias })}
+               />
+               {dataId ? (
+                  isLoadingResults ? (
+                     <Tag icon={<LoadingOutlined />} color="processing">
+                        {t("sqlBlock.loadingResults")}
+                     </Tag>
+                  ) : loadError ? (
+                     <Tag color="warning">{t("sqlBlock.errorLoading")}</Tag>
+                  ) : (
+                     <Tag color="default">
+                        {t("sqlBlock.rowsCount", { rowCount })}
+                     </Tag>
+                  )
+               ) : table ? (
                   <Tag color="default">
                      {t("sqlBlock.rowsCount", { rowCount })}
                   </Tag>
-               )
-            ) : table ? (
-               <Tag color="default">
-                  {t("sqlBlock.rowsCount", { rowCount })}
-               </Tag>
-            ) : (
-               <Tag>{t("sqlBlock.noResult")}</Tag>
-            )}
-            {isExecuting && <Tag color="orange">{t("sqlBlock.running")}</Tag>}
-         </div>
-         {!readonly && (
-            <Space>
-               <Tooltip
-                  title={
-                     isExecuting ? t("sqlBlock.executing") : t("sqlBlock.run")
-                  }
-               >
-                  <Button
-                     type="text"
-                     size="small"
-                     icon={
-                        isExecuting ? (
-                           <LoadingOutlined />
-                        ) : (
-                           <PlayCircleOutlined />
-                        )
+               ) : (
+                  <Tag>{t("sqlBlock.noResult")}</Tag>
+               )}
+               {isExecuting && (
+                  <Tag color="orange">{t("sqlBlock.running")}</Tag>
+               )}
+            </>
+         }
+         right={
+            !readonly && (
+               <Space>
+                  <Tooltip
+                     title={
+                        isExecuting
+                           ? t("sqlBlock.executing")
+                           : t("sqlBlock.run")
                      }
-                     loading={isExecuting}
-                     disabled={isExecuteDisabled}
-                     onClick={handleExecuteQuery}
-                     style={{ minWidth: 0 }}
-                  />
-               </Tooltip>
-               <Tooltip title={t("sqlBlock.openInFullEditor")}>
-                  <Button
-                     type="text"
-                     size="small"
-                     icon={<CodeOutlined />}
-                     aria-label={t("sqlBlock.openInFullEditor")}
-                     onClick={handleOpenEditor}
-                     style={{ minWidth: 0 }}
-                  />
-               </Tooltip>
-               <Tooltip
-                  title={
-                     showResults
-                        ? t("sqlBlock.hideResults")
-                        : t("sqlBlock.showResults")
-                  }
-               >
-                  <Button
-                     type="text"
-                     size="small"
-                     icon={showResults ? <UpOutlined /> : <DownOutlined />}
-                     onClick={() => {
-                        const next = !showResults;
-                        setShowResults(next);
-                        updateData({ showResults: next });
-                     }}
-                     disabled={!dataId && !table}
-                     style={{ minWidth: 0 }}
-                  />
-               </Tooltip>
-            </Space>
-         )}
-      </div>
+                  >
+                     <Button
+                        type="text"
+                        size="small"
+                        icon={
+                           isExecuting ? (
+                              <LoadingOutlined />
+                           ) : (
+                              <PlayCircleOutlined />
+                           )
+                        }
+                        loading={isExecuting}
+                        disabled={isExecuteDisabled}
+                        onClick={handleExecuteQuery}
+                        style={{ minWidth: 0 }}
+                     />
+                  </Tooltip>
+                  <Tooltip title={t("sqlBlock.openInFullEditor")}>
+                     <Button
+                        type="text"
+                        size="small"
+                        icon={<CodeOutlined />}
+                        aria-label={t("sqlBlock.openInFullEditor")}
+                        onClick={handleOpenEditor}
+                        style={{ minWidth: 0 }}
+                     />
+                  </Tooltip>
+                  <Tooltip
+                     title={
+                        showResults
+                           ? t("sqlBlock.hideResults")
+                           : t("sqlBlock.showResults")
+                     }
+                  >
+                     <Button
+                        type="text"
+                        size="small"
+                        icon={showResults ? <UpOutlined /> : <DownOutlined />}
+                        onClick={() => {
+                           const next = !showResults;
+                           setShowResults(next);
+                           updateData({ showResults: next });
+                        }}
+                        disabled={!dataId && !table}
+                        style={{ minWidth: 0 }}
+                     />
+                  </Tooltip>
+               </Space>
+            )
+         }
+      />
    );
 
    return (
