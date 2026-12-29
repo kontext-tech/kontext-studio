@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID, uuid4
@@ -478,9 +479,9 @@ class CatalogDataService(ProjectDataService):
                 .scalars()
                 .all()
             }
-
-            existing_entities = (
-                session.execute(
+            existing_entities_by_key = {
+                (row.namespace_id, row.entity_name): row
+                for row in session.execute(
                     select(CatalogEntity).where(
                         CatalogEntity.connection_id == connection_uuid,
                         CatalogEntity.project_id == self.project_uuid,
@@ -488,9 +489,6 @@ class CatalogDataService(ProjectDataService):
                 )
                 .scalars()
                 .all()
-            )
-            existing_entities_by_key = {
-                (row.namespace_id, row.entity_name): row for row in existing_entities
             }
             existing_links = (
                 session.execute(
@@ -511,143 +509,51 @@ class CatalogDataService(ProjectDataService):
             seen_link_ids: set[UUID] = set()
 
             for snapshot in entities:
-                namespace = namespaces.get(snapshot.namespace_name)
-                if namespace is None:
-                    namespace = CatalogNamespace(
-                        id=uuid4(),
-                        project_id=self.project_uuid,
-                        connection_id=connection_uuid,
-                        namespace_name=snapshot.namespace_name,
-                        display_name=snapshot.namespace_name,
-                    )
-                    session.add(namespace)
-                    session.flush()
-                    namespaces[snapshot.namespace_name] = namespace
+                namespace = self._get_or_create_namespace(
+                    session, namespaces, connection_uuid, snapshot
+                )
                 seen_namespace_ids.add(namespace.id)
 
-                entity_key = (namespace.id, snapshot.entity_name)
-                entity_row = existing_entities_by_key.get(entity_key)
-                if entity_row is None:
-                    entity_row = CatalogEntity(
-                        id=uuid4(),
-                        project_id=self.project_uuid,
-                        connection_id=connection_uuid,
-                        namespace_id=namespace.id,
-                        entity_name=snapshot.entity_name,
-                        display_name=snapshot.entity_name,
-                        entity_type=snapshot.entity_type.value,
-                    )
-                    session.add(entity_row)
-                    session.flush()
-                    existing_entities_by_key[entity_key] = entity_row
-                entity_row.display_name = snapshot.entity_name
-                entity_row.entity_type = snapshot.entity_type.value
-                entity_row.description = snapshot.description
-                entity_row.row_count = snapshot.row_count
-                entity_row.location = snapshot.location
-                entity_row.metadata_json = snapshot.metadata
+                entity_row = self._upsert_entity(
+                    session,
+                    existing_entities_by_key,
+                    connection_uuid,
+                    namespace,
+                    snapshot,
+                )
                 seen_entity_ids.add(entity_row.id)
+                self._reconcile_entity_columns(session, entity_row, snapshot)
 
-                # Columns have no natural key beyond the entity, so replace them
-                # wholesale only when the set changed.
-                existing_columns = {
-                    column.column_name: column
-                    for column in session.execute(
-                        select(CatalogColumnRecord).where(
-                            CatalogColumnRecord.entity_id == entity_row.id
-                        )
-                    )
-                    .scalars()
-                    .all()
-                }
-                desired_columns = {column.name: column for column in snapshot.columns}
-                for column_name, column_row in existing_columns.items():
-                    if column_name not in desired_columns:
-                        session.delete(column_row)
-                for index, column in enumerate(snapshot.columns):
-                    column_row = existing_columns.get(column.name)
-                    if column_row is None:
-                        column_row = CatalogColumnRecord(
-                            id=uuid4(),
-                            project_id=self.project_uuid,
-                            entity_id=entity_row.id,
-                            column_name=column.name,
-                        )
-                        session.add(column_row)
-                    column_row.ordinal_position = (
-                        column.ordinal_position if column.ordinal_position is not None else index
-                    )
-                    column_row.data_type = column.data_type
-                    column_row.nullable = column.nullable
-                    column_row.description = column.description
-                    column_row.metadata_json = column.metadata
-
-                if snapshot.source_type and snapshot.source_id:
-                    source_id = UUID(str(snapshot.source_id))
-                    link_key = (snapshot.source_type, source_id, entity_row.id)
-                    link = existing_links_by_key.get(link_key)
-                    if link is None:
-                        link = CatalogSourceLink(
-                            id=uuid4(),
-                            project_id=self.project_uuid,
-                            source_type=snapshot.source_type,
-                            source_id=source_id,
-                            connection_id=connection_uuid,
-                            namespace_id=namespace.id,
-                            entity_id=entity_row.id,
-                        )
-                        session.add(link)
-                        existing_links_by_key[link_key] = link
-                    link.namespace_id = namespace.id
-                    seen_link_ids.add(link.id)
-
-            # Delete entities/links/namespaces that vanished from the snapshot.
-            for entity_row in existing_entities_by_key.values():
-                if entity_row.id in seen_entity_ids:
-                    continue
-                for column_row in (
-                    session.execute(
-                        select(CatalogColumnRecord).where(
-                            CatalogColumnRecord.entity_id == entity_row.id
-                        )
-                    )
-                    .scalars()
-                    .all()
-                ):
-                    session.delete(column_row)
-                session.delete(entity_row)
-            for link in existing_links:
-                if link.id not in seen_link_ids:
-                    session.delete(link)
-            for namespace in namespaces.values():
-                if namespace.id not in seen_namespace_ids:
-                    session.delete(namespace)
-
-            sync_state = session.execute(
-                select(CatalogSyncState).where(
-                    CatalogSyncState.connection_id == connection_uuid,
-                    CatalogSyncState.project_id == self.project_uuid,
+                link_id = self._upsert_source_link(
+                    session,
+                    existing_links_by_key,
+                    connection_uuid,
+                    namespace,
+                    entity_row,
+                    snapshot,
                 )
-            ).scalar_one_or_none()
-            if sync_state is None:
-                sync_state = CatalogSyncState(
-                    id=uuid4(),
-                    project_id=self.project_uuid,
-                    connection_id=connection_uuid,
-                )
-                session.add(sync_state)
+                if link_id is not None:
+                    seen_link_ids.add(link_id)
 
-            sync_state.status = status
-            sync_state.entity_count = len(entities)
-            sync_state.last_synced_at = now
-            sync_state.error_message = error_message
-            connection.last_synced_at = now
-            connection.last_sync_status = status
-            connection.last_sync_error = error_message
-            connection.catalog_revision = catalog_revision
-            connection.updated_at = now
-
-            session.flush()
+            self._delete_vanished_rows(
+                session,
+                existing_entities_by_key,
+                existing_links,
+                namespaces,
+                seen_namespace_ids,
+                seen_entity_ids,
+                seen_link_ids,
+            )
+            self._persist_sync_state(
+                session,
+                connection,
+                connection_uuid,
+                entity_count=len(entities),
+                status=status,
+                error_message=error_message,
+                now=now,
+                catalog_revision=catalog_revision,
+            )
 
             return CatalogSyncStatus(
                 connection_id=str(connection_uuid),
@@ -657,6 +563,192 @@ class CatalogDataService(ProjectDataService):
                 error_message=error_message,
                 catalog_revision=catalog_revision,
             )
+
+    def _get_or_create_namespace(
+        self,
+        session: Any,
+        namespaces: dict[str, CatalogNamespace],
+        connection_uuid: UUID,
+        snapshot: CatalogEntitySnapshot,
+    ) -> CatalogNamespace:
+        namespace = namespaces.get(snapshot.namespace_name)
+        if namespace is None:
+            namespace = CatalogNamespace(
+                id=uuid4(),
+                project_id=self.project_uuid,
+                connection_id=connection_uuid,
+                namespace_name=snapshot.namespace_name,
+                display_name=snapshot.namespace_name,
+            )
+            session.add(namespace)
+            session.flush()
+            namespaces[snapshot.namespace_name] = namespace
+        return namespace
+
+    def _upsert_entity(
+        self,
+        session: Any,
+        existing_entities_by_key: dict[tuple[UUID | None, str], CatalogEntity],
+        connection_uuid: UUID,
+        namespace: CatalogNamespace,
+        snapshot: CatalogEntitySnapshot,
+    ) -> CatalogEntity:
+        entity_key = (namespace.id, snapshot.entity_name)
+        entity_row = existing_entities_by_key.get(entity_key)
+        if entity_row is None:
+            entity_row = CatalogEntity(
+                id=uuid4(),
+                project_id=self.project_uuid,
+                connection_id=connection_uuid,
+                namespace_id=namespace.id,
+                entity_name=snapshot.entity_name,
+                display_name=snapshot.entity_name,
+                entity_type=snapshot.entity_type.value,
+            )
+            session.add(entity_row)
+            session.flush()
+            existing_entities_by_key[entity_key] = entity_row
+        entity_row.display_name = snapshot.entity_name
+        entity_row.entity_type = snapshot.entity_type.value
+        entity_row.description = snapshot.description
+        entity_row.row_count = snapshot.row_count
+        entity_row.location = snapshot.location
+        entity_row.metadata_json = snapshot.metadata
+        return entity_row
+
+    def _reconcile_entity_columns(
+        self,
+        session: Any,
+        entity_row: CatalogEntity,
+        snapshot: CatalogEntitySnapshot,
+    ) -> None:
+        """Columns have no natural key beyond the entity; replace on change."""
+        existing_columns = {
+            column.column_name: column
+            for column in session.execute(
+                select(CatalogColumnRecord).where(CatalogColumnRecord.entity_id == entity_row.id)
+            )
+            .scalars()
+            .all()
+        }
+        desired_columns = {column.name: column for column in snapshot.columns}
+        for column_name, column_row in existing_columns.items():
+            if column_name not in desired_columns:
+                session.delete(column_row)
+        for index, column in enumerate(snapshot.columns):
+            column_row = existing_columns.get(column.name)
+            if column_row is None:
+                column_row = CatalogColumnRecord(
+                    id=uuid4(),
+                    project_id=self.project_uuid,
+                    entity_id=entity_row.id,
+                    column_name=column.name,
+                )
+                session.add(column_row)
+            column_row.ordinal_position = (
+                column.ordinal_position if column.ordinal_position is not None else index
+            )
+            column_row.data_type = column.data_type
+            column_row.nullable = column.nullable
+            column_row.description = column.description
+            column_row.metadata_json = column.metadata
+
+    def _upsert_source_link(
+        self,
+        session: Any,
+        existing_links_by_key: dict[tuple[str, UUID, UUID | None], CatalogSourceLink],
+        connection_uuid: UUID,
+        namespace: CatalogNamespace,
+        entity_row: CatalogEntity,
+        snapshot: CatalogEntitySnapshot,
+    ) -> UUID | None:
+        if not (snapshot.source_type and snapshot.source_id):
+            return None
+        source_id = UUID(str(snapshot.source_id))
+        link_key = (snapshot.source_type, source_id, entity_row.id)
+        link = existing_links_by_key.get(link_key)
+        if link is None:
+            link = CatalogSourceLink(
+                id=uuid4(),
+                project_id=self.project_uuid,
+                source_type=snapshot.source_type,
+                source_id=source_id,
+                connection_id=connection_uuid,
+                namespace_id=namespace.id,
+                entity_id=entity_row.id,
+            )
+            session.add(link)
+            existing_links_by_key[link_key] = link
+        link.namespace_id = namespace.id
+        return link.id
+
+    def _delete_vanished_rows(
+        self,
+        session: Any,
+        existing_entities_by_key: dict[tuple[UUID | None, str], CatalogEntity],
+        existing_links: Sequence[CatalogSourceLink],
+        namespaces: dict[str, CatalogNamespace],
+        seen_namespace_ids: set[UUID],
+        seen_entity_ids: set[UUID],
+        seen_link_ids: set[UUID],
+    ) -> None:
+        for entity_row in existing_entities_by_key.values():
+            if entity_row.id in seen_entity_ids:
+                continue
+            for column_row in (
+                session.execute(
+                    select(CatalogColumnRecord).where(
+                        CatalogColumnRecord.entity_id == entity_row.id
+                    )
+                )
+                .scalars()
+                .all()
+            ):
+                session.delete(column_row)
+            session.delete(entity_row)
+        for link in existing_links:
+            if link.id not in seen_link_ids:
+                session.delete(link)
+        for namespace in namespaces.values():
+            if namespace.id not in seen_namespace_ids:
+                session.delete(namespace)
+
+    def _persist_sync_state(
+        self,
+        session: Any,
+        connection: CatalogConnectionRecord,
+        connection_uuid: UUID,
+        *,
+        entity_count: int,
+        status: str,
+        error_message: str | None,
+        now: Any,
+        catalog_revision: str,
+    ) -> None:
+        sync_state = session.execute(
+            select(CatalogSyncState).where(
+                CatalogSyncState.connection_id == connection_uuid,
+                CatalogSyncState.project_id == self.project_uuid,
+            )
+        ).scalar_one_or_none()
+        if sync_state is None:
+            sync_state = CatalogSyncState(
+                id=uuid4(),
+                project_id=self.project_uuid,
+                connection_id=connection_uuid,
+            )
+            session.add(sync_state)
+
+        sync_state.status = status
+        sync_state.entity_count = entity_count
+        sync_state.last_synced_at = now
+        sync_state.error_message = error_message
+        connection.last_synced_at = now
+        connection.last_sync_status = status
+        connection.last_sync_error = error_message
+        connection.catalog_revision = catalog_revision
+        connection.updated_at = now
+        session.flush()
 
     async def update_sync_status_async(
         self,
