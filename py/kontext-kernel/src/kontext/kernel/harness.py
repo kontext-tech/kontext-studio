@@ -1160,7 +1160,49 @@ def _install_sigint_handler() -> None:
     signal.signal(signal.SIGINT, signal.default_int_handler)
 
 
+def _apply_process_limits(raw: str | None) -> None:
+    """Apply the supervisor-computed rlimits before any user code runs.
+
+    The parent avoids ``preexec_fn`` (unsafe between fork/exec in a
+    multithreaded supervisor), so the resolved caps arrive as JSON argv and
+    are applied here, best-effort.
+    """
+    if not raw:
+        return
+    try:
+        limits = json.loads(raw)
+    except (TypeError, ValueError):
+        return
+    if os.name == "nt":
+        return
+    import resource
+
+    memory_limit = limits.get("memory_limit_bytes")
+    if memory_limit:
+        with contextlib.suppress(Exception):
+            resource.setrlimit(resource.RLIMIT_AS, (memory_limit, memory_limit))
+    cpu_seconds = limits.get("cpu_seconds")
+    if cpu_seconds:
+        with contextlib.suppress(Exception):
+            resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds + 1))
+    file_size_limit = limits.get("file_size_limit_bytes")
+    if file_size_limit:
+        with contextlib.suppress(Exception):
+            resource.setrlimit(resource.RLIMIT_FSIZE, (file_size_limit, file_size_limit))
+    with contextlib.suppress(Exception):
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    open_files = limits.get("open_files")
+    if open_files:
+        with contextlib.suppress(Exception):
+            resource.setrlimit(resource.RLIMIT_NOFILE, (open_files, open_files))
+    nproc = limits.get("nproc")
+    if nproc and hasattr(resource, "RLIMIT_NPROC"):
+        with contextlib.suppress(Exception):
+            resource.setrlimit(resource.RLIMIT_NPROC, (nproc, nproc))
+
+
 def main() -> int:
+    _apply_process_limits(sys.argv[2] if len(sys.argv) > 2 else None)
     _install_sigint_handler()
 
     connection_path = Path(sys.argv[1]).resolve()

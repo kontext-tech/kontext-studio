@@ -4,6 +4,10 @@ The important regression here is RLIMIT_NPROC: it is enforced per real UID, so
 an absolute cap can sit below the number of tasks a shared user (for example a
 CI account) already owns, causing the kernel to die during startup with
 ``can't start new thread``. The cap must be relative to current usage.
+
+Caps are resolved in the parent and applied by the harness after exec; the
+parent must never pass a ``preexec_fn`` to ``Popen`` (Python callbacks between
+fork/exec segfault in a multithreaded supervisor).
 """
 
 from __future__ import annotations
@@ -15,24 +19,9 @@ from kontext.kernel.limits import (
     _NPROC_HEADROOM,
     ProcessLimits,
     _count_user_tasks,
-    _posix_preexec,
+    child_limit_config,
+    popen_limit_kwargs,
 )
-
-
-def _build_preexec_recording_nproc():
-    """Build the pre-exec hook with a fake ``resource`` and record NPROC sets."""
-    applied: list[int] = []
-    fake_resource = mock.Mock()
-    fake_resource.RLIMIT_NPROC = object()
-
-    def record(which, value):
-        if which is fake_resource.RLIMIT_NPROC:
-            applied.append(value[0])
-
-    fake_resource.setrlimit.side_effect = record
-    with mock.patch.dict("sys.modules", {"resource": fake_resource}):
-        pre_exec = _posix_preexec(ProcessLimits())
-    return pre_exec, applied, fake_resource
 
 
 def test_count_user_tasks_returns_none_without_proc() -> None:
@@ -51,23 +40,33 @@ def test_count_user_tasks_counts_current_uid_pids() -> None:
     assert count >= 1
 
 
-def test_posix_preexec_skips_nproc_when_count_unavailable() -> None:
+def test_child_limit_config_skips_nproc_when_count_unavailable() -> None:
     """When the task count is unknown, the NPROC limit must not be applied."""
     with mock.patch.object(limits_module, "_count_user_tasks", return_value=None):
-        pre_exec, applied, _fake = _build_preexec_recording_nproc()
+        config = child_limit_config(ProcessLimits())
 
-    with mock.patch.object(limits_module.os, "setsid"):
-        pre_exec()
-
-    assert applied == []
+    assert config["nproc"] is None
 
 
-def test_posix_preexec_sets_nproc_above_current_usage() -> None:
+def test_child_limit_config_sets_nproc_above_current_usage() -> None:
     """The cap must leave headroom above the caller's current task count."""
     with mock.patch.object(limits_module, "_count_user_tasks", return_value=1000):
-        pre_exec, applied, _fake = _build_preexec_recording_nproc()
+        config = child_limit_config(ProcessLimits())
 
-    with mock.patch.object(limits_module.os, "setsid"):
-        pre_exec()
+    assert config["nproc"] == 1000 + _NPROC_HEADROOM
 
-    assert applied == [1000 + _NPROC_HEADROOM]
+
+def test_child_limit_config_skips_memory_cap_on_darwin(monkeypatch) -> None:
+    monkeypatch.setattr(limits_module.sys, "platform", "darwin")
+    with mock.patch.object(limits_module, "_count_user_tasks", return_value=None):
+        config = child_limit_config(ProcessLimits(memory_limit_mb=512))
+
+    assert config["memory_limit_bytes"] is None
+
+
+def test_popen_limit_kwargs_never_uses_preexec_fn() -> None:
+    kwargs = popen_limit_kwargs(ProcessLimits())
+
+    assert "preexec_fn" not in kwargs
+    if limits_module.os.name != "nt":
+        assert kwargs.get("start_new_session") is True

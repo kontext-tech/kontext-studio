@@ -31,6 +31,7 @@ from .limits import (
     ProcessLimits,
     WindowsJobObject,
     attach_windows_job_object,
+    child_limit_config,
     popen_limit_kwargs,
 )
 from .protocol import (
@@ -553,7 +554,13 @@ class KernelManager:
 
         try:
             process = subprocess.Popen(
-                [self._python_executable, "-I", str(self._harness_path), str(connection_path)],
+                [
+                    self._python_executable,
+                    "-I",
+                    str(self._harness_path),
+                    str(connection_path),
+                    json.dumps(child_limit_config(effective_limits)),
+                ],
                 **popen_kwargs,
             )
         except BaseException:
