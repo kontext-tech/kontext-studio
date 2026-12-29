@@ -740,8 +740,3 @@ def resolve_model_connection_credentials(connection_id: str) -> dict[str, str]:
         if row is None:
             return {}
         return _read_secret_values(row)
-
-
-def resolve_model_connection_secret(connection_id: str) -> str | None:
-    """Return the API key secret for internal runtime resolution when present."""
-    return resolve_model_connection_credentials(connection_id).get("apiKey")

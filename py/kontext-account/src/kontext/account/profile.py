@@ -8,7 +8,6 @@ Provides the local identity data used by the Kontext host contract.
 from __future__ import annotations
 
 import hashlib
-import hmac
 import os
 from typing import Any
 from uuid import uuid4
@@ -31,14 +30,6 @@ class _LocalProfileDB(Base):
     email_confirmed: Mapped[bool] = mapped_column(default=True)
 
 
-class _LocalPreferencesDB(Base):
-    __tablename__ = "local_preferences"
-
-    id: Mapped[str] = mapped_column(String, primary_key=True, default="default")
-    theme: Mapped[str] = mapped_column(String, default="light")
-    locale: Mapped[str] = mapped_column(String, default="en")
-
-
 class UserProfile(BaseModel):
     """Local user identity for the Kontext host contract."""
 
@@ -46,20 +37,6 @@ class UserProfile(BaseModel):
     first_name: str = "Local"
     last_name: str | None = None
     email: str = "local@kontext.local"
-
-    def to_oidc_claims(self) -> dict[str, Any]:
-        return {
-            "sub": self.id,
-            "email": self.email,
-            "given_name": self.first_name,
-            "family_name": self.last_name or "",
-            "azp": "kontext-local",
-        }
-
-
-class UserPreferences(BaseModel):
-    theme: str = "light"
-    locale: str = "en"
 
 
 _PBKDF2_ITERATIONS = 310_000
@@ -79,35 +56,6 @@ def hash_password(password: str) -> str:
     salt = os.urandom(_SALT_LEN)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, _PBKDF2_ITERATIONS)
     return salt.hex() + ":" + dk.hex()
-
-
-def verify_password(password: str, stored_hash: str) -> bool:
-    """Return ``True`` if *password* matches *stored_hash*."""
-    try:
-        salt_hex, dk_hex = stored_hash.split(":", 1)
-        salt = bytes.fromhex(salt_hex)
-        dk = bytes.fromhex(dk_hex)
-        candidate = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, _PBKDF2_ITERATIONS)
-        return hmac.compare_digest(candidate, dk)
-    except Exception:
-        return False
-
-
-def load_local_profile_by_subject(sub: str) -> UserProfile | None:
-    """Load a local user profile by persisted subject identifier."""
-    with get_sync_db_session() as session:
-        row = session.execute(
-            select(_LocalProfileDB).where(_LocalProfileDB.id == sub)
-        ).scalar_one_or_none()
-    if not row:
-        return None
-
-    return UserProfile(
-        id=row.id,
-        first_name=row.first_name,
-        last_name=row.last_name,
-        email=row.email,
-    )
 
 
 def read_profile(email: str | None = None, engine: Any = None) -> UserProfile | None:
@@ -163,57 +111,6 @@ def is_default_local_profile(profile: UserProfile | None) -> bool:
         and profile.first_name == _DEFAULT_LOCAL_FIRST_NAME
         and (profile.last_name or "") == _DEFAULT_LOCAL_LAST_NAME
     )
-
-
-def get_password_hash(email: str) -> str | None:
-    """Return the stored password hash for *email*, or None."""
-    with get_sync_db_session() as session:
-        row = session.execute(
-            select(_LocalProfileDB).where(
-                func.lower(_LocalProfileDB.email) == _normalize_email(email)
-            )
-        ).scalar_one_or_none()
-        return row.password_hash if row else None
-
-
-def update_password(email: str, new_password: str) -> None:
-    """Hash and persist a new password for the given email."""
-    with get_sync_db_session() as session:
-        row = session.execute(
-            select(_LocalProfileDB).where(
-                func.lower(_LocalProfileDB.email) == _normalize_email(email)
-            )
-        ).scalar_one_or_none()
-        if row is None:
-            raise ValueError(f"No local user with email {email!r}")
-        row.password_hash = hash_password(new_password)
-        session.commit()
-
-
-def read_preferences(engine: Any = None) -> UserPreferences:
-    try:
-        with get_sync_db_session() as session:
-            row = session.execute(
-                select(_LocalPreferencesDB).where(_LocalPreferencesDB.id == "default")
-            ).scalar_one_or_none()
-            if row is None:
-                return UserPreferences()
-            return UserPreferences(theme=row.theme or "light", locale=row.locale or "en")
-    except Exception:
-        return UserPreferences()
-
-
-def write_preferences(engine: Any, prefs: UserPreferences) -> None:
-    with get_sync_db_session() as session:
-        row = session.execute(
-            select(_LocalPreferencesDB).where(_LocalPreferencesDB.id == "default")
-        ).scalar_one_or_none()
-        if row is None:
-            row = _LocalPreferencesDB(id="default")
-            session.add(row)
-        row.theme = prefs.theme
-        row.locale = prefs.locale
-        session.commit()
 
 
 def is_setup_complete(engine: Any = None) -> bool:
