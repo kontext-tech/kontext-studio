@@ -1,5 +1,6 @@
 import type { PythonExecutionApprovalMode } from "@kontext-tech/schema";
 import { SettingOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { Button, Dropdown, theme } from "antd";
 
 export interface ChatSessionComposerControlsProps {
@@ -16,17 +17,18 @@ const ChatSessionComposerControls = ({
    disabled = false
 }: ChatSessionComposerControlsProps) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("chat");
    const approvalOptions: Array<{
       value: PythonExecutionApprovalMode;
       label: string;
    }> = [
       {
          value: "always_ask",
-         label: "Ask first"
+         label: t("codeExecution.askFirst")
       },
       {
          value: "auto_approve",
-         label: "Auto execution"
+         label: t("codeExecution.autoExecution")
       }
    ];
    const selectedOption =
@@ -60,7 +62,7 @@ const ChatSessionComposerControls = ({
             items: [
                {
                   type: "group",
-                  label: "Code execution",
+                  label: t("codeExecution.group"),
                   children: approvalOptions.map((option) => ({
                      key: `approval:${option.value}`,
                      label: option.label
@@ -86,8 +88,8 @@ const ChatSessionComposerControls = ({
             type="text"
             size="small"
             disabled={disabled}
-            title="Session settings"
-            aria-label="Session settings"
+            title={t("sessionSettings")}
+            aria-label={t("sessionSettings")}
             icon={<SettingOutlined />}
             style={buttonStyle}
          >

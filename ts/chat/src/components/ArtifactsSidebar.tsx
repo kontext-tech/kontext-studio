@@ -1,4 +1,5 @@
 import { CloseOutlined, PanelLeftCloseOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { Artifact } from "@kontext-tech/schema";
 import { ArtifactType } from "@kontext-tech/schema";
 import { Button, Card, Flex, Tabs, Typography, theme } from "antd";
@@ -22,21 +23,6 @@ export interface ArtifactsSidebarProps {
    ) => React.ReactNode;
 }
 
-const getArtifactTypeLabel = (type: string) => {
-   switch (type) {
-      case ArtifactType.DataTable:
-         return "Data Table";
-      case ArtifactType.Notebook:
-         return "Notebook";
-      case ArtifactType.Chart:
-         return "Chart";
-      case ArtifactType.Image:
-         return "Image";
-      default:
-         return "Artifact";
-   }
-};
-
 const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
    artifacts,
    onClose,
@@ -44,7 +30,25 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
    renderArtifactContent
 }) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("chat");
    const [tabTitles, setTabTitles] = React.useState<Record<string, string>>({});
+   const getArtifactTypeLabel = React.useCallback(
+      (type: string) => {
+         switch (type) {
+            case ArtifactType.DataTable:
+               return t("artifacts.dataTable");
+            case ArtifactType.Notebook:
+               return t("artifacts.notebook");
+            case ArtifactType.Chart:
+               return t("artifacts.chart");
+            case ArtifactType.Image:
+               return t("artifacts.image");
+            default:
+               return t("artifacts.artifact");
+         }
+      },
+      [t]
+   );
    const activeArtifactId = useChatSessionStore(
       (state) => state.activeArtifactId
    );
@@ -145,6 +149,7 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
          })),
       [
          artifacts,
+         getArtifactTypeLabel,
          onRemoveArtifact,
          renderArtifactContent,
          updateTabTitle,
@@ -183,8 +188,7 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
             <div style={{ padding: "8px", flexShrink: 0 }}>
                <Card size="small">
                   <Text type="secondary" style={{ textAlign: "center" }}>
-                     No artifacts yet. Start a conversation to generate
-                     notebooks, charts, and data tables.
+                     {t("artifacts.empty")}
                   </Text>
                </Card>
             </div>

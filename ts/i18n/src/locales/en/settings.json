@@ -1,0 +1,100 @@
+{
+   "title": "Settings",
+   "description": "Configure appearance, AI models, Python, and file access.",
+   "scopeNote": "Appearance preferences apply to this browser. Other settings apply to this Kontext installation.",
+   "empty": "No settings are available here.",
+   "tabs": {
+      "aiModels": "AI Models",
+      "pythonEnvironment": "Python Environment",
+      "fileAccess": "File Access",
+      "appearance": "Appearance"
+   },
+   "models": {
+      "title": "AI Models",
+      "description": "Model connections used for chat and AI features.",
+      "addProvider": "Add Provider",
+      "catalogLoadFailed": "Failed to load the model catalog."
+   },
+   "codeExecution": {
+      "title": "Code execution",
+      "defaultHelp": "Default for new chats. Each chat can change it in the composer.",
+      "askFirst": "Ask first",
+      "autoExecution": "Auto execution",
+      "askSuccess": "New chats will ask before running Python",
+      "autoSuccess": "New chats will run Python without asking",
+      "updateFailed": "Could not update code execution settings",
+      "askHelp": "The agent asks before running Python.",
+      "warningMessage": "Python runs without asking",
+      "warningDescription": "The agent can run code it writes in the managed Python environment.",
+      "loadFailed": "Failed to load code execution settings.",
+      "saveFailed": "Failed to update code execution settings."
+   },
+   "python": {
+      "title": "Python Environment",
+      "description": "Inspect and prepare the Python runtime for notebooks and chat, and set the default code execution mode for new chats.",
+      "prepareSuccess": "Python environment prepared successfully.",
+      "prepareError": "Failed to prepare Python environment.",
+      "installError": "Failed to install Python packages.",
+      "installSuccess_one": "Packages installed successfully. The runtime now lists {{count}} extra package.",
+      "installSuccess_other": "Packages installed successfully. The runtime now lists {{count}} extra packages.",
+      "refresh": "Refresh",
+      "prepare": "Prepare Environment",
+      "detailsUnavailable": "Python environment details are unavailable.",
+      "prepareFailedTitle": "Preparing the Python environment failed",
+      "installFailedTitle": "Installing Python packages failed",
+      "unavailable": "Python environment is not available here.",
+      "notPrepared": "Environment not prepared yet",
+      "notPreparedDescription": "Select Prepare Environment to set up the runtime and its base packages.",
+      "runtimeDetails": "Runtime Details",
+      "runtimeIdentity": "Runtime Identity",
+      "status": "Status",
+      "ready": "Ready",
+      "needsPreparation": "Needs preparation",
+      "backend": "Backend",
+      "runtimeProfile": "Runtime Profile",
+      "pythonVersion": "Python Version",
+      "packageSource": "Package Source",
+      "packages": "Packages",
+      "installExtra": "Install Extra Packages",
+      "installExtraDescription": "Installed packages become importable in notebooks. Re-preparing the environment removes them.",
+      "installPlaceholder": "e.g. sympy==1.13.1 or beautifulsoup4",
+      "install": "Install",
+      "loadFailed": "Failed to load Python environment details."
+   },
+   "fileAccess": {
+      "title": "File Access",
+      "description": "Kontext can read and write files only inside its managed storage and the files and folders you allow here. Grants apply immediately and are saved for future launches.",
+      "refresh": "Refresh",
+      "loadFailedTitle": "Could not load file access settings",
+      "unavailable": "File access settings are unavailable.",
+      "managedStorage": "Managed storage",
+      "managedStorageDescription": "Always accessible. Use this folder for data Kontext manages directly.",
+      "allowedPaths": "Allowed files and folders",
+      "noAllowedPaths": "No extra files or folders are allowed yet.",
+      "containsKontextData": "Contains Kontext data",
+      "remove": "Remove",
+      "addPath": "Add Path",
+      "inputHelp": "Enter a file to allow only that file, or a folder to allow everything inside it. Databases like SQLite can create sibling files, so they may need a folder grant.",
+      "envPathsTitle": "From KONTEXT_ALLOWED_PATHS",
+      "environmentTag": "Environment",
+      "envPathsHelp": "Read-only here. Change the environment variable to update them.",
+      "updateFailed": "Failed to update file access settings.",
+      "alreadyAllowed": "That path is already allowed.",
+      "granted": "Access granted.",
+      "removed": "Access removed.",
+      "ownDataWarningTitle": "Allow access to Kontext's own data folder?",
+      "allowAnyway": "Allow Anyway",
+      "ownDataWarning": "<code>{{path}}</code> contains Kontext's managed storage (<code>{{storage}}</code>) and its configuration, database, and credentials. Kontext will be able to read and write everything in this folder. Grant a more specific subfolder when possible.",
+      "loadFailed": "Failed to load file access settings."
+   },
+   "appearance": {
+      "theme": {
+         "title": "Theme",
+         "description": "Choose how Kontext Studio looks on this device."
+      },
+      "language": {
+         "title": "Language",
+         "description": "Choose the language used across the interface and API messages."
+      }
+   }
+}

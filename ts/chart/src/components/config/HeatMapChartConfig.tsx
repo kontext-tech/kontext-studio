@@ -1,3 +1,4 @@
+import { translate, useTranslation } from "@kontext-tech/i18n";
 import type { HeatMapConfig as HeatMapConfigType } from "@kontext-tech/schema";
 import { MARK_TYPES } from "@kontext-tech/schema";
 import { Col, Row, Select, Space, Typography } from "antd";
@@ -11,13 +12,19 @@ const { Option } = Select;
  * Format mark type for display
  */
 const formatMarkType = (markType: string): string => {
-   if (markType === "auto") return "Auto";
-   if (markType === "lineX") return "Line X";
-   if (markType === "lineY") return "Line Y";
-   if (markType === "rangeX") return "Range X";
-   if (markType === "rangeY") return "Range Y";
-   if (markType === "wordCloud") return "Word Cloud";
-   if (markType === "forceGraph") return "Force Graph";
+   const knownKeys: Record<string, string> = {
+      auto: "markTypes.auto",
+      lineX: "markTypes.lineX",
+      lineY: "markTypes.lineY",
+      rangeX: "markTypes.rangeX",
+      rangeY: "markTypes.rangeY",
+      wordCloud: "markTypes.wordCloud",
+      forceGraph: "markTypes.forceGraph"
+   };
+   const key = knownKeys[markType];
+   if (key) {
+      return translate("chart", key);
+   }
    // Convert camelCase to Title Case
    return markType
       .replace(/([A-Z])/g, " $1")
@@ -31,18 +38,17 @@ const formatMarkType = (markType: string): string => {
 export const HeatMapChartConfig: React.FC<
    BaseChartConfigProps<HeatMapConfigType>
 > = ({ config, availableColumns, onChange, readonly = false }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
-         <Text type="secondary">
-            Heat maps visualize data through colors and sizes to show patterns
-            and relationships in matrix data
-         </Text>
+         <Text type="secondary">{t("descriptions.heatmap")}</Text>
 
          {/* X Field */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  X Axis <Text type="danger">*</Text>
+                  {t("config.xAxis")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -51,7 +57,7 @@ export const HeatMapChartConfig: React.FC<
                   onChange={(value: string) => onChange({ xField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select X field"
+                  placeholder={t("config.selectXField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -66,7 +72,7 @@ export const HeatMapChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Y Axis <Text type="danger">*</Text>
+                  {t("config.yAxis")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -75,7 +81,7 @@ export const HeatMapChartConfig: React.FC<
                   onChange={(value: string) => onChange({ yField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select Y field"
+                  placeholder={t("config.selectYField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -90,7 +96,7 @@ export const HeatMapChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Color <Text type="danger">*</Text>
+                  {t("config.color")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -99,7 +105,7 @@ export const HeatMapChartConfig: React.FC<
                   onChange={(value: string) => onChange({ colorField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select color field"
+                  placeholder={t("config.selectColorField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -113,7 +119,7 @@ export const HeatMapChartConfig: React.FC<
          {/* Size Field (Optional) */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Size</Text>
+               <Text strong>{t("config.size")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -123,10 +129,10 @@ export const HeatMapChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select size field (optional)"
+                  placeholder={t("config.selectSizeFieldOptional")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
                         {col.name} ({col.type})
@@ -139,7 +145,7 @@ export const HeatMapChartConfig: React.FC<
          {/* Shape Field (Optional) */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Shape</Text>
+               <Text strong>{t("config.shape")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -149,10 +155,10 @@ export const HeatMapChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select shape field (optional)"
+                  placeholder={t("config.selectShapeFieldOptional")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
                         {col.name} ({col.type})
@@ -165,7 +171,7 @@ export const HeatMapChartConfig: React.FC<
          {/* Mark Type (Optional) */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Mark Type</Text>
+               <Text strong>{t("config.markType")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -180,10 +186,10 @@ export const HeatMapChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select mark type (optional)"
+                  placeholder={t("config.selectMarkTypeOptional")}
                   allowClear
                >
-                  <Option value="">Auto</Option>
+                  <Option value="">{t("config.auto")}</Option>
                   {MARK_TYPES.filter((type) => type !== "auto").map(
                      (markType) => (
                         <Option key={markType} value={markType}>

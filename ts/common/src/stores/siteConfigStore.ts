@@ -1,3 +1,4 @@
+import { getLocale } from "@kontext-tech/i18n";
 import { SiteFeature, type SiteConfigResponse } from "@kontext-tech/schema";
 import { create } from "zustand";
 import { API_BASE_PATH } from "../utils/envUtils";
@@ -18,7 +19,9 @@ export const useSiteConfigStore = create<SiteConfigState>()((set) => ({
 
    fetchSiteConfig: async () => {
       try {
-         const res = await fetch(`${API_BASE_PATH}/host/config`);
+         const res = await fetch(`${API_BASE_PATH}/host/config`, {
+            headers: { "Accept-Language": getLocale() }
+         });
          if (!res.ok) return null;
          const config = (await res.json()) as SiteConfigResponse;
          set({ siteConfig: config });

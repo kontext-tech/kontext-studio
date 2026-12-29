@@ -4,6 +4,21 @@
  * Runs after `POST /setup`. Covers the home dashboard and creating a project.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "open-create": {
+               caption: "在首页选择 **创建项目**。"
+            },
+            "name-project": {
+               caption: "为项目命名。Kontext 会根据名称生成项目代码，该代码会出现在项目 URL 中。"
+            },
+            "confirm": {
+               caption: "在对话框中选择 **创建项目** 以打开新项目。"
+            },
+         }
+      }
+   },
    id: "flow:first-project",
    page: "02-create-a-project",
    stage: "configured",

@@ -1,11 +1,15 @@
 import Quote from "@editorjs/quote";
 import { BlockIcons } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { BlockPreviewProps, QuoteBlock } from "@notebook/types/notebook";
 import React from "react";
 
 export class CustomQuote extends Quote {
    static get toolbox() {
-      return { title: "Quote" as const, icon: BlockIcons.quote };
+      return {
+         title: translate("notebook", "toolbox.quote") as "Quote",
+         icon: BlockIcons.quote
+      };
    }
 
    static renderPreview({ data, className }: BlockPreviewProps) {

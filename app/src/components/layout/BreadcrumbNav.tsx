@@ -2,6 +2,7 @@ import { useRoute } from "@/hooks/useRoute";
 import { routeRegistry } from "@/routing";
 import { RouteNames } from "@/types";
 import { ProjectOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { ProjectModel, ProjectNavModel } from "@kontext-tech/schema";
 import { Breadcrumb } from "antd";
 import React from "react";
@@ -27,6 +28,7 @@ const BreadcrumbNav: React.FC<BreadcrumbNavProps> = ({
    routeName,
    project
 }) => {
+   const { t } = useTranslation("shell");
    const { getProjectChatPath } = useRoute();
    const context = { project };
 
@@ -39,7 +41,9 @@ const BreadcrumbNav: React.FC<BreadcrumbNavProps> = ({
       const labelText =
          typeof route.label === "function"
             ? route.label(context)
-            : (route.label as string) || "";
+            : route.label
+              ? t(route.label as string)
+              : "";
 
       // Generate a stable key
       const itemKey =

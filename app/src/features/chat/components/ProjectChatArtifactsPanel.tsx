@@ -13,6 +13,7 @@ import { NotebookViewer } from "@kontext-tech/notebook";
 import { useProject } from "@kontext-tech/project";
 import type { Artifact } from "@kontext-tech/schema";
 import { ArtifactType } from "@kontext-tech/schema";
+import { useTranslation } from "@kontext-tech/i18n";
 import { useUiFeedback } from "@kontext-tech/ui";
 import { Card, Typography } from "antd";
 import React from "react";
@@ -63,6 +64,7 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
       chatSessionStoreApi
    );
    const ui = useUiFeedback();
+   const { t } = useTranslation("chat");
    const renderTriggerActor = useProjectTriggerActorRenderer();
    const [viewExecutionRunId, setViewExecutionRunId] = React.useState<
       string | null
@@ -75,7 +77,9 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
             case ArtifactType.Notebook:
                if (!currentProject?.id) {
                   return (
-                     <Card size="small">Project context is unavailable.</Card>
+                     <Card size="small">
+                        {t("artifactsPanel.projectContextUnavailable")}
+                     </Card>
                   );
                }
 
@@ -96,7 +100,9 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
             case ArtifactType.Chart:
                if (!currentProject?.id) {
                   return (
-                     <Card size="small">Project context is unavailable.</Card>
+                     <Card size="small">
+                        {t("artifactsPanel.projectContextUnavailable")}
+                     </Card>
                   );
                }
                return (
@@ -114,7 +120,9 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
             case ArtifactType.DataTable:
                if (!currentProject?.id) {
                   return (
-                     <Card size="small">Project context is unavailable.</Card>
+                     <Card size="small">
+                        {t("artifactsPanel.projectContextUnavailable")}
+                     </Card>
                   );
                }
                return (
@@ -129,7 +137,9 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
             case ArtifactType.Image:
                if (!currentProject?.id) {
                   return (
-                     <Card size="small">Project context is unavailable.</Card>
+                     <Card size="small">
+                        {t("artifactsPanel.projectContextUnavailable")}
+                     </Card>
                   );
                }
 
@@ -142,12 +152,14 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
             default:
                return (
                   <Card size="small">
-                     <Text type="secondary">Unknown artifact type</Text>
+                     <Text type="secondary">
+                        {t("artifactsPanel.unknownArtifactType")}
+                     </Text>
                   </Card>
                );
          }
       },
-      [artifactRuntimeById, currentProject, executionEngine, fileSystem]
+      [artifactRuntimeById, currentProject, executionEngine, fileSystem, t]
    );
 
    return (

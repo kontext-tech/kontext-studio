@@ -5,6 +5,16 @@
  * list, status tags, and verification dates are populated.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "knowledge-list": {
+               caption:
+                  "**知识**保存智能体可以引用的精选概念：指标定义、实体、连接关系和标准查询。每个概念都会显示其类型、状态和信任级别；已验证的概念还会显示上次验证日期。"
+            }
+         }
+      }
+   },
    id: "screen:knowledge-list",
    page: "09-ground-an-agent-in-knowledge",
    stage: "configured",

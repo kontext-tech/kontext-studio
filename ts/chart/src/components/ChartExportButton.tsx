@@ -1,4 +1,5 @@
 import { DownloadOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { Chart } from "@ant-design/plots";
 import type { TabularData } from "@kontext-tech/schema";
 import type { MenuProps } from "antd";
@@ -60,37 +61,43 @@ export const ChartExportButton: React.FC<ChartExportButtonProps> = ({
    disabled = false
 }) => {
    const { message } = App.useApp();
+   const { t } = useTranslation("chart");
 
    const handleExport = async (format: ExportFormat | "csv" | "json") => {
       try {
          if (format === "csv") {
             if (!data || data.length === 0) {
-               message.warning("No data available to export");
+               message.warning(t("export.noData"));
                return;
             }
             exportDataToCSV(data, filename);
-            message.success("Data exported to CSV");
+            message.success(t("export.exportedCsv"));
          } else if (format === "json") {
             if (!data || data.length === 0) {
-               message.warning("No data available to export");
+               message.warning(t("export.noData"));
                return;
             }
             exportDataToJSON(data, filename);
-            message.success("Data exported to JSON");
+            message.success(t("export.exportedJson"));
          } else {
             if (!chartInstance) {
-               message.error("Chart not ready for export");
+               message.error(t("export.chartNotReady"));
                return;
             }
             await downloadChart(chartInstance, { format, filename });
-            message.success(`Chart exported as ${format.toUpperCase()}`);
+            message.success(
+               t("export.exportedAs", { format: format.toUpperCase() })
+            );
          }
       } catch (error) {
          console.error("Export failed:", error);
          message.error(
-            `Export failed: ${
-               error instanceof Error ? error.message : "Unknown error"
-            }`
+            t("export.failed", {
+               message:
+                  error instanceof Error
+                     ? error.message
+                     : t("factory.unknownError")
+            })
          );
       }
    };
@@ -99,11 +106,11 @@ export const ChartExportButton: React.FC<ChartExportButtonProps> = ({
       {
          key: "image",
          type: "group",
-         label: "Export as Image",
+         label: t("export.exportAsImage"),
          children: [
             {
                key: "png",
-               label: "PNG Image",
+               label: t("export.pngImage"),
                onClick: () => handleExport("png"),
                disabled: !chartInstance
             }
@@ -115,17 +122,17 @@ export const ChartExportButton: React.FC<ChartExportButtonProps> = ({
       {
          key: "data",
          type: "group",
-         label: "Export Data",
+         label: t("export.exportData"),
          children: [
             {
                key: "csv",
-               label: "CSV File",
+               label: t("export.csvFile"),
                onClick: () => handleExport("csv"),
                disabled: !data || data.length === 0
             },
             {
                key: "json",
-               label: "JSON File",
+               label: t("export.jsonFile"),
                onClick: () => handleExport("json"),
                disabled: !data || data.length === 0
             }
@@ -145,7 +152,7 @@ export const ChartExportButton: React.FC<ChartExportButtonProps> = ({
             size={size}
             disabled={disabled}
          >
-            {showText && "Export"}
+            {showText && t("export.button")}
          </Button>
       </Dropdown>
    );

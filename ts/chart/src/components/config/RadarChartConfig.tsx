@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    RadarCoordinateTypeSchema,
    type RadarChartConfig as RadarChartConfigType
@@ -17,21 +18,17 @@ const COORDINATE_TYPES = Object.values(RadarCoordinateTypeSchema.enum).filter(
 export const RadarChartConfig: React.FC<
    BaseChartConfigProps<RadarChartConfigType>
 > = ({ config, availableColumns, onChange, readonly = false }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
-         <Text type="secondary">
-            Radar charts compare values across categories around a circular
-            axis.
-         </Text>
-         <Text type="secondary">
-            Polar is currently used for reliable radar rendering in our chart
-            runtime.
-         </Text>
+         <Text type="secondary">{t("descriptions.radar")}</Text>
+         <Text type="secondary">{t("descriptions.radarPolar")}</Text>
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Category <Text type="danger">*</Text>
+                  {t("config.category")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -40,7 +37,7 @@ export const RadarChartConfig: React.FC<
                   onChange={(value: string) => onChange({ xField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select category field"
+                  placeholder={t("config.selectCategoryField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -54,7 +51,7 @@ export const RadarChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Value <Text type="danger">*</Text>
+                  {t("config.value")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -63,7 +60,7 @@ export const RadarChartConfig: React.FC<
                   onChange={(value: string) => onChange({ yField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select value field"
+                  placeholder={t("config.selectValueField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -76,7 +73,7 @@ export const RadarChartConfig: React.FC<
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Series</Text>
+               <Text strong>{t("config.series")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -86,10 +83,10 @@ export const RadarChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select grouping field"
+                  placeholder={t("config.selectGroupingField")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
                         {col.name} ({col.type})
@@ -101,7 +98,7 @@ export const RadarChartConfig: React.FC<
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Coordinate</Text>
+               <Text strong>{t("config.coordinate")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -118,7 +115,7 @@ export const RadarChartConfig: React.FC<
                >
                   {COORDINATE_TYPES.map((coordinateType) => (
                      <Option key={coordinateType} value={coordinateType}>
-                        Polar
+                        {t("config.polar")}
                      </Option>
                   ))}
                </Select>

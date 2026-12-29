@@ -1,5 +1,15 @@
 /** Screen: the desktop app workspace. */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "desktop": {
+               caption:
+                  "桌面应用会打开与本地服务器相同的工作区、项目和设置。"
+            }
+         }
+      }
+   },
    id: "screen:desktop-app",
    page: "16-desktop-app",
    stage: "configured",

@@ -1,5 +1,6 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useService } from "@kontext-tech/app-runtime/hooks";
+import { translate } from "@kontext-tech/i18n";
 import { FileService, useFileService } from "@kontext-tech/file";
 import { CatalogService } from "@kontext-tech/project";
 import type {
@@ -31,7 +32,7 @@ const sourceFilesQueryOptions = (
    staleTime: 30_000,
    queryFn: async () => {
       if (!projectId) {
-         throw new Error("No project to check");
+         throw new Error(translate("projects", "errors.noProject"));
       }
       const response = await fileService.getPaginatedFiles(
          projectId,
@@ -41,7 +42,7 @@ const sourceFilesQueryOptions = (
          SOURCE_FILE_TYPES
       );
       if (!response.succeed || !response.data) {
-         throw new Error("Failed to load project files");
+         throw new Error(translate("projects", "errors.loadProjectFiles"));
       }
       return response.data.totalCount;
    }
@@ -56,11 +57,11 @@ const connectionsQueryOptions = (
    staleTime: 30_000,
    queryFn: async () => {
       if (!projectId) {
-         throw new Error("No project to check");
+         throw new Error(translate("projects", "errors.noProject"));
       }
       const response = await catalogService.listConnections(projectId);
       if (!response.succeed || !response.data) {
-         throw new Error("Failed to load data sources");
+         throw new Error(translate("projects", "errors.loadDataSources"));
       }
       return response.data;
    }

@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import type {
    CatalogConnection,
    CatalogConnectionAuthType,
@@ -32,9 +33,13 @@ export type ConfigFieldDefinition = {
    columnSpan?: number;
 };
 
+type ProviderFieldDefinition = Omit<ConfigFieldDefinition, "label"> & {
+   labelKey: string;
+};
+
 type ProviderFormRegistryEntry = {
    defaults: Partial<CatalogFormValues>;
-   fields: ConfigFieldDefinition[];
+   fields: ProviderFieldDefinition[];
    configOptions?: Record<string, string>;
 };
 
@@ -47,13 +52,13 @@ const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
       fields: [
          {
             name: "databasePath",
-            label: "Database Path",
+            labelKey: "dataSources.fields.databasePath",
             required: true,
             placeholder: "/path/to/database.duckdb"
          },
          {
             name: "defaultNamespace",
-            label: "Default Namespace",
+            labelKey: "dataSources.fields.defaultNamespace",
             placeholder: "main",
             columnSpan: 12
          }
@@ -70,34 +75,34 @@ const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
       fields: [
          {
             name: "host",
-            label: "Host",
+            labelKey: "dataSources.fields.host",
             required: true,
             placeholder: "localhost",
             columnSpan: 12
          },
          {
             name: "port",
-            label: "Port",
+            labelKey: "dataSources.fields.port",
             type: "number",
             placeholder: "3306",
             columnSpan: 12
          },
          {
             name: "databaseName",
-            label: "Database",
+            labelKey: "dataSources.fields.database",
             required: true,
             placeholder: "mysql",
             columnSpan: 12
          },
          {
             name: "username",
-            label: "Username",
+            labelKey: "dataSources.fields.username",
             placeholder: "root",
             columnSpan: 12
          },
          {
             name: "defaultNamespace",
-            label: "Default Namespace",
+            labelKey: "dataSources.fields.defaultNamespace",
             placeholder: "default",
             columnSpan: 12
          }
@@ -114,34 +119,34 @@ const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
       fields: [
          {
             name: "host",
-            label: "Host",
+            labelKey: "dataSources.fields.host",
             required: true,
             placeholder: "localhost",
             columnSpan: 12
          },
          {
             name: "port",
-            label: "Port",
+            labelKey: "dataSources.fields.port",
             type: "number",
             placeholder: "1521",
             columnSpan: 12
          },
          {
             name: "serviceName",
-            label: "Service Name",
+            labelKey: "dataSources.fields.serviceName",
             required: true,
             placeholder: "FREEPDB1",
             columnSpan: 12
          },
          {
             name: "username",
-            label: "Username",
+            labelKey: "dataSources.fields.username",
             placeholder: "system",
             columnSpan: 12
          },
          {
             name: "defaultNamespace",
-            label: "Default Namespace",
+            labelKey: "dataSources.fields.defaultNamespace",
             placeholder: "SYSTEM",
             columnSpan: 12
          }
@@ -158,34 +163,34 @@ const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
       fields: [
          {
             name: "host",
-            label: "Host",
+            labelKey: "dataSources.fields.host",
             required: true,
             placeholder: "localhost",
             columnSpan: 12
          },
          {
             name: "port",
-            label: "Port",
+            labelKey: "dataSources.fields.port",
             type: "number",
             placeholder: "5432",
             columnSpan: 12
          },
          {
             name: "databaseName",
-            label: "Database",
+            labelKey: "dataSources.fields.database",
             required: true,
             placeholder: "postgres",
             columnSpan: 12
          },
          {
             name: "username",
-            label: "Username",
+            labelKey: "dataSources.fields.username",
             placeholder: "postgres",
             columnSpan: 12
          },
          {
             name: "defaultNamespace",
-            label: "Default Namespace",
+            labelKey: "dataSources.fields.defaultNamespace",
             placeholder: "public",
             columnSpan: 12
          }
@@ -208,40 +213,40 @@ const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
       fields: [
          {
             name: "host",
-            label: "Host",
+            labelKey: "dataSources.fields.host",
             required: true,
             placeholder: "localhost",
             columnSpan: 12
          },
          {
             name: "port",
-            label: "Port",
+            labelKey: "dataSources.fields.port",
             type: "number",
             placeholder: "1433",
             columnSpan: 12
          },
          {
             name: "databaseName",
-            label: "Database",
+            labelKey: "dataSources.fields.database",
             required: true,
             placeholder: "master",
             columnSpan: 12
          },
          {
             name: "username",
-            label: "Username",
+            labelKey: "dataSources.fields.username",
             placeholder: "sa",
             columnSpan: 12
          },
          {
             name: "instanceName",
-            label: "Instance Name",
+            labelKey: "dataSources.fields.instanceName",
             placeholder: "SQLEXPRESS",
             columnSpan: 12
          },
          {
             name: "defaultNamespace",
-            label: "Default Namespace",
+            labelKey: "dataSources.fields.defaultNamespace",
             placeholder: "dbo",
             columnSpan: 12
          }
@@ -255,13 +260,13 @@ const PROVIDER_FORM_REGISTRY: Record<string, ProviderFormRegistryEntry> = {
       fields: [
          {
             name: "databasePath",
-            label: "Database Path",
+            labelKey: "dataSources.fields.databasePath",
             required: true,
             placeholder: "/path/to/database.db"
          },
          {
             name: "defaultNamespace",
-            label: "Default Namespace",
+            labelKey: "dataSources.fields.defaultNamespace",
             placeholder: "main",
             columnSpan: 12
          }
@@ -273,14 +278,23 @@ const getProviderRegistryEntry = (providerKind?: string) =>
    providerKind ? PROVIDER_FORM_REGISTRY[providerKind] : undefined;
 
 export const getProviderFields = (providerKind?: string) =>
-   getProviderRegistryEntry(providerKind)?.fields || [];
+   (getProviderRegistryEntry(providerKind)?.fields || []).map((field) => ({
+      ...field,
+      label: translate("projects", field.labelKey)
+   }));
 
 export const getAuthTypeLabel = (authType?: CatalogConnectionAuthType) => {
    if (!authType) {
-      return "Default";
+      return translate("projects", "dataSources.authType.default");
    }
 
-   return authType === "secret_ref" ? "Secret" : authType;
+   if (authType === "secret_ref") {
+      return translate("projects", "dataSources.authType.secret");
+   }
+
+   return authType === "none"
+      ? translate("projects", "dataSources.authType.none")
+      : authType;
 };
 
 export const getFormValues = (

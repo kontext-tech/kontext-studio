@@ -14,6 +14,7 @@ import {
    type ProjectModel
 } from "@kontext-tech/schema";
 import { useSiteConfigStore } from "@kontext-tech/common";
+import { translate, useTranslation } from "@kontext-tech/i18n";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -49,7 +50,9 @@ async function fetchAllProjects(
       PROJECTS_PAGE_SIZE
    );
    if (!firstPage.succeed || !firstPage.data) {
-      throw new Error(firstPage.error?.title || "Failed to load projects");
+      throw new Error(
+         firstPage.error?.title || translate("home", "errors.loadProjects")
+      );
    }
 
    const projects = [...firstPage.data.items];
@@ -61,7 +64,9 @@ async function fetchAllProjects(
          PROJECTS_PAGE_SIZE
       );
       if (!page.succeed || !page.data) {
-         throw new Error(page.error?.title || "Failed to load projects");
+         throw new Error(
+            page.error?.title || translate("home", "errors.loadProjects")
+         );
       }
       projects.push(...page.data.items);
    }
@@ -84,7 +89,7 @@ const artifactsQueryOptions = (
          ARTIFACT_FILE_TYPES
       );
       if (!response.succeed || !response.data) {
-         throw new Error("Failed to load project outputs");
+         throw new Error(translate("home", "errors.loadProjectOutputs"));
       }
       return response.data.totalCount;
    }
@@ -165,6 +170,7 @@ export function useRecentChats(projects: ProjectModel[], limit = 4) {
  * not make a workspace with existing data look incomplete.
  */
 export function useWorkspaceReadiness() {
+   const { t } = useTranslation("home");
    const apiErrorHandler = useApiErrorHandler();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
    const features = siteConfig?.features ?? [];
@@ -213,7 +219,7 @@ export function useWorkspaceReadiness() {
       queryFn: async () => {
          const response = await modelProviderService.getModelProviders();
          if (!response.succeed || !response.data) {
-            throw new Error("Failed to load model providers");
+            throw new Error(translate("home", "errors.loadModelProviders"));
          }
          return response.data;
       }
@@ -233,8 +239,8 @@ export function useWorkspaceReadiness() {
               return {
                  key: "model",
                  state: "loading",
-                 title: "AI model",
-                 detail: "Checking connections..."
+                 title: t("readiness.model.title"),
+                 detail: t("readiness.model.checking")
               };
            }
 
@@ -242,8 +248,8 @@ export function useWorkspaceReadiness() {
               return {
                  key: "model",
                  state: "unknown",
-                 title: "AI model",
-                 detail: "Status unavailable"
+                 title: t("readiness.model.title"),
+                 detail: t("readiness.model.unavailable")
               };
            }
 
@@ -258,10 +264,10 @@ export function useWorkspaceReadiness() {
            return {
               key: "model",
               state: preferred ? "ready" : "missing",
-              title: "AI model",
+              title: t("readiness.model.title"),
               detail: preferred
                  ? preferred.displayName
-                 : "Connect an AI model to start chatting"
+                 : t("readiness.model.connect")
            };
         })()
       : null;
@@ -271,8 +277,8 @@ export function useWorkspaceReadiness() {
          return {
             key: "data",
             state: "loading",
-            title: "Data",
-            detail: "Checking your projects..."
+            title: t("readiness.data.title"),
+            detail: t("readiness.data.checking")
          };
       }
 
@@ -280,8 +286,8 @@ export function useWorkspaceReadiness() {
          return {
             key: "data",
             state: "unknown",
-            title: "Data",
-            detail: "Status unavailable"
+            title: t("readiness.data.title"),
+            detail: t("readiness.data.unavailable")
          };
       }
 
@@ -289,8 +295,8 @@ export function useWorkspaceReadiness() {
          return {
             key: "data",
             state: "missing",
-            title: "Data",
-            detail: "Create a project, then add a file or connect a database"
+            title: t("readiness.data.title"),
+            detail: t("readiness.data.createProject")
          };
       }
 
@@ -298,8 +304,8 @@ export function useWorkspaceReadiness() {
          return {
             key: "data",
             state: "loading",
-            title: "Data",
-            detail: "Checking your projects..."
+            title: t("readiness.data.title"),
+            detail: t("readiness.data.checking")
          };
       }
 
@@ -307,10 +313,10 @@ export function useWorkspaceReadiness() {
          return {
             key: "data",
             state: "ready",
-            title: "Data",
-            detail: `${workspaceData.fileCount} ${
-               workspaceData.fileCount === 1 ? "file" : "files"
-            } in your workspace`
+            title: t("readiness.data.title"),
+            detail: t("readiness.data.files", {
+               count: workspaceData.fileCount
+            })
          };
       }
 
@@ -318,10 +324,10 @@ export function useWorkspaceReadiness() {
          return {
             key: "data",
             state: "ready",
-            title: "Data",
-            detail: `${workspaceData.externalSourceCount} external ${
-               workspaceData.externalSourceCount === 1 ? "source" : "sources"
-            } connected`
+            title: t("readiness.data.title"),
+            detail: t("readiness.data.sources", {
+               count: workspaceData.externalSourceCount
+            })
          };
       }
 
@@ -329,16 +335,16 @@ export function useWorkspaceReadiness() {
          return {
             key: "data",
             state: "unknown",
-            title: "Data",
-            detail: "Status unavailable"
+            title: t("readiness.data.title"),
+            detail: t("readiness.data.unavailable")
          };
       }
 
       return {
          key: "data",
          state: "missing",
-         title: "Data",
-         detail: "Add a file or connect a database"
+         title: t("readiness.data.title"),
+         detail: t("readiness.data.addData")
       };
    })();
 
@@ -347,8 +353,8 @@ export function useWorkspaceReadiness() {
          return {
             key: "artifact",
             state: "loading",
-            title: "First output",
-            detail: "Checking saved results..."
+            title: t("readiness.artifact.title"),
+            detail: t("readiness.artifact.checking")
          };
       }
 
@@ -356,8 +362,8 @@ export function useWorkspaceReadiness() {
          return {
             key: "artifact",
             state: "unknown",
-            title: "First output",
-            detail: "Status unavailable"
+            title: t("readiness.artifact.title"),
+            detail: t("readiness.artifact.unavailable")
          };
       }
 
@@ -369,8 +375,8 @@ export function useWorkspaceReadiness() {
          return {
             key: "artifact",
             state: "loading",
-            title: "First output",
-            detail: "Checking saved results..."
+            title: t("readiness.artifact.title"),
+            detail: t("readiness.artifact.checking")
          };
       }
 
@@ -383,8 +389,8 @@ export function useWorkspaceReadiness() {
          return {
             key: "artifact",
             state: "ready",
-            title: "First output",
-            detail: `${count} saved ${count === 1 ? "result" : "results"}`
+            title: t("readiness.artifact.title"),
+            detail: t("readiness.artifact.results", { count })
          };
       }
 
@@ -392,16 +398,16 @@ export function useWorkspaceReadiness() {
          return {
             key: "artifact",
             state: "unknown",
-            title: "First output",
-            detail: "Status unavailable"
+            title: t("readiness.artifact.title"),
+            detail: t("readiness.artifact.unavailable")
          };
       }
 
       return {
          key: "artifact",
          state: "missing",
-         title: "First output",
-         detail: "Ask a question and keep the chart, table, or notebook"
+         title: t("readiness.artifact.title"),
+         detail: t("readiness.artifact.ask")
       };
    })();
 
@@ -411,8 +417,8 @@ export function useWorkspaceReadiness() {
               return {
                  key: "python",
                  state: "loading",
-                 title: "Analysis tools",
-                 detail: "Checking environment...",
+                 title: t("readiness.python.title"),
+                 detail: t("readiness.python.checking"),
                  optional: true
               };
            }
@@ -421,8 +427,8 @@ export function useWorkspaceReadiness() {
               return {
                  key: "python",
                  state: "unknown",
-                 title: "Analysis tools",
-                 detail: "Status unavailable",
+                 title: t("readiness.python.title"),
+                 detail: t("readiness.python.unavailable"),
                  optional: true
               };
            }
@@ -433,10 +439,12 @@ export function useWorkspaceReadiness() {
            return {
               key: "python",
               state: ready ? "ready" : "missing",
-              title: "Analysis tools",
+              title: t("readiness.python.title"),
               detail: ready
-                 ? `Python ${python.environment.pythonVersion}`
-                 : "Optional — prepare before running Python blocks",
+                 ? t("readiness.python.version", {
+                      version: python.environment.pythonVersion
+                   })
+                 : t("readiness.python.optional"),
               optional: true
            };
         })()

@@ -3,6 +3,7 @@ import {
    SunMoonOutlined,
    SunOutlined
 } from "@kontext-tech/icons";
+import { translate } from "@kontext-tech/i18n";
 import type { MenuProps } from "antd";
 import { ThemeMode } from "./themeMode";
 
@@ -18,19 +19,19 @@ export function themeMenuItems(
       {
          key: ThemeMode.System,
          icon: <SunMoonOutlined />,
-         label: "Sync with system",
+         label: translate("common", "theme.syncWithSystem"),
          onClick: () => handleThemeModeChange(ThemeMode.System)
       },
       {
          key: ThemeMode.Light,
          icon: <SunOutlined />,
-         label: "Light",
+         label: translate("common", "theme.light"),
          onClick: () => handleThemeModeChange(ThemeMode.Light)
       },
       {
          key: ThemeMode.Dark,
          icon: <MoonOutlined />,
-         label: "Dark",
+         label: translate("common", "theme.dark"),
          onClick: () => handleThemeModeChange(ThemeMode.Dark)
       }
    ];
@@ -40,11 +41,11 @@ export function themeMenuItems(
 export function themeModeLabel(mode: ThemeMode): string {
    switch (mode) {
       case ThemeMode.System:
-         return "System";
+         return translate("common", "theme.system");
       case ThemeMode.Dark:
-         return "Dark";
+         return translate("common", "theme.dark");
       case ThemeMode.Light:
       default:
-         return "Light";
+         return translate("common", "theme.light");
    }
 }

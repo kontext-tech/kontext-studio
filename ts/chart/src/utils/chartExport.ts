@@ -5,6 +5,7 @@
 
 import type { Chart } from "@ant-design/plots";
 import { downloadBlob, hasDesktopSaveBridge } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { TabularData } from "@kontext-tech/schema";
 
 export type ExportFormat = "png";
@@ -40,7 +41,7 @@ export const downloadChart = async (
    options: ExportOptions = {}
 ): Promise<void> => {
    if (!chartInstance) {
-      throw new Error("Chart instance is required for export");
+      throw new Error(translate("chart", "export.chartInstanceRequired"));
    }
 
    const {
@@ -71,7 +72,7 @@ export const downloadChart = async (
       const canvasElement = canvas?.get("el") as HTMLCanvasElement;
 
       if (!canvasElement) {
-         throw new Error("Unable to access chart canvas for export");
+         throw new Error(translate("chart", "export.canvasUnavailable"));
       }
 
       // Create a temporary canvas with background color
@@ -81,7 +82,7 @@ export const downloadChart = async (
       const ctx = tempCanvas.getContext("2d");
 
       if (!ctx) {
-         throw new Error("Unable to create canvas context");
+         throw new Error(translate("chart", "export.canvasContextUnavailable"));
       }
 
       // Fill background
@@ -100,9 +101,12 @@ export const downloadChart = async (
       console.error("Chart export failed:", error);
       throw Object.assign(
          new Error(
-            `Failed to export chart: ${
-               error instanceof Error ? error.message : "Unknown error"
-            }`
+            translate("chart", "export.failedToExportChart", {
+               message:
+                  error instanceof Error
+                     ? error.message
+                     : translate("chart", "factory.unknownError")
+            })
          ),
          { cause: error }
       );
@@ -133,7 +137,7 @@ export const exportDataToCSV = (
    filename: string = `chart-data-${Date.now()}`
 ): void => {
    if (!data || data.length === 0) {
-      throw new Error("No data to export");
+      throw new Error(translate("chart", "export.noDataToExport"));
    }
 
    try {
@@ -172,9 +176,12 @@ export const exportDataToCSV = (
       console.error("CSV export failed:", error);
       throw Object.assign(
          new Error(
-            `Failed to export data to CSV: ${
-               error instanceof Error ? error.message : "Unknown error"
-            }`
+            translate("chart", "export.failedCsv", {
+               message:
+                  error instanceof Error
+                     ? error.message
+                     : translate("chart", "factory.unknownError")
+            })
          ),
          { cause: error }
       );
@@ -192,7 +199,7 @@ export const exportDataToJSON = (
    filename: string = `chart-data-${Date.now()}`
 ): void => {
    if (!data || data.length === 0) {
-      throw new Error("No data to export");
+      throw new Error(translate("chart", "export.noDataToExport"));
    }
 
    try {
@@ -206,9 +213,12 @@ export const exportDataToJSON = (
       console.error("JSON export failed:", error);
       throw Object.assign(
          new Error(
-            `Failed to export data to JSON: ${
-               error instanceof Error ? error.message : "Unknown error"
-            }`
+            translate("chart", "export.failedJson", {
+               message:
+                  error instanceof Error
+                     ? error.message
+                     : translate("chart", "factory.unknownError")
+            })
          ),
          { cause: error }
       );

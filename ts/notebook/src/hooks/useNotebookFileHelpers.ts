@@ -2,6 +2,7 @@ import {
    useJsonFileHelpers,
    type UseFileWorkflowReturn
 } from "@kontext-tech/file";
+import { translate } from "@kontext-tech/i18n";
 import type { FileModel } from "@kontext-tech/schema";
 import { NotebookDocumentSchema } from "@kontext-tech/schema";
 import { useCallback } from "react";
@@ -80,14 +81,20 @@ export const useNotebookFileHelpers = (
                        title:
                           options?.fallbackTitle ||
                           loadedFile?.name ||
-                          "Untitled",
+                          translate("notebook", "fileHelpers.untitled"),
                        created: Date.now(),
                        modified: Date.now(),
                        blocks: []
                     })
                   : undefined,
-               parseErrorMessage: "Failed to parse notebook content",
-               loadErrorMessage: "Failed to load notebook",
+               parseErrorMessage: translate(
+                  "notebook",
+                  "fileHelpers.parseFailed"
+               ),
+               loadErrorMessage: translate(
+                  "notebook",
+                  "fileHelpers.loadFailed"
+               ),
                // Parse through the shared schema so legacy metadata fields
                // are ignored instead of breaking notebook loads.
                parseDocument: (parsed) =>
@@ -104,7 +111,9 @@ export const useNotebookFileHelpers = (
       async (fileId: string, notebook: NotebookDocument, name?: string) => {
          return saveJsonFile(fileId, notebook, {
             documentName: name,
-            fallbackName: notebook.title || "Untitled Notebook",
+            fallbackName:
+               notebook.title ||
+               translate("notebook", "fileHelpers.untitledNotebook"),
             extension: NOTEBOOK_FILE_EXTENSION
          });
       },

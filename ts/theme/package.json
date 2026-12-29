@@ -20,6 +20,7 @@
    },
    "dependencies": {
       "@kontext-tech/common": "workspace:*",
+      "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "antd": "^6.7.4",
       "react": "^19.3.1"

@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type {
    AggregateMethod,
    PieChartConfig as PieChartConfigType
@@ -15,19 +16,17 @@ const { Option } = Select;
 export const PieChartConfig: React.FC<
    BaseChartConfigProps<PieChartConfigType>
 > = ({ config, availableColumns, onChange, readonly = false }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
-         <Text type="secondary">
-            Pie charts show proportional data as slices of a circle. angleField
-            defines the slice size (value), colorField defines the categories
-            (type).
-         </Text>
+         <Text type="secondary">{t("descriptions.pie")}</Text>
 
          {/* Angle Field (angleField) - Value field */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Value Field <Text type="danger">*</Text>
+                  {t("config.valueField")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -43,7 +42,7 @@ export const PieChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select value field (e.g., 'value')"
+                  placeholder={t("config.selectValueFieldExample")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -57,7 +56,7 @@ export const PieChartConfig: React.FC<
          {/* Aggregation Method */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Aggregation</Text>
+               <Text strong>{t("config.aggregation")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -68,12 +67,12 @@ export const PieChartConfig: React.FC<
                   style={{ width: "100%" }}
                   disabled={readonly}
                >
-                  <Option value="sum">Sum</Option>
-                  <Option value="avg">Average</Option>
-                  <Option value="count">Count</Option>
-                  <Option value="max">Maximum</Option>
-                  <Option value="min">Minimum</Option>
-                  <Option value="none">None (Raw Data)</Option>
+                  <Option value="sum">{t("config.sum")}</Option>
+                  <Option value="avg">{t("config.average")}</Option>
+                  <Option value="count">{t("config.count")}</Option>
+                  <Option value="max">{t("config.maximum")}</Option>
+                  <Option value="min">{t("config.minimum")}</Option>
+                  <Option value="none">{t("config.noneRawData")}</Option>
                </Select>
             </Col>
          </Row>
@@ -82,7 +81,7 @@ export const PieChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Category <Text type="danger">*</Text>
+                  {t("config.category")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -96,7 +95,7 @@ export const PieChartConfig: React.FC<
                   }}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select category field (e.g., 'type')"
+                  placeholder={t("config.selectCategoryFieldExample")}
                >
                   {availableColumns.map((col) => (
                      <Option

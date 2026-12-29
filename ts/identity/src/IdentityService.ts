@@ -4,6 +4,7 @@ import type {
 } from "@kontext-tech/common/types";
 import { ApiResult } from "@kontext-tech/common/types";
 import { HttpApiService } from "@kontext-tech/common/services";
+import { translate } from "@kontext-tech/i18n";
 import type { UserWithRolesModel } from "@kontext-tech/schema";
 
 export class IdentityService extends HttpApiService {
@@ -20,9 +21,9 @@ export class IdentityService extends HttpApiService {
          const response = await this.createHostClient().me();
          if (!response.user) {
             return ApiResult.failure({
-               title: "Not authenticated",
+               title: translate("common", "errors.notAuthenticated"),
                status: 401,
-               messages: ["Host did not return an authenticated user."],
+               messages: [translate("common", "errors.hostAuthMissing")],
                isAuthError: true
             });
          }

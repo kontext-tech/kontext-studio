@@ -2,6 +2,7 @@ import { usePermissionContext } from "@/context/AppPermissionContext";
 import { useRoute } from "@/hooks/useRoute";
 import { getProjectMenuItems } from "@/utils/menuUtils";
 import { useChatSessionStore } from "@kontext-tech/chat";
+import { useTranslation } from "@kontext-tech/i18n";
 import { useProject } from "@kontext-tech/project";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { Flex } from "antd";
@@ -26,6 +27,7 @@ const ProjectSideMenuContent = ({
    isProjectLoading: boolean;
 }) => {
    const navigate = useNavigate();
+   const { t } = useTranslation("shell");
    const { chatSessionId } = useParams();
    const { currentRoute } = useRoute();
    const { hasRoutePermission } = usePermissionContext();
@@ -57,9 +59,10 @@ const ProjectSideMenuContent = ({
          hasRoutePermission,
          routingContext,
          recentSessions,
-         collapsed
+         collapsed,
+         t
       );
-   }, [project, hasRoutePermission, navigate, recentSessions, collapsed]);
+   }, [project, hasRoutePermission, navigate, recentSessions, collapsed, t]);
 
    // Determine active keys
    const selectedKeys = useMemo(() => {

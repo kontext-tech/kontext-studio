@@ -1,3 +1,4 @@
+import { getLocale } from "@kontext-tech/i18n";
 import type { Client, ClientOptions } from "openapi-fetch";
 import createClient from "openapi-fetch";
 import type { paths } from "@kontext-tech/schema/api";
@@ -53,7 +54,18 @@ export abstract class ApiBaseService {
     * Creates a new API client with current auth context.
     */
    protected createApiClient(): ApiClient {
-      return createClient<paths>(this.getApiClientConfiguration());
+      const client = createClient<paths>(this.getApiClientConfiguration());
+      // Set Accept-Language per request so switching languages in-session takes
+      // effect without recreating every service's client.
+      client.use({
+         onRequest({ request }) {
+            if (!request.headers.has("Accept-Language")) {
+               request.headers.set("Accept-Language", getLocale());
+            }
+            return request;
+         }
+      });
+      return client;
    }
 
    /**

@@ -5,6 +5,7 @@ import {
    UserOutlined
 } from "@kontext-tech/icons";
 import { getDocsUrl, getPlatformPageUrl } from "@kontext-tech/common/utils";
+import { translate } from "@kontext-tech/i18n";
 import type { MenuProps } from "antd/es/menu";
 import React from "react";
 
@@ -20,37 +21,37 @@ export const getHelpLinks = (): HelpLink[] => [
    {
       key: "docs",
       icon: React.createElement(BookOutlined),
-      label: "Docs",
+      label: translate("common", "help.docs"),
       url: getDocsUrl(),
-      description: "Read the documentation and guides"
+      description: translate("common", "help.docsDescription")
    },
    {
       key: "about",
       icon: React.createElement(InfoCircleOutlined),
-      label: "About",
+      label: translate("common", "help.about"),
       url: getPlatformPageUrl("about"),
-      description: "Learn more about Kontext"
+      description: translate("common", "help.aboutDescription")
    },
    {
       key: "contact",
       icon: React.createElement(UserOutlined),
-      label: "Contact",
+      label: translate("common", "help.contact"),
       url: getPlatformPageUrl("contact"),
-      description: "Contact the Kontext team"
+      description: translate("common", "help.contactDescription")
    },
    {
       key: "license",
       icon: React.createElement(FileTextOutlined),
-      label: "License",
+      label: translate("common", "help.license"),
       url: "https://github.com/kontext-tech/kontext-studio/blob/main/LICENSE",
-      description: "Kontext Studio is released under the MIT License"
+      description: translate("common", "help.licenseDescription")
    },
    {
       key: "notices",
       icon: React.createElement(FileTextOutlined),
-      label: "Third-party notices",
+      label: translate("common", "help.notices"),
       url: "https://github.com/kontext-tech/kontext-studio/blob/main/THIRD_PARTY_NOTICES.md",
-      description: "Open-source licenses for packages used by Kontext Studio"
+      description: translate("common", "help.noticesDescription")
    }
 ];
 

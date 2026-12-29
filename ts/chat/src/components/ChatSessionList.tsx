@@ -1,4 +1,5 @@
 import { DeleteOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { UserAvatarById } from "@kontext-tech/identity";
 import { type ChatSessionModel, type ProjectModel } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
@@ -28,19 +29,20 @@ const ChatSessionList: React.FC<ChatSessionListProps> = ({
    onDelete,
    projects = [],
    isLoading = false,
-   emptyDescription = "No recent chats found",
+   emptyDescription,
    showProjectName = true,
    showAvatar = false,
    showAgentInfo = false
 }) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("chat");
 
    if (isLoading) {
       return <LoadingSpinner style={{ padding: "40px" }} />;
    }
 
    if (sessions.length === 0) {
-      return <Empty description={emptyDescription} />;
+      return <Empty description={emptyDescription ?? t("sessionList.empty")} />;
    }
 
    return (
@@ -75,18 +77,19 @@ const ChatSessionList: React.FC<ChatSessionListProps> = ({
                      <Flex vertical>
                         <Space>
                            <Text strong>
-                              {session.sessionName || "Untitled Chat"}
+                              {session.sessionName || t("sessionList.untitled")}
                            </Text>
                            {showAgentInfo && (
                               <Text type="secondary" style={{ fontSize: 12 }}>
-                                 Assistant
+                                 {t("sessionList.assistant")}
                               </Text>
                            )}
                         </Space>
                         <Text type="secondary" style={{ fontSize: "12px" }}>
                            {showProjectName && (
                               <>
-                                 {project?.projectName || "Unknown Project"}{" "}
+                                 {project?.projectName ||
+                                    t("sessionList.unknownProject")}{" "}
                                  •{" "}
                               </>
                            )}
@@ -105,11 +108,11 @@ const ChatSessionList: React.FC<ChatSessionListProps> = ({
                               onOpen(session);
                            }}
                         >
-                           Open
+                           {t("actions.open")}
                         </Button>
                      )}
                      {onDelete && (
-                        <Tooltip title="Delete Chat">
+                        <Tooltip title={t("sessionList.deleteChat")}>
                            <Button
                               type="text"
                               danger

@@ -1,5 +1,6 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
+import { translate } from "@kontext-tech/i18n";
 import type {
    UnifiedJobParameterModel,
    UnifiedJobTypeModel
@@ -27,10 +28,13 @@ export function useDataJobTypes(
          if (result.succeed && result.data) {
             setJobTypes(result.data);
          } else {
-            setError(result.error?.title || "Failed to load job types");
+            setError(
+               result.error?.title ||
+                  translate("job", "hooks.loadJobTypesFailed")
+            );
          }
       } catch {
-         setError("An unexpected error occurred");
+         setError(translate("job", "drawer.unexpectedError"));
       } finally {
          setLoading(false);
       }

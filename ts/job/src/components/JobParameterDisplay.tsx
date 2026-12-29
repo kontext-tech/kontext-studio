@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import type { UnifiedJobParameterModel } from "@kontext-tech/schema";
 import { JobParameterType } from "@kontext-tech/schema";
@@ -22,6 +23,7 @@ const JobParameterDisplay: React.FC<JobParameterDisplayProps> = ({
    jobType,
    fetchJobParametersByType
 }) => {
+   const { t } = useTranslation("job");
    const [internalParameterDefinitions, setInternalParameterDefinitions] =
       useState<UnifiedJobParameterModel[]>([]);
    const [isLoadingDefinitions, setIsLoadingDefinitions] = useState(false);
@@ -54,9 +56,7 @@ const JobParameterDisplay: React.FC<JobParameterDisplayProps> = ({
             setInternalParameterDefinitions(definitions);
          } catch (error) {
             console.error("Error fetching parameter definitions:", error);
-            setDefinitionError(
-               "An unexpected error occurred while fetching parameter definitions."
-            );
+            setDefinitionError(t("parameters.fetchDefinitionsError"));
             setInternalParameterDefinitions([]);
          } finally {
             setIsLoadingDefinitions(false);
@@ -64,19 +64,23 @@ const JobParameterDisplay: React.FC<JobParameterDisplayProps> = ({
       };
 
       loadDefinitions();
-   }, [jobType, fetchJobParametersByType]);
+   }, [jobType, fetchJobParametersByType, t]);
 
    const formatParameterValue = (
       value: unknown,
       type?: string
    ): React.ReactNode => {
       if (value === null || typeof value === "undefined") {
-         return <Text type="secondary">Not set</Text>;
+         return <Text type="secondary">{t("parameters.notSet")}</Text>;
       }
 
       switch (type) {
          case JobParameterType.Boolean:
-            return value ? <Tag color="success">Yes</Tag> : <Tag>No</Tag>;
+            return value ? (
+               <Tag color="success">{t("parameters.yes")}</Tag>
+            ) : (
+               <Tag>{t("parameters.no")}</Tag>
+            );
          case JobParameterType.Integer:
          case JobParameterType.String:
             return String(value);
@@ -104,9 +108,7 @@ const JobParameterDisplay: React.FC<JobParameterDisplayProps> = ({
    if (!configuredParameters) {
       return (
          <div style={{ textAlign: "center", padding: "50px 0" }}>
-            <Text type="secondary">
-               No parameters were configured for this job run.
-            </Text>
+            <Text type="secondary">{t("parameters.empty")}</Text>
          </div>
       );
    }
@@ -122,7 +124,7 @@ const JobParameterDisplay: React.FC<JobParameterDisplayProps> = ({
    if (definitionError) {
       return (
          <Alert
-            title="Error Loading Definitions"
+            title={t("parameters.definitionsErrorTitle")}
             description={definitionError}
             type="error"
             showIcon
@@ -148,7 +150,7 @@ const JobParameterDisplay: React.FC<JobParameterDisplayProps> = ({
                type="secondary"
                style={{ marginTop: 8, display: "block", fontSize: "12px" }}
             >
-               Parameter definitions not available for enhanced display.
+               {t("parameters.definitionsUnavailable")}
             </Text>
          </>
       );
@@ -157,9 +159,7 @@ const JobParameterDisplay: React.FC<JobParameterDisplayProps> = ({
    if (Object.keys(parsedParameters).length === 0) {
       return (
          <div style={{ textAlign: "center", padding: "50px 0" }}>
-            <Text type="secondary">
-               No parameters were configured for this job run.
-            </Text>
+            <Text type="secondary">{t("parameters.empty")}</Text>
          </div>
       );
    }

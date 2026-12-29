@@ -1,5 +1,6 @@
 import type { BlockAPI } from "@editorjs/editorjs";
 import { BlockIcons } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { MermaidBlockData } from "@kontext-tech/schema";
 import { MermaidBlockComponent } from "@notebook/components/mermaid";
 import { sharedReactRoot } from "@notebook/utils/sharedReactRoot";
@@ -19,7 +20,7 @@ export class MermaidBlock extends BaseReactBlock {
 
    static get toolbox() {
       return {
-         title: "Mermaid Diagram",
+         title: translate("notebook", "toolbox.mermaid"),
          icon: BlockIcons.code
       };
    }
@@ -59,7 +60,7 @@ export class MermaidBlock extends BaseReactBlock {
       super("mermaid", block);
 
       this.data = {
-         title: data?.title || "Mermaid Diagram",
+         title: data?.title || translate("notebook", "mermaid.defaultTitle"),
          code: data?.code || ""
       };
 

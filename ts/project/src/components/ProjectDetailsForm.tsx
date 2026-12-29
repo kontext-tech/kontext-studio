@@ -1,4 +1,5 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { UiFeedback } from "@kontext-tech/ui";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import type { ProjectModel, UpdateProjectRequest } from "@kontext-tech/schema";
@@ -27,6 +28,7 @@ export const ProjectDetailsForm = ({
 }: ProjectDetailsFormProps) => {
    const [form] = Form.useForm();
    const [isSaving, setIsSaving] = useState(false);
+   const { t } = useTranslation("projects");
 
    const projectService = useService(ProjectService, errorHandler);
 
@@ -42,7 +44,7 @@ export const ProjectDetailsForm = ({
       projectDescription?: string;
    }) => {
       if (!project?.id) {
-         ui?.error("Project not found");
+         ui?.error(t("details.notFound"));
          return;
       }
 
@@ -63,14 +65,14 @@ export const ProjectDetailsForm = ({
       setIsSaving(false);
 
       if (response.succeed) {
-         ui?.success("Project settings updated successfully");
+         ui?.success(t("details.updated"));
          onProjectUpdated({
             ...project,
             projectName: updateModel.projectName,
             projectDescription: updateModel.projectDescription
          } as ProjectModel);
       } else {
-         ui?.error(response.error?.title || "Failed to update project");
+         ui?.error(response.error?.title || t("details.updateFailed"));
       }
    };
 
@@ -86,16 +88,16 @@ export const ProjectDetailsForm = ({
          }}
       >
          <Form.Item
-            label="Project Name"
+            label={t("form.projectName")}
             name="projectName"
             rules={[
                {
                   required: true,
-                  message: "Please enter the project name"
+                  message: t("form.projectNameRequiredForDetails")
                },
                {
                   max: 100,
-                  message: "Project name cannot exceed 100 characters"
+                  message: t("form.projectNameMax100")
                }
             ]}
          >
@@ -103,26 +105,28 @@ export const ProjectDetailsForm = ({
          </Form.Item>
 
          <Form.Item
-            label="Project Description"
+            label={t("form.projectDescription")}
             name="projectDescription"
             rules={[
                {
                   max: 500,
-                  message: "Description cannot exceed 500 characters"
+                  message: t("form.descriptionMax500")
                }
             ]}
          >
             <TextArea
                rows={4}
-               placeholder="Enter a description for your project"
+               placeholder={t("form.descriptionPlaceholderDetails")}
                style={{ borderRadius: "8px" }}
             />
          </Form.Item>
 
          <Flex justify="end" gap="small">
-            {onCancel && <Button onClick={onCancel}>Cancel</Button>}
+            {onCancel && (
+               <Button onClick={onCancel}>{t("common:actions.cancel")}</Button>
+            )}
             <Button type="primary" htmlType="submit" loading={isSaving}>
-               Save Changes
+               {t("form.saveChanges")}
             </Button>
          </Flex>
       </Form>

@@ -5,6 +5,7 @@ import {
    LoadingOutlined,
    RightOutlined
 } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { DescriptionsProps } from "antd";
 import type { ChatMessageSegment, ChatToolCallSegment } from "../types/chat";
 import { useInstallMissingPythonPackage } from "../hooks/useInstallMissingPythonPackage";
@@ -145,6 +146,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
    resolveImageBlob
 }) => {
    const { token } = useToken();
+   const { t } = useTranslation("chat");
    const { install, installingModule } = useInstallMissingPythonPackage();
    const isDelegation = isDelegationTool(toolCall.toolName);
    const argumentRows = useMemo(
@@ -181,7 +183,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
 
    let displayTitle = getToolDisplayName(toolCall.toolName);
 
-   if (displayTitle === "Run Sub Agent" || displayTitle === "Run Sub Agents") {
+   if (isDelegation) {
       if (toolCall.agentName) {
          displayTitle = `${displayTitle}: ${toolCall.agentName}`;
       } else {
@@ -236,7 +238,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
 
    // Plain-language outcome ("Queried orders · 1,234 rows") beside the raw tool
    // name; the structured payload stays behind the expand toggle.
-   const summary = useMemo(() => summarizeToolCall(toolCall), [toolCall]);
+   const summary = summarizeToolCall(toolCall);
 
    const usage = toolCall.usage;
    const hasUsage =
@@ -253,7 +255,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
       [
          hasArguments && {
             key: "args",
-            label: "Arguments",
+            label: t("toolCall.arguments"),
             children: (
                <div
                   style={{
@@ -300,7 +302,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
          },
          toolCall.result && {
             key: "result",
-            label: "Result",
+            label: t("toolCall.result"),
             children: isDelegation ? (
                <div style={{ padding: "4px 0" }}>
                   <MarkdownRenderer
@@ -316,7 +318,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
          },
          toolCall.toolCallError && {
             key: "error",
-            label: "Error",
+            label: t("toolCall.error"),
             children: (
                <Typography.Text type="danger">
                   {toolCall.toolCallError}
@@ -431,8 +433,10 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
                type="warning"
                showIcon
                style={{ marginTop: token.marginXXS }}
-               message={`This run needs the optional package “${missingModule}”.`}
-               description="Install it in the managed Python environment, then re-run."
+               message={t("toolCall.missingPackageMessage", {
+                  module: missingModule
+               })}
+               description={t("toolCall.missingPackageDescription")}
                action={
                   <Button
                      size="small"
@@ -440,7 +444,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
                      loading={installingModule === missingModule}
                      onClick={() => void install(missingModule)}
                   >
-                     Install {missingModule}
+                     {t("actions.install", { module: missingModule })}
                   </Button>
                }
             />

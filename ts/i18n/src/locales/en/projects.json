@@ -1,0 +1,178 @@
+{
+   "filters": {
+      "title": "Filters",
+      "searchPlaceholder": "Search projects...",
+      "reset": "Reset"
+   },
+   "createModal": {
+      "title": "Create New Project",
+      "createButton": "Create Project",
+      "success": "Project created successfully",
+      "failed": "Failed to create project",
+      "advanced": "Advanced"
+   },
+   "form": {
+      "projectName": "Project Name",
+      "projectNameRequired": "Please enter project name",
+      "projectNameRequiredForDetails": "Please enter the project name",
+      "projectNameMax1024": "Project name cannot exceed 1024 characters",
+      "projectNameMax100": "Project name cannot exceed 100 characters",
+      "projectNamePlaceholder": "Enter project name",
+      "descriptionOptional": "Description (Optional)",
+      "projectDescription": "Project Description",
+      "descriptionMax2048": "Description cannot exceed 2048 characters",
+      "descriptionMax500": "Description cannot exceed 500 characters",
+      "descriptionPlaceholder": "Enter project description",
+      "descriptionPlaceholderDetails": "Enter a description for your project",
+      "projectCode": "Project code",
+      "projectCodeHelp": "Generated from the name. Used in URLs and must be unique; letters, numbers, and hyphens only.",
+      "projectCodeMax": "Project code cannot exceed 64 characters",
+      "projectCodePattern": "Project code can only contain letters, numbers, and hyphens",
+      "saveChanges": "Save Changes"
+   },
+   "details": {
+      "notFound": "Project not found",
+      "updated": "Project settings updated successfully",
+      "updateFailed": "Failed to update project"
+   },
+   "list": {
+      "newChat": "New Chat",
+      "currentProject": "Current project",
+      "selectProject": "Select project",
+      "owner": "Project Owner",
+      "code": "Code:"
+   },
+   "selector": {
+      "selectProject": "Select Project",
+      "selectProjectAction": "Select project",
+      "switchProject": "Switch project",
+      "switchProjectFrom": "Switch project from {{name}}",
+      "noProjects": "No projects found"
+   },
+   "settings": {
+      "title": "Project Settings"
+   },
+   "errors": {
+      "fetchProject": "Failed to fetch project",
+      "loadProjects": "Failed to load projects",
+      "noProject": "No project to check",
+      "loadProjectFiles": "Failed to load project files",
+      "loadDataSources": "Failed to load data sources"
+   },
+   "actor": {
+      "unknown": "Unknown"
+   },
+   "dataSources": {
+      "title": "Data Sources",
+      "description": "Connect databases and keep their schemas ready for chat.",
+      "subtitle": "The built-in lakehouse is always available. External sources can be validated, synced, edited, or removed.",
+      "new": "New Data Source",
+      "empty": "No data sources yet.",
+      "createFirst": "Create your first data source",
+      "emptyForProvider": "No data sources for this provider yet.",
+      "partialUnavailable": "Some data source details are unavailable",
+      "noProviders": "No data source providers available",
+      "noProvidersDescription": "No data source types are available in this deployment.",
+      "latestIssue": "Latest issue",
+      "validate": "Validate",
+      "syncNow": "Sync Now",
+      "hostNotConfigured": "Host not configured",
+      "validatedAgo": "Validated {{time}}",
+      "syncedAgo": "Synced {{time}}",
+      "fieldRequired": "{{field}} is required",
+      "tabs": {
+         "all": "All Data Sources ({{count}})",
+         "provider": "{{provider}} ({{count}})"
+      },
+      "readiness": {
+         "ready": "Ready",
+         "disabled": "Disabled",
+         "queued": "Queued",
+         "syncing": "Syncing",
+         "failed": "Failed",
+         "notSynced": "Not synced"
+      },
+      "readinessDescriptions": {
+         "ready": "Ready to use in chat.",
+         "disabled": "This data source is disabled.",
+         "queued": "Initial sync is queued.",
+         "running": "Metadata sync is in progress.",
+         "failed": "The latest sync failed.",
+         "notSynced": "Run a sync before using this data source in chat."
+      },
+      "errors": {
+         "load": "Failed to load data sources.",
+         "save": "Failed to save the data source.",
+         "grantAccess": "Failed to grant access.",
+         "validate": "Failed to validate data source.",
+         "sync": "Failed to sync data source.",
+         "delete": "Failed to delete data source."
+      },
+      "toasts": {
+         "savedExternal": "Data source saved. Initial sync started in the background.",
+         "updated": "Data source updated",
+         "created": "Data source created",
+         "deleted": "Data source deleted",
+         "accessGranted": "Access granted to {{path}}",
+         "validationStatus": "Validation {{status}}.",
+         "syncStatus": "Sync {{status}}. {{count}} entities refreshed."
+      },
+      "managedStorageConfirm": {
+         "title": "Allow access to Kontext's own data folder?",
+         "content": "{{path}} contains Kontext's managed storage and its configuration, database, and credentials. Kontext will be able to read and write everything in this folder.",
+         "ok": "Allow Anyway"
+      },
+      "deleteConfirm": {
+         "title": "Delete {{name}}?",
+         "content": "This removes the saved data source and its synced metadata for this project."
+      },
+      "modal": {
+         "editTitle": "Edit Data Source",
+         "newTitle": "New Data Source",
+         "createButton": "Create Data Source"
+      },
+      "pathDenied": {
+         "title": "This path is outside Kontext's allowed locations",
+         "outside": "is outside the managed storage folder and cannot be read.",
+         "allowFile": "Allow this file",
+         "allowFolder": "Allow folder {{folder}}"
+      },
+      "form": {
+         "provider": "Provider",
+         "selectProvider": "Select a provider",
+         "displayName": "Display Name",
+         "displayNameRequired": "Enter a data source name",
+         "enabled": "Enabled",
+         "description": "Description",
+         "authentication": "Authentication",
+         "secretValue": "Secret Value",
+         "secretValueKeep": "Optional. Leave blank to keep the existing stored password or token.",
+         "secretValueProvide": "Optional. Provide a password or token to store with this data source.",
+         "secretReference": "Secret Reference",
+         "secretReferenceHelp": "Optional. Use this if your deployment resolves secrets by reference."
+      },
+      "secret": {
+         "titleReplacing": "Saving replaces the stored secret with the new value.",
+         "titleStored": "A secret is already stored for this data source.",
+         "titleMissing": "No secret is stored for this data source yet.",
+         "descriptionReplacing": "The new password or token replaces the current one when you save.",
+         "descriptionStored": "Leave Secret Value blank to keep the stored password or token. Enter a new value only to replace it.",
+         "descriptionMissing": "Enter a Secret Value before validating if this source requires a password."
+      },
+      "authType": {
+         "default": "Default",
+         "secret": "Secret",
+         "none": "none"
+      },
+      "fields": {
+         "databasePath": "Database Path",
+         "defaultNamespace": "Default Namespace",
+         "host": "Host",
+         "port": "Port",
+         "database": "Database",
+         "username": "Username",
+         "serviceName": "Service Name",
+         "instanceName": "Instance Name"
+      }
+   }
+}

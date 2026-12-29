@@ -17,19 +17,51 @@
  * `group` is the navigation group the page belongs to. It orders the guide
  * index and the published site sidebar. On the docs site, Starlight supplies
  * previous/next pagination, so pages do not carry their own "Next steps" links.
+ *
+ * `translations` is optional localized metadata keyed by BCP-47 language tag
+ * (for example `"zh-CN"`). Groups map to a translated label; pages map to
+ * `{ title, summary }`. Localized user-guide pages live under
+ * `docs/<locale>/user-guide/` and fall back to English when absent.
  */
 export const pageGroups = [
-   { id: "get-started", label: "Get started" },
-   { id: "data", label: "Data" },
-   { id: "notebooks", label: "Notebooks" },
-   { id: "agents", label: "Chat and models" },
-   { id: "workspace", label: "Workspace settings" }
+   {
+      id: "get-started",
+      label: "Get started",
+      translations: { "zh-CN": "入门" }
+   },
+   {
+      id: "data",
+      label: "Data",
+      translations: { "zh-CN": "数据" }
+   },
+   {
+      id: "notebooks",
+      label: "Notebooks",
+      translations: { "zh-CN": "笔记本" }
+   },
+   {
+      id: "agents",
+      label: "Chat and models",
+      translations: { "zh-CN": "对话与模型" }
+   },
+   {
+      id: "workspace",
+      label: "Workspace settings",
+      translations: { "zh-CN": "工作区设置" }
+   }
 ];
 
 export const pages = [
    {
       slug: "01-install-and-start",
       title: "Install and start Kontext Studio",
+      translations: {
+         "zh-CN": {
+            title: "安装并启动 Kontext Studio",
+            summary:
+               "安装已发布的安装包，启动本地服务器，并创建本地个人资料。"
+         }
+      },
       group: "get-started",
       order: 1,
       status: "published",
@@ -41,6 +73,13 @@ export const pages = [
    {
       slug: "16-desktop-app",
       title: "Use the desktop app",
+      translations: {
+         "zh-CN": {
+            title: "使用桌面应用",
+            summary:
+               "下载、安装并更新自带 Python 运行时的桌面应用。"
+         }
+      },
       group: "get-started",
       order: 16,
       status: "published",
@@ -51,6 +90,13 @@ export const pages = [
    {
       slug: "02-create-a-project",
       title: "Open or create a project",
+      translations: {
+         "zh-CN": {
+            title: "打开或创建项目",
+            summary:
+               "项目用于存放数据源、文件、对话和设置。"
+         }
+      },
       group: "get-started",
       order: 2,
       status: "published",
@@ -61,6 +107,13 @@ export const pages = [
    {
       slug: "03-connect-a-data-source",
       title: "Connect a data source",
+      translations: {
+         "zh-CN": {
+            title: "连接数据源",
+            summary:
+               "连接外部数据库或查看默认数据湖仓。"
+         }
+      },
       group: "data",
       order: 3,
       status: "published",
@@ -71,6 +124,13 @@ export const pages = [
    {
       slug: "04-browse-and-open-files",
       title: "Browse and manage files",
+      translations: {
+         "zh-CN": {
+            title: "浏览和管理文件",
+            summary:
+               "上传、整理、搜索并打开项目文件。"
+         }
+      },
       group: "data",
       order: 4,
       status: "published",
@@ -81,6 +141,13 @@ export const pages = [
    {
       slug: "05-work-with-notebooks",
       title: "Work with notebooks",
+      translations: {
+         "zh-CN": {
+            title: "使用笔记本",
+            summary:
+               "在同一文档中使用文本、表格、SQL、代码、图表、图示和图片块。"
+         }
+      },
       group: "notebooks",
       order: 5,
       status: "published",
@@ -92,6 +159,13 @@ export const pages = [
    {
       slug: "06-chart-results",
       title: "Chart query results",
+      translations: {
+         "zh-CN": {
+            title: "为查询结果制作图表",
+            summary:
+               "选择图表类型，数据和配置会保存在文档中。"
+         }
+      },
       group: "notebooks",
       order: 6,
       status: "published",
@@ -102,6 +176,13 @@ export const pages = [
    {
       slug: "07-python-and-data-frames",
       title: "Python and data frames",
+      translations: {
+         "zh-CN": {
+            title: "Python 与数据帧",
+            summary:
+               "运行 Python 代码块，并使用 kontext.load_data 加载 SQL 结果，无需重新查询。"
+         }
+      },
       group: "notebooks",
       order: 7,
       status: "published",
@@ -113,6 +194,13 @@ export const pages = [
    {
       slug: "08-chat-with-an-agent",
       title: "Chat with an agent",
+      translations: {
+         "zh-CN": {
+            title: "与智能体对话",
+            summary:
+               "开始对话并重新查看之前的会话。"
+         }
+      },
       group: "agents",
       order: 8,
       status: "published",
@@ -123,6 +211,13 @@ export const pages = [
    {
       slug: "09-ground-an-agent-in-knowledge",
       title: "Ground an agent in knowledge",
+      translations: {
+         "zh-CN": {
+            title: "用知识支撑智能体",
+            summary:
+               "整理分析师引用的业务定义，包括智能体在对话中保存的概念。"
+         }
+      },
       group: "agents",
       order: 9,
       status: "published",
@@ -134,6 +229,13 @@ export const pages = [
    {
       slug: "10-connect-a-model-provider",
       title: "Connect an AI model",
+      translations: {
+         "zh-CN": {
+            title: "连接 AI 模型",
+            summary:
+               "添加本地或云端模型并选择默认模型。"
+         }
+      },
       group: "agents",
       order: 10,
       status: "published",
@@ -144,6 +246,13 @@ export const pages = [
    {
       slug: "12-python-environment",
       title: "Python environment",
+      translations: {
+         "zh-CN": {
+            title: "Python 环境",
+            summary:
+               "检查用于执行笔记本和对话 Python 代码块的运行时，并进行准备。"
+         }
+      },
       group: "workspace",
       order: 12,
       status: "published",
@@ -155,6 +264,13 @@ export const pages = [
    {
       slug: "13-project-settings",
       title: "Project settings",
+      translations: {
+         "zh-CN": {
+            title: "项目设置",
+            summary:
+               "编辑项目名称和描述。"
+         }
+      },
       group: "workspace",
       order: 13,
       status: "published",
@@ -165,17 +281,35 @@ export const pages = [
    {
       slug: "15-settings",
       title: "Settings and file access",
+      translations: {
+         "zh-CN": {
+            title: "设置与文件访问",
+            summary:
+               "选择主题和语言，管理 AI 模型和 Python 运行时，并控制文件访问。"
+         }
+      },
       group: "workspace",
       order: 15,
       status: "published",
       summary:
-         "Manage AI models, the Python runtime, and the files and folders Kontext may read and write.",
-      routes: ["USER_SETTINGS", "USER_SETTINGS_FILE_ACCESS"],
+         "Choose the theme and language, manage AI models and the Python runtime, and control file access.",
+      routes: [
+         "USER_SETTINGS",
+         "USER_SETTINGS_APPEARANCE",
+         "USER_SETTINGS_FILE_ACCESS"
+      ],
       flow: "workspace-settings"
    },
    {
       slug: "14-jobs",
       title: "Jobs and run details",
+      translations: {
+         "zh-CN": {
+            title: "任务与运行详情",
+            summary:
+               "查看笔记本和对话中的后台运行详情、参数、日志和耗时。"
+         }
+      },
       group: "workspace",
       order: 14,
       status: "published",

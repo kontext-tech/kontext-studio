@@ -12,6 +12,21 @@ const firstBlock = (page) =>
  * only visible on hover, so the story activates a block first.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "insert-menu": {
+               caption: "将鼠标悬停在块上并选择 **+** 可插入另一个块，例如文本、表格、SQL、Python 代码、图表、图示或图片。"
+            },
+            "block-actions": {
+               caption: "块设置菜单可更改块类型和标题级别，并在笔记本中移动块。"
+            },
+            "preview-mode": {
+               caption: "选择眼睛图标可在隐藏编辑控件的情况下预览笔记本；选择铅笔图标可返回编辑。"
+            },
+         }
+      }
+   },
    id: "screen:notebook-editing",
    page: "05-work-with-notebooks",
    stage: "configured",

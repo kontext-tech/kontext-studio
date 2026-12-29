@@ -1,4 +1,5 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import { createUrlWithReturnParam } from "./navigationUtils";
 
 export interface CurrentLocationLike {
@@ -72,7 +73,7 @@ export const createApiErrorHandler = ({
       const message =
          errorResult.messages?.join(" ") ||
          errorResult.title ||
-         "An unexpected error occurred.";
+         translate("auth", "service.unexpectedError");
       await onError(message, errorResult);
    };
 };

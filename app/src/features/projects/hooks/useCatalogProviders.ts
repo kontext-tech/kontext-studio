@@ -1,5 +1,6 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
+import { translate } from "@kontext-tech/i18n";
 import { CatalogService } from "@kontext-tech/project";
 import type { CatalogProviderDefinition } from "@kontext-tech/schema";
 import { useQuery } from "@tanstack/react-query";
@@ -22,7 +23,8 @@ export function useCatalogProviders(projectId?: string | null) {
          );
          if (!response.succeed || !response.data) {
             throw new Error(
-               response.error?.title || "Failed to load data sources."
+               response.error?.title ||
+                  translate("projects", "dataSources.errors.load")
             );
          }
          return response.data;

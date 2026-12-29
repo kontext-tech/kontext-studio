@@ -1,4 +1,5 @@
 import type { InlineData, QueryResponse } from "@kontext-tech/schema";
+import { useTranslation } from "@kontext-tech/i18n";
 import { ProvenanceInfo } from "@kontext-tech/ui";
 import { Empty, Tabs } from "antd";
 import React from "react";
@@ -30,6 +31,7 @@ const DataTablePreview: React.FC<DataTablePreviewProps> = ({
    fileId,
    onRefreshed
 }) => {
+   const { t } = useTranslation("query");
    const table = data.table;
    const metadata = data.metadata;
    const hasMetadata =
@@ -60,7 +62,7 @@ const DataTablePreview: React.FC<DataTablePreviewProps> = ({
    const tableNode = table ? (
       <QueryResultsTable result={table} compact={compact} />
    ) : (
-      <Empty description="No table data available" />
+      <Empty description={t("preview.noTableData")} />
    );
 
    if (!hasMetadata) {
@@ -90,12 +92,12 @@ const DataTablePreview: React.FC<DataTablePreviewProps> = ({
             items={[
                {
                   key: "data",
-                  label: "Data",
+                  label: t("preview.dataTab"),
                   children: tableNode
                },
                {
                   key: "metadata",
-                  label: "Metadata",
+                  label: t("preview.metadataTab"),
                   children: (
                      <ProvenanceInfo
                         notebookId={metadata?.notebookId}

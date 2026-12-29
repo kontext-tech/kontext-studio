@@ -21,6 +21,7 @@
    "dependencies": {
       "@kontext-tech/auth": "workspace:*",
       "@kontext-tech/common": "workspace:*",
+      "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "antd": "^6.7.4",

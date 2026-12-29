@@ -1,9 +1,11 @@
 import { useUser } from "@kontext-tech/identity";
 import { getAppUrl } from "@kontext-tech/common/utils";
 import { MenuOutlined, QuestionCircleOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { getHelpMenuItems } from "@kontext-tech/layout";
 import { ThemeSelector } from "@kontext-tech/theme";
 import { Button, Dropdown, Flex, Layout, theme } from "antd";
+import LanguageSelector from "./LanguageSelector";
 import UserNav from "./UserNav";
 
 const { Header } = Layout;
@@ -27,6 +29,7 @@ const AppHeader = ({
 }: AppHeaderProps) => {
    const { useToken } = theme;
    const { token } = useToken();
+   const { t } = useTranslation("shell");
    const { isAuthenticated, user } = useUser();
 
    const helpMenuItems = getHelpMenuItems() ?? [];
@@ -52,14 +55,14 @@ const AppHeader = ({
                <Button
                   type="text"
                   icon={<MenuOutlined />}
-                  aria-label="Open navigation drawer"
+                  aria-label={t("header.openNavigationDrawer")}
                   onClick={toggleDrawer}
                />
             ) : (
                <Button
                   type="text"
                   icon={<MenuOutlined />}
-                  aria-label="Toggle navigation menu"
+                  aria-label={t("header.toggleNavigationMenu")}
                   onClick={() => setCollapsed(!collapsed)}
                />
             )}
@@ -80,7 +83,7 @@ const AppHeader = ({
                           ? smallLogo
                           : siteLogo
                   }
-                  alt="logo"
+                  alt={t("header.logoAlt")}
                   style={{
                      width: isSmallScreen
                         ? "32px"
@@ -98,10 +101,11 @@ const AppHeader = ({
                   <Button
                      type="text"
                      icon={<QuestionCircleOutlined />}
-                     aria-label="Open help menu"
+                     aria-label={t("header.openHelpMenu")}
                      style={{ cursor: "pointer" }}
                   />
                </Dropdown>
+               <LanguageSelector />
                <ThemeSelector />
                <UserNav
                   key={`${isAuthenticated}-${user?.id || "anonymous"}`}

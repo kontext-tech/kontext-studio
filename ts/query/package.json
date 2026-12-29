@@ -30,6 +30,7 @@
       "@codemirror/lang-sql": "^6.10.0",
       "@codemirror/view": "^6.44.3",
       "@kontext-tech/common": "workspace:*",
+      "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/identity": "workspace:*",
       "@kontext-tech/schema": "workspace:*",

@@ -1,5 +1,6 @@
 // Vendored from kontext-viz packages/kontext-map/src/lib/topology.ts @ 8604fd5.
 // Render core for the map chart type; d3 + topojson-client only.
+import { translate } from "@kontext-tech/i18n";
 import { feature } from "topojson-client";
 import type {
    Feature,
@@ -108,7 +109,7 @@ function normalizeFeatureOrientation(
 export function getTopologyObjectName(topology: KontextTopology): string {
    const [objectName] = Object.keys(topology.objects);
    if (!objectName) {
-      throw new Error("Topology payload does not contain any named objects.");
+      throw new Error(translate("chart", "map.topologyNoObjects"));
    }
    return objectName;
 }
@@ -121,7 +122,7 @@ export function decodeTopology(topology: KontextTopology): KontextFeature[] {
    ) as KontextFeature | KontextFeatureCollection;
 
    if (decoded.type !== "FeatureCollection") {
-      throw new Error("Expected a TopoJSON GeometryCollection object.");
+      throw new Error(translate("chart", "map.topologyNotCollection"));
    }
 
    return decoded.features.map((featureCandidate) =>
@@ -134,7 +135,7 @@ export function getFeatureProperties(
 ): FeatureProperties {
    const properties = featureCandidate.properties;
    if (!properties) {
-      throw new Error("Decoded feature is missing kv_* properties.");
+      throw new Error(translate("chart", "map.topologyMissingProps"));
    }
    return properties;
 }

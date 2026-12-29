@@ -1,4 +1,5 @@
 import { formatTimeAgo } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { CatalogConnection } from "@kontext-tech/schema";
 
 export interface ReadinessStatus {
@@ -19,22 +20,43 @@ export const getReadinessStatusFor = (
    { distinguishQueued = false }: { distinguishQueued?: boolean } = {}
 ): ReadinessStatus => {
    if (isReady) {
-      return { color: "green", label: "Ready" };
+      return {
+         color: "green",
+         label: translate("projects", "dataSources.readiness.ready")
+      };
    }
 
    switch (reason) {
       case "disabled":
-         return { color: "default", label: "Disabled" };
+         return {
+            color: "default",
+            label: translate("projects", "dataSources.readiness.disabled")
+         };
       case "queued":
          return distinguishQueued
-            ? { color: "gold", label: "Queued" }
-            : { color: "processing", label: "Syncing" };
+            ? {
+                 color: "gold",
+                 label: translate("projects", "dataSources.readiness.queued")
+              }
+            : {
+                 color: "processing",
+                 label: translate("projects", "dataSources.readiness.syncing")
+              };
       case "running":
-         return { color: "processing", label: "Syncing" };
+         return {
+            color: "processing",
+            label: translate("projects", "dataSources.readiness.syncing")
+         };
       case "failed":
-         return { color: "red", label: "Failed" };
+         return {
+            color: "red",
+            label: translate("projects", "dataSources.readiness.failed")
+         };
       default:
-         return { color: "default", label: "Not synced" };
+         return {
+            color: "default",
+            label: translate("projects", "dataSources.readiness.notSynced")
+         };
    }
 };
 
@@ -45,20 +67,35 @@ export const getReadinessStatus = (
 
 export const getReadinessDescription = (connection: CatalogConnection) => {
    if (connection.isQueryReady) {
-      return "Ready to use in chat.";
+      return translate("projects", "dataSources.readinessDescriptions.ready");
    }
 
    switch (connection.readinessReason) {
       case "disabled":
-         return "This data source is disabled.";
+         return translate(
+            "projects",
+            "dataSources.readinessDescriptions.disabled"
+         );
       case "queued":
-         return "Initial sync is queued.";
+         return translate(
+            "projects",
+            "dataSources.readinessDescriptions.queued"
+         );
       case "running":
-         return "Metadata sync is in progress.";
+         return translate(
+            "projects",
+            "dataSources.readinessDescriptions.running"
+         );
       case "failed":
-         return connection.lastSyncError || "The latest sync failed.";
+         return (
+            connection.lastSyncError ||
+            translate("projects", "dataSources.readinessDescriptions.failed")
+         );
       default:
-         return "Run a sync before using this data source in chat.";
+         return translate(
+            "projects",
+            "dataSources.readinessDescriptions.notSynced"
+         );
    }
 };
 
@@ -69,7 +106,8 @@ const getConnectionLocationLabel = (connection: CatalogConnection) => {
       return config.databasePath;
    }
 
-   const hostLabel = config.host || "Host not configured";
+   const hostLabel =
+      config.host || translate("projects", "dataSources.hostNotConfigured");
    const targetLabel = config.databaseName || config.serviceName;
    return targetLabel ? `${hostLabel} / ${targetLabel}` : hostLabel;
 };
@@ -78,11 +116,19 @@ export const getConnectionDetailsLine = (connection: CatalogConnection) => {
    const parts = [getConnectionLocationLabel(connection)];
 
    if (connection.lastValidatedAt) {
-      parts.push(`Validated ${formatTimeAgo(connection.lastValidatedAt)}`);
+      parts.push(
+         translate("projects", "dataSources.validatedAgo", {
+            time: formatTimeAgo(connection.lastValidatedAt)
+         })
+      );
    }
 
    if (connection.lastSyncedAt) {
-      parts.push(`Synced ${formatTimeAgo(connection.lastSyncedAt)}`);
+      parts.push(
+         translate("projects", "dataSources.syncedAgo", {
+            time: formatTimeAgo(connection.lastSyncedAt)
+         })
+      );
    }
 
    return parts.join(" • ");

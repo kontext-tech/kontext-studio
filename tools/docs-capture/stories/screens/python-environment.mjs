@@ -28,6 +28,16 @@ const contentClip = async (page) => {
 
 /** Screen: the Python runtime inspector. */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "python-environment": {
+               caption:
+                  "**Python 环境**会显示运行时标识、后端、Python 版本、配置、包数量和准备状态，并提供准备或刷新运行时以及安装额外包的操作。"
+            }
+         }
+      }
+   },
    id: "screen:python-environment",
    page: "12-python-environment",
    stage: "configured",

@@ -1,0 +1,137 @@
+{
+   "actions": {
+      "save": "Save",
+      "cancel": "Cancel",
+      "close": "Close",
+      "delete": "Delete",
+      "edit": "Edit",
+      "create": "Create",
+      "confirm": "Confirm",
+      "retry": "Retry",
+      "reload": "Reload",
+      "goBack": "Go Back",
+      "copy": "Copy",
+      "download": "Download",
+      "upload": "Upload",
+      "refresh": "Refresh",
+      "search": "Search",
+      "loading": "Loading...",
+      "back": "Back",
+      "next": "Next",
+      "previous": "Previous",
+      "submit": "Submit",
+      "apply": "Apply",
+      "reset": "Reset",
+      "remove": "Remove",
+      "add": "Add",
+      "view": "View",
+      "open": "Open",
+      "learnMore": "Learn more"
+   },
+   "search": {
+      "placeholder": "Search..."
+   },
+   "errors": {
+      "error": "Error",
+      "operationFailed": "Operation failed. Please try again.",
+      "validationError": "Validation Error",
+      "anErrorOccurred": "An error occurred",
+      "httpError": "HTTP Error {{status}}",
+      "requestFailed": "Request failed with HTTP {{status}}",
+      "unexpectedError": "An unexpected error occurred.",
+      "reauthRequired": "Re-authentication required",
+      "reauthMessage": "Your session is no longer valid. Please sign in again.",
+      "notAuthenticated": "Not authenticated",
+      "hostAuthMissing": "Host did not return an authenticated user."
+   },
+   "theme": {
+      "changeTheme": "Change theme",
+      "syncWithSystem": "Sync with system",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System",
+      "label": "Theme: {{mode}}"
+   },
+   "language": {
+      "changeLanguage": "Change language",
+      "label": "Language",
+      "current": "Language: {{language}}"
+   },
+   "help": {
+      "title": "Help",
+      "docs": "Docs",
+      "docsDescription": "Read the documentation and guides",
+      "about": "About",
+      "aboutDescription": "Learn more about Kontext",
+      "contact": "Contact",
+      "contactDescription": "Contact the Kontext team",
+      "license": "License",
+      "licenseDescription": "Kontext Studio is released under the MIT License",
+      "notices": "Third-party notices",
+      "noticesDescription": "Open-source licenses for packages used by Kontext Studio"
+   },
+   "layout": {
+      "license": "License",
+      "thirdPartyNotices": "Third-party notices",
+      "poweredBy": "Powered by Kontext - {{version}}"
+   },
+   "errorBoundary": {
+      "title": "Something went wrong",
+      "subtitle": "An unexpected error occurred. Try reloading the page.",
+      "reload": "Reload Page",
+      "goBack": "Go Back",
+      "technicalDetails": "Technical Details:",
+      "unknownError": "Unknown error",
+      "contactSupport": "If the problem persists, please contact support with the details provided above."
+   },
+   "generatedBy": {
+      "uploaded": "Uploaded",
+      "fromSql": "From SQL",
+      "agentCode": "Agent code",
+      "notebookRun": "Notebook run",
+      "composedChart": "Composed chart",
+      "tooltip": {
+         "sqlQuery": "Generated from SQL by {{actor}}",
+         "agentPython": "Generated from agent code by {{actor}}",
+         "notebookRun": "Generated from a notebook run by {{actor}}",
+         "chartCompose": "Generated from a composed chart by {{actor}}"
+      },
+      "actor": {
+         "aiAgent": "an AI agent",
+         "notebook": "a notebook",
+         "chatSession": "a chat session",
+         "schedule": "a schedule",
+         "you": "you"
+      }
+   },
+   "provenance": {
+      "title": "Generation Provenance",
+      "empty": "No provenance recorded for this artifact",
+      "notebook": "Notebook",
+      "querySession": "Query Session",
+      "aiSession": "AI Session",
+      "rows": "Rows",
+      "generated": "Generated",
+      "id": "ID",
+      "sql": "SQL"
+   },
+   "modelProcessing": {
+      "local": "Local",
+      "localDescription": "This model endpoint is on this machine. Prompts and included data stay here.",
+      "external": "External",
+      "externalDescription": "Prompts, schema, samples, query results, and tool outputs go to the external endpoint. Its provider or operator's policies apply."
+   },
+   "dataTable": {
+      "noColumns": "Data table has no columns",
+      "noRows": "Data table has no rows",
+      "requiredColumnMissing": "Required column '{{column}}' not found. Available columns: {{available}}",
+      "conversionFailed": "Failed to convert data table: {{error}}"
+   },
+   "user": {
+      "default": "User",
+      "avatarAlt": "Avatar for {{name}}"
+   },
+   "unsavedChanges": {
+      "confirm": "You have unsaved changes. Are you sure you want to leave?"
+   }
+}

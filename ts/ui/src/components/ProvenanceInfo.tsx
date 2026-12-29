@@ -5,6 +5,11 @@ import {
    RobotOutlined,
    TableOutlined
 } from "@kontext-tech/icons";
+import {
+   formatDateTime,
+   formatNumber,
+   useTranslation
+} from "@kontext-tech/i18n";
 import type { DescriptionsProps } from "antd";
 import { Descriptions, Empty, Space, Typography, theme } from "antd";
 
@@ -29,24 +34,20 @@ export interface ProvenanceInfoProps {
    title?: string;
 }
 
-const toDisplayDate = (value: string | number | Date): string => {
-   const date = value instanceof Date ? value : new Date(value);
-   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
-};
+const CopyableId: React.FC<{ value: string }> = ({ value }) => {
+   const { t } = useTranslation("common");
 
-const CopyableId: React.FC<{ label: string; value: string }> = ({
-   label,
-   value
-}) => (
-   <Space size="small">
-      <Text type="secondary" style={{ fontSize: 12 }}>
-         {label}
-      </Text>
-      <Text code copyable={{ text: value }}>
-         {value}
-      </Text>
-   </Space>
-);
+   return (
+      <Space size="small">
+         <Text type="secondary" style={{ fontSize: 12 }}>
+            {t("provenance.id")}
+         </Text>
+         <Text code copyable={{ text: value }}>
+            {value}
+         </Text>
+      </Space>
+   );
+};
 
 /**
  * ProvenanceInfo - Renders generation provenance metadata for persisted
@@ -61,8 +62,9 @@ const ProvenanceInfo: React.FC<ProvenanceInfoProps> = ({
    createdAt,
    rowCount,
    extraItems,
-   title = "Generation Provenance"
+   title
 }) => {
+   const { t } = useTranslation("common");
    const { token } = theme.useToken();
 
    const items: NonNullable<DescriptionsProps["items"]> = [
@@ -73,10 +75,10 @@ const ProvenanceInfo: React.FC<ProvenanceInfoProps> = ({
                  label: (
                     <Space size="small">
                        <FileTextOutlined />
-                       Notebook
+                       {t("provenance.notebook")}
                     </Space>
                  ),
-                 children: <CopyableId label="ID" value={notebookId} />
+                 children: <CopyableId value={notebookId} />
               }
            ]
          : []),
@@ -87,10 +89,10 @@ const ProvenanceInfo: React.FC<ProvenanceInfoProps> = ({
                  label: (
                     <Space size="small">
                        <TableOutlined />
-                       Query Session
+                       {t("provenance.querySession")}
                     </Space>
                  ),
-                 children: <CopyableId label="ID" value={querySessionId} />
+                 children: <CopyableId value={querySessionId} />
               }
            ]
          : []),
@@ -101,10 +103,10 @@ const ProvenanceInfo: React.FC<ProvenanceInfoProps> = ({
                  label: (
                     <Space size="small">
                        <RobotOutlined />
-                       AI Session
+                       {t("provenance.aiSession")}
                     </Space>
                  ),
-                 children: <CopyableId label="ID" value={chatSessionId} />
+                 children: <CopyableId value={chatSessionId} />
               }
            ]
          : []),
@@ -115,10 +117,10 @@ const ProvenanceInfo: React.FC<ProvenanceInfoProps> = ({
                  label: (
                     <Space size="small">
                        <TableOutlined />
-                       Rows
+                       {t("provenance.rows")}
                     </Space>
                  ),
-                 children: <Text>{rowCount.toLocaleString()}</Text>
+                 children: <Text>{formatNumber(rowCount)}</Text>
               }
            ]
          : []),
@@ -129,10 +131,10 @@ const ProvenanceInfo: React.FC<ProvenanceInfoProps> = ({
                  label: (
                     <Space size="small">
                        <ClockCircleOutlined />
-                       Generated
+                       {t("provenance.generated")}
                     </Space>
                  ),
-                 children: <Text>{toDisplayDate(createdAt)}</Text>
+                 children: <Text>{formatDateTime(createdAt)}</Text>
               }
            ]
          : []),
@@ -143,7 +145,7 @@ const ProvenanceInfo: React.FC<ProvenanceInfoProps> = ({
       items.length > 0 || (sql !== null && sql !== undefined && sql !== "");
 
    if (!hasProvenance) {
-      return <Empty description="No provenance recorded for this artifact" />;
+      return <Empty description={t("provenance.empty")} />;
    }
 
    return (
@@ -153,7 +155,7 @@ const ProvenanceInfo: React.FC<ProvenanceInfoProps> = ({
                column={1}
                size="small"
                bordered
-               title={title}
+               title={title ?? t("provenance.title")}
                items={items}
             />
          )}
@@ -162,7 +164,7 @@ const ProvenanceInfo: React.FC<ProvenanceInfoProps> = ({
             <div>
                <Space align="center" style={{ marginBottom: token.marginXS }}>
                   <HistoryOutlined style={{ color: token.colorPrimary }} />
-                  <Text strong>SQL</Text>
+                  <Text strong>{t("provenance.sql")}</Text>
                </Space>
                <Paragraph
                   style={{

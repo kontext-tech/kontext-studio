@@ -1,3 +1,4 @@
+import { formatNumber, translate } from "@kontext-tech/i18n";
 import type { QueryResponse } from "@kontext-tech/schema";
 
 export type QueryResultChange = "changed" | "same-row-count" | "unknown";
@@ -48,20 +49,25 @@ export const describeQueryResultChange = (
 ): string => {
    const { change, baselineRowCount, rerunRowCount } = comparison;
    const format = (value: number | null) =>
-      value === null ? "unknown" : value.toLocaleString();
+      value === null
+         ? translate("query", "comparison.unknown")
+         : formatNumber(value);
 
    switch (change) {
       case "changed":
-         return `Results changed: ${format(baselineRowCount)} → ${format(
-            rerunRowCount
-         )} rows.`;
+         return translate("query", "comparison.changed", {
+            baseline: format(baselineRowCount),
+            rerun: format(rerunRowCount)
+         });
       case "same-row-count":
-         return `Same row count (${format(
-            rerunRowCount
-         )} rows). Inspect the result to confirm the values still match.`;
+         return translate("query", "comparison.sameRowCount", {
+            rowCount: format(rerunRowCount)
+         });
       default:
-         return `Query re-ran successfully${
-            rerunRowCount === null ? "" : `: ${format(rerunRowCount)} rows`
-         }.`;
+         return rerunRowCount === null
+            ? translate("query", "comparison.rerun")
+            : translate("query", "comparison.rerunWithCount", {
+                 rowCount: format(rerunRowCount)
+              });
    }
 };

@@ -1,4 +1,5 @@
 // Import chart config types from schemas (these are generated from Zod schemas)
+import { translate } from "@kontext-tech/i18n";
 import type {
    AreaChartConfig,
    BarChartConfig,
@@ -68,6 +69,17 @@ export const CHART_TYPE_NAMES: Record<ChartType, string> = {
    radar: "Radar Chart",
    map: "Map Chart"
 };
+
+/**
+ * Localized display name for a chart type. Resolved at call time so the
+ * active locale is honored; falls back to the canonical English name when a
+ * catalog entry is missing.
+ */
+export function getChartTypeName(chartType: ChartType): string {
+   return translate("chart", `chartTypes.${chartType}`, {
+      defaultValue: CHART_TYPE_NAMES[chartType]
+   });
+}
 
 /**
  * Chart type icons for UI (using Ant Design icon names)

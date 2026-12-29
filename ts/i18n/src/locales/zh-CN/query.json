@@ -1,0 +1,68 @@
+{
+   "results": {
+      "executionFailed": "查询执行失败",
+      "noResults": "无结果",
+      "noRows": "查询未返回任何行。",
+      "statementSucceeded": "语句执行成功",
+      "statementNoRows": "未返回任何行。对于 CREATE、INSERT、UPDATE 和 DELETE 语句，这是正常现象。",
+      "noResultsFound": "未找到结果",
+      "rangeOfTotal": "第 {{start}}-{{end}} 条，共 {{total}} 条",
+      "rangeOfTotalRows": "第 {{start}}-{{end}} 条，共 {{total}} 行"
+   },
+   "preview": {
+      "noTableData": "没有可用的表数据",
+      "dataTab": "数据",
+      "metadataTab": "元数据"
+   },
+   "rerun": {
+      "refresh": "刷新",
+      "refreshFailed": "刷新失败：{{message}}",
+      "unknownError": "未知错误",
+      "sessionName": "重新运行",
+      "couldNotOpenSession": "无法打开查询会话以重新运行此查询。",
+      "couldNotRun": "无法运行查询以刷新此数据。",
+      "viewNotRefreshed": "已保存的数据已更新，但视图无法自动刷新。",
+      "savedNotUpdated": "查询已运行，但已保存的数据未更新。",
+      "confirmTitle": "刷新已保存的数据？",
+      "confirmBody": "重新运行已保存的 SQL，并就地替换 <strong>{{title}}</strong> 中的数据。指向该文件的链接仍然有效。",
+      "thisFile": "此文件",
+      "savedResult_one": "已保存的结果：{{formattedCount}} 行。",
+      "savedResult_other": "已保存的结果：{{formattedCount}} 行。",
+      "previousRows": "之前的行将被覆盖，且不保留版本。",
+      "refreshData": "刷新数据",
+      "cancel": "取消",
+      "footerFailed": "刷新查询失败。已保存的数据未更改。",
+      "footerSuccess": "已重新运行保存的 SQL，并替换了已保存的数据。",
+      "modalTitleWithTitle": "刷新：{{title}}",
+      "modalTitle": "刷新已保存的数据",
+      "close": "关闭",
+      "refreshAgain": "再次刷新",
+      "updatedInPlace": "已保存的数据已就地更新。",
+      "running": "正在运行已保存的查询…"
+   },
+   "comparison": {
+      "changed": "结果已变化：{{baseline}} → {{rerun}} 行。",
+      "sameRowCount": "行数相同（{{rowCount}} 行）。请检查结果以确认数值仍然一致。",
+      "rerunWithCount": "查询已成功重新运行：{{rowCount}} 行。",
+      "rerun": "查询已成功重新运行。",
+      "unknown": "未知"
+   },
+   "errors": {
+      "createSessionFailed": "创建会话失败",
+      "sessionNotFoundForInit": "找不到要初始化的会话",
+      "initializeSessionFailed": "初始化会话失败",
+      "refreshSessionsFailed": "刷新会话失败",
+      "closeSessionFailed": "关闭会话失败",
+      "executionFailedTitle": "查询执行失败",
+      "executionFailed": "查询执行失败",
+      "executionErrorTitle": "查询执行错误",
+      "unexpectedExecutionError": "执行查询时发生意外错误",
+      "projectAndSessionRequired": "需要提供项目 ID 和会话 ID"
+   },
+   "sessions": {
+      "defaultName": "会话 {{date}}"
+   },
+   "sqlEditor": {
+      "placeholder": "-- 在此输入 SQL 查询\nSELECT * FROM table_name LIMIT 100;"
+   }
+}

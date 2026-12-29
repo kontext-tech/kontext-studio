@@ -1,5 +1,6 @@
 import { usePythonEnvironment } from "@/hooks/usePythonEnvironment";
 import CodeExecutionSettingsCard from "@/features/account/components/settings/CodeExecutionSettingsCard";
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    CodeOutlined,
    ImportOutlined,
@@ -22,6 +23,7 @@ import {
 import { useState } from "react";
 
 const PythonEnvironmentSection = () => {
+   const { t } = useTranslation("settings");
    const ui = useUiFeedback();
    const {
       environment,
@@ -40,12 +42,10 @@ const PythonEnvironmentSection = () => {
    const handlePrepare = async () => {
       try {
          await prepare();
-         ui.success("Python environment prepared successfully.");
+         ui.success(t("python.prepareSuccess"));
       } catch (error) {
          ui.error(
-            error instanceof Error
-               ? error.message
-               : "Failed to prepare Python environment."
+            error instanceof Error ? error.message : t("python.prepareError")
          );
       }
    };
@@ -59,15 +59,11 @@ const PythonEnvironmentSection = () => {
          const extraCount = updatedEnvironment.packages.filter(
             (pkg) => pkg.userInstalled
          ).length;
-         ui.success(
-            `Packages installed successfully. The runtime now lists ${extraCount} extra ${extraCount === 1 ? "package" : "packages"}.`
-         );
+         ui.success(t("python.installSuccess", { count: extraCount }));
          setInstallSpecs([]);
       } catch (error) {
          ui.error(
-            error instanceof Error
-               ? error.message
-               : "Failed to install Python packages."
+            error instanceof Error ? error.message : t("python.installError")
          );
       }
    };
@@ -79,7 +75,7 @@ const PythonEnvironmentSection = () => {
             onClick={() => void refresh()}
             disabled={isLoading || isPreparing || isInstalling}
          >
-            Refresh
+            {t("python.refresh")}
          </Button>
          {environment && !environment.initialized && (
             <Button
@@ -89,7 +85,7 @@ const PythonEnvironmentSection = () => {
                disabled={isInstalling}
                onClick={() => void handlePrepare()}
             >
-               Prepare Environment
+               {t("python.prepare")}
             </Button>
          )}
       </Space>
@@ -100,11 +96,10 @@ const PythonEnvironmentSection = () => {
          <Flex justify="space-between" align="flex-start" gap="middle" wrap>
             <Flex vertical gap={4} style={{ maxWidth: 720 }}>
                <Typography.Title level={4} style={{ margin: 0 }}>
-                  Python Environment
+                  {t("python.title")}
                </Typography.Title>
                <Typography.Text type="secondary">
-                  Inspect and prepare the Python runtime for notebooks and chat,
-                  and set the default code execution mode for new chats.
+                  {t("python.description")}
                </Typography.Text>
             </Flex>
             {actions}
@@ -125,10 +120,7 @@ const PythonEnvironmentSection = () => {
                </Flex>
             ) : !environment ? (
                <Empty
-                  description={
-                     errorMessage ??
-                     "Python environment details are unavailable."
-                  }
+                  description={errorMessage ?? t("python.detailsUnavailable")}
                />
             ) : (
                <Space
@@ -144,7 +136,7 @@ const PythonEnvironmentSection = () => {
                      <Alert
                         type="error"
                         showIcon
-                        message="Preparing the Python environment failed"
+                        message={t("python.prepareFailedTitle")}
                         description={prepareErrorMessage}
                      />
                   )}
@@ -153,7 +145,7 @@ const PythonEnvironmentSection = () => {
                      <Alert
                         type="error"
                         showIcon
-                        message="Installing Python packages failed"
+                        message={t("python.installFailedTitle")}
                         description={installErrorMessage}
                      />
                   )}
@@ -162,7 +154,7 @@ const PythonEnvironmentSection = () => {
                      <Alert
                         type="warning"
                         showIcon
-                        message="Python environment is not available here."
+                        message={t("python.unavailable")}
                      />
                   )}
 
@@ -170,49 +162,51 @@ const PythonEnvironmentSection = () => {
                      <Alert
                         type="info"
                         showIcon
-                        message="Environment not prepared yet"
-                        description="Select Prepare Environment to set up the runtime and its base packages."
+                        message={t("python.notPrepared")}
+                        description={t("python.notPreparedDescription")}
                      />
                   )}
 
                   <Card>
                      <Descriptions
-                        title="Runtime Details"
+                        title={t("python.runtimeDetails")}
                         column={2}
                         size="small"
                         items={[
                            {
                               key: "displayLabel",
-                              label: "Runtime Identity",
+                              label: t("python.runtimeIdentity"),
                               children: environment.displayLabel
                            },
                            {
                               key: "status",
-                              label: "Status",
+                              label: t("python.status"),
                               children: environment.initialized ? (
-                                 <Tag color="green">Ready</Tag>
+                                 <Tag color="green">{t("python.ready")}</Tag>
                               ) : (
-                                 <Tag color="gold">Needs preparation</Tag>
+                                 <Tag color="gold">
+                                    {t("python.needsPreparation")}
+                                 </Tag>
                               )
                            },
                            {
                               key: "backend",
-                              label: "Backend",
+                              label: t("python.backend"),
                               children: environment.backend
                            },
                            {
                               key: "runtimeProfile",
-                              label: "Runtime Profile",
+                              label: t("python.runtimeProfile"),
                               children: environment.runtimeProfile
                            },
                            {
                               key: "pythonVersion",
-                              label: "Python Version",
+                              label: t("python.pythonVersion"),
                               children: environment.pythonVersion
                            },
                            {
                               key: "packageSource",
-                              label: "Package Source",
+                              label: t("python.packageSource"),
                               children: (
                                  <Tag
                                     color={
@@ -227,7 +221,7 @@ const PythonEnvironmentSection = () => {
                            },
                            {
                               key: "packageCount",
-                              label: "Packages",
+                              label: t("python.packages"),
                               children: environment.packages.length
                            }
                         ]}
@@ -239,20 +233,19 @@ const PythonEnvironmentSection = () => {
                               level={5}
                               style={{ marginTop: 20, marginBottom: 4 }}
                            >
-                              Install Extra Packages
+                              {t("python.installExtra")}
                            </Typography.Title>
                            <Typography.Paragraph
                               type="secondary"
                               style={{ marginBottom: 12 }}
                            >
-                              Installed packages become importable in notebooks.
-                              Re-preparing the environment removes them.
+                              {t("python.installExtraDescription")}
                            </Typography.Paragraph>
                            <Space.Compact style={{ width: "100%" }}>
                               <Select
                                  mode="tags"
                                  style={{ width: "100%" }}
-                                 placeholder="e.g. sympy==1.13.1 or beautifulsoup4"
+                                 placeholder={t("python.installPlaceholder")}
                                  value={installSpecs}
                                  onChange={setInstallSpecs}
                                  disabled={isInstalling}
@@ -267,7 +260,7 @@ const PythonEnvironmentSection = () => {
                                  }
                                  onClick={() => void handleInstall()}
                               >
-                                 Install
+                                 {t("python.install")}
                               </Button>
                            </Space.Compact>
                         </>

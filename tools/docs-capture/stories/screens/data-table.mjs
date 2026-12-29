@@ -5,6 +5,15 @@
  * so the page renders without running a query.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "data-table": {
+               caption: "保存的 **.dt** 数据表会在只读网格中打开，并显示其列名和行数。"
+            },
+         }
+      }
+   },
    id: "screen:data-table",
    page: "05-work-with-notebooks",
    stage: "configured",

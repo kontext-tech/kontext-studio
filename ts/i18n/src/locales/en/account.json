@@ -1,0 +1,202 @@
+{
+   "validation": {
+      "ready": "Ready",
+      "pendingState": "Pending",
+      "invalidState": "Needs attention",
+      "unknownState": "Unknown",
+      "verified": "Connection verified",
+      "checkPending": "Connection check is pending",
+      "checkFailed": "Connection check failed",
+      "checkUnknown": "Connection check could not be completed"
+   },
+   "credentials": {
+      "apiKeyRef": {
+         "label": "API Key",
+         "placeholder": "sk-...",
+         "createHelp": "Leave blank if this provider does not require an API key.",
+         "editHelp": "Leave blank to keep the existing API key."
+      },
+      "accessKeyIdRef": {
+         "label": "AWS Access Key ID",
+         "placeholder": "AKIA...",
+         "createHelp": "Enter the AWS access key ID for this Bedrock connection.",
+         "editHelp": "Leave blank to keep the existing access key ID."
+      },
+      "secretAccessKeyRef": {
+         "label": "AWS Secret Access Key",
+         "placeholder": "AWS secret access key",
+         "createHelp": "Enter the AWS secret access key for this Bedrock connection.",
+         "editHelp": "Leave blank to keep the existing secret access key."
+      },
+      "sessionTokenRef": {
+         "label": "AWS Session Token",
+         "placeholder": "Optional session token",
+         "createHelp": "Optional. Add this if your AWS credentials use a session token.",
+         "editHelp": "Leave blank to keep the existing session token."
+      }
+   },
+   "providerCopy": {
+      "lm_studio": {
+         "basicsDescription": "Connect to an LM Studio server and pick the model to use in chats and tools.",
+         "authDescription": "LM Studio usually needs no API key. Add one only if your server requires it.",
+         "displayNamePlaceholder": "My LM Studio Gemma 4",
+         "endpointPlaceholder": "http://localhost:1234/v1"
+      },
+      "ollama": {
+         "basicsDescription": "Connect to Ollama through its OpenAI-compatible endpoint and pick the model for this connection.",
+         "authDescription": "Ollama usually needs no credentials. Add an API key only if an authenticated gateway sits in front of it.",
+         "displayNamePlaceholder": "My Ollama Gemma 4",
+         "endpointPlaceholder": "http://localhost:11434/v1"
+      },
+      "openai": {
+         "basicsDescription": "Choose an OpenAI model and name the connection. Override the endpoint only if you need a custom one.",
+         "authDescription": "An API key is required.",
+         "displayNamePlaceholder": "OpenAI GPT-5.4 Mini",
+         "endpointPlaceholder": "https://api.openai.com/v1"
+      },
+      "anthropic": {
+         "basicsDescription": "Choose a Claude model and name the connection.",
+         "authDescription": "An API key is required.",
+         "displayNamePlaceholder": "Anthropic Claude Sonnet 4.6"
+      },
+      "gemini": {
+         "basicsDescription": "Choose a Gemini model and name the connection.",
+         "authDescription": "An API key is required.",
+         "displayNamePlaceholder": "Google Gemini 2.5 Flash"
+      },
+      "bedrock": {
+         "basicsDescription": "Choose a Bedrock model and set the AWS region for this connection.",
+         "authDescription": "Uses AWS credentials for this connection. A session token is optional.",
+         "displayNamePlaceholder": "AWS Bedrock Nova 2 Lite"
+      },
+      "openrouter": {
+         "basicsDescription": "Choose a model and connect it through OpenRouter.",
+         "authDescription": "An API key is required.",
+         "displayNamePlaceholder": "OpenRouter GPT-4o Mini",
+         "endpointPlaceholder": "https://openrouter.ai/api/v1"
+      },
+      "deepseek": {
+         "basicsDescription": "Choose a DeepSeek model and name the connection.",
+         "authDescription": "An API key is required.",
+         "displayNamePlaceholder": "DeepSeek Chat",
+         "endpointPlaceholder": "https://api.deepseek.com/v1"
+      },
+      "ollama_cloud": {
+         "basicsDescription": "Choose a model hosted on ollama.com and name the connection.",
+         "authDescription": "An API key is required.",
+         "displayNamePlaceholder": "Ollama Cloud GPT OSS 120B",
+         "endpointPlaceholder": "https://ollama.com"
+      },
+      "google_vertex": {
+         "basicsDescription": "Choose a Vertex AI Gemini model and enter the Google Cloud project it runs in.",
+         "authDescription": "Uses Application Default Credentials (gcloud auth application-default login) or a Google Cloud API key, plus a project and location.",
+         "displayNamePlaceholder": "Vertex AI Gemini 2.5 Flash",
+         "endpointPlaceholder": "https://us-central1-aiplatform.googleapis.com"
+      },
+      "azure_openai": {
+         "basicsDescription": "Point this connection at an Azure OpenAI deployment and use the deployment name as the model.",
+         "authDescription": "An API key is required, plus the endpoint and an optional API version.",
+         "displayNamePlaceholder": "Azure OpenAI GPT-4o Mini",
+         "endpointPlaceholder": "https://my-resource.openai.azure.com"
+      },
+      "mistral": {
+         "basicsDescription": "Choose a Mistral model and name the connection.",
+         "authDescription": "An API key is required.",
+         "displayNamePlaceholder": "Mistral Small",
+         "endpointPlaceholder": "https://api.mistral.ai/v1"
+      },
+      "openai_compatible": {
+         "basicsDescription": "Point this connection at any endpoint that implements the OpenAI API.",
+         "authDescription": "Add an API key if the endpoint requires one.",
+         "displayNamePlaceholder": "My OpenAI-compatible endpoint"
+      }
+   },
+   "errors": {
+      "fetchCatalog": "Failed to fetch model catalog",
+      "loadCatalog": "Failed to load the curated foundation model catalog.",
+      "catalogUnavailable": "Foundation model catalog unavailable",
+      "removeFailed": "Failed to remove provider",
+      "testFailed": "Could not test the connection",
+      "updateFailed": "Failed to update provider",
+      "addFailed": "Failed to add provider",
+      "modelIdRequired": "Please enter a model id",
+      "providerUnavailable": "The selected provider is not available",
+      "invalidUrl": "Invalid URL",
+      "baseUrlRequired": "Base URL is required",
+      "awsRegionRequired": "AWS region is required",
+      "projectIdRequired": "Project ID is required",
+      "locationRequired": "Location is required",
+      "apiVersionRequired": "API version is required",
+      "modelRequired": "Please enter or select a model",
+      "displayNameRequired": "Please enter a display name",
+      "fieldRequired": "{{field}} is required"
+   },
+   "messages": {
+      "providerRemoved": "Provider removed",
+      "providerUpdated": "Provider updated",
+      "providerAdded": "Provider added"
+   },
+   "editor": {
+      "editTitle": "Edit Provider",
+      "addTitle": "Add Provider",
+      "updateButton": "Update Provider",
+      "addButton": "Add Provider"
+   },
+   "fields": {
+      "baseUrl": "Base URL",
+      "awsRegion": "AWS Region",
+      "gcpProjectId": "Google Cloud Project ID",
+      "gcpLocation": "Google Cloud Location",
+      "azureApiVersion": "Azure API Version",
+      "provider": "Provider",
+      "model": "Model",
+      "modelHelp": "Pick a curated model or type any model id your provider supports.",
+      "displayName": "Display Name",
+      "thinkingLevel": "Thinking level",
+      "thinkingLevelHelp": "Optional. Applies only to models that support reasoning.",
+      "providerDefault": "Provider default",
+      "advancedSettings": "Advanced settings",
+      "enabled": "Enabled",
+      "defaultProvider": "Default Provider",
+      "existingCredentials": "Existing credentials:",
+      "noStoredCredentials": "This provider does not require stored credentials in this rollout."
+   },
+   "empty": {
+      "title": "No providers configured",
+      "description": "Use Add Provider above to make curated models available across chats and AI tools.",
+      "typeTitle": "No providers for this type",
+      "typeDescription": "Switch provider types or add a new provider."
+   },
+   "quickConnect": {
+      "connect": "Connect {{provider}}",
+      "defaultLocalModel": "Default local model",
+      "modelAtEndpoint": "{{model}} at {{endpoint}}"
+   },
+   "status": {
+      "default": "Default",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+   },
+   "connection": {
+      "providerUsingModel": "{{provider}} provider using {{model}}",
+      "runtimeModel": "Runtime model: {{model}}",
+      "credentials": "Credentials: {{credentials}}",
+      "notSet": "not set",
+      "region": "Region: {{region}}",
+      "test": "Test connection"
+   },
+   "endpointBanner": "{{label}} model endpoint",
+   "actions": {
+      "edit": "Edit"
+   },
+   "sections": {
+      "availability": "Availability",
+      "availabilityHelp": "Choose whether this provider is enabled and whether it should be the default for your AI tools.",
+      "authentication": "Authentication"
+   },
+   "thinking": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+   }
+}

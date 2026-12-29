@@ -1,4 +1,5 @@
 import { type ChatSessionStoreApi } from "@kontext-tech/chat";
+import { translate } from "@kontext-tech/i18n";
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
 import { useFileService } from "@kontext-tech/file";
@@ -244,7 +245,7 @@ export function useNotebookHostBindings(
             ),
             defaultNamespace: normalizeScopeValue(scope.defaultNamespace),
             defaultEntityId: normalizeScopeValue(scope.defaultEntityId),
-            sessionName: "Chat Notebook Session",
+            sessionName: translate("notebook", "host.chatNotebookSession"),
             isPersistent: true
          };
          const createResult =
@@ -310,7 +311,7 @@ export function useNotebookHostBindings(
             if (!code.trim()) {
                return {
                   status: "error",
-                  error: "No SQL code to execute"
+                  error: translate("notebook", "host.noSqlCode")
                };
             }
 
@@ -320,7 +321,7 @@ export function useNotebookHostBindings(
             if (!session?.id) {
                return {
                   status: "error",
-                  error: "Unable to prepare a query session for this notebook."
+                  error: translate("notebook", "host.querySessionPrepFailed")
                };
             }
             const { user } = useUserStore.getState();
@@ -348,14 +349,16 @@ export function useNotebookHostBindings(
             if (!result) {
                return {
                   status: "error",
-                  error: "Query execution failed - no response received"
+                  error: translate("notebook", "host.queryNoResponse")
                };
             }
 
             if (result.success === false) {
                return {
                   status: "error",
-                  error: result.errorMessage || "Query execution failed",
+                  error:
+                     result.errorMessage ||
+                     translate("notebook", "host.queryFailed"),
                   executionTimeMs: result.totalExecutionTimeMs ?? undefined
                };
             }
@@ -380,7 +383,7 @@ export function useNotebookHostBindings(
             if (!context?.notebookId || !context.blockId) {
                return {
                   status: "error",
-                  error: "Notebook context is required for Python execution."
+                  error: translate("notebook", "host.pythonContextRequired")
                };
             }
 
@@ -403,7 +406,7 @@ export function useNotebookHostBindings(
                      error:
                         result.error?.messages?.[0] ||
                         result.error?.title ||
-                        "Python execution failed",
+                        translate("notebook", "host.pythonFailed"),
                      executionMode: "draft"
                   };
                }
@@ -426,7 +429,9 @@ export function useNotebookHostBindings(
 
          return {
             status: "error",
-            error: `${language} execution is not implemented yet.`
+            error: translate("notebook", "host.languageNotImplemented", {
+               language
+            })
          };
       };
 
@@ -445,10 +450,13 @@ export function useNotebookHostBindings(
                      {
                         type: "text",
                         mimeType: "text/plain",
-                        content: result.error || "SQL execution failed."
+                        content:
+                           result.error ||
+                           translate("notebook", "host.sqlFailed")
                      }
                   ],
-                  error: result.error || "SQL execution failed.",
+                  error:
+                     result.error || translate("notebook", "host.sqlFailed"),
                   executionTimeMs: result.executionTimeMs
                };
             }
@@ -459,7 +467,7 @@ export function useNotebookHostBindings(
                   {
                      type: "text",
                      mimeType: "text/plain",
-                     content: "SQL cell executed successfully."
+                     content: translate("notebook", "host.sqlSuccess")
                   }
                ],
                executionTimeMs: result.executionTimeMs

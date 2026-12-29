@@ -1,4 +1,5 @@
 import { useNotebookStore } from "@notebook/stores/notebookStore";
+import { useTranslation } from "@kontext-tech/i18n";
 import { Alert, Select, Space, Typography } from "antd";
 import React, { useMemo } from "react";
 
@@ -30,6 +31,7 @@ export const InlineDataSelector: React.FC<InlineDataSelectorProps> = ({
    readonly = false,
    instanceId
 }) => {
+   const { t } = useTranslation("notebook");
    // Get all SQL blocks that have results (resource IDs)
    const document = useNotebookStore(
       (state) => state.instances[instanceId || "default"]?.document
@@ -52,17 +54,17 @@ export const InlineDataSelector: React.FC<InlineDataSelectorProps> = ({
          )
          .map((block) => ({
             id: block.data.dataId,
-            title: block.data.title || "SQL Query Result"
+            title: block.data.title || t("inlineDataSelector.sqlQueryResult")
          }));
-   }, [document]);
+   }, [document, t]);
 
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="large">
          <div>
-            <Text strong>Select Data Table</Text>
+            <Text strong>{t("inlineDataSelector.selectDataTable")}</Text>
             <br />
             <Text type="secondary">
-               Choose a data table from your notebook to create charts with.
+               {t("inlineDataSelector.selectDataTableDescription")}
             </Text>
          </div>
 
@@ -71,7 +73,7 @@ export const InlineDataSelector: React.FC<InlineDataSelectorProps> = ({
                value={selectedInlineDataId}
                onChange={onInlineDataChange}
                style={{ width: "100%" }}
-               placeholder="Select a data table"
+               placeholder={t("inlineDataSelector.selectDataTablePlaceholder")}
                disabled={readonly}
             >
                {dataTables.map((ds) => (
@@ -83,8 +85,8 @@ export const InlineDataSelector: React.FC<InlineDataSelectorProps> = ({
          ) : (
             <Alert
                type="warning"
-               title="No Data Tables Available"
-               description="Run a SQL block first to create a data table for charts."
+               title={t("inlineDataSelector.noTablesTitle")}
+               description={t("inlineDataSelector.noTablesDescription")}
             />
          )}
       </Space>

@@ -4,6 +4,7 @@ import {
    EyeOutlined,
    InfoCircleOutlined
 } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { type FileModel } from "@kontext-tech/schema";
 import { Button, Space, Tooltip } from "antd";
 import { isImageResource } from "../utils/fileUtils";
@@ -43,6 +44,7 @@ const FileActions = ({
    viewDetailsDisabledReason,
    deleteDisabledReason
 }: FileActionsProps) => {
+   const { t } = useTranslation("files");
    const showPreviewButton = showPreview && isImageResource(file) && onPreview;
    const resolvedCanDownload = canDownload ?? true;
    const resolvedCanViewDetails = canViewDetails ?? true;
@@ -56,14 +58,15 @@ const FileActions = ({
                icon={<EyeOutlined />}
                onClick={() => onPreview(file)}
                type="text"
-               title="Preview"
+               title={t("actions.preview")}
             />
          )}
          {!isImageResource(file) && (
             <Tooltip
                title={
                   !resolvedCanDownload
-                     ? downloadDisabledReason || "Download is unavailable"
+                     ? downloadDisabledReason ||
+                       t("actions.downloadUnavailable")
                      : undefined
                }
             >
@@ -72,7 +75,7 @@ const FileActions = ({
                   icon={<DownloadOutlined />}
                   onClick={() => onDownload(file)}
                   type="text"
-                  title="Download"
+                  title={t("actions.download")}
                   disabled={!resolvedCanDownload}
                />
             </Tooltip>
@@ -82,7 +85,7 @@ const FileActions = ({
                title={
                   !resolvedCanViewDetails
                      ? viewDetailsDisabledReason ||
-                       "File details are unavailable"
+                       t("actions.detailsUnavailable")
                      : undefined
                }
             >
@@ -91,7 +94,7 @@ const FileActions = ({
                   icon={<InfoCircleOutlined />}
                   onClick={() => onViewDetails(file)}
                   type="text"
-                  title="View details"
+                  title={t("actions.viewDetails")}
                   disabled={!resolvedCanViewDetails}
                />
             </Tooltip>
@@ -100,7 +103,7 @@ const FileActions = ({
             <Tooltip
                title={
                   !resolvedCanDelete
-                     ? deleteDisabledReason || "Delete is unavailable"
+                     ? deleteDisabledReason || t("actions.deleteUnavailable")
                      : undefined
                }
             >
@@ -109,7 +112,7 @@ const FileActions = ({
                   icon={<DeleteOutlined />}
                   onClick={() => onDelete(file)}
                   type="text"
-                  title="Delete file"
+                  title={t("actions.deleteFile")}
                   danger
                   disabled={!resolvedCanDelete}
                />

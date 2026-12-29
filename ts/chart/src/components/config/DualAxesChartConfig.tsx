@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type {
    AggregateMethod,
    DualAxesChartConfig as DualAxesChartConfigType,
@@ -18,17 +19,16 @@ const { Option } = Select;
 export const DualAxesChartConfig: React.FC<
    BaseChartConfigProps<DualAxesChartConfigType>
 > = ({ config, availableColumns, onChange, readonly = false }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
-         <Text type="secondary">
-            Display two different data series on separate Y axes. Left axis uses
-            bars/columns, right axis uses lines.
-         </Text>
+         <Text type="secondary">{t("descriptions.dualAxes")}</Text>
          {/* X Field */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  X Axis <Text type="danger">*</Text>
+                  {t("config.xAxis")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -37,7 +37,7 @@ export const DualAxesChartConfig: React.FC<
                   onChange={(value: string) => onChange({ xField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select X field"
+                  placeholder={t("config.selectXField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={`x-field-${col.name}`} value={col.name}>
@@ -51,7 +51,7 @@ export const DualAxesChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Left Y Axis <Text type="danger">*</Text>
+                  {t("config.leftYAxis")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -72,7 +72,7 @@ export const DualAxesChartConfig: React.FC<
                      }
                      style={{ width: "100%" }}
                      disabled={readonly}
-                     placeholder="Select left Y field"
+                     placeholder={t("config.selectLeftYField")}
                      allowClear
                   >
                      {availableColumns.map((col) => (
@@ -91,14 +91,14 @@ export const DualAxesChartConfig: React.FC<
                      }
                      style={{ width: "100%" }}
                      disabled={readonly}
-                     placeholder="Select left aggregation"
+                     placeholder={t("config.selectLeftAggregation")}
                   >
-                     <Option value="sum">Sum</Option>
-                     <Option value="avg">Average</Option>
-                     <Option value="count">Count</Option>
-                     <Option value="max">Maximum</Option>
-                     <Option value="min">Minimum</Option>
-                     <Option value="none">None</Option>
+                     <Option value="sum">{t("config.sum")}</Option>
+                     <Option value="avg">{t("config.average")}</Option>
+                     <Option value="count">{t("config.count")}</Option>
+                     <Option value="max">{t("config.maximum")}</Option>
+                     <Option value="min">{t("config.minimum")}</Option>
+                     <Option value="none">{t("config.none")}</Option>
                   </Select>
                   <Select
                      value={config.leftChartType || "interval"}
@@ -108,9 +108,9 @@ export const DualAxesChartConfig: React.FC<
                      style={{ width: "100%" }}
                      disabled={readonly}
                   >
-                     <Option value="interval">Bar/Column</Option>
-                     <Option value="line">Line</Option>
-                     <Option value="area">Area</Option>
+                     <Option value="interval">{t("config.barColumn")}</Option>
+                     <Option value="line">{t("config.line")}</Option>
+                     <Option value="area">{t("config.area")}</Option>
                   </Select>
                </Space>
             </Col>
@@ -118,7 +118,7 @@ export const DualAxesChartConfig: React.FC<
          {/* Left Color Field */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Left Series (Color)</Text>
+               <Text strong>{t("config.leftSeriesColor")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -130,10 +130,10 @@ export const DualAxesChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select left color field (optional)"
+                  placeholder={t("config.selectLeftColorFieldOptional")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={`left-color-${col.name}`} value={col.name}>
                         {col.name} ({col.type})
@@ -145,7 +145,7 @@ export const DualAxesChartConfig: React.FC<
          {/* Left Stack Toggle */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Left Stack</Text>
+               <Text strong>{t("config.leftStack")}</Text>
             </Col>
             <Col span={16}>
                <Space align="center">
@@ -161,7 +161,7 @@ export const DualAxesChartConfig: React.FC<
                      }
                   />
                   <Text type="secondary" style={{ fontSize: "12px" }}>
-                     Stack left axis data (interval/area only)
+                     {t("config.stackLeftHelp")}
                   </Text>
                </Space>
             </Col>
@@ -170,7 +170,7 @@ export const DualAxesChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Right Y Axis <Text type="danger">*</Text>
+                  {t("config.rightYAxis")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -191,7 +191,7 @@ export const DualAxesChartConfig: React.FC<
                      }
                      style={{ width: "100%" }}
                      disabled={readonly}
-                     placeholder="Select right Y field"
+                     placeholder={t("config.selectRightYField")}
                      allowClear
                   >
                      {availableColumns.map((col) => (
@@ -210,14 +210,14 @@ export const DualAxesChartConfig: React.FC<
                      }
                      style={{ width: "100%" }}
                      disabled={readonly}
-                     placeholder="Select right aggregation"
+                     placeholder={t("config.selectRightAggregation")}
                   >
-                     <Option value="sum">Sum</Option>
-                     <Option value="avg">Average</Option>
-                     <Option value="count">Count</Option>
-                     <Option value="max">Maximum</Option>
-                     <Option value="min">Minimum</Option>
-                     <Option value="none">None</Option>
+                     <Option value="sum">{t("config.sum")}</Option>
+                     <Option value="avg">{t("config.average")}</Option>
+                     <Option value="count">{t("config.count")}</Option>
+                     <Option value="max">{t("config.maximum")}</Option>
+                     <Option value="min">{t("config.minimum")}</Option>
+                     <Option value="none">{t("config.none")}</Option>
                   </Select>
                   <Select
                      value={config.rightChartType || "line"}
@@ -227,9 +227,9 @@ export const DualAxesChartConfig: React.FC<
                      style={{ width: "100%" }}
                      disabled={readonly}
                   >
-                     <Option value="line">Line</Option>
-                     <Option value="area">Area</Option>
-                     <Option value="interval">Bar/Column</Option>
+                     <Option value="line">{t("config.line")}</Option>
+                     <Option value="area">{t("config.area")}</Option>
+                     <Option value="interval">{t("config.barColumn")}</Option>
                   </Select>
                </Space>
             </Col>
@@ -237,7 +237,7 @@ export const DualAxesChartConfig: React.FC<
          {/* Right Color Field */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Right Series (Color)</Text>
+               <Text strong>{t("config.rightSeriesColor")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -249,10 +249,10 @@ export const DualAxesChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select right color field (optional)"
+                  placeholder={t("config.selectRightColorFieldOptional")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={`right-color-${col.name}`} value={col.name}>
                         {col.name} ({col.type})
@@ -264,7 +264,7 @@ export const DualAxesChartConfig: React.FC<
          {/* Right Stack Toggle */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Right Stack</Text>
+               <Text strong>{t("config.rightStack")}</Text>
             </Col>
             <Col span={16}>
                <Space align="center">
@@ -280,7 +280,7 @@ export const DualAxesChartConfig: React.FC<
                      }
                   />
                   <Text type="secondary" style={{ fontSize: "12px" }}>
-                     Stack right axis data (interval/area only)
+                     {t("config.stackRightHelp")}
                   </Text>
                </Space>
             </Col>

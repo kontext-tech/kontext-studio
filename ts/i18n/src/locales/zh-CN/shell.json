@@ -1,0 +1,63 @@
+{
+   "header": {
+      "toggleNavigationMenu": "切换导航菜单",
+      "openNavigationDrawer": "打开导航抽屉",
+      "openHelpMenu": "打开帮助菜单",
+      "logoAlt": "Kontext"
+   },
+   "sidebar": {
+      "expandSidebar": "展开侧边栏",
+      "collapseSidebar": "折叠侧边栏",
+      "openAccountMenu": "打开账户菜单",
+      "help": "帮助",
+      "signOut": "退出登录",
+      "home": "首页",
+      "logout": "退出登录",
+      "language": "语言：{{language}}"
+   },
+   "routes": {
+      "login": "登录",
+      "localSetup": "本地设置",
+      "home": "首页",
+      "settings": "设置",
+      "appearance": "外观",
+      "aiModels": "AI 模型",
+      "pythonEnvironment": "Python 环境",
+      "fileAccess": "文件访问",
+      "newChat": "新建对话",
+      "dataSources": "数据源",
+      "chats": "对话",
+      "chatSession": "对话会话",
+      "files": "文件",
+      "knowledge": "知识",
+      "concept": "概念",
+      "fileDetails": "文件详情",
+      "notebookDetails": "笔记本详情",
+      "notFound": "页面未找到"
+   },
+   "menu": {
+      "recentChats": "最近对话",
+      "all": "全部…",
+      "untitledChat": "未命名对话",
+      "workspace": "工作区"
+   },
+   "notFound": {
+      "title": "页面未找到",
+      "subtitle": "您请求的页面不存在或已移动。",
+      "backHome": "返回首页"
+   },
+   "projectRoute": {
+      "projectNotFound": {
+         "title": "未找到项目",
+         "description": "找不到此项目。"
+      },
+      "featureNotEnabled": {
+         "title": "功能未启用",
+         "description": "此页面需要为项目启用以下功能：{{features}}。"
+      },
+      "accessDenied": {
+         "title": "访问被拒绝",
+         "description": "您没有权限访问此页面，或该功能不可用。"
+      }
+   }
+}

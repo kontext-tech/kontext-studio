@@ -4,6 +4,7 @@ import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { ChartDocumentView } from "@kontext-tech/chart";
 import { FileActions } from "@kontext-tech/file";
+import { useTranslation } from "@kontext-tech/i18n";
 import { PageHeaderBase } from "@kontext-tech/layout";
 import type { FileModel, ProjectModel } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
@@ -51,6 +52,7 @@ const ChartFilePanel = ({
    refreshToken,
    suppressSameContentReload
 }: ChartFilePanelProps) => {
+   const { t } = useTranslation("files");
    const navigate = useNavigate();
    const { getFilesOverviewPath } = useRoute();
    const {
@@ -94,14 +96,14 @@ const ChartFilePanel = ({
       if (error) {
          return (
             <Alert
-               title="Error Loading Chart"
+               title={t("chartFilePanel.errorLoading")}
                description={error}
                type="error"
                showIcon
                style={{ margin: "16px" }}
                action={
                   <Button size="small" onClick={() => setIsLoading(true)}>
-                     Retry
+                     {t("chartFilePanel.retry")}
                   </Button>
                }
             />
@@ -110,7 +112,7 @@ const ChartFilePanel = ({
       if (!chart) {
          return (
             <div style={{ padding: "16px" }}>
-               <Empty description="Chart not found" />
+               <Empty description={t("chartFilePanel.chartNotFound")} />
             </div>
          );
       }
@@ -136,7 +138,7 @@ const ChartFilePanel = ({
    if (error) {
       return (
          <PageContainer
-            title="Chart Error"
+            title={t("chartFilePanel.chartError")}
             project={project}
             routeName={RouteNames.PROJECT_FILE_DETAIL}
          >
@@ -147,11 +149,11 @@ const ChartFilePanel = ({
    if (!chart || !file) {
       return (
          <PageContainer
-            title="Chart Not Found"
+            title={t("chartFilePanel.chartNotFoundTitle")}
             project={project}
             routeName={RouteNames.PROJECT_FILE_DETAIL}
          >
-            <Empty description="This chart could not be found." />
+            <Empty description={t("chartFilePanel.chartNotFoundDescription")} />
          </PageContainer>
       );
    }
@@ -159,7 +161,7 @@ const ChartFilePanel = ({
    return (
       <PageContainer
          title={chart.name}
-         description={`Visualize and analyze ${chart.name}.`}
+         description={t("chartFilePanel.description", { name: chart.name })}
          project={project}
          routeName={RouteNames.PROJECT_FILE_DETAIL}
          fluid

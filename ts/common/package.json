@@ -76,6 +76,7 @@
    "author": "Kontext Tech",
    "license": "MIT",
    "dependencies": {
+      "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "date-fns": "^4.4.0",
       "lucide": "1.94.0",

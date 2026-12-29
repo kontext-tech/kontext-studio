@@ -40,6 +40,9 @@
          "path": "./ts/file"
       },
       {
+         "path": "./ts/i18n"
+      },
+      {
          "path": "./ts/icons"
       },
       {

@@ -1,6 +1,11 @@
 import { downloadBlob, logger } from "@kontext-tech/common";
+import { translate, useLocale, useTranslation } from "@kontext-tech/i18n";
 import type { ArtifactAction } from "@kontext-tech/schema";
-import { type BlockAPI, default as EditorJS } from "@editorjs/editorjs";
+import {
+   type BlockAPI,
+   default as EditorJS,
+   type OutputData
+} from "@editorjs/editorjs";
 import {
    EditOutlined,
    ExportOutlined,
@@ -69,6 +74,8 @@ import React, {
    useRef,
    useState
 } from "react";
+import antdEnUS from "antd/locale/en_US";
+import antdZhCN from "antd/locale/zh_CN";
 import { NOTEBOOK_FILE_EXTENSION } from "../constants";
 import "../styles/editorjs-theme.css";
 import NotebookPreview from "./NotebookPreview";
@@ -80,6 +87,145 @@ const { Content, Sider } = Layout;
 // unchanged state, otherwise useSyncExternalStore re-renders in an infinite
 // loop before the instance exists.
 const EMPTY_PENDING_ACTIONS: ArtifactAction[] = [];
+
+const createEditorJSI18nMessages = () => ({
+   ui: {
+      blockTunes: {
+         toggler: {
+            "Click to tune": translate("notebook", "editorjs.ui.clickToTune"),
+            "or drag to move": translate("notebook", "editorjs.ui.orDragToMove")
+         }
+      },
+      inlineToolbar: {
+         converter: {
+            "Convert to": translate("notebook", "editorjs.ui.convertTo")
+         }
+      },
+      toolbar: {
+         toolbox: { Add: translate("notebook", "editorjs.ui.add") }
+      },
+      popover: {
+         "Filter": translate("notebook", "editorjs.ui.filter"),
+         "Nothing found": translate("notebook", "editorjs.ui.nothingFound"),
+         "Convert to": translate("notebook", "editorjs.ui.convertTo")
+      }
+   },
+   toolNames: {
+      Text: translate("notebook", "editorjs.toolNames.text"),
+      Link: translate("notebook", "editorjs.toolNames.link"),
+      Bold: translate("notebook", "editorjs.toolNames.bold"),
+      Italic: translate("notebook", "editorjs.toolNames.italic")
+   },
+   tools: {
+      link: {
+         "Add a link": translate("notebook", "editorjs.ui.addLink")
+      },
+      stub: {
+         "The block can not be displayed correctly.": translate(
+            "notebook",
+            "editorjs.ui.stubNotDisplayed"
+         )
+      },
+      image: {
+         "Select an Image": translate(
+            "notebook",
+            "editorjs.tools.image.selectImage"
+         ),
+         "Couldn’t upload image. Please try another.": translate(
+            "notebook",
+            "editorjs.tools.image.uploadFailed"
+         ),
+         "Caption": translate("notebook", "editorjs.tools.image.caption"),
+         "With caption": translate(
+            "notebook",
+            "editorjs.tools.image.withCaption"
+         ),
+         "With border": translate(
+            "notebook",
+            "editorjs.tools.image.withBorder"
+         ),
+         "With background": translate(
+            "notebook",
+            "editorjs.tools.image.withBackground"
+         ),
+         "Stretch image": translate(
+            "notebook",
+            "editorjs.tools.image.stretchImage"
+         )
+      },
+      table: {
+         "Heading": translate("notebook", "editorjs.tools.table.heading"),
+         "With headings": translate(
+            "notebook",
+            "editorjs.tools.table.withHeadings"
+         ),
+         "Without headings": translate(
+            "notebook",
+            "editorjs.tools.table.withoutHeadings"
+         ),
+         "Add column to left": translate(
+            "notebook",
+            "editorjs.tools.table.addColumnLeft"
+         ),
+         "Add column to right": translate(
+            "notebook",
+            "editorjs.tools.table.addColumnRight"
+         ),
+         "Delete column": translate(
+            "notebook",
+            "editorjs.tools.table.deleteColumn"
+         ),
+         "Add row above": translate(
+            "notebook",
+            "editorjs.tools.table.addRowAbove"
+         ),
+         "Add row below": translate(
+            "notebook",
+            "editorjs.tools.table.addRowBelow"
+         ),
+         "Delete row": translate("notebook", "editorjs.tools.table.deleteRow"),
+         "Stretch": translate("notebook", "editorjs.tools.table.stretch"),
+         "Collapse": translate("notebook", "editorjs.tools.table.collapse")
+      },
+      list: {
+         "Unordered": translate("notebook", "editorjs.tools.list.unordered"),
+         "Ordered": translate("notebook", "editorjs.tools.list.ordered"),
+         "Checklist": translate("notebook", "editorjs.tools.list.checklist"),
+         "Start with": translate("notebook", "editorjs.tools.list.startWith"),
+         "Counter type": translate(
+            "notebook",
+            "editorjs.tools.list.counterType"
+         ),
+         "Numeric": translate("notebook", "editorjs.tools.list.numeric"),
+         "Lower Roman": translate("notebook", "editorjs.tools.list.lowerRoman"),
+         "Upper Roman": translate("notebook", "editorjs.tools.list.upperRoman"),
+         "Lower Alpha": translate("notebook", "editorjs.tools.list.lowerAlpha"),
+         "Upper Alpha": translate("notebook", "editorjs.tools.list.upperAlpha")
+      },
+      quote: {
+         "Align left": translate("notebook", "editorjs.tools.quote.alignLeft"),
+         "Align center": translate(
+            "notebook",
+            "editorjs.tools.quote.alignCenter"
+         ),
+         "Align right": translate("notebook", "editorjs.tools.quote.alignRight")
+      },
+      header: {
+         "Heading 2": translate("notebook", "editorjs.tools.header.heading2"),
+         "Heading 3": translate("notebook", "editorjs.tools.header.heading3"),
+         "Heading 4": translate("notebook", "editorjs.tools.header.heading4"),
+         "Heading 5": translate("notebook", "editorjs.tools.header.heading5")
+      }
+   },
+   blockTunes: {
+      delete: {
+         "Delete": translate("notebook", "editorjs.ui.delete"),
+         "Click to delete": translate("notebook", "editorjs.ui.clickToDelete")
+      },
+      moveUp: { "Move up": translate("notebook", "editorjs.ui.moveUp") },
+      moveDown: { "Move down": translate("notebook", "editorjs.ui.moveDown") }
+   }
+});
 
 /**
  * Nearest scrollable ancestor of the editor holder — the element whose
@@ -130,20 +276,24 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    onDirtyChange,
    readonly = false,
    previewMode = false,
-   saveButtonText = "Save",
+   saveButtonText,
    saveButtonIcon = <SaveOutlined />,
    enableSqlBlock: enableDataBlocks = false,
    enableChartBlock: enableChartBlocks = false,
    includeFrontmatter: _includeFrontmatter = true,
    showArticleMetadata = false,
    showSaveAsDraft = true,
-   defaultTitle = "Untitled Notebook",
+   defaultTitle,
    maxHeight = "100vh",
    showHeader = true,
    projectId,
    errorHandler,
    sidebarExtensions = []
 }) => {
+   const { t } = useTranslation("notebook");
+   const { locale } = useLocale();
+   const resolvedSaveButtonText = saveButtonText ?? t("editor.save");
+   const resolvedDefaultTitle = defaultTitle ?? t("editor.untitledNotebook");
    const { message, modal } = App.useApp();
    const { useToken } = theme;
    const { token } = useToken();
@@ -217,6 +367,8 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    const initializationInProgress = useRef(false);
    const lastDocumentId = useRef<number | null>(null);
    const lastRenderedContent = useRef<string | null>(null);
+   const editorLocaleRef = useRef<string | null>(null);
+   const preserveBaselineOnReadyRef = useRef(false);
    const editorInstanceId = useRef<string>(crypto.randomUUID()); // Unique instance ID
 
    // Memoize editor tools configuration to prevent unnecessary re-initializations
@@ -225,7 +377,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
          header: {
             class: CustomHeader as unknown as EditorJS.BlockToolConstructable,
             config: {
-               placeholder: "Enter a header",
+               placeholder: t("editor.placeholders.header"),
                levels: [2, 3, 4, 5],
                defaultLevel: 2
             }
@@ -241,14 +393,14 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
             class: CustomQuote as unknown as EditorJS.BlockToolConstructable,
             inlineToolbar: true,
             config: {
-               quotePlaceholder: "Enter a quote",
-               captionPlaceholder: "Quote's author"
+               quotePlaceholder: t("editor.placeholders.quote"),
+               captionPlaceholder: t("editor.placeholders.quoteAuthor")
             }
          },
          code: {
             class: CustomCode as unknown as EditorJS.BlockToolConstructable,
             config: {
-               placeholder: "Enter code",
+               placeholder: t("editor.placeholders.code"),
                instanceId,
                projectId
             }
@@ -286,7 +438,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                   uploadByFile: async (file: File) => {
                      if (!projectId) {
                         message.error(
-                           "Project ID is required for image upload."
+                           t("editor.imageUpload.projectIdRequired")
                         );
                         console.error(
                            "projectId prop is not provided to NotebookEditor."
@@ -296,7 +448,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
 
                      try {
                         if (!fileSystem?.uploadImage) {
-                           message.error("Image upload is not configured.");
+                           message.error(t("editor.imageUpload.notConfigured"));
                            return { success: 0 };
                         }
 
@@ -319,12 +471,12 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                         message.error(
                            (typeof result !== "string"
                               ? result.error?.messages.join(", ")
-                              : undefined) || "Image upload failed."
+                              : undefined) || t("editor.imageUpload.failed")
                         );
                         return { success: 0 };
                      } catch (error) {
                         console.error("Image upload error:", error);
-                        message.error("Image upload failed.");
+                        message.error(t("editor.imageUpload.failed"));
                         return { success: 0 };
                      }
                   },
@@ -375,7 +527,8 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
          message,
          modal,
          errorHandler,
-         instanceId
+         instanceId,
+         t
       ]
    );
 
@@ -443,14 +596,14 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
          if (!onSave) {
             return {
                success: false,
-               error: "Notebook save is not available."
+               error: t("editor.saveUnavailable")
             };
          }
 
          if (!currentDocumentRef.current) {
             return {
                success: false,
-               error: "Notebook document is not ready to save."
+               error: t("editor.documentNotReady")
             };
          }
 
@@ -458,7 +611,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
             const updatedDocument = await createUpdatedDocument(
                currentDocumentRef.current,
                editorRef,
-               defaultTitle,
+               resolvedDefaultTitle,
                isEditorLoading,
                instanceId
             );
@@ -480,16 +633,17 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                error:
                   error instanceof Error
                      ? error.message
-                     : "Failed to save notebook"
+                     : t("editor.saveFailed")
             };
          }
       }, [
          onSave,
-         defaultTitle,
+         resolvedDefaultTitle,
          isEditorLoading,
          instanceId,
          computeStableHashFromDocument,
-         setDirty
+         setDirty,
+         t
       ]);
 
    const sharedRootServiceProps = useMemo(
@@ -517,6 +671,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       () => ({
          configProvider: {
             theme: themeConfig,
+            locale: locale === "zh-CN" ? antdZhCN : antdEnUS,
             getPopupContainer: () =>
                globalThis.document?.body ||
                globalThis.document?.documentElement ||
@@ -529,7 +684,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
          // instead of remounting every chart/SQL block portal.
          notebookServiceValue: sharedRootServiceProps
       }),
-      [sharedRootServiceProps, themeConfig, themeContextValue]
+      [locale, sharedRootServiceProps, themeConfig, themeContextValue]
    );
 
    // Initialize shared React root for blocks
@@ -600,12 +755,12 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
 
    const handleTitleBlur = () => {
       if (document && document.title.trim() === "") {
-         message.warning("Title cannot be empty. Reverted to default.");
+         message.warning(t("editor.titleEmptyWarning"));
          const store = useNotebookStore.getState();
          store.updateDocument(
             (currentDocument) => ({
                ...currentDocument,
-               title: defaultTitle
+               title: resolvedDefaultTitle
             }),
             instanceId || "default"
          );
@@ -645,10 +800,13 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       }
 
       // Don't reinitialize if already initialized for the same document
+      const localeChanged =
+         editorLocaleRef.current !== null && editorLocaleRef.current !== locale;
       if (
          isInitialized.current &&
          editorRef.current &&
-         lastDocumentId.current === document.modified
+         lastDocumentId.current === document.modified &&
+         !localeChanged
       ) {
          logger.debug(
             "✅ Editor already initialized for document (modified:",
@@ -658,11 +816,12 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
          return;
       }
 
-      // Only reinitialize if document modified timestamp changed or editor is not initialized
+      // Only reinitialize if document modified timestamp changed, locale changed, or editor is not initialized
       const shouldInitialize =
          !isInitialized.current ||
          !editorRef.current ||
-         lastDocumentId.current !== document.modified;
+         lastDocumentId.current !== document.modified ||
+         localeChanged;
 
       if (!shouldInitialize) {
          logger.debug("🚫 Should not initialize, conditions not met");
@@ -678,10 +837,42 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       initializationInProgress.current = true;
 
       // Add a small delay to prevent React Strict Mode double initialization
-      const initTimeout = setTimeout(() => {
+      const initTimeout = setTimeout(async () => {
          // Double-check that we should still initialize (prevents race conditions)
          if (!initializationInProgress.current) {
             logger.debug("🚫 Initialization cancelled during delay");
+            return;
+         }
+
+         const reinitializeForLocale =
+            editorLocaleRef.current !== null &&
+            editorLocaleRef.current !== locale &&
+            isInitialized.current &&
+            editorRef.current !== null &&
+            lastDocumentId.current === document.modified;
+
+         let currentEditorData: OutputData;
+         if (reinitializeForLocale) {
+            const savableEditor = await getSavableEditor(editorRef.current);
+            if (!savableEditor) {
+               initializationInProgress.current = false;
+               return;
+            }
+            try {
+               currentEditorData = await savableEditor.save();
+            } catch (error) {
+               console.warn(
+                  "EditorJS locale switch failed to save current content",
+                  error
+               );
+               initializationInProgress.current = false;
+               return;
+            }
+         } else {
+            currentEditorData = convertToEditorJSFormat(document);
+         }
+
+         if (!initializationInProgress.current) {
             return;
          }
 
@@ -707,8 +898,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
             containerRef.current?.classList.remove("dark");
          }
 
-         // Get current editor data at initialization time
-         const currentEditorData = convertToEditorJSFormat(document);
+         preserveBaselineOnReadyRef.current = reinitializeForLocale;
 
          // Suppress initial change events during render/rehydration.
          suppressEditorOnChangeRef.current = true;
@@ -727,6 +917,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                initializationInProgress.current = false;
                isInitialized.current = true;
                lastDocumentId.current = document.modified;
+               editorLocaleRef.current = locale;
                setIsEditorLoading(false);
 
                // Initialize the structural hash to prevent immediate re-render
@@ -745,14 +936,22 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                   lastRenderedContent.current
                );
 
-               // Establish baseline hash from the loaded document (and later normalize from editor save).
-               baselineContentHashRef.current =
-                  computeStableHashFromDocument(document);
+               // Keep the existing baseline and dirty state when the editor
+               // was rebuilt only for a locale change.
+               const shouldSetBaseline = !preserveBaselineOnReadyRef.current;
+               preserveBaselineOnReadyRef.current = false;
+               if (shouldSetBaseline) {
+                  // Establish baseline hash from the loaded document (and later normalize from editor save).
+                  baselineContentHashRef.current =
+                     computeStableHashFromDocument(document);
+               }
 
                // Allow onChange after the editor has finished mounting.
                // Use a macrotask to avoid the "first" onChange some tools emit after ready.
                setTimeout(() => {
                   suppressEditorOnChangeRef.current = false;
+
+                  if (!shouldSetBaseline) return;
 
                   // Some tools normalize block data on first interaction.
                   // Capture the editor's serialized baseline once after mount.
@@ -839,7 +1038,10 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
             },
             tools: editorTools,
             data: currentEditorData,
-            placeholder: "Start writing or press '/' for commands..."
+            i18n: {
+               messages: createEditorJSI18nMessages()
+            },
+            placeholder: translate("notebook", "editor.placeholder")
          });
 
          editorRef.current = editor;
@@ -859,8 +1061,9 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [
       document?.modified, // Only re-initialize when document modified timestamp changes
-      readonly
-      // Removed effectivePreviewMode from dependencies to prevent cleanup on mode switch
+      readonly,
+      locale,
+      effectivePreviewMode
    ]);
 
    // Separate cleanup effect for component unmount
@@ -1328,7 +1531,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
             const updatedDocument = await createUpdatedDocument(
                document,
                editorRef,
-               defaultTitle,
+               resolvedDefaultTitle,
                isEditorLoading,
                instanceId
             );
@@ -1346,10 +1549,10 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                   `${updatedDocument.title || "notebook"}${NOTEBOOK_FILE_EXTENSION}`
                );
             }
-            message.success("Notebook exported successfully");
+            message.success(t("editor.exportSuccess"));
          } catch (error) {
             console.error("Error exporting notebook:", error);
-            message.error("Failed to export notebook");
+            message.error(t("editor.exportFailed"));
          }
       }
    };
@@ -1370,18 +1573,18 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                   !importedDocument.blocks ||
                   !Array.isArray(importedDocument.blocks)
                ) {
-                  throw new Error(
-                     "Invalid notebook format: missing or invalid blocks array"
-                  );
+                  throw new Error(t("editor.invalidFormat"));
                }
 
                // Ask user for confirmation before overwriting
                const confirmed = await new Promise<boolean>((resolve) => {
                   modal.confirm({
-                     title: "Import Notebook",
-                     content: `Are you sure you want to import "${file.name}"? This will replace the current document content.`,
-                     okText: "Import",
-                     cancelText: "Cancel",
+                     title: t("editor.importTitle"),
+                     content: t("editor.importConfirm", {
+                        fileName: file.name
+                     }),
+                     okText: t("editor.importOk"),
+                     cancelText: t("editor.cancel"),
                      okType: "primary",
                      onOk: () => resolve(true),
                      onCancel: () => resolve(false)
@@ -1416,18 +1619,19 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                   await editorRef.current.render(editorData);
                }
 
-               message.success("Notebook imported successfully");
+               message.success(t("editor.importSuccess"));
             } catch (error) {
                console.error("❌ Error importing notebook:", error);
                if (error instanceof SyntaxError) {
-                  message.error(
-                     "Failed to import notebook: Invalid JSON format"
-                  );
+                  message.error(t("editor.importInvalidJson"));
                } else {
                   message.error(
-                     `Failed to import notebook: ${
-                        error instanceof Error ? error.message : "Unknown error"
-                     }`
+                     t("editor.importFailed", {
+                        error:
+                           error instanceof Error
+                              ? error.message
+                              : t("editor.unknownError")
+                     })
                   );
                }
             }
@@ -1490,7 +1694,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
             const updatedDocument = await createUpdatedDocument(
                document,
                editorRef,
-               defaultTitle,
+               resolvedDefaultTitle,
                isEditorLoading,
                instanceId
             );
@@ -1522,14 +1726,14 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       readonly,
       document,
       isEditorLoading,
-      defaultTitle,
+      resolvedDefaultTitle,
       isDirty,
       instanceId,
       computeStableHashFromDocument
    ]);
 
    if (!document) {
-      return <div>Loading...</div>;
+      return <div>{t("editor.loading")}</div>;
    }
 
    const notebookLayout = (
@@ -1578,7 +1782,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                            whiteSpace: "nowrap"
                         }}
                      >
-                        {document?.title || defaultTitle}
+                        {document?.title || resolvedDefaultTitle}
                      </div>
                   ) : (
                      <Input
@@ -1588,7 +1792,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                         onPressEnter={(e) =>
                            (e.target as HTMLInputElement).blur()
                         }
-                        placeholder={defaultTitle}
+                        placeholder={resolvedDefaultTitle}
                         disabled={readonly}
                         onMouseEnter={() => setIsTitleHovered(true)}
                         onMouseLeave={() => setIsTitleHovered(false)}
@@ -1623,7 +1827,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                         onClick={handleSave}
                         disabled={isEditorLoading || !isDirty}
                      >
-                        {saveButtonText}
+                        {resolvedSaveButtonText}
                      </Button>
                   )}
 
@@ -1632,8 +1836,8 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                         <Tooltip
                            title={
                               effectivePreviewMode
-                                 ? "Switch to Edit Mode"
-                                 : "Switch to Preview Mode"
+                                 ? t("editor.switchToEditMode")
+                                 : t("editor.switchToPreviewMode")
                            }
                         >
                            <Button
@@ -1652,7 +1856,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                         </Tooltip>
                      )}
                      {effectivePreviewMode && (
-                        <Tooltip title="Print or save as PDF">
+                        <Tooltip title={t("editor.printOrSavePdf")}>
                            <Button
                               type="text"
                               icon={<PrinterOutlined />}
@@ -1665,7 +1869,9 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                      {!effectivePreviewMode && sidebarMode === "sidebar" && (
                         <Tooltip
                            title={
-                              rightPanelOpen ? "Close Sidebar" : "Open Sidebar"
+                              rightPanelOpen
+                                 ? t("editor.closeSidebar")
+                                 : t("editor.openSidebar")
                            }
                         >
                            <Button
@@ -1683,7 +1889,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                         </Tooltip>
                      )}
                      {!effectivePreviewMode && sidebarMode === "popup" && (
-                        <Tooltip title="Notebook Settings">
+                        <Tooltip title={t("editor.notebookSettings")}>
                            <Button
                               type="text"
                               icon={<SettingOutlined />}
@@ -1698,7 +1904,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                               items: [
                                  {
                                     key: "import-notebook",
-                                    label: "Import Notebook",
+                                    label: t("editor.importNotebook"),
                                     icon: <ImportOutlined />,
                                     onClick: handleNotebookImport,
                                     disabled: isEditorLoading || readonly
@@ -1717,7 +1923,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                                              )
                                           }
                                        >
-                                          Dock Sidebar
+                                          {t("editor.dockSidebar")}
                                        </Checkbox>
                                     )
                                  },
@@ -1726,7 +1932,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                                  },
                                  {
                                     key: "export-notebook",
-                                    label: "Export Notebook",
+                                    label: t("editor.exportNotebook"),
                                     icon: <ExportOutlined />,
                                     onClick: handleExport,
                                     disabled: isEditorLoading || readonly
@@ -1835,7 +2041,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
          {/* Metadata Drawer for popup mode */}
          {sidebarMode === "popup" && (
             <Drawer
-               title="Properties & Settings"
+               title={t("editor.propertiesAndSettings")}
                open={showMetadataModal}
                onClose={() => setShowMetadataModal(false)}
                size={600}

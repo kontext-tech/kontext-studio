@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type { TabularData } from "@kontext-tech/schema";
 import { Alert, Card, Tabs, theme } from "antd";
 import React from "react";
@@ -30,6 +31,7 @@ export const ChartPreview: React.FC<ChartPreviewProps> = ({
    showExport = true
 }) => {
    const { token } = useToken();
+   const { t } = useTranslation("chart");
    const chartData: TabularData | undefined = chartConfig?.data;
 
    // Generate the configuration object to display in code
@@ -59,8 +61,8 @@ export const ChartPreview: React.FC<ChartPreviewProps> = ({
    const previewContent =
       !renderableChartConfig || !chartData ? (
          <Alert
-            title="Configure Chart Fields"
-            description="Select the required fields to preview the chart."
+            title={t("preview.configureFieldsTitle")}
+            description={t("preview.configureFieldsDescription")}
             type="info"
             banner
             showIcon
@@ -125,7 +127,7 @@ export const ChartPreview: React.FC<ChartPreviewProps> = ({
          items={[
             {
                key: "preview",
-               label: "Preview",
+               label: t("preview.preview"),
                children: (
                   <div style={{ padding: token.paddingSM }}>
                      {previewContent}
@@ -134,7 +136,7 @@ export const ChartPreview: React.FC<ChartPreviewProps> = ({
             },
             {
                key: "code",
-               label: "Code",
+               label: t("preview.code"),
                children: (
                   <div style={{ padding: token.paddingSM }}>{codeContent}</div>
                )

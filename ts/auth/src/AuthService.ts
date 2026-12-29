@@ -1,6 +1,7 @@
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
 import type { HostAuthBootstrap } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { AccessTokenResponse } from "@kontext-tech/schema";
 
 export class AuthService extends HttpApiService {
@@ -40,9 +41,9 @@ export class AuthService extends HttpApiService {
          const bootstrap = await this.createHostClient().refresh();
          if (!bootstrap.accessToken) {
             return ApiResult.failure({
-               title: "Refresh failed",
+               title: translate("auth", "service.refreshFailedTitle"),
                status: 401,
-               messages: ["Host did not return a refreshed access token."],
+               messages: [translate("auth", "service.refreshFailedMessage")],
                isAuthError: true
             });
          }

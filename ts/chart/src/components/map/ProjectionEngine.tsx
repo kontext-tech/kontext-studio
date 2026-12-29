@@ -1,6 +1,7 @@
 // Vendored from kontext-viz packages/kontext-map/src/components/ProjectionEngine.tsx @ 8604fd5.
 // CSS classes renamed to the kontext-map-* namespace for studio.
 // Adds pan/zoom (d3-zoom wheel + drag, plus +/-/reset buttons).
+import { useTranslation } from "@kontext-tech/i18n";
 import { select, zoom, zoomIdentity, type ZoomBehavior } from "d3";
 import type { FeatureCollection, Geometry } from "geojson";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -137,6 +138,7 @@ export function ProjectionEngine({
    canDrillDown,
    onSelectRegion
 }: ProjectionEngineProps) {
+   const { t } = useTranslation("chart");
    const svgRef = useRef<SVGSVGElement | null>(null);
    const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
    const [gTransform, setGTransform] = useState<string | null>(null);
@@ -164,7 +166,7 @@ export function ProjectionEngine({
    if (features.length === 0) {
       return (
          <div className="kontext-map-status kontext-map-empty">
-            No features were returned for this topology request.
+            {t("map.noFeatures")}
          </div>
       );
    }
@@ -201,7 +203,7 @@ export function ProjectionEngine({
             ref={svgRef}
             className="kontext-map-svg"
             viewBox={`0 0 ${MAP_VIEWPORT.width} ${MAP_VIEWPORT.height}`}
-            aria-label="Zoomable Kontext topology map"
+            aria-label={t("map.zoomableMapAria")}
          >
             <rect
                width={MAP_VIEWPORT.width}
@@ -248,10 +250,13 @@ export function ProjectionEngine({
                </g>
             </g>
          </svg>
-         <div className="kontext-map-zoom" aria-label="Map zoom controls">
+         <div
+            className="kontext-map-zoom"
+            aria-label={t("map.zoomControlsAria")}
+         >
             <button
                type="button"
-               aria-label="Zoom in"
+               aria-label={t("map.zoomIn")}
                onClick={() => {
                   runZoomTransform((behavior, svg) => {
                      select(svg)
@@ -265,7 +270,7 @@ export function ProjectionEngine({
             </button>
             <button
                type="button"
-               aria-label="Zoom out"
+               aria-label={t("map.zoomOut")}
                onClick={() => {
                   runZoomTransform((behavior, svg) => {
                      select(svg)
@@ -279,7 +284,7 @@ export function ProjectionEngine({
             </button>
             <button
                type="button"
-               aria-label="Reset zoom"
+               aria-label={t("map.resetZoom")}
                onClick={() => {
                   runZoomTransform((behavior, svg) => {
                      select(svg)

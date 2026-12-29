@@ -25,6 +25,28 @@ Plans, decision records, and roadmaps are deliberately excluded, even when they
 live under `docs/`. To publish another reference page, add it to
 `site-manifest.mjs`; it appears in the sidebar and the developer index.
 
+## Localization
+
+The site is configured with Starlight locales for English (`/`) and Simplified
+Chinese (`/zh/`), including the language switcher and Starlight's built-in
+Chinese UI translations. User-guide pages and their capture-story captions can
+be localized; developer reference docs stay English-only and are served as
+English fallback pages at `/zh/develop/...`.
+
+- Localized user-guide Markdown lives in `docs/<locale>/user-guide/` with the
+  same filenames as the English guide. The sync step publishes any localized
+  pages that exist and leaves missing pages to Starlight's English fallback.
+- Localized page titles come from `pages.mjs`'s `translations` metadata or the
+  page's H1; group labels can be translated there too.
+- Localized story captions are declared on each story under
+  `translations["zh-CN"]`; see `tools/docs-capture/README.md`.
+- The sync step copies the English user-guide assets into each locale and lays
+  any `docs/<locale>/user-guide/assets/` files over them, so pages can share
+  screenshots until localized captures exist.
+- Custom docs-site UI strings (the generated home page, footer, and sidebar
+  section labels) live in `i18n.mjs`; custom locale definitions are shared with
+  the capture tool via `tools/docs-capture/locales.mjs`.
+
 ## Diagrams
 
 Pages rendered by the site can embed Mermaid diagrams in a standard fence:

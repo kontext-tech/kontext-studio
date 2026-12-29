@@ -3,6 +3,7 @@
  * Provides robust schema validation for chart configurations
  */
 
+import { translate } from "@kontext-tech/i18n";
 import type { ChartType } from "@kontext-tech/schema";
 import { CHART_SCHEMAS } from "@kontext-tech/schema";
 import { z } from "zod";
@@ -58,7 +59,9 @@ export function validateChartConfig(
                   instancePath: "",
                   schemaPath: "",
                   keyword: "schema",
-                  message: `No schema found for chart type: ${chartType}`,
+                  message: translate("chart", "validation.noSchema", {
+                     chartType
+                  }),
                   params: undefined
                }
             ]
@@ -87,9 +90,12 @@ export function validateChartConfig(
                instancePath: "",
                schemaPath: "",
                keyword: "exception",
-               message: `Validation error: ${
-                  error instanceof Error ? error.message : "Unknown error"
-               }`,
+               message: translate("chart", "validation.validationError", {
+                  message:
+                     error instanceof Error
+                        ? error.message
+                        : translate("chart", "factory.unknownError")
+               }),
                params: undefined
             }
          ]

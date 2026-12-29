@@ -1,5 +1,6 @@
 import List from "@editorjs/list";
 import { BlockIcons } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { BlockPreviewProps, ListBlock } from "@notebook/types/notebook";
 import React from "react";
 
@@ -19,7 +20,10 @@ interface ListDataItem {
  */
 export class CustomList extends List {
    static get toolbox() {
-      return { title: "List" as const, icon: BlockIcons.list };
+      return {
+         title: translate("notebook", "toolbox.list"),
+         icon: BlockIcons.list
+      };
    }
 
    static renderPreview({ data, className }: BlockPreviewProps) {
@@ -27,7 +31,11 @@ export class CustomList extends List {
 
       // Safety check for data structure
       if (!blockData || !blockData.items || !Array.isArray(blockData.items)) {
-         return React.createElement("div", { className }, "Invalid list data");
+         return React.createElement(
+            "div",
+            { className },
+            translate("notebook", "inlineDataSelector.invalidListData")
+         );
       }
 
       // Choose appropriate list tag based on style

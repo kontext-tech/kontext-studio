@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import { fileKeys } from "@kontext-tech/file";
 import type { FileServiceContract } from "@kontext-tech/file";
 import type { DataRef, DataTable } from "@kontext-tech/schema";
@@ -38,7 +39,7 @@ export function useChartDataRef(
 
          const error = new Error(
             res.error?.messages.join(", ") ||
-               "Failed to load chart data table from storage"
+               translate("chart", "hooks.loadDataFailed")
          );
          throw error;
       },

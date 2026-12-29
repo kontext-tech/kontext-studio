@@ -1,0 +1,100 @@
+{
+   "title": "设置",
+   "description": "配置外观、AI 模型、Python 和文件访问。",
+   "scopeNote": "外观偏好设置应用于此浏览器。其他设置应用于整个 Kontext 安装。",
+   "empty": "此处没有可用的设置。",
+   "tabs": {
+      "aiModels": "AI 模型",
+      "pythonEnvironment": "Python 环境",
+      "fileAccess": "文件访问",
+      "appearance": "外观"
+   },
+   "models": {
+      "title": "AI 模型",
+      "description": "用于对话和 AI 功能的模型连接。",
+      "addProvider": "添加提供商",
+      "catalogLoadFailed": "加载模型目录失败。"
+   },
+   "codeExecution": {
+      "title": "代码执行",
+      "defaultHelp": "新对话的默认设置。每个对话都可以在输入框中更改。",
+      "askFirst": "先询问",
+      "autoExecution": "自动执行",
+      "askSuccess": "新对话在运行 Python 前会先询问",
+      "autoSuccess": "新对话运行 Python 时不再询问",
+      "updateFailed": "无法更新代码执行设置",
+      "askHelp": "智能体在运行 Python 前会先询问。",
+      "warningMessage": "Python 将直接运行，不再询问",
+      "warningDescription": "智能体可以在托管的 Python 环境中运行其编写的代码。",
+      "loadFailed": "加载代码执行设置失败。",
+      "saveFailed": "更新代码执行设置失败。"
+   },
+   "python": {
+      "title": "Python 环境",
+      "description": "检查并准备用于笔记本和对话的 Python 运行时，并为新对话设置默认的代码执行模式。",
+      "prepareSuccess": "Python 环境准备成功。",
+      "prepareError": "准备 Python 环境失败。",
+      "installError": "安装 Python 包失败。",
+      "installSuccess_one": "包安装成功。运行时现在列出 {{count}} 个额外的包。",
+      "installSuccess_other": "包安装成功。运行时现在列出 {{count}} 个额外的包。",
+      "refresh": "刷新",
+      "prepare": "准备环境",
+      "detailsUnavailable": "Python 环境详情不可用。",
+      "prepareFailedTitle": "准备 Python 环境失败",
+      "installFailedTitle": "安装 Python 包失败",
+      "unavailable": "此处无法使用 Python 环境。",
+      "notPrepared": "环境尚未准备",
+      "notPreparedDescription": "选择“准备环境”以设置运行时及其基础包。",
+      "runtimeDetails": "运行时详情",
+      "runtimeIdentity": "运行时标识",
+      "status": "状态",
+      "ready": "就绪",
+      "needsPreparation": "需要准备",
+      "backend": "后端",
+      "runtimeProfile": "运行时配置",
+      "pythonVersion": "Python 版本",
+      "packageSource": "包来源",
+      "packages": "包",
+      "installExtra": "安装额外的包",
+      "installExtraDescription": "已安装的包可在笔记本中导入。重新准备环境会移除这些包。",
+      "installPlaceholder": "例如 sympy==1.13.1 或 beautifulsoup4",
+      "install": "安装",
+      "loadFailed": "加载 Python 环境详情失败。"
+   },
+   "fileAccess": {
+      "title": "文件访问",
+      "description": "Kontext 只能在托管存储以及您在此允许的文件和文件夹中读写文件。授权立即生效，并会保存以供以后启动使用。",
+      "refresh": "刷新",
+      "loadFailedTitle": "无法加载文件访问设置",
+      "unavailable": "文件访问设置不可用。",
+      "managedStorage": "托管存储",
+      "managedStorageDescription": "始终可访问。使用此文件夹存放由 Kontext 直接管理的数据。",
+      "allowedPaths": "允许的文件和文件夹",
+      "noAllowedPaths": "尚未允许其他文件或文件夹。",
+      "containsKontextData": "包含 Kontext 数据",
+      "remove": "移除",
+      "addPath": "添加路径",
+      "inputHelp": "输入文件以仅允许该文件，或输入文件夹以允许其中的所有内容。SQLite 等数据库可能会创建同级文件，因此可能需要授予文件夹权限。",
+      "envPathsTitle": "来自 KONTEXT_ALLOWED_PATHS",
+      "environmentTag": "环境变量",
+      "envPathsHelp": "此处为只读。请更改环境变量以更新。",
+      "updateFailed": "更新文件访问设置失败。",
+      "alreadyAllowed": "该路径已被允许。",
+      "granted": "已授予访问权限。",
+      "removed": "已移除访问权限。",
+      "ownDataWarningTitle": "允许访问 Kontext 自身的数据文件夹？",
+      "allowAnyway": "仍然允许",
+      "ownDataWarning": "<code>{{path}}</code> 包含 Kontext 的托管存储（<code>{{storage}}</code>）及其配置、数据库和凭据。Kontext 将可以读写此文件夹中的所有内容。请尽可能授权更具体的子文件夹。",
+      "loadFailed": "加载文件访问设置失败。"
+   },
+   "appearance": {
+      "theme": {
+         "title": "主题",
+         "description": "选择 Kontext Studio 在此设备上的显示方式。"
+      },
+      "language": {
+         "title": "语言",
+         "description": "选择界面和 API 消息所使用的语言。"
+      }
+   }
+}

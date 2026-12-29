@@ -15,6 +15,7 @@ import {
 import { CatalogService } from "@kontext-tech/project";
 import { useIsLocalMode } from "@kontext-tech/common";
 import { useUiApp } from "@kontext-tech/ui";
+import { useTranslation } from "@kontext-tech/i18n";
 import { useProject } from "@kontext-tech/project";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
 import { useRoute } from "@/hooks/useRoute";
@@ -52,6 +53,7 @@ const ChatSessionDetailPageInternal = ({
    const navigate = useNavigate();
    const location = useLocation();
    const { message } = useUiApp();
+   const { t } = useTranslation("chat");
    const isLocalMode = useIsLocalMode();
    const apiErrorHandler = useApiErrorHandler();
    const catalogService = useDataService(CatalogService, apiErrorHandler);
@@ -189,7 +191,7 @@ const ChatSessionDetailPageInternal = ({
                }
             } catch (err) {
                console.error("Failed to load chat session:", err);
-               message.error("Failed to load chat session");
+               message.error(t("errors.failedLoadSession"));
                navigate(getProjectChatSessionsPath(project));
             }
          }
@@ -205,13 +207,15 @@ const ChatSessionDetailPageInternal = ({
       getProjectChatSessionsPath,
       message,
       clearMessages,
-      setSidebarOpen
+      setSidebarOpen,
+      t
    ]);
 
    // Fetch foundation models
    // Handled by useFoundationModels hook
 
-   const displaySessionName = chatSession?.sessionName || "Chat";
+   const displaySessionName =
+      chatSession?.sessionName || t("detail.sessionTitleFallback");
 
    useEffect(() => {
       let cancelled = false;
@@ -254,7 +258,9 @@ const ChatSessionDetailPageInternal = ({
       .filter(Boolean)
       .join(" / ");
    const catalogButtonLabel =
-      catalogScopeLabel || catalogConnection?.displayName || "Data source";
+      catalogScopeLabel ||
+      catalogConnection?.displayName ||
+      t("detail.dataSourceButtonFallback");
    const isExternalSourceUnavailable = Boolean(
       catalogConnection &&
       catalogConnection.connectionKind === "external" &&
@@ -262,13 +268,12 @@ const ChatSessionDetailPageInternal = ({
    );
    const sourceUnavailableMessage =
       catalogConnection?.readinessReason === "queued"
-         ? "This data source is queued for its initial sync."
+         ? t("detail.sourceQueued")
          : catalogConnection?.readinessReason === "running"
-           ? "This data source is syncing."
+           ? t("detail.sourceSyncing")
            : catalogConnection?.readinessReason === "failed"
-             ? catalogConnection.lastSyncError ||
-               "The latest data source sync failed."
-             : "This data source is not ready for chat yet.";
+             ? catalogConnection.lastSyncError || t("detail.sourceSyncFailed")
+             : t("detail.sourceNotReady");
    const resolveImageBlob = React.useCallback<MarkdownImageBlobResolver>(
       async ({ fileId }) => {
          const result = await fileService.downloadFile(fileId, project.id);
@@ -363,7 +368,9 @@ const ChatSessionDetailPageInternal = ({
                                          const success =
                                             await deleteChatSession(sessionId);
                                          if (success) {
-                                            message.success("Chat deleted");
+                                            message.success(
+                                               t("sessionList.chatDeleted")
+                                            );
                                             navigate(
                                                getProjectChatSessionsPath(
                                                   project
@@ -371,14 +378,18 @@ const ChatSessionDetailPageInternal = ({
                                             );
                                             return true;
                                          }
-                                         message.error("Failed to delete chat");
+                                         message.error(
+                                            t("errors.failedDeleteChat")
+                                         );
                                          return false;
                                       } catch (err) {
                                          console.error(
                                             "Failed to delete chat",
                                             err
                                          );
-                                         message.error("Failed to delete chat");
+                                         message.error(
+                                            t("errors.failedDeleteChat")
+                                         );
                                          return false;
                                       }
                                    }
@@ -391,7 +402,7 @@ const ChatSessionDetailPageInternal = ({
 
                         {!canManageSession && (
                            <Alert
-                              title="This chat session belongs to another user and is read-only."
+                              title={t("detail.readOnlyNotice")}
                               type="info"
                               banner
                               showIcon
@@ -424,7 +435,9 @@ const ChatSessionDetailPageInternal = ({
                                     <Alert
                                        type="warning"
                                        showIcon
-                                       message="Data source unavailable"
+                                       message={t(
+                                          "detail.dataSourceUnavailable"
+                                       )}
                                        description={sourceUnavailableMessage}
                                        style={{ marginBottom: 12 }}
                                     />

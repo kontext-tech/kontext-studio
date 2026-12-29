@@ -25,6 +25,7 @@
       "declarationMap": true,
       "sourceMap": true,
       "paths": {
+         "@kontext-tech/i18n": ["../i18n/src/index.ts"],
          "@kontext-tech/auth": ["../auth/src/index.ts"],
          "@kontext-tech/auth/*": ["../auth/src/*"],
          "@kontext-tech/common": ["../common/src/index.ts"],
@@ -36,6 +37,9 @@
       }
    },
    "references": [
+      {
+         "path": "../i18n"
+      },
       {
          "path": "../auth"
       },

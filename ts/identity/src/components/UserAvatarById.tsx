@@ -1,4 +1,5 @@
 import { UserOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { Avatar, Tooltip } from "antd";
 import React from "react";
 
@@ -12,18 +13,20 @@ export interface UserAvatarByIdProps {
 const UserAvatarById: React.FC<UserAvatarByIdProps> = ({
    size = "default",
    showTooltip = false,
-   tooltipText = "User"
+   tooltipText
 }) => {
+   const { t } = useTranslation("common");
+   const resolvedTooltipText = tooltipText ?? t("user.default");
    const avatarElement = (
       <Avatar
          size={size}
          icon={<UserOutlined />}
-         alt={`Avatar for ${tooltipText}`}
+         alt={t("user.avatarAlt", { name: resolvedTooltipText })}
       />
    );
 
    if (showTooltip) {
-      return <Tooltip title={tooltipText}>{avatarElement}</Tooltip>;
+      return <Tooltip title={resolvedTooltipText}>{avatarElement}</Tooltip>;
    }
 
    return avatarElement;

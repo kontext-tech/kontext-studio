@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    FilterOutlined,
    ReloadOutlined,
@@ -23,12 +24,15 @@ const ProjectFilters = ({
    onSearch,
    onResetFilters,
    showSearch = false,
-   title = "Filters",
+   title,
    cardStyle,
    searchPrefix = <SearchOutlined />,
-   searchPlaceholder = "Search projects..."
+   searchPlaceholder
 }: ProjectFiltersProps) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("projects");
+   const titleText = title ?? t("filters.title");
+   const placeholder = searchPlaceholder ?? t("filters.searchPlaceholder");
 
    return (
       <Card
@@ -42,14 +46,14 @@ const ProjectFilters = ({
          <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
             <Flex align="center" justify="space-between">
                <span style={{ fontWeight: "bold", fontSize: "16px" }}>
-                  <FilterOutlined /> {title}
+                  <FilterOutlined /> {titleText}
                </span>
             </Flex>
 
             {showSearch && onSearch ? (
                <DebouncedSearch
                   key={searchText}
-                  placeholder={searchPlaceholder}
+                  placeholder={placeholder}
                   allowClear
                   style={{ width: "100%" }}
                   onSearch={onSearch}
@@ -63,7 +67,7 @@ const ProjectFilters = ({
                variant="outlined"
                icon={<ReloadOutlined />}
             >
-               Reset
+               {t("filters.reset")}
             </Button>
          </Space>
       </Card>

@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type {
    AggregateMethod,
    AreaChartConfig as AreaChartConfigType
@@ -16,17 +17,17 @@ const { Option } = Select;
 export const AreaChartConfig: React.FC<
    BaseChartConfigProps<AreaChartConfigType>
 > = ({ config, availableColumns, onChange, readonly = false }) => {
+   const { t } = useTranslation("chart");
+
    return (
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
-         <Text type="secondary">
-            Area charts show data trends with filled areas below the line
-         </Text>
+         <Text type="secondary">{t("descriptions.area")}</Text>
 
          {/* X Field */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  X Axis <Text type="danger">*</Text>
+                  {t("config.xAxis")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -35,7 +36,7 @@ export const AreaChartConfig: React.FC<
                   onChange={(value: string) => onChange({ xField: value })}
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select X field"
+                  placeholder={t("config.selectXField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -50,7 +51,7 @@ export const AreaChartConfig: React.FC<
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
                <Text strong>
-                  Y Axis <Text type="danger">*</Text>
+                  {t("config.yAxis")} <Text type="danger">*</Text>
                </Text>
             </Col>
             <Col span={16}>
@@ -66,7 +67,7 @@ export const AreaChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select Y field"
+                  placeholder={t("config.selectYField")}
                >
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
@@ -80,7 +81,7 @@ export const AreaChartConfig: React.FC<
          {/* Aggregation Method */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Aggregation</Text>
+               <Text strong>{t("config.aggregation")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -91,12 +92,12 @@ export const AreaChartConfig: React.FC<
                   style={{ width: "100%" }}
                   disabled={readonly}
                >
-                  <Option value="sum">Sum</Option>
-                  <Option value="avg">Average</Option>
-                  <Option value="count">Count</Option>
-                  <Option value="max">Maximum</Option>
-                  <Option value="min">Minimum</Option>
-                  <Option value="none">None (Raw Data)</Option>
+                  <Option value="sum">{t("config.sum")}</Option>
+                  <Option value="avg">{t("config.average")}</Option>
+                  <Option value="count">{t("config.count")}</Option>
+                  <Option value="max">{t("config.maximum")}</Option>
+                  <Option value="min">{t("config.minimum")}</Option>
+                  <Option value="none">{t("config.noneRawData")}</Option>
                </Select>
             </Col>
          </Row>
@@ -104,7 +105,7 @@ export const AreaChartConfig: React.FC<
          {/* Color Field (Optional) */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Series</Text>
+               <Text strong>{t("config.series")}</Text>
             </Col>
             <Col span={16}>
                <Select
@@ -114,10 +115,10 @@ export const AreaChartConfig: React.FC<
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
-                  placeholder="Select color field (optional)"
+                  placeholder={t("config.selectColorFieldOptional")}
                   allowClear
                >
-                  <Option value="">None</Option>
+                  <Option value="">{t("config.none")}</Option>
                   {availableColumns.map((col) => (
                      <Option key={col.name} value={col.name}>
                         {col.name} ({col.type})
@@ -130,7 +131,7 @@ export const AreaChartConfig: React.FC<
          {/* Stack Toggle */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
-               <Text strong>Stack Series</Text>
+               <Text strong>{t("config.stackSeries")}</Text>
             </Col>
             <Col span={16}>
                <Space align="center">
@@ -142,7 +143,7 @@ export const AreaChartConfig: React.FC<
                      disabled={readonly}
                   />
                   <Text type="secondary" style={{ fontSize: "12px" }}>
-                     Stack series data on top of each other
+                     {t("config.stackSeriesHelp")}
                   </Text>
                </Space>
             </Col>

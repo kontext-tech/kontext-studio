@@ -5,6 +5,7 @@ import type {
    ProjectConfiguration
 } from "@kontext-tech/schema";
 import { useIsLocalMode } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import { useUiApp } from "@kontext-tech/ui";
 import {
    Checkbox,
@@ -57,6 +58,7 @@ export const FileUploadModal = ({
    onMessage,
    onWarningDialog
 }: FileUploadModalProps) => {
+   const { t } = useTranslation("files");
    const { message, modal } = useUiApp();
    const detectedLocalMode = useIsLocalMode();
    const { createMultipleFiles } = useFileWorkflow({
@@ -110,7 +112,10 @@ export const FileUploadModal = ({
             const { successCount, failureCount, errors } = result.response;
 
             if (failureCount > 0 && errors?.length) {
-               const warningMessage = `${successCount} files uploaded successfully, ${failureCount} failed`;
+               const warningMessage = t("uploadModal.partialFailure", {
+                  successCount,
+                  failureCount
+               });
                const warningContent = (
                   <div>
                      <Typography.Text strong>{warningMessage}</Typography.Text>
@@ -128,21 +133,18 @@ export const FileUploadModal = ({
                   </div>
                );
 
-               showWarningDialog("Some files failed to upload", warningContent);
+               showWarningDialog(
+                  t("uploadModal.partialFailureTitle"),
+                  warningContent
+               );
                notify("warning", warningMessage);
                console.error("Upload errors:", errors);
             } else if (successCount > 0) {
-               notify(
-                  "success",
-                  `${successCount} files uploaded successfully.`
-               );
+               notify("success", t("uploadModal.success", { successCount }));
             }
 
             if (resolvedIsLocalMode && successCount > 0) {
-               notify(
-                  "info",
-                  "Upload complete. New tables and documents may take a moment to appear."
-               );
+               notify("info", t("uploadModal.localInfo"));
             }
 
             form.resetFields();
@@ -154,12 +156,12 @@ export const FileUploadModal = ({
             // auth/session problems, so show the message inline.
             notify(
                "error",
-               result.error?.messages?.join(" ") || "Failed to upload files."
+               result.error?.messages?.join(" ") || t("uploadModal.failed")
             );
          }
       } catch (error) {
          console.error("Error uploading files:", error);
-         notify("error", "Failed to upload files.");
+         notify("error", t("uploadModal.failed"));
       } finally {
          setIsUploading(false);
       }
@@ -174,7 +176,10 @@ export const FileUploadModal = ({
       );
 
       if (!matchingFileType) {
-         notify("error", `File type "${fileExtension}" is not allowed.`);
+         notify(
+            "error",
+            t("uploadModal.disallowedType", { extension: fileExtension })
+         );
          return Upload.LIST_IGNORE;
       }
 
@@ -186,7 +191,10 @@ export const FileUploadModal = ({
       if (!isValidMimeType && !isValidExtension) {
          notify(
             "error",
-            `File type "${file.type || "unknown"}" is not allowed for "${fileExtension}" files.`
+            t("uploadModal.disallowedMime", {
+               mime: file.type || t("uploadModal.unknown"),
+               extension: fileExtension
+            })
          );
          return Upload.LIST_IGNORE;
       }
@@ -203,7 +211,7 @@ export const FileUploadModal = ({
 
    return (
       <Modal
-         title="Upload Files"
+         title={t("uploadModal.title")}
          open={resolvedOpen}
          onCancel={onClose}
          onOk={handleUpload}
@@ -217,8 +225,13 @@ export const FileUploadModal = ({
          >
             <Form.Item
                name="files"
-               label="Files"
-               rules={[{ required: true, message: "Please select files." }]}
+               label={t("uploadModal.filesLabel")}
+               rules={[
+                  {
+                     required: true,
+                     message: t("uploadModal.selectFilesRequired")
+                  }
+               ]}
                valuePropName="fileList"
                getValueFromEvent={(event) => {
                   if (Array.isArray(event)) {
@@ -231,11 +244,11 @@ export const FileUploadModal = ({
                   <p className="ant-upload-drag-icon">
                      <UploadOutlined />
                   </p>
-                  <p className="ant-upload-text">
-                     Click or drag files to this area to upload
-                  </p>
+                  <p className="ant-upload-text">{t("uploadModal.dragText")}</p>
                   <p className="ant-upload-hint">
-                     * Allowed file types: {allowedFileExtensions.join(", ")}
+                     {t("uploadModal.allowedTypes", {
+                        types: allowedFileExtensions.join(", ")
+                     })}
                   </p>
                </Upload.Dragger>
             </Form.Item>
@@ -244,9 +257,7 @@ export const FileUploadModal = ({
                valuePropName="checked"
                wrapperCol={{ offset: 4, span: 18 }}
             >
-               <Checkbox>
-                  Allow overwriting existing files with the same name
-               </Checkbox>
+               <Checkbox>{t("uploadModal.allowOverwrite")}</Checkbox>
             </Form.Item>
          </Form>
       </Modal>

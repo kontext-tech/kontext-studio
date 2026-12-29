@@ -136,6 +136,8 @@ def test_job_package_does_not_depend_on_file_package() -> None:
 #   contract and support layers every package relies on.
 # - ``jobs``: trigger actors, CRON and queue transport primitives shared by
 #   the framework, domain definitions, and the API.
+# - ``i18n``: locale negotiation and the source-message catalog used by API
+#   exception handlers; shared so every entrypoint localizes errors the same way.
 # - ``knowledge``: the neutral knowledge contract projected both by catalog
 #   and OKF (OKF must not import catalog).
 # - ``python_execution``: python-run policy shared by the kernel, which depends
@@ -148,6 +150,7 @@ COMMON_SUBPACKAGES = frozenset(
         "catalog",
         "constants",
         "contracts",
+        "i18n",
         "jobs",
         "knowledge",
         "protocols",

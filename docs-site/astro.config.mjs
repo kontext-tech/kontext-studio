@@ -3,10 +3,17 @@ import mermaid from "astro-mermaid";
 import { defineConfig } from "astro/config";
 
 import {
+   STARLIGHT_DEFAULT_LOCALE,
+   STARLIGHT_LOCALES,
+   navTranslations
+} from "./i18n.mjs";
+import {
    cleanUserGuideSlug,
    developerPagesByGroup,
    docsPreview,
    repoUrl,
+   userGuideGroupTranslations,
+   userGuidePageTranslations,
    userGuidePagesByGroup
 } from "./site-manifest.mjs";
 
@@ -15,13 +22,29 @@ import {
 const site = process.env.DOCS_SITE_URL ?? "https://docs.kontext.tech";
 const base = process.env.DOCS_BASE ?? "/";
 
-const userGuideGroupsConfig = userGuidePagesByGroup.map((group) => ({
-   label: group.label,
-   items: group.pages.map((page) => ({
-      label: page.title,
-      link: `/user-guide/${cleanUserGuideSlug(page.slug)}/`
-   }))
-}));
+function withTranslations(item, translations) {
+   return Object.keys(translations).length > 0
+      ? { ...item, translations }
+      : item;
+}
+
+const userGuideGroupsConfig = userGuidePagesByGroup.map((group) =>
+   withTranslations(
+      {
+         label: group.label,
+         items: group.pages.map((page) =>
+            withTranslations(
+               {
+                  label: page.title,
+                  link: `/user-guide/${cleanUserGuideSlug(page.slug)}/`
+               },
+               userGuidePageTranslations(page)
+            )
+         )
+      },
+      userGuideGroupTranslations(group)
+   )
+);
 
 const developerGroupsConfig = developerPagesByGroup.map((group) => ({
    label: group.label,
@@ -56,6 +79,8 @@ export default defineConfig({
             replacesTitle: true
          },
          favicon: "/favicon.svg",
+         locales: STARLIGHT_LOCALES,
+         defaultLocale: STARLIGHT_DEFAULT_LOCALE,
          customCss: ["./src/styles/custom.css"],
          components: {
             Footer: "./src/components/SiteFooter.astro"
@@ -80,14 +105,23 @@ export default defineConfig({
             }
          ],
          sidebar: [
-            { label: "Home", link: "/" },
-            {
-               label: "User guide",
-               items: [
-                  { label: "Overview", link: "/user-guide/" },
-                  ...userGuideGroupsConfig
-               ]
-            },
+            withTranslations(
+               { label: "Home", link: "/" },
+               navTranslations("home")
+            ),
+            withTranslations(
+               {
+                  label: "User guide",
+                  items: [
+                     withTranslations(
+                        { label: "Overview", link: "/user-guide/" },
+                        navTranslations("overview")
+                     ),
+                     ...userGuideGroupsConfig
+                  ]
+               },
+               navTranslations("userGuide")
+            ),
             {
                label: "Developer guide",
                items: [

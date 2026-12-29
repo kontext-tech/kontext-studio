@@ -1,5 +1,6 @@
 import { AccountService } from "@kontext-tech/account";
 import { useService } from "@kontext-tech/app-runtime/hooks";
+import { useTranslation } from "@kontext-tech/i18n";
 import { useUiFeedback } from "@kontext-tech/ui";
 import { useCallback, useState } from "react";
 import { distributionSpecForModule } from "../utils/pythonMissingModule";
@@ -17,6 +18,7 @@ export interface MissingPythonPackageInstaller {
 export function useInstallMissingPythonPackage(): MissingPythonPackageInstaller {
    const accountService = useService(AccountService);
    const feedback = useUiFeedback();
+   const { t } = useTranslation("chat");
    const [installingModule, setInstallingModule] = useState<string | null>(
       null
    );
@@ -32,17 +34,18 @@ export function useInstallMissingPythonPackage(): MissingPythonPackageInstaller 
 
             if (!result.succeed) {
                feedback.error(
-                  result.error?.title || `Could not install ${spec}.`
+                  result.error?.title ||
+                     t("pythonPackage.installFailed", { spec })
                );
                return;
             }
 
-            feedback.success(`Installed ${spec}. Re-run the block to use it.`);
+            feedback.success(t("pythonPackage.installed", { spec }));
          } finally {
             setInstallingModule(null);
          }
       },
-      [accountService, feedback]
+      [accountService, feedback, t]
    );
 
    return { install, installingModule };

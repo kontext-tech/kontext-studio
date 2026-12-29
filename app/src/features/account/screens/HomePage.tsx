@@ -13,6 +13,7 @@ import {
    SparklesOutlined
 } from "@kontext-tech/icons";
 import { useUser } from "@kontext-tech/identity";
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    ProjectCreateModal,
    useProject,
@@ -48,6 +49,7 @@ dayjs.extend(relativeTime);
 const { Text } = Typography;
 
 const HomePage = () => {
+   const { t } = useTranslation("home");
    const navigate = useNavigate();
    const { user } = useUser();
    const apiErrorHandler = useApiErrorHandler();
@@ -178,39 +180,37 @@ const HomePage = () => {
       Boolean(firstName) && firstName?.toLowerCase() !== "local";
    const displayName = hasPersonalName ? firstName : undefined;
    const hasActiveFilters = searchText.length > 0;
-   const projectCountLabel = `${totalCount} ${
-      totalCount === 1 ? "project" : "projects"
-   }`;
+   const projectCountLabel = t("projects.count", { count: totalCount });
 
    const readinessActions: Record<
       ReadinessItem["key"],
       { label: string; run: () => void }
    > = {
       model: {
-         label: "Connect",
+         label: t("actions.connect"),
          run: () =>
             navigate(getGeneralRoutePath(RouteNames.USER_MODEL_CONNECTIONS))
       },
       data: latestProject
          ? {
-              label: "Add data",
+              label: t("actions.addData"),
               run: () => navigate(getProjectCatalogsPath(latestProject))
            }
          : {
-              label: "Create project",
+              label: t("actions.createProject"),
               run: () => setShowCreateModal(true)
            },
       artifact: latestProject
          ? {
-              label: "Ask a question",
+              label: t("actions.askQuestion"),
               run: () => navigate(getProjectChatPath(latestProject))
            }
          : {
-              label: "Create project",
+              label: t("actions.createProject"),
               run: () => setShowCreateModal(true)
            },
       python: {
-         label: "Prepare",
+         label: t("actions.prepare"),
          run: () =>
             navigate(getGeneralRoutePath(RouteNames.USER_PYTHON_ENVIRONMENT))
       }
@@ -237,7 +237,7 @@ const HomePage = () => {
             <div className="home-setup__copy">
                <Text strong>
                   {item.title}
-                  {item.optional ? " (optional)" : ""}
+                  {item.optional ? t("readiness.optionalSuffix") : ""}
                </Text>
                <Text type="secondary">{item.detail}</Text>
             </div>
@@ -254,24 +254,23 @@ const HomePage = () => {
       <section className="home-hero">
          <div className="home-hero__copy">
             <span className="home-eyebrow">
-               {isLocalMode ? "Local workspace" : "Workspace"}
+               {isLocalMode
+                  ? t("hero.eyebrowLocal")
+                  : t("hero.eyebrowWorkspace")}
             </span>
             <h1 className="home-title">
                {displayName ? (
                   <>
-                     Hello,{" "}
+                     {t("hero.greetingPrefix")}
                      <span className="gradient-text" style={gradientStyle}>
                         {displayName}
                      </span>
                   </>
                ) : (
-                  "Welcome back"
+                  t("hero.welcomeBack")
                )}
             </h1>
-            <p className="home-subtitle">
-               Ask your data. Keep the proof — the SQL, charts, Python, and
-               notebooks behind every answer.
-            </p>
+            <p className="home-subtitle">{t("hero.subtitle")}</p>
             <div className="home-hero__status">
                {!hasActiveFilters && (
                   <span className="home-status-chip">{projectCountLabel}</span>
@@ -297,7 +296,7 @@ const HomePage = () => {
                disabled={!isLocalMode}
                onClick={() => setShowCreateModal(true)}
             >
-               Create Project
+               {t("hero.createProject")}
             </Button>
          </Flex>
       </section>
@@ -305,14 +304,11 @@ const HomePage = () => {
 
    const renderSetup = () =>
       needsSetup && visibleReadinessItems.length > 0 ? (
-         <section className="home-setup" aria-label="Workspace setup">
+         <section className="home-setup" aria-label={t("setup.aria")}>
             <div className="home-setup__intro">
-               <span className="home-setup__badge">Setup</span>
-               <Text strong>Finish setting up your workspace</Text>
-               <Text type="secondary">
-                  Complete these steps to get your first answer. Analysis tools
-                  are optional.
-               </Text>
+               <span className="home-setup__badge">{t("setup.badge")}</span>
+               <Text strong>{t("setup.title")}</Text>
+               <Text type="secondary">{t("setup.description")}</Text>
             </div>
             <div className="home-setup__items">
                {visibleReadinessItems.map(renderReadinessItem)}
@@ -325,11 +321,9 @@ const HomePage = () => {
          <section className="home-section">
             <div className="home-section__head">
                <div>
-                  <h2 className="home-section__title">
-                     Pick up where you left off
-                  </h2>
+                  <h2 className="home-section__title">{t("recent.title")}</h2>
                   <span className="home-section__sub">
-                     Recent conversations across your projects.
+                     {t("recent.subtitle")}
                   </span>
                </div>
             </div>
@@ -357,7 +351,7 @@ const HomePage = () => {
                      </span>
                      <span className="home-recent-card__body">
                         <span className="home-recent-card__title">
-                           {session.sessionName || "Untitled chat"}
+                           {session.sessionName || t("recent.untitled")}
                         </span>
                         <span className="home-recent-card__meta">
                            {project.projectName} ·{" "}
@@ -377,21 +371,17 @@ const HomePage = () => {
       <section className="home-section">
          <div className="home-section__head">
             <div>
-               <h2 className="home-section__title">Projects</h2>
+               <h2 className="home-section__title">{t("projects.title")}</h2>
                <span className="home-section__sub">
                   {hasActiveFilters
-                     ? `${totalCount} matching ${
-                          totalCount === 1 ? "project" : "projects"
-                       }`
-                     : `${totalCount} ${
-                          totalCount === 1 ? "project" : "projects"
-                       } in this workspace`}
+                     ? t("projects.matching", { count: totalCount })
+                     : t("projects.inWorkspace", { count: totalCount })}
                </span>
             </div>
             <div className="home-toolbar">
                <DebouncedSearch
                   key={searchText}
-                  placeholder="Search projects..."
+                  placeholder={t("projects.searchPlaceholder")}
                   allowClear
                   defaultValue={searchText}
                   onSearch={handleSearch}
@@ -399,7 +389,7 @@ const HomePage = () => {
                />
                {hasActiveFilters && (
                   <Button type="link" size="small" onClick={resetFilters}>
-                     Clear
+                     {t("projects.clear")}
                   </Button>
                )}
             </div>
@@ -420,17 +410,19 @@ const HomePage = () => {
                </span>
                <h3 className="home-empty__title">
                   {hasActiveFilters
-                     ? "No projects match those filters"
-                     : "Create your first project"}
+                     ? t("projects.emptyFilteredTitle")
+                     : t("projects.emptyTitle")}
                </h3>
                <p className="home-empty__copy">
                   {hasActiveFilters
-                     ? "Clear the search to see every project."
-                     : "A project holds your data sources, files, chats, and agent-built notebooks."}
+                     ? t("projects.emptyFilteredCopy")
+                     : t("projects.emptyCopy")}
                </p>
                <Space wrap>
                   {hasActiveFilters ? (
-                     <Button onClick={resetFilters}>Clear filters</Button>
+                     <Button onClick={resetFilters}>
+                        {t("projects.clearFilters")}
+                     </Button>
                   ) : (
                      <Button
                         type="primary"
@@ -438,7 +430,7 @@ const HomePage = () => {
                         disabled={!isLocalMode}
                         onClick={() => setShowCreateModal(true)}
                      >
-                        Create Project
+                        {t("hero.createProject")}
                      </Button>
                   )}
                   {modelNeedsSetup && (
@@ -451,14 +443,13 @@ const HomePage = () => {
                            )
                         }
                      >
-                        Connect an AI model
+                        {t("projects.connectModel")}
                      </Button>
                   )}
                </Space>
                {!hasActiveFilters && (
                   <p className="home-empty__copy">
-                     A project holds your data, files, chats, and results. You
-                     can connect a model now or when you first chat.
+                     {t("projects.emptyFooter")}
                   </p>
                )}
             </div>
@@ -483,10 +474,10 @@ const HomePage = () => {
                         <PlusOutlined />
                      </span>
                      <span className="home-project-card__new-title">
-                        Create Project
+                        {t("hero.createProject")}
                      </span>
                      <span className="home-project-card__new-copy">
-                        Start with a local lakehouse and add your own data.
+                        {t("projects.newCardCopy")}
                      </span>
                   </button>
                )}
@@ -515,8 +506,8 @@ const HomePage = () => {
       <>
          <PageContainer
             key={`home-${user?.id || "guest"}`}
-            title="Home"
-            description="Browse projects, chat with your data, and manage your workspace."
+            title={t("page.title")}
+            description={t("page.description")}
             routeName={RouteNames.HOME}
             showBreadcrumb={false}
             showPageTitle={false}

@@ -1,0 +1,101 @@
+{
+   "page": {
+      "title": "首页",
+      "description": "浏览项目、与数据对话并管理工作区。"
+   },
+   "hero": {
+      "eyebrowLocal": "本地工作区",
+      "eyebrowWorkspace": "工作区",
+      "greetingPrefix": "你好，",
+      "welcomeBack": "欢迎回来",
+      "subtitle": "向您的数据提问，保留每个答案背后的依据 — SQL、图表、Python 和笔记本。",
+      "createProject": "创建项目"
+   },
+   "readiness": {
+      "optionalSuffix": "（可选）",
+      "model": {
+         "title": "AI 模型",
+         "checking": "正在检查连接…",
+         "unavailable": "状态不可用",
+         "connect": "连接一个 AI 模型以开始对话"
+      },
+      "data": {
+         "title": "数据",
+         "checking": "正在检查您的项目…",
+         "unavailable": "状态不可用",
+         "createProject": "创建一个项目，然后添加文件或连接数据库",
+         "files_one": "工作区中有 {{count}} 个文件",
+         "files_other": "工作区中有 {{count}} 个文件",
+         "sources_one": "已连接 {{count}} 个外部数据源",
+         "sources_other": "已连接 {{count}} 个外部数据源",
+         "addData": "添加文件或连接数据库"
+      },
+      "artifact": {
+         "title": "首个输出",
+         "checking": "正在检查已保存的结果…",
+         "unavailable": "状态不可用",
+         "results_one": "已保存 {{count}} 个结果",
+         "results_other": "已保存 {{count}} 个结果",
+         "ask": "提出一个问题，并保留图表、表格或笔记本"
+      },
+      "python": {
+         "title": "分析工具",
+         "checking": "正在检查环境…",
+         "unavailable": "状态不可用",
+         "version": "Python {{version}}",
+         "optional": "可选 — 运行 Python 代码块前请先准备"
+      }
+   },
+   "actions": {
+      "connect": "连接",
+      "addData": "添加数据",
+      "createProject": "创建项目",
+      "askQuestion": "提问",
+      "prepare": "准备"
+   },
+   "setup": {
+      "aria": "工作区设置",
+      "badge": "准备工作",
+      "title": "完成工作区设置",
+      "description": "完成以下步骤以获得第一个答案。分析工具是可选的。"
+   },
+   "recent": {
+      "title": "继续上次的进度",
+      "subtitle": "跨项目的最近对话。",
+      "untitled": "未命名对话"
+   },
+   "projects": {
+      "title": "项目",
+      "searchPlaceholder": "搜索项目…",
+      "clear": "清除",
+      "clearFilters": "清除筛选",
+      "emptyFilteredTitle": "没有符合这些筛选条件的项目",
+      "emptyFilteredCopy": "清除搜索以查看所有项目。",
+      "emptyTitle": "创建您的第一个项目",
+      "emptyCopy": "一个项目包含您的数据源、文件、对话以及智能体构建的笔记本。",
+      "emptyFooter": "一个项目包含您的数据、文件、对话和结果。您可以现在连接模型，也可以在首次对话时连接。",
+      "connectModel": "连接 AI 模型",
+      "newCardCopy": "从本地湖仓开始，并添加您自己的数据。",
+      "count_one": "{{count}} 个项目",
+      "count_other": "{{count}} 个项目",
+      "matching_one": "{{count}} 个匹配的项目",
+      "matching_other": "{{count}} 个匹配的项目",
+      "inWorkspace_one": "此工作区中有 {{count}} 个项目",
+      "inWorkspace_other": "此工作区中有 {{count}} 个项目"
+   },
+   "card": {
+      "edited": "已编辑 {{time}}",
+      "created": "已创建 {{time}}",
+      "noDescription": "暂无描述。",
+      "openChat": "打开对话",
+      "openProject": "打开项目",
+      "projectSettings": "项目设置",
+      "openProjectAria": "打开 {{name}}",
+      "settingsForAria": "{{name}} 的设置"
+   },
+   "errors": {
+      "loadProjects": "加载项目失败",
+      "loadProjectOutputs": "加载项目输出失败",
+      "loadModelProviders": "加载模型提供商失败"
+   }
+}

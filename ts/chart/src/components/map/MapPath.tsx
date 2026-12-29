@@ -1,4 +1,5 @@
 // Vendored from kontext-viz packages/kontext-map/src/components/MapPath.tsx @ 8604fd5.
+import { useTranslation } from "@kontext-tech/i18n";
 import React from "react";
 import type { KontextFeature } from "./topology";
 import { getFeatureProperties } from "./topology";
@@ -20,11 +21,12 @@ export const MapPath = React.memo(function MapPath({
    isInteractive,
    onSelectRegion
 }: MapPathProps) {
+   const { t } = useTranslation("chart");
    const properties = getFeatureProperties(feature);
 
    return (
       <path
-         aria-label={`${properties.kv_name} region`}
+         aria-label={t("map.regionAria", { name: properties.kv_name })}
          className={`kontext-map-region${isActive ? " is-active" : ""}${
             isInteractive ? " is-clickable" : ""
          }`}

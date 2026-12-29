@@ -1,3 +1,5 @@
+import { translate } from "@kontext-tech/i18n";
+
 const LOCAL_MODEL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 const LOCALLY_HOSTABLE_KINDS = new Set([
    "lm_studio",
@@ -9,7 +11,10 @@ export function getModelProcessingMeta(
    connectionKind?: string | null,
    endpointBaseUrl?: string | null
 ): {
+   /** Stable discriminator for logic and existing callers. */
    label: "Local" | "External";
+   /** Localized label for display. */
+   displayLabel: string;
    description: string;
 } {
    const endpoint = endpointBaseUrl?.trim();
@@ -31,12 +36,15 @@ export function getModelProcessingMeta(
    return isLocal
       ? {
            label: "Local",
-           description:
-              "This model endpoint is on this machine. Prompts and included data stay here."
+           displayLabel: translate("common", "modelProcessing.local"),
+           description: translate("common", "modelProcessing.localDescription")
         }
       : {
            label: "External",
-           description:
-              "Prompts, schema, samples, query results, and tool outputs go to the external endpoint. Its provider or operator's policies apply."
+           displayLabel: translate("common", "modelProcessing.external"),
+           description: translate(
+              "common",
+              "modelProcessing.externalDescription"
+           )
         };
 }

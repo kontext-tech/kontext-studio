@@ -8,6 +8,7 @@ import {
    type ChatUploadPreparationStatus,
    type ProjectModel
 } from "@kontext-tech/schema";
+import { translate, useTranslation } from "@kontext-tech/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
@@ -85,11 +86,19 @@ const summarizeChatPreparationFailures = (
    }
 
    const labels = failures
-      .map((failure) => failure.filename || failure.fileId || "Unnamed file")
+      .map(
+         (failure) =>
+            failure.filename ||
+            failure.fileId ||
+            translate("chat", "attachments.unnamedFile")
+      )
       .slice(0, 3);
    const remainingCount = failures.length - labels.length;
    return remainingCount > 0
-      ? `${labels.join(", ")} and ${remainingCount} more`
+      ? translate("chat", "attachments.moreCount", {
+           names: labels.join(", "),
+           count: remainingCount
+        })
       : labels.join(", ");
 };
 
@@ -104,6 +113,7 @@ const isOverwriteConflictFailure = (failure: ChatUploadPreparationFailure) =>
 export const useChatAttachmentPreparation = (project: ProjectModel) => {
    const apiErrorHandler = useApiErrorHandler();
    const { message: messageApi, modal } = useUiApp();
+   const { t } = useTranslation("chat");
    const { getRoutePath } = useRoute();
    const navigate = useNavigate();
    const chatUploadPreparationService = useDataService(
@@ -186,7 +196,9 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
          const fileExtension = getFileExtension(file.name);
          const matchingFileType = allowedTypesByExtension.get(fileExtension);
          if (!matchingFileType) {
-            validationErrors.push(`${file.name} can't be attached to chat.`);
+            validationErrors.push(
+               t("attachments.notAllowed", { fileName: file.name })
+            );
             return;
          }
 
@@ -197,7 +209,9 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
             nextAttachmentsByName.size >= MAX_STAGED_CHAT_ATTACHMENTS
          ) {
             validationErrors.push(
-               `You can attach up to ${MAX_STAGED_CHAT_ATTACHMENTS} files before starting chat.`
+               t("attachments.tooMany", {
+                  count: MAX_STAGED_CHAT_ATTACHMENTS
+               })
             );
             return;
          }
@@ -222,7 +236,7 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
       }
 
       modal.warning({
-         title: "Some files couldn't be attached",
+         title: t("attachments.someFailedTitle"),
          width: 520,
          content: (
             <Flex vertical gap={4}>
@@ -256,15 +270,17 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
          modal.confirm({
             title:
                filenames.length === 1
-                  ? "Replace the existing file?"
-                  : "Replace the existing files?",
-            okText: filenames.length === 1 ? "Replace file" : "Replace files",
-            cancelText: "Cancel",
+                  ? t("attachments.replaceOneTitle")
+                  : t("attachments.replaceManyTitle"),
+            okText:
+               filenames.length === 1
+                  ? t("attachments.replaceOneAction")
+                  : t("attachments.replaceManyAction"),
+            cancelText: t("actions.cancel"),
             content: (
                <Flex vertical gap={8}>
                   <Typography.Text>
-                     These files already exist here. Replace them and use the
-                     latest versions in this chat?
+                     {t("attachments.replaceDescription")}
                   </Typography.Text>
                   {filenames.length > 0 ? (
                      <Flex vertical gap={4}>
@@ -301,12 +317,12 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
             throw new Error(
                statusResult.error?.messages?.[0] ||
                   statusResult.error?.title ||
-                  "Failed to load attachment preparation status."
+                  t("attachments.statusLoadFailed")
             );
          }
 
          if (!isMountedRef.current) {
-            throw new Error("Attachment preparation was cancelled.");
+            throw new Error(t("attachments.cancelled"));
          }
 
          if (TERMINAL_CHAT_PREPARATION_STATUSES.has(statusResult.data.status)) {
@@ -314,9 +330,7 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
          }
 
          if (Date.now() >= deadline) {
-            throw new Error(
-               "Timed out while preparing the attached files for chat. Please try again."
-            );
+            throw new Error(t("attachments.timedOut"));
          }
 
          await new Promise<void>((resolve) => {
@@ -356,7 +370,7 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
                throw new Error(
                   startResult.error?.messages?.[0] ||
                      startResult.error?.title ||
-                     "We couldn't start preparing your files."
+                     t("attachments.startFailed")
                );
             }
             return startResult.data;
@@ -378,9 +392,8 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
             if (!shouldOverwrite) {
                notice = {
                   type: "warning",
-                  title: "These files already exist",
-                  description:
-                     "Replace the existing files to use the latest versions in chat, or rename them first."
+                  title: t("attachments.existsTitle"),
+                  description: t("attachments.existsDescription")
                };
                setPreparationNotice(notice);
                throw new Error(notice.description || notice.title);
@@ -397,17 +410,21 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
             startData.internalCatalogConnectionId;
 
          if (!effectiveConnectionId) {
-            throw new Error("We couldn't start chat with the attached files.");
+            throw new Error(t("attachments.couldNotStartWithFiles"));
          }
 
          if (finalStatus.readyFileIds.length === 0) {
             notice = {
                type: "error",
-               title: "Your files couldn't be prepared for chat",
+               title: t("attachments.notPreparedTitle"),
                description:
                   finalStatus.failedFiles.length > 0
-                     ? `We couldn't get these files ready: ${summarizeChatPreparationFailures(finalStatus.failedFiles)}.`
-                     : "We couldn't get the attached files ready for chat."
+                     ? t("attachments.notPreparedSome", {
+                          files: summarizeChatPreparationFailures(
+                             finalStatus.failedFiles
+                          )
+                       })
+                     : t("attachments.notPreparedDescription")
             };
             setPreparationNotice(notice);
             throw new Error(notice.description || notice.title);
@@ -424,7 +441,7 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
             }
          );
          if (!newSession) {
-            throw new Error("Failed to create chat session.");
+            throw new Error(t("errors.failedCreateSessionPeriod"));
          }
 
          const seedResult =
@@ -439,13 +456,18 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
             throw new Error(
                seedResult.error?.messages?.[0] ||
                   seedResult.error?.title ||
-                  "We couldn't finish preparing the attached files for chat."
+                  t("attachments.finishFailed")
             );
          }
 
          const uploadPreparationWarning =
             finalStatus.failedFiles.length > 0
-               ? `Your chat started with ${finalStatus.readyFileIds.length} attached file${finalStatus.readyFileIds.length === 1 ? "" : "s"} ready to use. Some files couldn't be prepared: ${summarizeChatPreparationFailures(finalStatus.failedFiles)}.`
+               ? t("attachments.warning", {
+                    count: finalStatus.readyFileIds.length,
+                    files: summarizeChatPreparationFailures(
+                       finalStatus.failedFiles
+                    )
+                 })
                : undefined;
          const path = getRoutePath(
             RouteNames.PROJECT_CHAT_SESSION_DETAIL,
@@ -467,11 +489,11 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
          if (!notice) {
             notice = {
                type: "error",
-               title: "We couldn't get your files ready",
+               title: t("attachments.readyFailedTitle"),
                description:
                   error instanceof Error
                      ? error.message
-                     : "We couldn't get your files ready for chat."
+                     : t("attachments.readyFailedDescription")
             };
             setPreparationNotice(notice);
          }

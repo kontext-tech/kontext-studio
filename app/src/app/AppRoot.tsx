@@ -1,8 +1,11 @@
+import { useLocale } from "@kontext-tech/i18n";
 import { LoadingOutlined } from "@kontext-tech/icons";
 import { ServiceProvider } from "@kontext-tech/app-runtime/context";
 import { useTheme } from "@kontext-tech/theme";
 import { useSiteConfigStore } from "@kontext-tech/common";
 import { App as AntdApp, ConfigProvider } from "antd";
+import antdEnUS from "antd/locale/en_US";
+import antdZhCN from "antd/locale/zh_CN";
 import { type ReactNode, useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
@@ -21,7 +24,13 @@ const ApiErrorHandlerMount = ({ children }: { children: ReactNode }) => {
    );
 };
 
+const ANTD_LOCALES = {
+   "en": antdEnUS,
+   "zh-CN": antdZhCN
+} as const;
+
 const AppRoot = () => {
+   const { locale } = useLocale();
    const { themeConfig } = useTheme();
 
    useEffect(() => {
@@ -30,6 +39,7 @@ const AppRoot = () => {
 
    return (
       <ConfigProvider
+         locale={ANTD_LOCALES[locale]}
          theme={{
             ...themeConfig,
             hashed: false

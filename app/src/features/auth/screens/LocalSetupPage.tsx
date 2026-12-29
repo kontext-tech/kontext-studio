@@ -4,6 +4,7 @@ import { RouteNames } from "@/types";
 import { LocalSetupService } from "@/services/LocalSetupService";
 import { K_RETURN_URL } from "@kontext-tech/auth";
 import { navigateToUrl } from "@kontext-tech/common/utils";
+import { Trans, useTranslation } from "@kontext-tech/i18n";
 import MetaTags from "../../../components/common/MetaTags";
 import { useIsLocalMode, useSiteConfigStore } from "@kontext-tech/common";
 import { useUiApp } from "@kontext-tech/ui";
@@ -21,6 +22,7 @@ const PRIVACY_URL =
    "https://github.com/kontext-tech/kontext-studio/blob/main/PRIVACY.md";
 
 const LocalSetupPage = () => {
+   const { t } = useTranslation("auth");
    const [loading, setLoading] = useState(false);
    const localMode = useIsLocalMode();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
@@ -91,9 +93,7 @@ const LocalSetupPage = () => {
          setTokens(tokens);
          const loadedUser = await fetchUser(apiErrorHandler);
          if (!loadedUser) {
-            throw new Error(
-               "Setup completed, but your profile could not be loaded."
-            );
+            throw new Error(t("localSetup.profileLoadFailed"));
          }
          window.localStorage.setItem(
             "kontext.terms.accepted",
@@ -102,7 +102,7 @@ const LocalSetupPage = () => {
                acceptedAt: new Date().toISOString()
             })
          );
-         message.success("Local setup complete");
+         message.success(t("localSetup.success"));
          const returnUrl = searchParams.get(K_RETURN_URL);
          if (returnUrl) {
             navigateToUrl(decodeURIComponent(returnUrl));
@@ -111,11 +111,9 @@ const LocalSetupPage = () => {
          navigate(getGeneralRoutePath(RouteNames.HOME), { replace: true });
       } catch (error) {
          const content =
-            error instanceof Error
-               ? error.message
-               : "Failed to complete local setup.";
+            error instanceof Error ? error.message : t("localSetup.failed");
          modal.error({
-            title: "Setup failed",
+            title: t("localSetup.failedTitle"),
             content
          });
       } finally {
@@ -125,29 +123,37 @@ const LocalSetupPage = () => {
 
    return (
       <Flex vertical gap="middle">
-         <MetaTags title="Local Setup" />
-         <h1>Set up Kontext Studio</h1>
-         <Paragraph type="secondary">
-            Create a local profile to sign in on this machine. Kontext saves it
-            and uses it on future launches.
-         </Paragraph>
+         <MetaTags title={t("localSetup.pageTitle")} />
+         <h1>{t("localSetup.heading")}</h1>
+         <Paragraph type="secondary">{t("localSetup.intro")}</Paragraph>
          <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
             <Form.Item
-               label="First name"
+               label={t("localSetup.firstName")}
                name="firstName"
-               rules={[{ required: true, message: "First name is required." }]}
+               rules={[
+                  {
+                     required: true,
+                     message: t("localSetup.firstNameRequired")
+                  }
+               ]}
             >
                <Input autoComplete="given-name" />
             </Form.Item>
-            <Form.Item label="Last name" name="lastName">
+            <Form.Item label={t("localSetup.lastName")} name="lastName">
                <Input autoComplete="family-name" />
             </Form.Item>
             <Form.Item
-               label="Email"
+               label={t("localSetup.email")}
                name="email"
                rules={[
-                  { required: true, message: "Email is required." },
-                  { type: "email", message: "Enter a valid email address." }
+                  {
+                     required: true,
+                     message: t("localSetup.emailRequired")
+                  },
+                  {
+                     type: "email",
+                     message: t("localSetup.emailInvalid")
+                  }
                ]}
             >
                <Input autoComplete="email" />
@@ -161,36 +167,37 @@ const LocalSetupPage = () => {
                         value
                            ? Promise.resolve()
                            : Promise.reject(
-                                new Error("Accept the terms to continue.")
+                                new Error(t("localSetup.acceptTerms"))
                              )
                   }
                ]}
             >
                <Checkbox>
-                  I agree to the{" "}
-                  <a
-                     href={TERMS_URL}
-                     target="_blank"
-                     rel="noreferrer"
-                     onClick={(event) => event.stopPropagation()}
-                  >
-                     Terms of Use
-                  </a>{" "}
-                  and acknowledge the{" "}
-                  <a
-                     href={PRIVACY_URL}
-                     target="_blank"
-                     rel="noreferrer"
-                     onClick={(event) => event.stopPropagation()}
-                  >
-                     Privacy Notice
-                  </a>
-                  .
+                  <Trans
+                     ns="auth"
+                     i18nKey="localSetup.terms"
+                     components={[
+                        <a
+                           key="terms"
+                           href={TERMS_URL}
+                           target="_blank"
+                           rel="noreferrer"
+                           onClick={(event) => event.stopPropagation()}
+                        />,
+                        <a
+                           key="privacy"
+                           href={PRIVACY_URL}
+                           target="_blank"
+                           rel="noreferrer"
+                           onClick={(event) => event.stopPropagation()}
+                        />
+                     ]}
+                  />
                </Checkbox>
             </Form.Item>
             <Form.Item style={{ marginBottom: 0 }}>
                <Button type="primary" htmlType="submit" loading={loading} block>
-                  Create local profile
+                  {t("localSetup.submit")}
                </Button>
             </Form.Item>
          </Form>

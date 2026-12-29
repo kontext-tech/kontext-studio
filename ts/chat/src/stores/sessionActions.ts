@@ -1,4 +1,5 @@
 import type { ApiResult } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type {
    ChatMessage,
    ChatSessionModel,
@@ -12,11 +13,13 @@ import type { StoreContext } from "./storeContextTypes";
 const RECENT_SESSIONS_CACHE_TTL_MS = 30_000;
 const SIDEBAR_RECENT_SESSIONS_LIMIT = 5;
 
-const notInitializedError =
-   "Chat service not initialized. Call initializeChatService first.";
+const notInitializedError = (): string =>
+   translate("chat", "errors.serviceNotInitialized");
 
 const toErrorMessage = (error: unknown): string =>
-   error instanceof Error ? error.message : "Unknown error";
+   error instanceof Error
+      ? error.message
+      : translate("chat", "errors.unknownError");
 
 interface ReadyChatServiceScope {
    chatService: ChatSessionService;
@@ -32,11 +35,11 @@ const readyChatServiceScope = (
 ): ReadyChatServiceScope | null => {
    const { chatService, projectId } = ctx.get();
    if (!chatService) {
-      ctx.set({ error: notInitializedError });
+      ctx.set({ error: notInitializedError() });
       return null;
    }
    if (!projectId) {
-      ctx.set({ error: "Project not initialized" });
+      ctx.set({ error: translate("chat", "errors.projectNotInitialized") });
       return null;
    }
    return { chatService, projectId };
@@ -118,7 +121,9 @@ export function createSessionActions(ctx: StoreContext): SessionActions {
                return result.data;
             } else {
                set({
-                  error: result.error?.title || "Failed to create chat session",
+                  error:
+                     result.error?.title ||
+                     translate("chat", "errors.failedCreateSession"),
                   isMessagesLoading: false
                });
                return null;
@@ -151,7 +156,9 @@ export function createSessionActions(ctx: StoreContext): SessionActions {
                return true;
             } else {
                set({
-                  error: result.error?.title || "Failed to update chat session"
+                  error:
+                     result.error?.title ||
+                     translate("chat", "errors.failedUpdateSession")
                });
                return false;
             }
@@ -205,7 +212,7 @@ export function createSessionActions(ctx: StoreContext): SessionActions {
                set({
                   error:
                      sessionResult.error?.title ||
-                     "Failed to load chat session",
+                     translate("chat", "errors.failedLoadSession"),
                   isMessagesLoading: false
                });
                return false;
@@ -252,7 +259,9 @@ export function createSessionActions(ctx: StoreContext): SessionActions {
                return true;
             } else {
                set({
-                  error: result.error?.title || "Failed to delete chat session",
+                  error:
+                     result.error?.title ||
+                     translate("chat", "errors.failedDeleteSession"),
                   isMessagesLoading: false
                });
                return false;
@@ -267,7 +276,7 @@ export function createSessionActions(ctx: StoreContext): SessionActions {
          const sessionId = get().chatSession?.id;
          if (!sessionId) {
             set({
-               error: "Active chat session is required to update Python approval mode."
+               error: translate("chat", "errors.activeSessionRequired")
             });
             return false;
          }
@@ -344,7 +353,10 @@ export function createSessionActions(ctx: StoreContext): SessionActions {
             return {
                succeed: false,
                error: {
-                  title: "Chat service or project not initialized",
+                  title: translate(
+                     "chat",
+                     "errors.serviceOrProjectNotInitialized"
+                  ),
                   status: 500,
                   messages: [],
                   isAuthError: false

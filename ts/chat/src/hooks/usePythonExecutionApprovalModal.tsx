@@ -1,5 +1,6 @@
 import type { PendingPythonExecutionRequest } from "@kontext-tech/schema";
 import { Checkbox, Flex, theme, Typography } from "antd";
+import { useTranslation } from "@kontext-tech/i18n";
 import { useUiApp } from "@kontext-tech/ui";
 import React from "react";
 
@@ -23,27 +24,34 @@ export function usePythonExecutionApprovalModal(): (
 ) => Promise<PythonExecutionApprovalDecision> {
    const { token } = useToken();
    const { modal } = useUiApp();
+   const { t } = useTranslation("chat");
 
    return React.useCallback(
       (request: PendingPythonExecutionRequest) =>
          new Promise<PythonExecutionApprovalDecision>((resolve) => {
             let autoApproveFutureRuns = false;
             modal.confirm({
-               title: "Review Python execution",
-               okText: "Approve",
-               cancelText: "Reject",
+               title: t("approval.title"),
+               okText: t("approval.approve"),
+               cancelText: t("approval.reject"),
                width: 720,
                content: (
                   <Flex vertical gap="middle">
                      <Typography.Text type="secondary">
                         {request.targetType === "notebook"
-                           ? `Notebook block ${request.blockId || "unknown"} in ${request.notebookId || "unknown notebook"}`
-                           : "Session-scoped Python execution"}
+                           ? t("approval.notebookTarget", {
+                                blockId:
+                                   request.blockId ||
+                                   t("approval.unknownBlock"),
+                                notebookId:
+                                   request.notebookId ||
+                                   t("approval.unknownNotebook")
+                             })
+                           : t("approval.sessionTarget")}
                      </Typography.Text>
                      {request.targetType === "session" && (
                         <Typography.Text type="secondary">
-                           Uses the data tables currently linked to this chat
-                           session.
+                           {t("approval.sessionDescription")}
                         </Typography.Text>
                      )}
                      <pre
@@ -64,7 +72,7 @@ export function usePythonExecutionApprovalModal(): (
                            autoApproveFutureRuns = event.target.checked;
                         }}
                      >
-                        Auto-approve future runs in this chat
+                        {t("approval.autoApprove")}
                      </Checkbox>
                   </Flex>
                ),
@@ -74,11 +82,11 @@ export function usePythonExecutionApprovalModal(): (
                onCancel: () => {
                   resolve({
                      approved: false,
-                     reason: "Python execution rejected by user."
+                     reason: t("approval.rejectedReason")
                   });
                }
             });
          }),
-      [modal, token.colorFillAlter, token.borderRadius]
+      [modal, t, token.colorFillAlter, token.borderRadius]
    );
 }

@@ -22,6 +22,7 @@ import {
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { MarkdownRenderer } from "@kontext-tech/chat";
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    CheckOutlined,
    DeleteOutlined,
@@ -45,6 +46,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 const KnowledgeDetailPage = () => {
+   const { t } = useTranslation("knowledge");
    const params = useParams<{ "*": string }>();
    const conceptId = params["*"];
    const { currentProject } = useProject();
@@ -79,31 +81,30 @@ const KnowledgeDetailPage = () => {
       }
       try {
          await verifyConcept.mutateAsync({ conceptId: concept.id });
-         message.success("Verified — now human-reviewed");
+         message.success(t("detail.verifiedSuccess"));
       } catch (error) {
          message.error(
-            error instanceof Error ? error.message : "Failed to verify concept"
+            error instanceof Error ? error.message : t("detail.verifyFailed")
          );
       }
    };
 
    const handleDelete = (conceptIdToDelete: string, title: string) => {
       modal.confirm({
-         title: `Delete "${title}"?`,
-         content:
-            "This permanently deletes the concept and removes it from agent search.",
-         okText: "Delete",
+         title: t("detail.deleteTitle", { title }),
+         content: t("detail.deleteContent"),
+         okText: t("actions.delete"),
          okButtonProps: { danger: true },
          onOk: async () => {
             try {
                await deleteConcept.mutateAsync(conceptIdToDelete);
-               message.success("Concept deleted");
+               message.success(t("detail.deletedSuccess"));
                navigate(getKnowledgePath(currentProject));
             } catch (error) {
                message.error(
                   error instanceof Error
                      ? error.message
-                     : "Failed to delete concept"
+                     : t("detail.deleteFailed")
                );
             }
          }
@@ -125,8 +126,8 @@ const KnowledgeDetailPage = () => {
 
    return (
       <PageContainer
-         title={concept ? getConceptTitle(concept) : "Knowledge Concept"}
-         description="Curated business concept."
+         title={concept ? getConceptTitle(concept) : t("detail.titleFallback")}
+         description={t("detail.description")}
          routeName={RouteNames.PROJECT_KNOWLEDGE_DETAIL}
          project={currentProject}
          actions={
@@ -140,13 +141,13 @@ const KnowledgeDetailPage = () => {
                         void handleVerify();
                      }}
                   >
-                     Verify
+                     {t("actions.verify")}
                   </Button>
                   <Button
                      icon={<EditOutlined />}
                      onClick={() => setEditorOpen(true)}
                   >
-                     Edit
+                     {t("actions.edit")}
                   </Button>
                   <Button
                      danger
@@ -156,7 +157,7 @@ const KnowledgeDetailPage = () => {
                         handleDelete(concept.id || "", getConceptTitle(concept))
                      }
                   >
-                     Delete
+                     {t("actions.delete")}
                   </Button>
                </Space>
             ) : undefined
@@ -168,7 +169,7 @@ const KnowledgeDetailPage = () => {
             <Alert
                type="error"
                showIcon
-               title="Failed to load concept"
+               title={t("detail.loadFailed")}
                description={
                   conceptQuery.error instanceof Error
                      ? conceptQuery.error.message
@@ -177,7 +178,7 @@ const KnowledgeDetailPage = () => {
             />
          ) : !concept ? (
             <Card>
-               <Empty description="This concept could not be found." />
+               <Empty description={t("detail.notFound")} />
             </Card>
          ) : (
             <Flex vertical gap="middle">
@@ -200,15 +201,16 @@ const KnowledgeDetailPage = () => {
                   <Alert
                      type="warning"
                      showIcon
-                     message="This concept is stale"
+                     message={t("detail.staleTitle")}
                      description={
                         concept.attestation?.stale_after
-                           ? `Its review date was ${
-                                formatConceptDate(
-                                   concept.attestation.stale_after
-                                ) || concept.attestation.stale_after
-                             }. Agents stop using it until you verify it again. Check it against its sources, then select Verify.`
-                           : "Its review date could not be read. Verify it to refresh the review date."
+                           ? t("detail.staleDescription", {
+                                date:
+                                   formatConceptDate(
+                                      concept.attestation.stale_after
+                                   ) || concept.attestation.stale_after
+                             })
+                           : t("detail.staleUnknownDate")
                      }
                   />
                )}
@@ -220,7 +222,7 @@ const KnowledgeDetailPage = () => {
                      message={
                         supersededTarget ? (
                            <Space>
-                              <span>Deprecated — replaced by</span>
+                              <span>{t("detail.deprecatedReplacedBy")}</span>
                               <Typography.Link
                                  onClick={() =>
                                     navigate(
@@ -235,24 +237,24 @@ const KnowledgeDetailPage = () => {
                               </Typography.Link>
                            </Space>
                         ) : (
-                           "Deprecated — retired and no longer used by agents."
+                           t("detail.deprecatedRetired")
                         )
                      }
                   />
                )}
 
-               <Card title="Body">
+               <Card title={t("detail.body")}>
                   {concept.body ? (
                      <MarkdownRenderer content={bodyMarkdown} />
                   ) : (
                      <Typography.Text type="secondary">
-                        No body content.
+                        {t("detail.noBody")}
                      </Typography.Text>
                   )}
                </Card>
 
                {sources.length > 0 && (
-                  <Card title="Sources">
+                  <Card title={t("detail.sources")}>
                      <Flex vertical gap={6}>
                         {sources.map((source, index) => {
                            const isUrl = /^https?:\/\//i.test(source.resource);
@@ -280,7 +282,9 @@ const KnowledgeDetailPage = () => {
                                  )}
                                  {source.author && (
                                     <Typography.Text type="secondary">
-                                       by {formatActor(source.author)}
+                                       {t("detail.byAuthor", {
+                                          author: formatActor(source.author)
+                                       })}
                                     </Typography.Text>
                                  )}
                               </Flex>
@@ -290,20 +294,20 @@ const KnowledgeDetailPage = () => {
                   </Card>
                )}
 
-               <Card title="Provenance & trust">
+               <Card title={t("detail.provenanceTitle")}>
                   <Descriptions column={1} size="small" bordered>
-                     <Descriptions.Item label="Trust tier">
+                     <Descriptions.Item label={t("detail.trustTier")}>
                         <Tag color={trust?.color}>{trust?.label}</Tag>
                      </Descriptions.Item>
-                     <Descriptions.Item label="Generated by">
+                     <Descriptions.Item label={t("detail.generatedBy")}>
                         {getGeneratedBy(concept)
                            ? formatActor(getGeneratedBy(concept))
                            : "-"}
                      </Descriptions.Item>
-                     <Descriptions.Item label="Last content change">
+                     <Descriptions.Item label={t("detail.lastContentChange")}>
                         {formatConceptDate(generatedAt) || "-"}
                      </Descriptions.Item>
-                     <Descriptions.Item label="Verified">
+                     <Descriptions.Item label={t("detail.verifiedLabel")}>
                         {events.length > 0 ? (
                            <Flex vertical gap={2}>
                               {events.map((event, index) => (
@@ -311,11 +315,11 @@ const KnowledgeDetailPage = () => {
                                     <span>{formatActor(event.by)}</span>
                                     <Typography.Text type="secondary">
                                        {formatConceptDate(event.at) ||
-                                          "no date"}
+                                          t("detail.noDate")}
                                     </Typography.Text>
                                     {!isVerificationCurrent(concept, event) && (
                                        <Tag color="default">
-                                          before last change
+                                          {t("detail.beforeLastChange")}
                                        </Tag>
                                     )}
                                  </Space>
@@ -325,14 +329,14 @@ const KnowledgeDetailPage = () => {
                            "-"
                         )}
                      </Descriptions.Item>
-                     <Descriptions.Item label="Review by">
+                     <Descriptions.Item label={t("detail.reviewBy")}>
                         {concept.attestation?.stale_after
                            ? formatConceptDate(
                                 concept.attestation.stale_after
                              ) || concept.attestation.stale_after
                            : "-"}
                      </Descriptions.Item>
-                     <Descriptions.Item label="Resource">
+                     <Descriptions.Item label={t("detail.resource")}>
                         {concept.resource || "-"}
                      </Descriptions.Item>
                   </Descriptions>
@@ -340,7 +344,7 @@ const KnowledgeDetailPage = () => {
 
                <Divider style={{ margin: 0 }} />
                <Typography.Text type="secondary">
-                  Concept ID:{" "}
+                  {t("detail.conceptId")}{" "}
                   <Typography.Text code>{concept.id}</Typography.Text>
                </Typography.Text>
             </Flex>

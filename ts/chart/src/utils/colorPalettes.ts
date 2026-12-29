@@ -6,6 +6,7 @@
  *
  * Reference: https://ant-design-charts.antgroup.com/en/options/plots/color#palette
  */
+import { translate } from "@kontext-tech/i18n";
 
 /**
  * Available color palette names
@@ -66,6 +67,41 @@ export const COLOR_PALETTES = [
  * Union type for all available color palettes
  */
 export type ColorPalette = (typeof COLOR_PALETTES)[number];
+
+const TRANSLATED_PALETTE_NAMES: Partial<Record<ColorPalette, string>> = {
+   kontext: "paletteNames.kontext",
+   accent: "paletteNames.accent",
+   paired: "paletteNames.paired",
+   blues: "paletteNames.blues",
+   brBG: "paletteNames.brBG",
+   buGn: "paletteNames.buGn",
+   buPu: "paletteNames.buPu",
+   cool: "paletteNames.cool",
+   gnBu: "paletteNames.gnBu",
+   greens: "paletteNames.greens",
+   greys: "paletteNames.greys",
+   oranges: "paletteNames.oranges",
+   orRd: "paletteNames.orRd",
+   piYG: "paletteNames.piYG",
+   pRGn: "paletteNames.pRGn",
+   puBu: "paletteNames.puBu",
+   puBuGn: "paletteNames.puBuGn",
+   puOr: "paletteNames.puOr",
+   puRd: "paletteNames.puRd",
+   purples: "paletteNames.purples",
+   rainbow: "paletteNames.rainbow",
+   rdBu: "paletteNames.rdBu",
+   rdGy: "paletteNames.rdGy",
+   rdPu: "paletteNames.rdPu",
+   rdYlBu: "paletteNames.rdYlBu",
+   rdYlGn: "paletteNames.rdYlGn",
+   reds: "paletteNames.reds",
+   warm: "paletteNames.warm",
+   ylGn: "paletteNames.ylGn",
+   ylGnBu: "paletteNames.ylGnBu",
+   ylOrBr: "paletteNames.ylOrBr",
+   ylOrRd: "paletteNames.ylOrRd"
+};
 
 /**
  * Color palette display names for UI
@@ -803,6 +839,20 @@ export const PALETTE_COLORS: Record<string, string[]> = {
 export const DEFAULT_COLOR_PALETTE: ColorPalette = "kontext";
 
 /**
+ * Localized display name for a palette. Palette scheme identifiers that are
+ * proper names (Viridis, Tableau10, ...) stay as-is; descriptive names are
+ * translated through the chart catalog.
+ */
+export function getColorPaletteName(palette: ColorPalette): string {
+   const key = TRANSLATED_PALETTE_NAMES[palette];
+   return key
+      ? translate("chart", key, {
+           defaultValue: COLOR_PALETTE_NAMES[palette]
+        })
+      : COLOR_PALETTE_NAMES[palette];
+}
+
+/**
  * Gets all available color palette options for UI components
  */
 export function getColorPaletteOptions(): Array<{
@@ -811,7 +861,7 @@ export function getColorPaletteOptions(): Array<{
 }> {
    return COLOR_PALETTES.map((palette) => ({
       value: palette,
-      label: COLOR_PALETTE_NAMES[palette]
+      label: getColorPaletteName(palette)
    }));
 }
 

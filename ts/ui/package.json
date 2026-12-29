@@ -19,6 +19,7 @@
       "dev": "tsc --watch"
    },
    "dependencies": {
+      "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "antd": "^6.7.4",

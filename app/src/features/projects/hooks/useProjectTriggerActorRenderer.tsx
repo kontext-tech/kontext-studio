@@ -1,4 +1,5 @@
 import { getTriggerActorLabel } from "@kontext-tech/job";
+import { useTranslation } from "@kontext-tech/i18n";
 import { useProject } from "@kontext-tech/project";
 import type { TriggerActorModel } from "@kontext-tech/schema";
 import { useCallback, type ReactNode } from "react";
@@ -14,6 +15,7 @@ export function useProjectTriggerActorRenderer(): (
    actor: TriggerActorModel
 ) => ReactNode {
    const { currentProject } = useProject();
+   const { t } = useTranslation("projects");
    const {
       getNotebookDetailPath,
       getProjectChatSessionDetailPath,
@@ -22,7 +24,7 @@ export function useProjectTriggerActorRenderer(): (
 
    return useCallback(
       (actor: TriggerActorModel) => {
-         const label = getTriggerActorLabel(actor) ?? "Unknown";
+         const label = getTriggerActorLabel(actor) ?? t("actor.unknown");
 
          if (actor.id && currentProject) {
             if (actor.type === "Notebook") {
@@ -59,7 +61,8 @@ export function useProjectTriggerActorRenderer(): (
          currentProject,
          getNotebookDetailPath,
          getProjectChatSessionDetailPath,
-         getFileDetailPath
+         getFileDetailPath,
+         t
       ]
    );
 }

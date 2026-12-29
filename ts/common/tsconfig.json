@@ -4,6 +4,10 @@
       "outDir": "./dist",
       "rootDir": "./src",
       "types": ["node"],
+      "paths": {
+         "@kontext-tech/i18n": ["../i18n/src/index.ts"],
+         "@kontext-tech/i18n/*": ["../i18n/src/*"]
+      },
 
       /* Linting (strictening beyond the shared library preset) */
       "noUnusedLocals": true,
@@ -12,6 +16,9 @@
       "noUncheckedSideEffectImports": true
    },
    "references": [
+      {
+         "path": "../i18n"
+      },
       {
          "path": "../schema"
       }

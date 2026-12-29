@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type { Artifact } from "@kontext-tech/schema";
 import { Flex, Typography } from "antd";
 import SecureImage from "./SecureImage";
@@ -10,6 +11,8 @@ export interface ImageViewerProps {
 }
 
 const ImageViewer = ({ artifact, projectId }: ImageViewerProps) => {
+   const { t } = useTranslation("files");
+
    return (
       <Flex
          vertical
@@ -27,7 +30,7 @@ const ImageViewer = ({ artifact, projectId }: ImageViewerProps) => {
                projectId={projectId}
                src={artifact.meta?.image_url}
                alt={artifact.title}
-               fallbackTitle="Image Artifact"
+               fallbackTitle={t("imageViewer.imageArtifact")}
                style={{
                   maxWidth: "100%",
                   maxHeight: "70vh",

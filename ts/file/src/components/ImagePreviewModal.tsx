@@ -1,5 +1,6 @@
 import { formatFileSize } from "@kontext-tech/common";
 import { CopyOutlined, LoadingOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { FileModel } from "@kontext-tech/schema";
 import {
    Button,
@@ -30,6 +31,7 @@ const ImagePreviewModal = ({
    projectId,
    onClose
 }: ImagePreviewModalProps) => {
+   const { t } = useTranslation("files");
    const { getFileData, getFileUrl } = useFileOperations({
       projectId
    });
@@ -88,18 +90,18 @@ const ImagePreviewModal = ({
       navigator.clipboard
          .writeText(apiUrl)
          .then(() => {
-            message.success("URL copied to clipboard");
+            message.success(t("imagePreview.copied"));
          })
          .catch((error) => {
             console.error("Failed to copy URL:", error);
-            message.error("Failed to copy URL to clipboard");
+            message.error(t("imagePreview.copyFailed"));
          });
    };
 
    return (
       <Modal
          open={visible}
-         title={resource?.name || "Image Preview"}
+         title={resource?.name || t("imagePreview.title")}
          footer={null}
          onCancel={onClose}
          width={800}
@@ -145,13 +147,13 @@ const ImagePreviewModal = ({
                         value={resource.id ? getFileUrl(resource.id) : ""}
                         style={{ flex: 1 }}
                      />
-                     <Tooltip title="Copy API URL for article content">
+                     <Tooltip title={t("imagePreview.copyTooltip")}>
                         <Button
                            icon={<CopyOutlined />}
                            onClick={handleCopyImageUrl}
                            disabled={!resource.id}
                         >
-                           Copy URL
+                           {t("imagePreview.copyUrl")}
                         </Button>
                      </Tooltip>
                   </Flex>

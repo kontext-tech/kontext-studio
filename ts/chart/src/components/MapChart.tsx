@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { Alert, Spin, theme } from "antd";
 import React, { useEffect, useMemo, useState } from "react";
 import type { TabularData } from "@kontext-tech/schema";
@@ -47,6 +48,7 @@ export const MapChart: React.FC<MapChartProps> = ({
    onReady: _onReady
 }) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("chart");
    const { isDarkMode } = useTheme();
    const [features, setFeatures] = useState<KontextFeature[] | null>(null);
    const [loadError, setLoadError] = useState<{
@@ -112,13 +114,13 @@ export const MapChart: React.FC<MapChartProps> = ({
    if (loadError) {
       const title =
          loadError.kind === "levelMissing"
-            ? `Map level '${levelCode}' is not in the published map data`
-            : "Map data unavailable";
+            ? t("map.levelNotInDataTitle", { level: levelCode })
+            : t("map.dataUnavailableTitle");
       const description =
          loadError.kind === "levelMissing"
-            ? "This level is not in the published map data. Choose another level, or publish a map-data pack that includes it."
+            ? t("map.levelMissingDescription")
             : loadError.kind === "missingRelease"
-              ? "Only AU SA3 and AU LGA are built in. No map-data pack has been published for finer levels yet. Choose one of those levels, or publish a pack to enable this one."
+              ? t("map.missingReleaseDescription")
               : loadError.message;
       return (
          <Alert

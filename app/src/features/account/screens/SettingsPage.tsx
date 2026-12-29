@@ -1,16 +1,19 @@
 import PageContainer from "@/components/layout/PageContainer";
+import AppearanceSettingsSection from "@/features/account/components/settings/AppearanceSettingsSection";
 import FileAccessSection from "@/features/account/components/settings/FileAccessSection";
 import ModelProvidersSection from "@/features/account/components/settings/ModelProvidersSection";
 import PythonEnvironmentSection from "@/features/account/components/settings/PythonEnvironmentSection";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { useSiteConfigStore } from "@kontext-tech/common";
+import { useTranslation } from "@kontext-tech/i18n";
 import { SiteFeature } from "@kontext-tech/schema";
-import { Empty, Tabs } from "antd";
+import { Tabs } from "antd";
 import { useMemo, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
-type SettingsSectionKey = "ai-models" | "python-environment" | "file-access";
+type SettingsSectionKey =
+   "appearance" | "ai-models" | "python-environment" | "file-access";
 
 interface SettingsSectionDefinition {
    key: SettingsSectionKey;
@@ -20,24 +23,34 @@ interface SettingsSectionDefinition {
 }
 
 const ROUTE_TO_SECTION: Partial<Record<RouteNames, SettingsSectionKey>> = {
+   [RouteNames.USER_SETTINGS]: "appearance",
+   [RouteNames.USER_SETTINGS_APPEARANCE]: "appearance",
    [RouteNames.USER_MODEL_CONNECTIONS]: "ai-models",
    [RouteNames.USER_PYTHON_ENVIRONMENT]: "python-environment",
    [RouteNames.USER_SETTINGS_FILE_ACCESS]: "file-access"
 };
 
 const SettingsPage = () => {
+   const { t } = useTranslation("settings");
    const navigate = useNavigate();
    const { currentRoute, getGeneralRoutePath } = useRoute();
    const siteConfig = useSiteConfigStore((state) => state.siteConfig);
    const features = useMemo(() => siteConfig?.features ?? [], [siteConfig]);
 
    const sections = useMemo<SettingsSectionDefinition[]>(() => {
-      const items: SettingsSectionDefinition[] = [];
+      const items: SettingsSectionDefinition[] = [
+         {
+            key: "appearance",
+            route: RouteNames.USER_SETTINGS_APPEARANCE,
+            label: t("tabs.appearance"),
+            content: () => <AppearanceSettingsSection />
+         }
+      ];
       if (features.includes(SiteFeature.MODEL_CONNECTIONS)) {
          items.push({
             key: "ai-models",
             route: RouteNames.USER_MODEL_CONNECTIONS,
-            label: "AI Models",
+            label: t("tabs.aiModels"),
             content: () => <ModelProvidersSection />
          });
       }
@@ -45,7 +58,7 @@ const SettingsPage = () => {
          items.push({
             key: "python-environment",
             route: RouteNames.USER_PYTHON_ENVIRONMENT,
-            label: "Python Environment",
+            label: t("tabs.pythonEnvironment"),
             content: () => <PythonEnvironmentSection />
          });
       }
@@ -53,12 +66,12 @@ const SettingsPage = () => {
          items.push({
             key: "file-access",
             route: RouteNames.USER_SETTINGS_FILE_ACCESS,
-            label: "File Access",
+            label: t("tabs.fileAccess"),
             content: () => <FileAccessSection />
          });
       }
       return items;
-   }, [features]);
+   }, [features, t]);
 
    const requestedKey = currentRoute?.name
       ? ROUTE_TO_SECTION[currentRoute.name]
@@ -69,18 +82,14 @@ const SettingsPage = () => {
 
    return (
       <PageContainer
-         title="Settings"
-         description="Configure AI models, Python, and file access."
+         title={t("title")}
+         description={t("description")}
          routeName={RouteNames.USER_SETTINGS}
          showBreadcrumb={false}
-         subContent={
-            <span>
-               Applies to this Kontext installation, not a single project.
-            </span>
-         }
+         subContent={<span>{t("scopeNote")}</span>}
       >
-         {sections.length === 0 ? (
-            <Empty description="No settings are available here." />
+         {sections.length === 1 ? (
+            sections[0].content()
          ) : (
             <Tabs
                tabPosition="left"

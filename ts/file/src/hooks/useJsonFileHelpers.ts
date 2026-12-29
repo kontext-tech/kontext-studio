@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import type { FileModel } from "@kontext-tech/schema";
 import { useCallback } from "react";
 import type { UseFileWorkflowReturn } from "./useFileWorkflow";
@@ -85,7 +86,9 @@ export const useJsonFileHelpers = ({
                return {
                   document,
                   file,
-                  error: options?.loadErrorMessage ?? "Failed to load file"
+                  error:
+                     options?.loadErrorMessage ??
+                     translate("files", "hooks.failedLoadFile")
                };
             }
 
@@ -98,12 +101,14 @@ export const useJsonFileHelpers = ({
                if (!document) {
                   error =
                      options?.parseErrorMessage ??
-                     "Failed to parse file content";
+                     translate("files", "hooks.failedParseContent");
                }
             }
          } catch (loadError) {
             console.error("Error loading file:", loadError);
-            error = options?.loadErrorMessage ?? "Failed to load file";
+            error =
+               options?.loadErrorMessage ??
+               translate("files", "hooks.failedLoadFile");
          }
 
          return { document, file, error };
@@ -122,7 +127,9 @@ export const useJsonFileHelpers = ({
       }> => {
          try {
             const baseName =
-               options?.documentName || options?.fallbackName || "Untitled";
+               options?.documentName ||
+               options?.fallbackName ||
+               translate("files", "hooks.untitled");
             const extension = options?.extension ?? "";
             const nextName =
                extension && !baseName.endsWith(extension)

@@ -6,6 +6,11 @@
  * fixture file is unchanged.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         caption: "在图表上选择 **编辑** 并更改其类型。保存文件之前即可预览更新效果。"
+      }
+   },
    id: "media:chart-types",
    kind: "media",
    page: "06-chart-results",

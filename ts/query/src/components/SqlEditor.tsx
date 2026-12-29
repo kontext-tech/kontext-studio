@@ -1,5 +1,6 @@
 import { sql } from "@codemirror/lang-sql";
 import { EditorView } from "@codemirror/view";
+import { useTranslation } from "@kontext-tech/i18n";
 import CodeMirror from "@uiw/react-codemirror";
 import { theme } from "antd";
 import React, { useMemo } from "react";
@@ -32,7 +33,7 @@ function isDarkBackground(hex: string): boolean {
 const SqlEditor: React.FC<SqlEditorProps> = ({
    value,
    onChange,
-   placeholder = "-- Enter your SQL query here\nSELECT * FROM table_name LIMIT 100;",
+   placeholder,
    minHeight = 200,
    readOnly = false,
    borderRadius,
@@ -40,7 +41,9 @@ const SqlEditor: React.FC<SqlEditorProps> = ({
    isDarkMode: isDarkModeOverride,
    fillParentHeight = false
 }) => {
+   const { t } = useTranslation("query");
    const { token } = theme.useToken();
+   const resolvedPlaceholder = placeholder ?? t("sqlEditor.placeholder");
    const isDarkMode = isDarkModeOverride ?? isDarkBackground(token.colorBgBase);
 
    const extensions = useMemo(() => {
@@ -103,7 +106,7 @@ const SqlEditor: React.FC<SqlEditorProps> = ({
             value={value}
             onChange={onChange}
             extensions={extensions}
-            placeholder={placeholder}
+            placeholder={resolvedPlaceholder}
             editable={!readOnly}
             theme={isDarkMode ? "dark" : "light"}
             height={fillParentHeight ? "100%" : undefined}

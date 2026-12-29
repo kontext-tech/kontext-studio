@@ -1,0 +1,68 @@
+{
+   "results": {
+      "executionFailed": "Query Execution Failed",
+      "noResults": "No results",
+      "noRows": "The query returned no rows.",
+      "statementSucceeded": "Statement executed successfully",
+      "statementNoRows": "No rows returned. This is expected for CREATE, INSERT, UPDATE, and DELETE statements.",
+      "noResultsFound": "No results found",
+      "rangeOfTotal": "{{start}}-{{end}} of {{total}}",
+      "rangeOfTotalRows": "{{start}}-{{end}} of {{total}} rows"
+   },
+   "preview": {
+      "noTableData": "No table data available",
+      "dataTab": "Data",
+      "metadataTab": "Metadata"
+   },
+   "rerun": {
+      "refresh": "Refresh",
+      "refreshFailed": "Refresh failed: {{message}}",
+      "unknownError": "Unknown error",
+      "sessionName": "Re-run",
+      "couldNotOpenSession": "Could not open a query session to re-run this.",
+      "couldNotRun": "The query could not be run to refresh this data.",
+      "viewNotRefreshed": "Saved data was updated, but the view could not be refreshed automatically.",
+      "savedNotUpdated": "The query ran, but the saved data was not updated.",
+      "confirmTitle": "Refresh saved data?",
+      "confirmBody": "Re-runs the saved SQL and replaces the data in <strong>{{title}}</strong> in place. Links to the file stay valid.",
+      "thisFile": "this file",
+      "savedResult_one": "Saved result: {{formattedCount}} row.",
+      "savedResult_other": "Saved result: {{formattedCount}} rows.",
+      "previousRows": "Previous rows are overwritten and not versioned.",
+      "refreshData": "Refresh data",
+      "cancel": "Cancel",
+      "footerFailed": "The refresh query failed. Saved data was not changed.",
+      "footerSuccess": "Re-ran the saved SQL and replaced the saved data.",
+      "modalTitleWithTitle": "Refresh: {{title}}",
+      "modalTitle": "Refresh saved data",
+      "close": "Close",
+      "refreshAgain": "Refresh again",
+      "updatedInPlace": "Saved data updated in place.",
+      "running": "Running the saved query…"
+   },
+   "comparison": {
+      "changed": "Results changed: {{baseline}} → {{rerun}} rows.",
+      "sameRowCount": "Same row count ({{rowCount}} rows). Inspect the result to confirm the values still match.",
+      "rerunWithCount": "Query re-ran successfully: {{rowCount}} rows.",
+      "rerun": "Query re-ran successfully.",
+      "unknown": "unknown"
+   },
+   "errors": {
+      "createSessionFailed": "Failed to create session",
+      "sessionNotFoundForInit": "Session not found for initialization",
+      "initializeSessionFailed": "Failed to initialize session",
+      "refreshSessionsFailed": "Failed to refresh sessions",
+      "closeSessionFailed": "Failed to close session",
+      "executionFailedTitle": "Query Execution Failed",
+      "executionFailed": "Query execution failed",
+      "executionErrorTitle": "Query Execution Error",
+      "unexpectedExecutionError": "An unexpected error occurred while executing the query",
+      "projectAndSessionRequired": "Project ID and Session ID are required"
+   },
+   "sessions": {
+      "defaultName": "Session {{date}}"
+   },
+   "sqlEditor": {
+      "placeholder": "-- Enter your SQL query here\nSELECT * FROM table_name LIMIT 100;"
+   }
+}

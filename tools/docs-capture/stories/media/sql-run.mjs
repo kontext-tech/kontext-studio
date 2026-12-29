@@ -8,6 +8,11 @@ import { blockIds } from "../../fixtures/notebooks.mjs";
  * the new run starts.
  */
 export default {
+   translations: {
+      "zh-CN": {
+         caption: "在完整编辑器中打开 SQL 块，运行查询并查看结果，无需离开笔记本。"
+      }
+   },
    id: "media:sql-run",
    kind: "media",
    page: "05-work-with-notebooks",

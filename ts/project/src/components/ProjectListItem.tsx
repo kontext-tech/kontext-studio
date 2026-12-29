@@ -1,4 +1,5 @@
 import { UserAvatarById } from "@kontext-tech/identity";
+import { useTranslation } from "@kontext-tech/i18n";
 import {
    ArrowRightOutlined,
    CheckOutlined,
@@ -29,6 +30,7 @@ const ProjectListItem: React.FC<ProjectListItemProps> = ({
    showSelect = true
 }) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("projects");
    const actionButtons = [];
 
    const isChatEnabled = project.configuration?.features?.includes(
@@ -36,7 +38,7 @@ const ProjectListItem: React.FC<ProjectListItemProps> = ({
    );
    if (isChatEnabled && onOpenChat) {
       actionButtons.push(
-         <Tooltip key="chat" title="New Chat">
+         <Tooltip key="chat" title={t("list.newChat")}>
             <Button
                type="text"
                icon={<PlusOutlined />}
@@ -52,7 +54,7 @@ const ProjectListItem: React.FC<ProjectListItemProps> = ({
 
    if (onOpenSettings) {
       actionButtons.push(
-         <Tooltip key="settings" title="Project Settings">
+         <Tooltip key="settings" title={t("settings.title")}>
             <Button
                type="text"
                icon={<SettingOutlined />}
@@ -74,10 +76,10 @@ const ProjectListItem: React.FC<ProjectListItemProps> = ({
                type="text"
                icon={<CheckOutlined />}
                style={{ color: token.colorPrimary }}
-               title="Current project"
+               title={t("list.currentProject")}
             />
          ) : (
-            <Tooltip key="select" title="Select project">
+            <Tooltip key="select" title={t("list.selectProject")}>
                <Button
                   type="primary"
                   ghost
@@ -117,7 +119,7 @@ const ProjectListItem: React.FC<ProjectListItemProps> = ({
                userId={project.ownerId}
                size="default"
                showTooltip
-               tooltipText="Project Owner"
+               tooltipText={t("list.owner")}
             />
          )}
          <Flex vertical flex={1} gap="small">
@@ -132,7 +134,8 @@ const ProjectListItem: React.FC<ProjectListItemProps> = ({
                         }}
                      >
                         <div style={{ marginTop: "4px" }}>
-                           <strong>Code:</strong> {project.projectCode}
+                           <strong>{t("list.code")}</strong>{" "}
+                           {project.projectCode}
                         </div>
                         {project.projectDescription && (
                            <div style={{ marginTop: "4px" }}>

@@ -1,0 +1,178 @@
+{
+   "filters": {
+      "title": "筛选",
+      "searchPlaceholder": "搜索项目…",
+      "reset": "重置"
+   },
+   "createModal": {
+      "title": "创建新项目",
+      "createButton": "创建项目",
+      "success": "项目创建成功",
+      "failed": "创建项目失败",
+      "advanced": "高级"
+   },
+   "form": {
+      "projectName": "项目名称",
+      "projectNameRequired": "请输入项目名称",
+      "projectNameRequiredForDetails": "请输入项目名称",
+      "projectNameMax1024": "项目名称不能超过 1024 个字符",
+      "projectNameMax100": "项目名称不能超过 100 个字符",
+      "projectNamePlaceholder": "输入项目名称",
+      "descriptionOptional": "描述（可选）",
+      "projectDescription": "项目描述",
+      "descriptionMax2048": "描述不能超过 2048 个字符",
+      "descriptionMax500": "描述不能超过 500 个字符",
+      "descriptionPlaceholder": "输入项目描述",
+      "descriptionPlaceholderDetails": "输入项目描述",
+      "projectCode": "项目代码",
+      "projectCodeHelp": "根据名称自动生成。用于 URL，必须唯一；仅可包含字母、数字和连字符。",
+      "projectCodeMax": "项目代码不能超过 64 个字符",
+      "projectCodePattern": "项目代码只能包含字母、数字和连字符",
+      "saveChanges": "保存更改"
+   },
+   "details": {
+      "notFound": "未找到项目",
+      "updated": "项目设置更新成功",
+      "updateFailed": "更新项目失败"
+   },
+   "list": {
+      "newChat": "新建对话",
+      "currentProject": "当前项目",
+      "selectProject": "选择项目",
+      "owner": "项目所有者",
+      "code": "代码："
+   },
+   "selector": {
+      "selectProject": "选择项目",
+      "selectProjectAction": "选择项目",
+      "switchProject": "切换项目",
+      "switchProjectFrom": "从 {{name}} 切换项目",
+      "noProjects": "未找到项目"
+   },
+   "settings": {
+      "title": "项目设置"
+   },
+   "errors": {
+      "fetchProject": "加载项目失败",
+      "loadProjects": "加载项目列表失败",
+      "noProject": "没有可检查的项目",
+      "loadProjectFiles": "加载项目文件失败",
+      "loadDataSources": "加载数据源失败"
+   },
+   "actor": {
+      "unknown": "未知"
+   },
+   "dataSources": {
+      "title": "数据源",
+      "description": "连接数据库，并让架构随时可用于对话。",
+      "subtitle": "内置湖仓始终可用。外部数据源可以验证、同步、编辑或移除。",
+      "new": "新建数据源",
+      "empty": "还没有数据源。",
+      "createFirst": "创建您的第一个数据源",
+      "emptyForProvider": "此提供商还没有数据源。",
+      "partialUnavailable": "部分数据源详情不可用",
+      "noProviders": "没有可用的数据源提供商",
+      "noProvidersDescription": "此部署中没有可用的数据源类型。",
+      "latestIssue": "最新问题",
+      "validate": "验证",
+      "syncNow": "立即同步",
+      "hostNotConfigured": "未配置主机",
+      "validatedAgo": "已验证 {{time}}",
+      "syncedAgo": "已同步 {{time}}",
+      "fieldRequired": "请填写{{field}}",
+      "tabs": {
+         "all": "全部数据源（{{count}}）",
+         "provider": "{{provider}}（{{count}}）"
+      },
+      "readiness": {
+         "ready": "就绪",
+         "disabled": "已停用",
+         "queued": "排队中",
+         "syncing": "同步中",
+         "failed": "失败",
+         "notSynced": "未同步"
+      },
+      "readinessDescriptions": {
+         "ready": "可在对话中使用。",
+         "disabled": "此数据源已停用。",
+         "queued": "初始同步正在排队。",
+         "running": "元数据同步进行中。",
+         "failed": "最新同步失败。",
+         "notSynced": "请先运行同步，再在对话中使用此数据源。"
+      },
+      "errors": {
+         "load": "加载数据源失败。",
+         "save": "保存数据源失败。",
+         "grantAccess": "授予访问权限失败。",
+         "validate": "验证数据源失败。",
+         "sync": "同步数据源失败。",
+         "delete": "删除数据源失败。"
+      },
+      "toasts": {
+         "savedExternal": "数据源已保存，初始同步已在后台开始。",
+         "updated": "数据源已更新",
+         "created": "数据源已创建",
+         "deleted": "数据源已删除",
+         "accessGranted": "已授予对 {{path}} 的访问权限",
+         "validationStatus": "验证状态：{{status}}。",
+         "syncStatus": "同步{{status}}，已刷新 {{count}} 个实体。"
+      },
+      "managedStorageConfirm": {
+         "title": "允许访问 Kontext 自身的数据文件夹？",
+         "content": "{{path}} 包含 Kontext 的托管存储及其配置、数据库和凭据。Kontext 将能够读写此文件夹中的所有内容。",
+         "ok": "仍然允许"
+      },
+      "deleteConfirm": {
+         "title": "删除 {{name}}？",
+         "content": "这将移除此项目已保存的数据源及其同步的元数据。"
+      },
+      "modal": {
+         "editTitle": "编辑数据源",
+         "newTitle": "新建数据源",
+         "createButton": "创建数据源"
+      },
+      "pathDenied": {
+         "title": "此路径不在 Kontext 的允许范围内",
+         "outside": "位于托管存储文件夹之外，无法读取。",
+         "allowFile": "允许访问此文件",
+         "allowFolder": "允许访问文件夹 {{folder}}"
+      },
+      "form": {
+         "provider": "提供商",
+         "selectProvider": "请选择提供商",
+         "displayName": "显示名称",
+         "displayNameRequired": "请输入数据源名称",
+         "enabled": "已启用",
+         "description": "描述",
+         "authentication": "身份验证",
+         "secretValue": "密钥值",
+         "secretValueKeep": "可选。留空可保留已存储的密码或令牌。",
+         "secretValueProvide": "可选。提供要与此数据源一起存储的密码或令牌。",
+         "secretReference": "密钥引用",
+         "secretReferenceHelp": "可选。如果您的部署通过引用解析密钥，请使用此项。"
+      },
+      "secret": {
+         "titleReplacing": "保存后，存储的密钥将被新值替换。",
+         "titleStored": "此数据源已存储密钥。",
+         "titleMissing": "此数据源尚未存储密钥。",
+         "descriptionReplacing": "保存时，新的密码或令牌将替换当前值。",
+         "descriptionStored": "将“密钥值”留空可保留已存储的密码或令牌。仅在需要替换时输入新值。",
+         "descriptionMissing": "如果此数据源需要密码，请在验证前输入密钥值。"
+      },
+      "authType": {
+         "default": "默认",
+         "secret": "密钥",
+         "none": "无"
+      },
+      "fields": {
+         "databasePath": "数据库路径",
+         "defaultNamespace": "默认命名空间",
+         "host": "主机",
+         "port": "端口",
+         "database": "数据库",
+         "username": "用户名",
+         "serviceName": "服务名称",
+         "instanceName": "实例名称"
+      }
+   }
+}

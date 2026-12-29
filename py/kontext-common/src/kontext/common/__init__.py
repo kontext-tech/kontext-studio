@@ -36,6 +36,14 @@ _EXPORTS: dict[str, str] = {
     "KontextError": "exceptions",
     "NotFoundError": "exceptions",
     "UnauthorizedError": "exceptions",
+    # localization
+    "DEFAULT_LOCALE": "i18n",
+    "SUPPORTED_LOCALES": "i18n",
+    "localize_message": "i18n",
+    "localize_title": "i18n",
+    "match_locale": "i18n",
+    "negotiate_locale": "i18n",
+    "normalize_locale": "i18n",
     # cross-cutting infrastructure
     "configure_structured_logging": "logging",
     "IQueueClient": "messaging",
@@ -89,6 +97,15 @@ if TYPE_CHECKING:
         KontextError,
         NotFoundError,
         UnauthorizedError,
+    )
+    from .i18n import (
+        DEFAULT_LOCALE,
+        SUPPORTED_LOCALES,
+        localize_message,
+        localize_title,
+        match_locale,
+        negotiate_locale,
+        normalize_locale,
     )
     from .jobs.trigger_actor import (
         agent_actor,

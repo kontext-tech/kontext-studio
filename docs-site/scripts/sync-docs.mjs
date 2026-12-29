@@ -16,45 +16,105 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { homeStrings } from "../i18n.mjs";
 import {
    cleanUserGuideSlug,
    developerDocs,
    developerPagesByGroup,
    docsPreview,
+   guideIndexMeta,
    publishedUserGuidePages,
-   repoUrl
+   repoUrl,
+   userGuidePageMeta
 } from "../site-manifest.mjs";
+import {
+   DEFAULT_GUIDE_LOCALE,
+   GUIDE_LOCALES
+} from "../../tools/docs-capture/locales.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const siteRoot = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(siteRoot, "..");
 const docsRoot = path.join(repoRoot, "docs");
 const contentRoot = path.join(siteRoot, "src", "content", "docs");
-const PREVIEW_BANNER =
-   "Preview: Kontext Studio launches soon. Install commands will work once the package is published.";
 
-const entries = [
-   {
-      source: path.join(docsRoot, "user-guide", "README.md"),
-      route: "user-guide",
+function guideDirFor(locale) {
+   return path.join(docsRoot, ...locale.sourceDir.split("/"));
+}
+
+function buildEntries() {
+   const entries = [];
+   const englishGuideDir = guideDirFor(DEFAULT_GUIDE_LOCALE);
+   const englishIndex = guideIndexMeta(DEFAULT_GUIDE_LOCALE);
+
+   entries.push({
+      locale: DEFAULT_GUIDE_LOCALE,
+      source: path.join(englishGuideDir, "README.md"),
+      route: DEFAULT_GUIDE_LOCALE.routePrefix,
       index: true,
-      title: "User guide",
-      description:
-         "Install Kontext, set up a profile, and work with projects, data sources, notebooks, and chats."
-   },
-   ...publishedUserGuidePages.map((page) => ({
-      source: path.join(docsRoot, "user-guide", `${page.slug}.md`),
-      route: `user-guide/${cleanUserGuideSlug(page.slug)}`,
-      title: page.title,
-      description: page.summary
-   })),
-   ...developerDocs.map((doc) => ({
-      source: path.join(docsRoot, doc.source),
-      route: doc.route,
-      title: doc.title,
-      description: doc.description
-   }))
-];
+      title: englishIndex.title,
+      description: englishIndex.description
+   });
+
+   for (const page of publishedUserGuidePages) {
+      entries.push({
+         locale: DEFAULT_GUIDE_LOCALE,
+         source: path.join(englishGuideDir, `${page.slug}.md`),
+         route: `${DEFAULT_GUIDE_LOCALE.routePrefix}/${cleanUserGuideSlug(page.slug)}`,
+         title: page.title,
+         description: page.summary
+      });
+   }
+
+   for (const doc of developerDocs) {
+      entries.push({
+         locale: DEFAULT_GUIDE_LOCALE,
+         source: path.join(docsRoot, doc.source),
+         route: doc.route,
+         title: doc.title,
+         description: doc.description
+      });
+   }
+
+   for (const locale of GUIDE_LOCALES) {
+      if (locale.id === DEFAULT_GUIDE_LOCALE.id) {
+         continue;
+      }
+
+      const localeGuideDir = guideDirFor(locale);
+      const localeIndex = guideIndexMeta(locale);
+      const indexSource = path.join(localeGuideDir, "README.md");
+      if (fs.existsSync(indexSource)) {
+         entries.push({
+            locale,
+            source: indexSource,
+            route: locale.routePrefix,
+            index: true,
+            title: localeIndex.title,
+            description: localeIndex.description
+         });
+      }
+
+      for (const page of publishedUserGuidePages) {
+         const source = path.join(localeGuideDir, `${page.slug}.md`);
+         if (!fs.existsSync(source)) {
+            continue;
+         }
+         const meta = userGuidePageMeta(page, locale);
+         entries.push({
+            locale,
+            source,
+            route: `${locale.routePrefix}/${cleanUserGuideSlug(page.slug)}`,
+            title: meta.title,
+            description: meta.summary
+         });
+      }
+   }
+
+   return entries;
+}
+
+const entries = buildEntries();
 
 const routeBySource = new Map(
    entries.map((entry) => [path.resolve(entry.source), entry.route])
@@ -78,6 +138,21 @@ function stripCaptureMarkers(body) {
    );
 }
 
+function escapeHtml(value) {
+   return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+}
+
+const HOME_TOPIC_SLUGS = [
+   "01-install-and-start",
+   "03-connect-a-data-source",
+   "05-work-with-notebooks",
+   "08-chat-with-an-agent"
+];
+
 function relativeRoute(fromRoute, toRoute) {
    // Starlight serves pages at trailing-slash URLs, so a page route is also
    // the directory relative links resolve from.
@@ -87,7 +162,25 @@ function relativeRoute(fromRoute, toRoute) {
    return url.endsWith("/") ? url : `${url}/`;
 }
 
-function rewriteTarget(sourceFile, sourceRoute, href) {
+function fallbackLocalizedRoute(target, locale) {
+   if (locale.id === DEFAULT_GUIDE_LOCALE.id) {
+      return undefined;
+   }
+
+   const localeGuideDir = guideDirFor(locale);
+   const englishGuideDir = guideDirFor(DEFAULT_GUIDE_LOCALE);
+   const relativeTarget = path.relative(localeGuideDir, target);
+   if (
+      relativeTarget.startsWith("..") ||
+      path.isAbsolute(relativeTarget)
+   ) {
+      return undefined;
+   }
+
+   return routeBySource.get(path.resolve(englishGuideDir, relativeTarget));
+}
+
+function rewriteTarget(sourceFile, sourceRoute, href, locale) {
    if (
       href.startsWith("http://") ||
       href.startsWith("https://") ||
@@ -105,7 +198,8 @@ function rewriteTarget(sourceFile, sourceRoute, href) {
    }
 
    const target = path.resolve(path.dirname(sourceFile), pathname);
-   const route = routeBySource.get(target);
+   const route =
+      routeBySource.get(target) ?? fallbackLocalizedRoute(target, locale);
    if (route) {
       return `${relativeRoute(sourceRoute, route)}${hash}`;
    }
@@ -131,11 +225,16 @@ function rewriteTarget(sourceFile, sourceRoute, href) {
    return href;
 }
 
-function rewriteLinks(sourceFile, sourceRoute, body) {
+function rewriteLinks(sourceFile, sourceRoute, body, locale) {
    return body.replace(
       /(?<!!)\[([^\]]*)\]\(([^)\s]+)(\s+"[^"]*")?\)/g,
       (match, text, href, title = "") => {
-         const rewritten = rewriteTarget(sourceFile, sourceRoute, href);
+         const rewritten = rewriteTarget(
+            sourceFile,
+            sourceRoute,
+            href,
+            locale
+         );
          if (rewritten === null) {
             return text;
          }
@@ -162,7 +261,8 @@ function writeEntry(entry) {
    const body = rewriteLinks(
       entry.source,
       entry.route,
-      stripCaptureMarkers(stripLeadingTitle(raw))
+      stripCaptureMarkers(stripLeadingTitle(raw)),
+      entry.locale
    );
    const target = path.join(
       contentRoot,
@@ -172,99 +272,152 @@ function writeEntry(entry) {
    fs.writeFileSync(target, `${frontmatter(entry)}${body.trimEnd()}\n`);
 }
 
-function writeHomePage() {
-   const primaryAction = docsPreview
-      ? { text: "Read the user guide", link: "user-guide/" }
-      : { text: "Get started", link: "user-guide/install-and-start/" };
+function writeHomePage(locale) {
+   const strings = homeStrings(locale);
+   const actions = docsPreview
+      ? [
+           {
+              text: strings.readUserGuide,
+              link: "user-guide/",
+              icon: "right-arrow",
+              variant: "primary"
+           }
+        ]
+      : [
+           {
+              text: strings.getStarted,
+              link: "user-guide/install-and-start/",
+              icon: "right-arrow",
+              variant: "primary"
+           },
+           {
+              text: strings.userGuide,
+              link: "user-guide/",
+              icon: "open-book",
+              variant: "secondary"
+           }
+        ];
+   const actionsYaml = actions
+      .map(
+         (action) =>
+            `    - text: ${JSON.stringify(action.text)}\n      link: ${action.link}\n      icon: ${action.icon}\n      variant: ${action.variant}`
+      )
+      .join("\n");
    const connectHref = docsPreview
       ? "user-guide/"
       : "user-guide/install-and-start/";
    const banner = docsPreview
-      ? `banner:\n  content: ${JSON.stringify(PREVIEW_BANNER)}\n`
+      ? `banner:\n  content: ${JSON.stringify(strings.previewBanner)}\n`
       : "";
 
+   const topics = HOME_TOPIC_SLUGS.map((slug) =>
+      publishedUserGuidePages.find((page) => page.slug === slug)
+   ).filter(Boolean);
+   const topicLinks = topics
+      .map((page) => {
+         const meta = userGuidePageMeta(page, locale);
+         return `      <a class="home-topic" href="user-guide/${cleanUserGuideSlug(page.slug)}/">
+         <strong>${escapeHtml(meta.title)}</strong>
+         <span>${escapeHtml(meta.summary)}</span>
+      </a>`;
+      })
+      .join("\n");
+
    const body = `---
-title: Home
-description: "Kontext Studio is an open-source, local-first AI analyst for sensitive data. Ask questions and inspect or re-run the SQL, Python, charts, and notebooks behind every answer."
+title: ${JSON.stringify(strings.pageTitle)}
+description: ${JSON.stringify(strings.description)}
 ${banner}template: splash
 hero:
-  title: Kontext Studio Docs
-  tagline: Open-source, local-first AI analysis for sensitive data. Ask your data. Keep the proof.
+  title: ${JSON.stringify(strings.heroTitle)}
+  tagline: ${JSON.stringify(strings.tagline)}
   actions:
-    - text: ${primaryAction.text}
-      link: ${primaryAction.link}
-      icon: right-arrow
-      variant: primary
-    - text: Developer guide
-      link: develop/
-      icon: open-book
-      variant: secondary
-    - text: Product overview
-      link: https://kontext.tech/
-      variant: minimal
+${actionsYaml}
 ---
 
 <div class="home-shell">
-  <figure class="home-demo">
-    <div class="home-demo-frame">
-      <div class="home-demo-chrome" aria-hidden="true">
-        <span class="home-demo-dot"></span>
-        <span class="home-demo-dot"></span>
-        <span class="home-demo-dot"></span>
-        <span class="home-demo-address"></span>
-      </div>
-      <video
-        id="home-demo-video"
-        src="media/map-notebook-light.mp4"
-        poster="media/map-notebook-light-poster.png"
-        data-light-src="media/map-notebook-light.mp4"
-        data-dark-src="media/map-notebook-dark.mp4"
-        data-light-poster="media/map-notebook-light-poster.png"
-        data-dark-poster="media/map-notebook-dark-poster.png"
-        width="1200"
-        height="900"
-        autoplay
-        loop
-        muted
-        playsinline
-        aria-label="A chat answer beside the notebook and map chart it produced"
-      ></video>
-      <img
-        id="home-demo-poster"
-        src="media/map-notebook-light-poster.png"
-        data-light-src="media/map-notebook-light-poster.png"
-        data-dark-src="media/map-notebook-dark-poster.png"
-        alt="A chat answer beside the notebook and map chart it produced"
-        class="home-demo-poster"
-        width="1200"
-        height="900"
-      />
-    </div>
-    <figcaption>Run a query, refine it in Python, and chart the result as a color-coded map of Australian regions.</figcaption>
-  </figure>
-
-  <section class="home-quickstart" aria-labelledby="home-quickstart-title">
-    <div class="home-quickstart-copy">
-      <span class="home-eyebrow">Quick start</span>
-      <h2 id="home-quickstart-title">Run it on your machine in two commands.</h2>
-      <p>Install from PyPI, start the local server, and open the workspace. Your files, project database, and kernels stay on your machine.</p>
-      <a class="home-button" href="${connectHref}">Read the install guide</a>
-    </div>
-    <div class="home-terminal" aria-label="Terminal commands">
-      <div class="home-terminal-bar" aria-hidden="true">
-        <span></span><span></span><span></span>
-      </div>
-      <pre><code><span class="home-terminal-prompt">$</span> uv tool install kontext-studio
+  <div class="home-start">
+    <section class="home-quickstart" aria-labelledby="home-quickstart-title">
+      <h2 id="home-quickstart-title">${escapeHtml(strings.quickstartTitle)}</h2>
+      <p>${escapeHtml(strings.quickstartBody)}</p>
+      <div class="home-terminal" aria-label=${JSON.stringify(strings.terminalAria)}>
+        <div class="home-terminal-bar" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <pre><code><span class="home-terminal-prompt">$</span> uv tool install kontext-studio
 <span class="home-terminal-prompt">$</span> kontext serve</code></pre>
+      </div>
+      <a class="home-button" href="${connectHref}">${escapeHtml(strings.installGuide)}</a>
+    </section>
+    <section class="home-paths" aria-labelledby="home-paths-title">
+      <h2 id="home-paths-title">${escapeHtml(strings.docsTitle)}</h2>
+      <div class="home-path-list">
+        <a class="home-path" href="user-guide/">
+          <strong>${escapeHtml(strings.userGuide)}</strong>
+          <span>${escapeHtml(strings.userGuideDesc)}</span>
+        </a>
+        <a class="home-path" href="develop/">
+          <strong>${escapeHtml(strings.developerGuide)}</strong>
+          <span>${escapeHtml(strings.developerGuideDesc)}</span>
+        </a>
+        <a class="home-path" href="${escapeHtml(strings.productOverviewUrl)}">
+          <strong>${escapeHtml(strings.productOverview)}</strong>
+          <span>${escapeHtml(strings.productOverviewDesc)}</span>
+        </a>
+      </div>
+    </section>
+  </div>
+  <section class="home-topics" aria-labelledby="home-topics-title">
+    <div class="home-section-head">
+      <h2 id="home-topics-title">${escapeHtml(strings.topicsTitle)}</h2>
+      <p>${escapeHtml(strings.topicsDescription)}</p>
+    </div>
+    <div class="home-topic-grid">
+${topicLinks}
     </div>
   </section>
-
-  <nav class="home-links" aria-label="Documentation">
-    <a class="home-link" href="user-guide/">User guide <span aria-hidden="true">→</span></a>
-    <a class="home-link" href="develop/">Developer guide <span aria-hidden="true">→</span></a>
-    <a class="home-link" href="https://kontext.tech/">Product overview <span aria-hidden="true">→</span></a>
-  </nav>
-
+  <section class="home-demo" aria-labelledby="home-demo-title">
+    <div class="home-section-head">
+      <h2 id="home-demo-title">${escapeHtml(strings.demoTitle)}</h2>
+      <p>${escapeHtml(strings.demoDescription)}</p>
+    </div>
+    <figure>
+      <div class="home-demo-frame">
+        <div class="home-demo-chrome" aria-hidden="true">
+          <span class="home-demo-dot"></span>
+          <span class="home-demo-dot"></span>
+          <span class="home-demo-dot"></span>
+          <span class="home-demo-address"></span>
+        </div>
+        <video
+          id="home-demo-video"
+          src="/media/map-notebook-light.mp4"
+          poster="/media/map-notebook-light-poster.png"
+          data-light-src="/media/map-notebook-light.mp4"
+          data-dark-src="/media/map-notebook-dark.mp4"
+          data-light-poster="/media/map-notebook-light-poster.png"
+          data-dark-poster="/media/map-notebook-dark-poster.png"
+          width="1200"
+          height="900"
+          autoplay
+          loop
+          muted
+          playsinline
+          aria-label=${JSON.stringify(strings.videoAlt)}
+        ></video>
+        <img
+          id="home-demo-poster"
+          src="/media/map-notebook-light-poster.png"
+          data-light-src="/media/map-notebook-light-poster.png"
+          data-dark-src="/media/map-notebook-dark-poster.png"
+          alt=${JSON.stringify(strings.videoAlt)}
+          class="home-demo-poster"
+          width="1200"
+          height="900"
+        />
+      </div>
+      <figcaption>${escapeHtml(strings.demoCaption)}</figcaption>
+    </figure>
+  </section>
 </div>
 
 <script>
@@ -306,7 +459,12 @@ hero:
 </script>
 `;
 
-   fs.writeFileSync(path.join(contentRoot, "index.md"), body);
+   const targetDir =
+      locale.id === DEFAULT_GUIDE_LOCALE.id
+         ? contentRoot
+         : path.join(contentRoot, locale.starlightKey);
+   fs.mkdirSync(targetDir, { recursive: true });
+   fs.writeFileSync(path.join(targetDir, "index.md"), body);
 }
 
 function writeDeveloperIndex() {
@@ -348,9 +506,28 @@ function writeDeveloperIndex() {
 }
 
 function copyAssets() {
-   const source = path.join(docsRoot, "user-guide", "assets");
-   const target = path.join(contentRoot, "user-guide", "assets");
-   fs.cpSync(source, target, { recursive: true });
+   const englishAssets = path.join(
+      guideDirFor(DEFAULT_GUIDE_LOCALE),
+      "assets"
+   );
+
+   for (const locale of GUIDE_LOCALES) {
+      const target = path.join(
+         contentRoot,
+         ...locale.routePrefix.split("/"),
+         "assets"
+      );
+      // Localized pages reuse the English screenshots until localized assets
+      // are captured; per-locale assets overlay the fallback copies.
+      fs.cpSync(englishAssets, target, { recursive: true });
+      if (locale.id === DEFAULT_GUIDE_LOCALE.id) {
+         continue;
+      }
+      const localizedAssets = path.join(guideDirFor(locale), "assets");
+      if (fs.existsSync(localizedAssets)) {
+         fs.cpSync(localizedAssets, target, { recursive: true });
+      }
+   }
 }
 
 fs.rmSync(contentRoot, { recursive: true, force: true });
@@ -365,7 +542,9 @@ for (const entry of entries) {
    writeEntry(entry);
 }
 
-writeHomePage();
+for (const locale of GUIDE_LOCALES) {
+   writeHomePage(locale);
+}
 writeDeveloperIndex();
 copyAssets();
 

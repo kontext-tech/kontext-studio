@@ -8,6 +8,21 @@
  * Runs before `POST /setup` (stage `unconfigured`).
  */
 export default {
+   translations: {
+      "zh-CN": {
+         steps: {
+            "setup-page": {
+               caption: "首次启动时，Kontext 会打开设置页面以创建您的本地个人资料。"
+            },
+            "profile": {
+               caption: "输入名、可选的姓以及电子邮箱地址。"
+            },
+            "finish": {
+               caption: "选择 **创建本地个人资料**。Kontext 会将个人资料保存在这台机器上，并为您登录。"
+            },
+         }
+      }
+   },
    id: "flow:first-run",
    page: "01-install-and-start",
    stage: "unconfigured",

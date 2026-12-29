@@ -1,4 +1,5 @@
 import { BugOutlined, ReloadOutlined } from "@kontext-tech/icons";
+import { translate, useTranslation } from "@kontext-tech/i18n";
 import { Alert, Button, Typography } from "antd";
 import React, { type ErrorInfo } from "react";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
@@ -14,37 +15,50 @@ interface BlockErrorBoundaryProps {
    showDetails?: boolean;
 }
 
+const getBlockTypeLabel = (blockType?: string): string => {
+   if (!blockType) {
+      return translate("notebook", "errors.blockFallback");
+   }
+
+   return translate("notebook", `errors.blockTypes.${blockType}`, {
+      defaultValue: blockType
+   });
+};
+
 const getErrorMessage = (error: unknown, blockType?: string): string => {
-   if (!error) return "An unexpected error occurred";
+   if (!error) {
+      return translate("notebook", "errors.unexpected");
+   }
 
    const message = error instanceof Error ? error.message : String(error);
+   const blockTypeLabel = getBlockTypeLabel(blockType);
 
    // Provide user-friendly messages for common errors
    if (message.includes("Maximum update depth exceeded")) {
-      return `This ${
-         blockType || "block"
-      } encountered a rendering loop. Please check your configuration.`;
+      return translate("notebook", "errors.renderingLoop", {
+         blockType: blockTypeLabel
+      });
    }
 
    if (message.includes("Cannot read properties of undefined")) {
-      return `This ${
-         blockType || "block"
-      } is missing required data. Please reconfigure it.`;
+      return translate("notebook", "errors.missingData", {
+         blockType: blockTypeLabel
+      });
    }
 
    if (message.includes("Network")) {
-      return `Network error occurred while loading this ${
-         blockType || "block"
-      }.`;
+      return translate("notebook", "errors.network", {
+         blockType: blockTypeLabel
+      });
    }
 
    if (process.env.NODE_ENV === "development") {
       return message;
    }
 
-   return `This ${
-      blockType || "block"
-   } encountered an error and cannot be displayed.`;
+   return translate("notebook", "errors.generic", {
+      blockType: blockTypeLabel
+   });
 };
 
 const BlockErrorBoundaryFallback: React.FC<
@@ -57,9 +71,10 @@ const BlockErrorBoundaryFallback: React.FC<
    error,
    resetErrorBoundary,
    blockId,
-   blockType = "block",
+   blockType,
    showDetails: showDetailsProp
 }) => {
+   const { t } = useTranslation("notebook");
    const errorMessage = getErrorMessage(error, blockType);
    const showDetails =
       showDetailsProp || process.env.NODE_ENV === "development";
@@ -68,7 +83,7 @@ const BlockErrorBoundaryFallback: React.FC<
       <Alert
          icon={<BugOutlined />}
          type="error"
-         message={`Block Error (ID: ${blockId})`}
+         message={t("errors.blockTitle", { id: String(blockId) })}
          description={
             <div>
                <Paragraph
@@ -105,7 +120,7 @@ const BlockErrorBoundaryFallback: React.FC<
                      icon={<ReloadOutlined />}
                      onClick={resetErrorBoundary}
                   >
-                     Retry
+                     {t("errors.retry")}
                   </Button>
                </div>
             </div>

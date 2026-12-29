@@ -1,4 +1,5 @@
 import type { Chart } from "@ant-design/plots";
+import { useTranslation } from "@kontext-tech/i18n";
 import type { TabularData } from "@kontext-tech/schema";
 import { Alert, Card, Empty, Space, Spin, Typography, theme } from "antd";
 import React, { useState } from "react";
@@ -92,24 +93,28 @@ export interface ChartFactoryProps {
  */
 const ValidationErrors: React.FC<{ errors: Array<{ message?: string }> }> = ({
    errors
-}) => (
-   <Alert
-      type="error"
-      showIcon
-      title="Chart Configuration Errors"
-      description={
-         <ul style={{ margin: 0, paddingLeft: "20px" }}>
-            {errors.map((error, idx) => (
-               <li key={idx}>
-                  <Text type="danger">
-                     {error.message || "Unknown validation error"}
-                  </Text>
-               </li>
-            ))}
-         </ul>
-      }
-   />
-);
+}) => {
+   const { t } = useTranslation("chart");
+
+   return (
+      <Alert
+         type="error"
+         showIcon
+         title={t("factory.configErrors")}
+         description={
+            <ul style={{ margin: 0, paddingLeft: "20px" }}>
+               {errors.map((error, idx) => (
+                  <li key={idx}>
+                     <Text type="danger">
+                        {error.message || t("factory.unknownValidationError")}
+                     </Text>
+                  </li>
+               ))}
+            </ul>
+         }
+      />
+   );
+};
 
 /**
  * ChartFactory component that creates chart components dynamically with schema validation
@@ -125,6 +130,7 @@ export const ChartFactory: React.FC<ChartFactoryProps> = ({
    extra
 }) => {
    const { token } = useToken();
+   const { t } = useTranslation("chart");
    const [chartInstance, setChartInstance] = useState<Chart | null>(null);
 
    // Schema validation - validate before rendering
@@ -142,9 +148,12 @@ export const ChartFactory: React.FC<ChartFactoryProps> = ({
          <ValidationErrors
             errors={[
                {
-                  message: `Configuration conversion error: ${
-                     error instanceof Error ? error.message : "Unknown error"
-                  }`
+                  message: t("factory.conversionError", {
+                     message:
+                        error instanceof Error
+                           ? error.message
+                           : t("factory.unknownError")
+                  })
                }
             ]}
          />
@@ -157,7 +166,7 @@ export const ChartFactory: React.FC<ChartFactoryProps> = ({
          <div className={className}>
             <div style={{ textAlign: "center", padding: "20px" }}>
                <Spin size="large" />
-               <div style={{ marginTop: 8 }}>Loading chart...</div>
+               <div style={{ marginTop: 8 }}>{t("factory.loadingChart")}</div>
             </div>
          </div>
       );
@@ -172,7 +181,7 @@ export const ChartFactory: React.FC<ChartFactoryProps> = ({
       return (
          <Card className={className} style={getChartCardStyle(token)}>
             <Empty
-               description="No data available for chart"
+               description={t("factory.noData")}
                image={Empty.PRESENTED_IMAGE_SIMPLE}
                style={getEmptyStateStyle(token)}
             />
@@ -210,7 +219,9 @@ export const ChartFactory: React.FC<ChartFactoryProps> = ({
          <ValidationErrors
             errors={[
                {
-                  message: `Unsupported chart type: ${config.chartType}`
+                  message: t("factory.unsupportedChartType", {
+                     chartType: config.chartType
+                  })
                }
             ]}
          />

@@ -4,8 +4,14 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { manifest } from "../manifest.mjs";
+import {
+   DEFAULT_GUIDE_LOCALE,
+   GUIDE_LOCALES,
+   localizedGuidePageFile,
+   localizedStepCaption
+} from "../locales.mjs";
 import { pages } from "../pages.mjs";
-import { guideDir, repoRoot, toolsDir } from "./paths.mjs";
+import { repoRoot, toolsDir } from "./paths.mjs";
 
 export const MARKER = /<!-- docs:capture ([\w-]+)(?:#(\d+))?(?: hash=([0-9a-f]+))? -->\n([\s\S]*?)<!-- \/docs:capture -->/g;
 
@@ -55,8 +61,8 @@ export function markdownFiles(dir) {
    return walkFiles(dir, (file) => file.endsWith(".md"));
 }
 
-export function readPage(slug) {
-   const file = path.join(guideDir, `${slug}.md`);
+export function readPage(slug, locale = DEFAULT_GUIDE_LOCALE) {
+   const file = localizedGuidePageFile(locale, slug);
    if (!fs.existsSync(file)) return null;
    return fs.readFileSync(file, "utf8");
 }
@@ -76,14 +82,19 @@ export function captionText(caption) {
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
 }
 
-export function renderSteps(story, steps, { extension = "png" } = {}) {
+export function renderSteps(
+   story,
+   steps,
+   { extension = "png", locale = DEFAULT_GUIDE_LOCALE } = {}
+) {
    const lines = [];
    let index = 1;
    for (const step of steps) {
-      lines.push(`${index}. ${step.caption}`);
+      const caption = localizedStepCaption(step.story ?? story, step, locale);
+      lines.push(`${index}. ${caption}`);
       if (step.shot !== false) {
          const image = imagePath(story.page, step.imageId ?? step.id, extension);
-         const alt = captionText(step.caption);
+         const alt = captionText(caption);
          lines.push(`   ![${alt}](${image})`);
       }
       index += 1;
@@ -224,6 +235,86 @@ export function validateStories(stories) {
             problems.push(`${story.source}: step ${step.id} is missing a caption.`);
          }
       }
+      if (story.translations !== undefined) {
+         if (
+            !story.translations ||
+            typeof story.translations !== "object" ||
+            Array.isArray(story.translations)
+         ) {
+            problems.push(
+               `${story.source}: translations must be an object keyed by locale language.`
+            );
+         } else {
+            for (const [localeKey, translation] of Object.entries(
+               story.translations
+            )) {
+               if (
+                  !GUIDE_LOCALES.some(
+                     (locale) =>
+                        locale.lang === localeKey || locale.id === localeKey
+                  )
+               ) {
+                  problems.push(
+                     `${story.source}: translations has unsupported locale ${localeKey}.`
+                  );
+                  continue;
+               }
+               if (
+                  !translation ||
+                  typeof translation !== "object" ||
+                  Array.isArray(translation)
+               ) {
+                  problems.push(
+                     `${story.source}: translations.${localeKey} must be an object.`
+                  );
+                  continue;
+               }
+               if (
+                  translation.caption !== undefined &&
+                  (typeof translation.caption !== "string" ||
+                     !translation.caption.trim())
+               ) {
+                  problems.push(
+                     `${story.source}: translations.${localeKey}.caption must be a non-empty string.`
+                  );
+               }
+               if (translation.steps !== undefined) {
+                  if (
+                     !translation.steps ||
+                     typeof translation.steps !== "object" ||
+                     Array.isArray(translation.steps)
+                  ) {
+                     problems.push(
+                        `${story.source}: translations.${localeKey}.steps must be an object keyed by step id.`
+                     );
+                     continue;
+                  }
+                  for (const [stepId, stepTranslation] of Object.entries(
+                     translation.steps
+                  )) {
+                     if (!stepIds.has(stepId)) {
+                        problems.push(
+                           `${story.source}: translations.${localeKey}.steps references unknown step ${stepId}.`
+                        );
+                        continue;
+                     }
+                     if (
+                        !stepTranslation ||
+                        typeof stepTranslation !== "object" ||
+                        Array.isArray(stepTranslation) ||
+                        typeof stepTranslation.caption !== "string" ||
+                        !stepTranslation.caption.trim()
+                     ) {
+                        problems.push(
+                           `${story.source}: translations.${localeKey}.steps.${stepId} needs a non-empty caption.`
+                        );
+                     }
+                  }
+               }
+            }
+         }
+      }
+
       if (!story.steps || story.steps.length === 0) {
          problems.push(`${story.source}: story has no steps.`);
       }

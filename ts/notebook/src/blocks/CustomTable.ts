@@ -1,11 +1,15 @@
 import Table from "@editorjs/table";
 import { BlockIcons } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type { BlockPreviewProps, TableBlock } from "@notebook/types/notebook";
 import React from "react";
 
 export class CustomTable extends Table {
    static get toolbox() {
-      return { title: "Table" as const, icon: BlockIcons.table };
+      return {
+         title: translate("notebook", "toolbox.table"),
+         icon: BlockIcons.table
+      };
    }
 
    static renderPreview({ data, className }: BlockPreviewProps) {

@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import {
    BugOutlined,
@@ -26,6 +27,7 @@ const JobRunLogsList: React.FC<JobRunLogsListProps> = ({
    height
 }) => {
    const { token } = theme.useToken();
+   const { t } = useTranslation("job");
    const containerHeight = height ? `${height}px` : undefined;
 
    const getLogLevelIcon = (level?: LogLevel) => {
@@ -99,7 +101,7 @@ const JobRunLogsList: React.FC<JobRunLogsListProps> = ({
                }}
             >
                <LoadingSpinner />
-               <div style={{ marginTop: 8 }}>Loading logs...</div>
+               <div style={{ marginTop: 8 }}>{t("logs.loading")}</div>
             </Flex>
          ) : logs.length === 0 ? (
             <Flex
@@ -110,7 +112,7 @@ const JobRunLogsList: React.FC<JobRunLogsListProps> = ({
                   minHeight: 120
                }}
             >
-               <Text type="secondary">No logs available.</Text>
+               <Text type="secondary">{t("logs.empty")}</Text>
             </Flex>
          ) : (
             logs.map((log, index) => (

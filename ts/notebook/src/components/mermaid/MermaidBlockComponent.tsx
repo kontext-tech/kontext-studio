@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import type { MermaidBlockData } from "@kontext-tech/schema";
 import React from "react";
 import { CustomMermaid } from "./CustomMermaid";
@@ -15,8 +16,9 @@ export const MermaidBlockComponent: React.FC<MermaidBlockComponentProps> = ({
    onChange,
    readonly = false
 }) => {
+   const { t } = useTranslation("notebook");
    const code = data.code || "";
-   const title = data.title || "Mermaid Diagram";
+   const title = data.title || t("mermaid.defaultTitle");
 
    const handleChange = (newCode: string) => {
       onChange({

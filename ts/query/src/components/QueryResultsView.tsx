@@ -1,4 +1,5 @@
 import type { QueryResponse } from "@kontext-tech/schema";
+import { useTranslation } from "@kontext-tech/i18n";
 import { Alert } from "antd";
 import React from "react";
 import QueryResultsTable from "./QueryResultsTable";
@@ -18,6 +19,7 @@ const QueryResultsView: React.FC<QueryResultsViewProps> = ({
    loading = false,
    compact = false
 }) => {
+   const { t } = useTranslation("query");
    const result = response.result;
    const hasError = response.success === false;
    const errorMessage = response.errorMessage;
@@ -27,7 +29,7 @@ const QueryResultsView: React.FC<QueryResultsViewProps> = ({
       return (
          <Alert
             type="error"
-            title="Query Execution Failed"
+            title={t("results.executionFailed")}
             description={errorMessage}
             showIcon
          />
@@ -39,8 +41,8 @@ const QueryResultsView: React.FC<QueryResultsViewProps> = ({
       return (
          <Alert
             type="info"
-            title="No results"
-            description="The query returned no rows."
+            title={t("results.noResults")}
+            description={t("results.noRows")}
          />
       );
    }
@@ -61,8 +63,8 @@ const QueryResultsView: React.FC<QueryResultsViewProps> = ({
    return (
       <Alert
          type="info"
-         title="Statement executed successfully"
-         description="No rows returned. This is expected for CREATE, INSERT, UPDATE, and DELETE statements."
+         title={t("results.statementSucceeded")}
+         description={t("results.statementNoRows")}
       />
    );
 };

@@ -4,19 +4,21 @@ import type {
    CatalogConnection,
    CatalogProviderDefinition
 } from "@kontext-tech/schema";
+import { useTranslation } from "@kontext-tech/i18n";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import { Button, Modal, Select, Typography } from "antd";
 import { useMemo } from "react";
 
 const getConnectionDescription = (
    connection: CatalogConnection,
-   providerLabels: Map<string, string>
+   providerLabels: Map<string, string>,
+   fallbackLabel: string
 ) =>
    connection.isQueryReady
       ? connection.description ||
         providerLabels.get(connection.providerKind) ||
         connection.providerKind ||
-        "Data Source"
+        fallbackLabel
       : getReadinessDescription(connection);
 
 interface ChatScopeCustomizationModalProps {
@@ -36,6 +38,7 @@ export const ChatScopeCustomizationModal = ({
    scopeSummary,
    scope
 }: ChatScopeCustomizationModalProps) => {
+   const { t } = useTranslation("chat");
    const {
       providers,
       connections,
@@ -70,9 +73,13 @@ export const ChatScopeCustomizationModal = ({
             label: connection.displayName,
             value: connection.id,
             disabled: !connection.isQueryReady,
-            description: getConnectionDescription(connection, providerLabels)
+            description: getConnectionDescription(
+               connection,
+               providerLabels,
+               t("scope.dataSourceFallback")
+            )
          })),
-      [connections, providerLabels]
+      [connections, providerLabels, t]
    );
 
    const namespaceOptions = useMemo(
@@ -82,12 +89,10 @@ export const ChatScopeCustomizationModal = ({
             value: namespace.name,
             description:
                namespace.entityCount > 0
-                  ? `${namespace.entityCount} table${
-                       namespace.entityCount === 1 ? "" : "s"
-                    }`
-                  : "Schema"
+                  ? t("scope.tableCount", { count: namespace.entityCount })
+                  : t("scope.schema")
          })),
-      [namespaces]
+      [namespaces, t]
    );
 
    const tableOptions = useMemo(
@@ -104,12 +109,12 @@ export const ChatScopeCustomizationModal = ({
 
    return (
       <Modal
-         title="Choose Connected Source"
+         title={t("scope.title")}
          open={open}
          onCancel={onClose}
          footer={
             <Button type="primary" onClick={onClose}>
-               Done
+               {t("actions.done")}
             </Button>
          }
          width={560}
@@ -127,23 +132,24 @@ export const ChatScopeCustomizationModal = ({
                   type="secondary"
                   style={{ marginBottom: scopeSummary ? 4 : 0 }}
                >
-                  Pick a connected source for this chat, then optionally narrow
-                  it to a schema or table.
+                  {t("scope.description")}
                </Typography.Paragraph>
                {scopeSummary && (
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                     Current scope: {scopeSummary}
+                     {t("scope.currentScope", { scope: scopeSummary })}
                   </Typography.Text>
                )}
             </div>
 
             <div>
-               <Typography.Text strong>Connected Source</Typography.Text>
+               <Typography.Text strong>
+                  {t("scope.connectedSource")}
+               </Typography.Text>
                <Select
                   showSearch
                   size="large"
                   style={{ width: "100%", marginTop: 6 }}
-                  placeholder="Choose a connected source"
+                  placeholder={t("scope.chooseConnectedSource")}
                   value={selectedConnectionId}
                   optionFilterProp="label"
                   options={connectionOptions}
@@ -172,12 +178,12 @@ export const ChatScopeCustomizationModal = ({
             </div>
 
             <div>
-               <Typography.Text strong>Schema</Typography.Text>
+               <Typography.Text strong>{t("scope.schema")}</Typography.Text>
                <Typography.Paragraph
                   type="secondary"
                   style={{ marginBottom: 6 }}
                >
-                  Optional. Leave blank to chat across the selected source.
+                  {t("scope.schemaDescription")}
                </Typography.Paragraph>
                <Select
                   allowClear
@@ -186,8 +192,8 @@ export const ChatScopeCustomizationModal = ({
                   style={{ width: "100%" }}
                   placeholder={
                      isConnectionReady
-                        ? "Choose a schema"
-                        : "Select a ready source first"
+                        ? t("scope.chooseSchema")
+                        : t("scope.selectReadySourceFirst")
                   }
                   value={selectedNamespace}
                   optionFilterProp="label"
@@ -218,12 +224,12 @@ export const ChatScopeCustomizationModal = ({
             </div>
 
             <div>
-               <Typography.Text strong>Table</Typography.Text>
+               <Typography.Text strong>{t("scope.tableLabel")}</Typography.Text>
                <Typography.Paragraph
                   type="secondary"
                   style={{ marginBottom: 6 }}
                >
-                  Optional. Pin one table after choosing a schema.
+                  {t("scope.tableDescription")}
                </Typography.Paragraph>
                <Select
                   allowClear
@@ -232,10 +238,10 @@ export const ChatScopeCustomizationModal = ({
                   style={{ width: "100%" }}
                   placeholder={
                      isEntitiesLoading
-                        ? "Loading tables..."
+                        ? t("scope.loadingTables")
                         : selectedNamespace
-                          ? "Choose a table"
-                          : "Select a schema first"
+                          ? t("scope.chooseTable")
+                          : t("scope.selectSchemaFirst")
                   }
                   value={selectedEntityId}
                   loading={isEntitiesLoading}
@@ -261,7 +267,7 @@ export const ChatScopeCustomizationModal = ({
                      isEntitiesLoading ? (
                         <LoadingSpinner />
                      ) : (
-                        "No tables found in this schema"
+                        t("scope.noTablesFound")
                      )
                   }
                   disabled={!isConnectionReady || !selectedNamespace}

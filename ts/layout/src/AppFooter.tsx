@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { Flex, Layout, Typography, theme } from "antd";
 import React from "react";
 import { getPlatformVersion } from "./platformInfo";
@@ -11,6 +12,7 @@ export interface AppFooterProps {
 }
 
 const AppFooter: React.FC<AppFooterProps> = ({ showDetails = false }) => {
+   const { t } = useTranslation("common");
    const { token } = useToken();
    const version = getPlatformVersion();
 
@@ -37,7 +39,7 @@ const AppFooter: React.FC<AppFooterProps> = ({ showDetails = false }) => {
                   target="_blank"
                   style={linkStyle}
                >
-                  License
+                  {t("layout.license")}
                </Link>
                <Text type="secondary" style={linkStyle}>
                   ·
@@ -47,7 +49,7 @@ const AppFooter: React.FC<AppFooterProps> = ({ showDetails = false }) => {
                   target="_blank"
                   style={linkStyle}
                >
-                  Third-party notices
+                  {t("layout.thirdPartyNotices")}
                </Link>
             </Flex>
          </Flex>

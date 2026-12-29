@@ -1,3 +1,4 @@
+import { translate } from "@kontext-tech/i18n";
 import type { TabularData } from "@kontext-tech/schema";
 import {
    decodeTopology,
@@ -54,7 +55,7 @@ export class NoMapDataReleaseError extends Error {
    readonly code = "NO_MAP_DATA_RELEASE";
 
    constructor() {
-      super("No map-data-vN release has been published yet.");
+      super(translate("chart", "map.noReleaseError"));
       this.name = "NoMapDataReleaseError";
    }
 }
@@ -66,7 +67,12 @@ export class MapLevelUnavailableError extends Error {
    readonly code = "MAP_LEVEL_UNAVAILABLE";
 
    constructor(levelKey: string, version: number) {
-      super(`Level '${levelKey}' is not available in map data v${version}`);
+      super(
+         translate("chart", "map.levelUnavailableError", {
+            level: levelKey,
+            version
+         })
+      );
       this.name = "MapLevelUnavailableError";
    }
 }
@@ -146,7 +152,10 @@ async function fetchTopojson(
    const response = await fetch(url);
    if (!response.ok) {
       throw new Error(
-         `Topology asset fetch failed (${response.status}): ${url}`
+         translate("chart", "map.fetchFailed", {
+            status: response.status,
+            url
+         })
       );
    }
    const buffer = await response.arrayBuffer();
@@ -154,7 +163,7 @@ async function fetchTopojson(
    if (expectedSha256) {
       const actualSha = await sha256Hex(buffer);
       if (actualSha !== expectedSha256) {
-         throw new Error(`Topology asset checksum mismatch for ${url}`);
+         throw new Error(translate("chart", "map.checksumMismatch", { url }));
       }
    }
 
@@ -170,7 +179,7 @@ async function fetchTopojson(
    try {
       parsed = JSON.parse(text);
    } catch {
-      throw new Error(`Topology asset is not valid JSON: ${url}`);
+      throw new Error(translate("chart", "map.notValidJson", { url }));
    }
 
    if (cache) {
@@ -219,7 +228,9 @@ async function loadManifest(): Promise<ResolvedTopologySource> {
          );
          if (!response.ok) {
             throw new Error(
-               `Map data release lookup failed (${response.status})`
+               translate("chart", "map.releaseLookupFailed", {
+                  status: response.status
+               })
             );
          }
          const releases = (await response.json()) as Array<{
@@ -236,7 +247,9 @@ async function loadManifest(): Promise<ResolvedTopologySource> {
          const manifestResponse = await fetch(`${baseUrl}manifest.json`);
          if (!manifestResponse.ok) {
             throw new Error(
-               `Map data manifest fetch failed (${manifestResponse.status})`
+               translate("chart", "map.manifestFetchFailed", {
+                  status: manifestResponse.status
+               })
             );
          }
          return {

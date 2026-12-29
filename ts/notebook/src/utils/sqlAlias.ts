@@ -10,6 +10,7 @@
  * The pattern mirrors the `alias` field on `SqlBlockData` in @kontext-tech/schema.
  */
 
+import { translate } from "@kontext-tech/i18n";
 import type { NotebookBlock, SqlBlockData } from "@kontext-tech/schema";
 
 const SQL_ALIAS_PATTERN = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
@@ -51,11 +52,11 @@ export function findSqlAliasError(
    selfBlockId: string
 ): string | null {
    if (!isValidSqlAlias(alias)) {
-      return "Use letters, numbers and underscores, starting with a letter or underscore.";
+      return translate("notebook", "sqlBlock.alias.invalidFormat");
    }
    for (const { blockId, alias: existing } of collectSqlAliases(blocks)) {
       if (blockId !== selfBlockId && existing === alias) {
-         return `Alias "${alias}" is already used by another SQL block in this notebook.`;
+         return translate("notebook", "sqlBlock.alias.duplicate", { alias });
       }
    }
    return null;

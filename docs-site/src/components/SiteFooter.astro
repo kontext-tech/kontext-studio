@@ -1,23 +1,29 @@
 ---
 import Default from "@astrojs/starlight/components/Footer.astro";
 
+import { useSiteTranslations } from "../../i18n.mjs";
 import { docsPreview } from "../../site-manifest.mjs";
 
 const isSplash = Astro.locals.starlightRoute.entry.data.template === "splash";
 const year = new Date().getFullYear();
+const t = useSiteTranslations(Astro.locals.starlightRoute.lang);
 ---
 
 {!isSplash && <Default />}
 <div class="site-footer">
    <span>&copy; {year} Kontext</span>
-   <nav aria-label="Site links">
+   <nav aria-label={t("siteLinks", "Site links")}>
       {
          !docsPreview && (
             <a href="https://github.com/kontext-tech/kontext-studio">GitHub</a>
          )
       }
-      <a href="https://kontext.tech/">Product overview</a>
-      <a href="https://kontext.tech/contact">Contact</a>
+      <a href={t("productOverviewUrl", "https://kontext.tech/")}>
+         {t("productOverview", "Product overview")}
+      </a>
+      <a href={t("contactUrl", "https://kontext.tech/contact")}>
+         {t("contact", "Contact")}
+      </a>
    </nav>
 </div>
 

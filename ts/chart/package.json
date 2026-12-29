@@ -33,6 +33,7 @@
       "@ant-design/plots": "2.6.8",
       "@kontext-tech/common": "workspace:*",
       "@kontext-tech/file": "workspace:*",
+      "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/query": "workspace:*",
       "@kontext-tech/schema": "workspace:*",

@@ -35,6 +35,7 @@
       "@kontext-tech/chat": "workspace:*",
       "@kontext-tech/common": "workspace:*",
       "@kontext-tech/file": "workspace:*",
+      "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/icons": "workspace:*",
       "@kontext-tech/identity": "workspace:*",
       "@kontext-tech/job": "workspace:*",

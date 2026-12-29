@@ -1,3 +1,4 @@
+import { useTranslation } from "@kontext-tech/i18n";
 import { Modal, Progress } from "antd";
 
 export interface DownloadProgressModalProps {
@@ -10,12 +11,15 @@ export interface DownloadProgressModalProps {
 const DownloadProgressModal = ({
    open,
    progress,
-   fileName = "file",
+   fileName,
    onCancel
 }: DownloadProgressModalProps) => {
+   const { t } = useTranslation("files");
+   const resolvedFileName = fileName ?? t("downloadProgress.defaultFileName");
+
    return (
       <Modal
-         title={`Downloading ${fileName}`}
+         title={t("downloadProgress.title", { fileName: resolvedFileName })}
          open={open}
          footer={null}
          onCancel={onCancel}

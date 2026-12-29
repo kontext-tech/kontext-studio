@@ -1,5 +1,6 @@
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
 import { LoadingOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { Flex, Image, Progress, Spin, Typography } from "antd";
 import React, { useEffect, useState } from "react";
 import { FileService } from "../services";
@@ -36,6 +37,7 @@ const SecureImage: React.FC<SecureImageProps> = ({
    onLoad,
    onError
 }) => {
+   const { t } = useTranslation("files");
    const fileService = useDataService(FileService);
 
    const [imageLoading, setImageLoading] = useState(false);
@@ -107,7 +109,7 @@ const SecureImage: React.FC<SecureImageProps> = ({
                   } else {
                      throw new Error(
                         result.error?.messages?.[0] ||
-                           "Failed to download image"
+                           t("secureImage.downloadFailed")
                      );
                   }
                }
@@ -120,13 +122,13 @@ const SecureImage: React.FC<SecureImageProps> = ({
                   setImageUrl(url);
                   onLoad?.(url);
                } else {
-                  throw new Error("Failed to load image data");
+                  throw new Error(t("secureImage.loadDataFailed"));
                }
             } catch (err: unknown) {
                const errorMessage =
                   err instanceof Error ? err.message : String(err);
                console.error("SecureImage: Failed to fetch image:", err);
-               setError(errorMessage || "Failed to load image");
+               setError(errorMessage || t("secureImage.loadFailed"));
                onError?.(err);
             } finally {
                if (!isCancelled) {
@@ -137,7 +139,7 @@ const SecureImage: React.FC<SecureImageProps> = ({
          } else {
             setImageLoading(false);
             if (!canUseSrcDirectly && !effectiveFileId) {
-               setError("No image source provided");
+               setError(t("secureImage.noSource"));
             }
          }
       };
@@ -150,7 +152,7 @@ const SecureImage: React.FC<SecureImageProps> = ({
             window.URL.revokeObjectURL(objectUrl);
          }
       };
-   }, [fileId, projectId, src, fileService, downloadFn, onLoad, onError]);
+   }, [fileId, projectId, src, fileService, downloadFn, onLoad, onError, t]);
 
    if (imageLoading && showLoading) {
       return (
@@ -170,7 +172,7 @@ const SecureImage: React.FC<SecureImageProps> = ({
                />
             )}
             <Text type="secondary" style={{ fontSize: 12 }}>
-               Loading...
+               {t("secureImage.loading")}
             </Text>
          </Flex>
       );
@@ -192,7 +194,9 @@ const SecureImage: React.FC<SecureImageProps> = ({
                ...style
             }}
          >
-            <Text type="danger">{fallbackTitle || "Failed to load image"}</Text>
+            <Text type="danger">
+               {fallbackTitle || t("secureImage.loadFailed")}
+            </Text>
             <Text type="secondary" style={{ fontSize: 11, marginTop: 4 }}>
                {error}
             </Text>

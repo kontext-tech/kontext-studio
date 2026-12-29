@@ -1,5 +1,6 @@
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ServiceContainer } from "@kontext-tech/common";
+import { translate } from "@kontext-tech/i18n";
 import type {
    CreateQuerySessionRequest,
    QueryExecRequest,
@@ -137,7 +138,7 @@ export function createQuerySessionActions(
          } catch (error) {
             console.error("Failed to create session:", error);
             set(
-               { error: "Failed to create session" },
+               { error: translate("query", "errors.createSessionFailed") },
                false,
                "createSession:error"
             );
@@ -156,7 +157,9 @@ export function createQuerySessionActions(
             if (!session) {
                console.error("Session not found in store for initialization");
                set(
-                  { error: "Session not found for initialization" },
+                  {
+                     error: translate("query", "errors.sessionNotFoundForInit")
+                  },
                   false,
                   "initializeSession:error"
                );
@@ -186,14 +189,17 @@ export function createQuerySessionActions(
 
             // Initialization failed
             const errorMessage =
-               result.data?.errorMessage || "Failed to initialize session";
+               result.data?.errorMessage ||
+               translate("query", "errors.initializeSessionFailed");
             console.error(errorMessage);
             set({ error: errorMessage }, false, "initializeSession:error");
             return null;
          } catch (error) {
             console.error("Failed to initialize session:", error);
             set(
-               { error: "Failed to initialize session" },
+               {
+                  error: translate("query", "errors.initializeSessionFailed")
+               },
                false,
                "initializeSession:error"
             );
@@ -275,7 +281,7 @@ export function createQuerySessionActions(
          } catch (error) {
             console.error("Failed to refresh sessions:", error);
             set(
-               { error: "Failed to refresh sessions" },
+               { error: translate("query", "errors.refreshSessionsFailed") },
                false,
                "refreshSessions:error"
             );
@@ -308,7 +314,9 @@ export function createQuerySessionActions(
             console.error("Failed to close session:", error);
             return {
                succeed: false,
-               error: { messages: ["Failed to close session"] }
+               error: {
+                  messages: [translate("query", "errors.closeSessionFailed")]
+               }
             };
          }
       },
@@ -345,10 +353,14 @@ export function createQuerySessionActions(
                   // Query execution failed (200 response but success: false) - show error message from response
                   if (errorHandler) {
                      const errorResult: ApiErrorResult = {
-                        title: "Query Execution Failed",
+                        title: translate(
+                           "query",
+                           "errors.executionFailedTitle"
+                        ),
                         status: 400,
                         messages: [
-                           result.data.errorMessage || "Query execution failed"
+                           result.data.errorMessage ||
+                              translate("query", "errors.executionFailed")
                         ]
                      };
                      await errorHandler(errorResult);
@@ -364,16 +376,16 @@ export function createQuerySessionActions(
 
             // Handle unexpected errors
             if (errorHandler) {
+               const unexpectedMessage = translate(
+                  "query",
+                  "errors.unexpectedExecutionError"
+               );
                const errorResult: ApiErrorResult = {
-                  title: "Query Execution Error",
+                  title: translate("query", "errors.executionErrorTitle"),
                   status: 500,
-                  messages: [
-                     "An unexpected error occurred while executing the query"
-                  ],
+                  messages: [unexpectedMessage],
                   error: {
-                     messages: [
-                        "An unexpected error occurred while executing the query"
-                     ]
+                     messages: [unexpectedMessage]
                   }
                };
                await errorHandler(errorResult);

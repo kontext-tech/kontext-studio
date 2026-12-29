@@ -1,5 +1,6 @@
 import { UI_TIMING } from "../constants/layout";
 import { SearchOutlined } from "@kontext-tech/icons";
+import { useTranslation } from "@kontext-tech/i18n";
 import { Input } from "antd";
 import type { InputProps, InputRef } from "antd/es/input";
 import { forwardRef, useEffect, useRef, useState } from "react";
@@ -22,6 +23,7 @@ const DebouncedSearch = forwardRef<InputRef, DebouncedSearchProps>(
       },
       ref
    ) => {
+      const { t } = useTranslation("common");
       const [inputValue, setInputValue] = useState(
          controlledValue !== undefined ? controlledValue : defaultValue
       );
@@ -59,7 +61,7 @@ const DebouncedSearch = forwardRef<InputRef, DebouncedSearchProps>(
       return (
          <Input
             ref={ref}
-            placeholder="Search..."
+            placeholder={t("search.placeholder")}
             allowClear
             value={inputValue}
             onChange={handleInputChange}

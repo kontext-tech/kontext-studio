@@ -5,6 +5,7 @@ import type {
    SiteConfigResponse,
    UserWithRolesModel
 } from "@kontext-tech/schema";
+import { getLocale } from "@kontext-tech/i18n";
 import { LAUNCH_TOKEN_HEADER } from "../utils/launchToken";
 
 export type HostMode = "local" | "hosted";
@@ -101,7 +102,14 @@ export class HostClient {
 
    private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
       const headers = new Headers(init.headers);
+      const hasExplicitAcceptLanguage = headers.has("Accept-Language");
       for (const [key, value] of Object.entries(this.headers)) {
+         if (
+            key.toLowerCase() === "accept-language" &&
+            hasExplicitAcceptLanguage
+         ) {
+            continue;
+         }
          headers.set(key, value);
       }
       if (this.accessToken && !headers.has("Authorization")) {
@@ -109,6 +117,9 @@ export class HostClient {
       }
       if (this.launchToken) {
          headers.set(LAUNCH_TOKEN_HEADER, this.launchToken);
+      }
+      if (!headers.has("Accept-Language")) {
+         headers.set("Accept-Language", getLocale());
       }
 
       const response = await fetch(`${this.basePath}${path}`, {
