@@ -4,8 +4,6 @@ export * from "./FileIcon";
 export { default as GeneratedByTag } from "./GeneratedByTag";
 export type { GeneratedByTagProps } from "./GeneratedByTag";
 export { default as LoadingSpinner } from "./LoadingSpinner";
-export { default as PageContainer } from "./PageContainer";
-export type { PageContainerProps } from "./PageContainer";
 export { default as PageErrorBoundary } from "./PageErrorBoundary";
 export { default as ProvenanceInfo } from "./ProvenanceInfo";
 export type { ProvenanceInfoProps } from "./ProvenanceInfo";
