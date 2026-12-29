@@ -38,15 +38,5 @@ dependencies = [
 [project.urls]
 Repository = "https://github.com/kontext-tech/kontext-studio"
 
-[project.optional-dependencies]
-dev = [
-    "ruff",
-    "pytest",
-    "pytest-asyncio",
-]
-catalog = [
-    "lancedb>=0.39.0",
-]
-
 [tool.hatch.build.targets.wheel]
 packages = ["src/kontext"]

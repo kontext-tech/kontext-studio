@@ -39,14 +39,6 @@ dependencies = [
 [project.urls]
 Repository = "https://github.com/kontext-tech/kontext-studio"
 
-[project.optional-dependencies]
-dev = [
-    "pytest>=9.2.0",
-    "pytest-asyncio>=1.5.0",
-    "pytest-cov>=7.1.0",
-    "ruff>=0.17.8",
-]
-
 [tool.hatch.build.targets.wheel]
 packages = ["src/kontext"]
 

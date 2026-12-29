@@ -28,7 +28,7 @@ dependencies = [
     "kontext-file",
     "kontext-auth",
     "kontext-query",
-    "kontext-job[catalog]",
+    "kontext-job",
     "kontext-kernel",
     "kontext-llm",
     "kontext-project",

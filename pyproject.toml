@@ -14,15 +14,15 @@ members = [
     "py/kontext-file",
     "py/kontext-job",
     "py/kontext-kernel",
-    "py/kontext-map-data",
-    "py/kontext-studio",
     "py/kontext-llm",
+    "py/kontext-map-data",
     "py/kontext-okf",
     "py/kontext-project",
     "py/kontext-query",
     "py/kontext-runtime",
     "py/kontext-schema",
     "py/kontext-storage",
+    "py/kontext-studio",
 ]
 
 [tool.uv.sources]
