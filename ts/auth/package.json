@@ -23,13 +23,13 @@
       "@kontext-tech/i18n": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
-      "antd": "^6.7.4"
+      "antd": "catalog:"
    },
    "devDependencies": {
-      "@types/react": "^19.3.4",
-      "react-router-dom": "^7.18.8",
-      "typescript": "~6.0.3",
-      "react": "^19.3.1"
+      "@types/react": "catalog:",
+      "react-router-dom": "catalog:",
+      "typescript": "catalog:",
+      "react": "catalog:"
    },
    "peerDependencies": {
       "react": ">=18.3.1",

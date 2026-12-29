@@ -39,23 +39,23 @@
       "@kontext-tech/schema": "workspace:*",
       "@kontext-tech/theme": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
-      "antd": "^6.7.4",
+      "antd": "catalog:",
       "d3": "^7.9.2",
       "topojson-client": "^3.1.0",
-      "zod": "^4.6.7"
+      "zod": "catalog:"
    },
    "devDependencies": {
       "@types/d3": "^7.4.3",
       "@types/geojson": "^7946.0.16",
-      "@types/jest": "^30.0.0",
-      "@types/node": "^26.6.12",
-      "@types/react": "^19.3.4",
+      "@types/jest": "catalog:",
+      "@types/node": "catalog:",
+      "@types/react": "catalog:",
       "@types/topojson-client": "^3.1.5",
-      "jest": "^30.5.2",
-      "ts-jest": "^29.4.15",
-      "tsc-alias": "^1.9.12",
-      "typescript": "~6.0.3",
-      "react": "^19.3.1"
+      "jest": "catalog:",
+      "ts-jest": "catalog:",
+      "tsc-alias": "catalog:",
+      "typescript": "catalog:",
+      "react": "catalog:"
    },
    "peerDependencies": {
       "react": ">=18.3.1"

@@ -26,14 +26,14 @@
       "@kontext-tech/app-runtime": "workspace:*",
       "@kontext-tech/schema": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
-      "@tanstack/react-query": "^5.108.9",
-      "antd": "^6.7.4",
-      "zustand": "^5.1.0"
+      "@tanstack/react-query": "catalog:",
+      "antd": "catalog:",
+      "zustand": "catalog:"
    },
    "devDependencies": {
-      "@types/react": "^19.3.4",
-      "typescript": "~6.0.3",
-      "react": "^19.3.1"
+      "@types/react": "catalog:",
+      "typescript": "catalog:",
+      "react": "catalog:"
    },
    "peerDependencies": {
       "react": ">=18.3.1"

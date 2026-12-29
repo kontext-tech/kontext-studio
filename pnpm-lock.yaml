@@ -4,6 +4,87 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@ant-design/icons':
+      specifier: ^6.3.4
+      version: 6.3.4
+    '@ant-design/x':
+      specifier: ^2.10.0
+      version: 2.10.0
+    '@codemirror/view':
+      specifier: ^6.44.3
+      version: 6.44.5
+    '@tanstack/react-query':
+      specifier: ^5.108.9
+      version: 5.108.9
+    '@testing-library/jest-dom':
+      specifier: ^8.0.0
+      version: 8.0.0
+    '@testing-library/react':
+      specifier: ^16.3.3
+      version: 16.3.3
+    '@types/jest':
+      specifier: ^30.0.0
+      version: 30.0.0
+    '@types/node':
+      specifier: ^26.6.12
+      version: 26.6.12
+    '@types/react':
+      specifier: ^19.3.4
+      version: 19.3.4
+    '@types/react-dom':
+      specifier: ^19.3.0
+      version: 19.3.0
+    '@uiw/react-codemirror':
+      specifier: ^4.25.14
+      version: 4.25.14
+    antd:
+      specifier: ^6.7.4
+      version: 6.7.4
+    dayjs:
+      specifier: ^1.11.23
+      version: 1.11.23
+    eslint:
+      specifier: ^10.17.0
+      version: 10.17.0
+    jest:
+      specifier: ^30.5.2
+      version: 30.5.2
+    jest-environment-jsdom:
+      specifier: ^30.5.2
+      version: 30.5.2
+    lucide:
+      specifier: 1.94.0
+      version: 1.94.0
+    react:
+      specifier: ^19.3.1
+      version: 19.3.1
+    react-dom:
+      specifier: ^19.3.1
+      version: 19.3.1
+    react-router-dom:
+      specifier: ^7.18.8
+      version: 7.18.8
+    ts-jest:
+      specifier: ^29.4.15
+      version: 29.4.15
+    tsc-alias:
+      specifier: ^1.9.12
+      version: 1.9.12
+    typescript:
+      specifier: ~6.0.3
+      version: 6.0.3
+    vite:
+      specifier: ^8.4.4
+      version: 8.4.4
+    zod:
+      specifier: ^4.6.7
+      version: 4.6.7
+    zustand:
+      specifier: ^5.1.0
+      version: 5.1.0
+
 importers:
 
   .:
@@ -48,10 +129,10 @@ importers:
   app:
     dependencies:
       '@ant-design/icons':
-        specifier: ^6.3.4
+        specifier: 'catalog:'
         version: 6.3.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@ant-design/x':
-        specifier: ^2.10.0
+        specifier: 'catalog:'
         version: 2.10.0(antd@6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@kontext-tech/account':
         specifier: workspace:*
@@ -108,38 +189,38 @@ importers:
         specifier: workspace:*
         version: link:../ts/ui
       '@tanstack/react-query':
-        specifier: ^5.108.9
+        specifier: 'catalog:'
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       dayjs:
-        specifier: ^1.11.23
+        specifier: 'catalog:'
         version: 1.11.23
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       react-dom:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
       react-router-dom:
-        specifier: ^7.18.8
+        specifier: 'catalog:'
         version: 7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@kontext-tech/build-config':
         specifier: workspace:*
         version: link:../ts/build-config
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       '@types/react-dom':
-        specifier: ^19.3.0
+        specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
       eslint:
-        specifier: ^10.17.0
+        specifier: 'catalog:'
         version: 10.17.0
       prettier:
         specifier: ^3.10.3
@@ -154,10 +235,10 @@ importers:
         specifier: ^5.51.4
         version: 5.51.4
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
       vite:
-        specifier: ^8.4.4
+        specifier: 'catalog:'
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@2.2.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
       vite-plugin-compression2:
         specifier: ^2.5.4
@@ -205,32 +286,32 @@ importers:
         specifier: workspace:*
         version: link:../ui
       '@tanstack/react-query':
-        specifier: ^5.108.9
+        specifier: 'catalog:'
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@types/jest':
-        specifier: ^30.0.0
+        specifier: 'catalog:'
         version: 30.0.0
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       jest:
-        specifier: ^30.5.2
+        specifier: 'catalog:'
         version: 30.5.2(@types/node@26.6.12)
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       ts-jest:
-        specifier: ^29.4.15
+        specifier: 'catalog:'
         version: 29.4.15(@babel/core@7.29.7)(@jest/transform@30.5.2)(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.7))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.12))(typescript@6.0.3)
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/app-runtime:
@@ -239,23 +320,23 @@ importers:
         specifier: workspace:*
         version: link:../common
       '@tanstack/react-query':
-        specifier: ^5.108.9
+        specifier: 'catalog:'
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       react-router-dom:
-        specifier: ^7.18.8
+        specifier: 'catalog:'
         version: 7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/auth:
@@ -273,32 +354,32 @@ importers:
         specifier: workspace:*
         version: link:../ui
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       react-router-dom:
-        specifier: ^7.18.8
+        specifier: 'catalog:'
         version: 7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/build-config:
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
       vite:
-        specifier: ^8.4.4
+        specifier: 'catalog:'
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
 
   ts/chart:
@@ -331,7 +412,7 @@ importers:
         specifier: workspace:*
         version: link:../ui
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       d3:
         specifier: ^7.9.2
@@ -340,7 +421,7 @@ importers:
         specifier: ^3.1.0
         version: 3.1.0
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@types/d3':
@@ -350,37 +431,37 @@ importers:
         specifier: ^7946.0.16
         version: 7946.0.16
       '@types/jest':
-        specifier: ^30.0.0
+        specifier: 'catalog:'
         version: 30.0.0
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       '@types/topojson-client':
         specifier: ^3.1.5
         version: 3.1.5
       jest:
-        specifier: ^30.5.2
+        specifier: 'catalog:'
         version: 30.5.2(@types/node@26.6.12)
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       ts-jest:
-        specifier: ^29.4.15
+        specifier: 'catalog:'
         version: 29.4.15(@babel/core@7.29.7)(@jest/transform@30.5.2)(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.7))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.12))(typescript@6.0.3)
       tsc-alias:
-        specifier: ^1.9.12
+        specifier: 'catalog:'
         version: 1.9.12
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/chat:
     dependencies:
       '@ant-design/x':
-        specifier: ^2.10.0
+        specifier: 'catalog:'
         version: 2.10.0(antd@6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@kontext-tech/account':
         specifier: workspace:*
@@ -413,7 +494,7 @@ importers:
         specifier: workspace:*
         version: link:../ui
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-markdown:
         specifier: ^10.1.0
@@ -425,44 +506,44 @@ importers:
         specifier: ^4.0.1
         version: 4.0.1
       zustand:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@testing-library/jest-dom':
-        specifier: ^8.0.0
+        specifier: 'catalog:'
         version: 8.0.0(@testing-library/dom@10.4.1)
       '@testing-library/react':
-        specifier: ^16.3.3
+        specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/jest':
-        specifier: ^30.0.0
+        specifier: 'catalog:'
         version: 30.0.0
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       '@types/react-dom':
-        specifier: ^19.3.0
+        specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
       jest:
-        specifier: ^30.5.2
+        specifier: 'catalog:'
         version: 30.5.2(@types/node@26.6.12)
       jest-environment-jsdom:
-        specifier: ^30.5.2
+        specifier: 'catalog:'
         version: 30.5.2
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       react-dom:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
       ts-jest:
-        specifier: ^29.4.15
+        specifier: 'catalog:'
         version: 29.4.15(@babel/core@7.29.7)(@jest/transform@30.5.2)(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.7))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.12))(typescript@6.0.3)
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/common:
@@ -477,32 +558,32 @@ importers:
         specifier: ^4.4.0
         version: 4.4.0
       lucide:
-        specifier: 1.94.0
+        specifier: 'catalog:'
         version: 1.94.0
       openapi-fetch:
         specifier: ^0.17.0
         version: 0.17.0
       zustand:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@types/jest':
-        specifier: ^30.0.0
+        specifier: 'catalog:'
         version: 30.0.0
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       eslint:
-        specifier: ^10.17.0
+        specifier: 'catalog:'
         version: 10.17.0
       jest:
-        specifier: ^30.5.2
+        specifier: 'catalog:'
         version: 30.5.2(@types/node@26.6.12)
       ts-jest:
-        specifier: ^29.4.15
+        specifier: 'catalog:'
         version: 29.4.15(@babel/core@7.29.7)(@jest/transform@30.5.2)(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.7))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.12))(typescript@6.0.3)
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/file:
@@ -526,29 +607,29 @@ importers:
         specifier: workspace:*
         version: link:../ui
       '@tanstack/react-query':
-        specifier: ^5.108.9
+        specifier: 'catalog:'
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/i18n:
     dependencies:
       dayjs:
-        specifier: ^1.11.23
+        specifier: 'catalog:'
         version: 1.11.23
       i18next:
         specifier: ^27.2.17
@@ -558,56 +639,56 @@ importers:
         version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
     devDependencies:
       '@types/jest':
-        specifier: ^30.0.0
+        specifier: 'catalog:'
         version: 30.0.0
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       jest:
-        specifier: ^30.5.2
+        specifier: 'catalog:'
         version: 30.5.2(@types/node@26.6.12)
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       ts-jest:
-        specifier: ^29.4.15
+        specifier: 'catalog:'
         version: 29.4.15(@babel/core@7.29.7)(@jest/transform@30.5.2)(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.7))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.12))(typescript@6.0.3)
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/icons:
     dependencies:
       '@ant-design/icons':
-        specifier: ^6.3.4
+        specifier: 'catalog:'
         version: 6.3.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@kontext-tech/common':
         specifier: workspace:*
         version: link:../common
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide:
-        specifier: 1.94.0
+        specifier: 'catalog:'
         version: 1.94.0
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       eslint:
-        specifier: ^10.17.0
+        specifier: 'catalog:'
         version: 10.17.0
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/identity:
@@ -628,23 +709,23 @@ importers:
         specifier: workspace:*
         version: link:../schema
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       zustand:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/job:
@@ -668,23 +749,23 @@ importers:
         specifier: workspace:*
         version: link:../ui
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       dayjs:
-        specifier: ^1.11.23
+        specifier: 'catalog:'
         version: 1.11.23
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/layout:
@@ -705,38 +786,38 @@ importers:
         specifier: workspace:*
         version: link:../ui
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       zustand:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       react-router-dom:
-        specifier: ^7.18.8
+        specifier: 'catalog:'
         version: 7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/notebook:
     dependencies:
       '@ant-design/x':
-        specifier: ^2.10.0
+        specifier: 'catalog:'
         version: 2.10.0(antd@6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@codemirror/lang-python':
         specifier: ^6.2.1
         version: 6.2.1
       '@codemirror/view':
-        specifier: ^6.44.3
+        specifier: 'catalog:'
         version: 6.44.5
       '@editorjs/delimiter':
         specifier: ^1.4.2
@@ -790,62 +871,62 @@ importers:
         specifier: workspace:*
         version: link:../ui
       '@uiw/react-codemirror':
-        specifier: ^4.25.14
+        specifier: 'catalog:'
         version: 4.25.14(@babel/runtime@8.1.8)(@codemirror/autocomplete@6.20.3)(@codemirror/language@6.12.4)(@codemirror/lint@6.9.7)(@codemirror/search@6.7.0)(@codemirror/state@6.7.6)(@codemirror/theme-one-dark@6.1.3)(@codemirror/view@6.44.5)(codemirror@6.0.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-error-boundary:
         specifier: ^6.1.7
         version: 6.1.7(@types/react@19.3.4)(react@19.3.1)
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
       zustand:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@testing-library/jest-dom':
-        specifier: ^8.0.0
+        specifier: 'catalog:'
         version: 8.0.0(@testing-library/dom@10.4.1)
       '@testing-library/react':
-        specifier: ^16.3.3
+        specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/jest':
-        specifier: ^30.0.0
+        specifier: 'catalog:'
         version: 30.0.0
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       '@types/react-dom':
-        specifier: ^19.3.0
+        specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
       eslint:
-        specifier: ^10.17.0
+        specifier: 'catalog:'
         version: 10.17.0
       jest:
-        specifier: ^30.5.2
+        specifier: 'catalog:'
         version: 30.5.2(@types/node@26.6.12)
       jest-environment-jsdom:
-        specifier: ^30.5.2
+        specifier: 'catalog:'
         version: 30.5.2
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       react-dom:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
       ts-jest:
-        specifier: ^29.4.15
+        specifier: 'catalog:'
         version: 29.4.15(@babel/core@7.29.7)(@jest/transform@30.5.2)(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.7))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.12))(typescript@6.0.3)
       tsc-alias:
-        specifier: ^1.9.12
+        specifier: 'catalog:'
         version: 1.9.12
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/project:
@@ -872,23 +953,23 @@ importers:
         specifier: workspace:*
         version: link:../ui
       '@tanstack/react-query':
-        specifier: ^5.108.9
+        specifier: 'catalog:'
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       zustand:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/query:
@@ -897,7 +978,7 @@ importers:
         specifier: ^6.10.0
         version: 6.10.0
       '@codemirror/view':
-        specifier: ^6.44.3
+        specifier: 'catalog:'
         version: 6.44.5
       '@kontext-tech/common':
         specifier: workspace:*
@@ -918,60 +999,60 @@ importers:
         specifier: workspace:*
         version: link:../ui
       '@uiw/react-codemirror':
-        specifier: ^4.25.14
+        specifier: 'catalog:'
         version: 4.25.14(@babel/runtime@8.1.8)(@codemirror/autocomplete@6.20.3)(@codemirror/language@6.12.4)(@codemirror/lint@6.9.7)(@codemirror/search@6.7.0)(@codemirror/state@6.7.6)(@codemirror/theme-one-dark@6.1.3)(@codemirror/view@6.44.5)(codemirror@6.0.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       zustand:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/schema:
     dependencies:
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@types/jest':
-        specifier: ^30.0.0
+        specifier: 'catalog:'
         version: 30.0.0
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       eslint:
-        specifier: ^10.17.0
+        specifier: 'catalog:'
         version: 10.17.0
       jest:
-        specifier: ^30.5.2
+        specifier: 'catalog:'
         version: 30.5.2(@types/node@26.6.12)
       openapi-typescript:
         specifier: ^7.13.0
         version: 7.13.0(typescript@6.0.3)
       ts-jest:
-        specifier: ^29.4.15
+        specifier: 'catalog:'
         version: 29.4.15(@babel/core@7.29.7)(@jest/transform@30.5.2)(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.7))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.12))(typescript@6.0.3)
       tsc-alias:
-        specifier: ^1.9.12
+        specifier: 'catalog:'
         version: 1.9.12
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/theme:
@@ -987,19 +1068,19 @@ importers:
         version: link:../icons
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
   ts/ui:
@@ -1014,20 +1095,20 @@ importers:
         specifier: workspace:*
         version: link:../schema
       antd:
-        specifier: ^6.7.4
+        specifier: 'catalog:'
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
 
 packages:
@@ -1043,12 +1124,6 @@ packages:
 
   '@ant-design/colors@8.0.1':
     resolution: {integrity: sha512-foPVl0+SWIslGUtD/xBr1p9U4AKzPhNYEseXYRRo5QSzGACYZrQbe11AYJbYfAWnWSpGBx6JjBmSeugUsD9vqQ==}
-
-  '@ant-design/cssinjs-utils@2.1.2':
-    resolution: {integrity: sha512-5fTHQ158jJJ5dC/ECeyIdZUzKxE/mpEMRZxthyG1sw/AKRHKgJBg00Yi6ACVXgycdje7KahRNvNET/uBccwCnA==}
-    peerDependencies:
-      react: '>=18'
-      react-dom: '>=18'
 
   '@ant-design/cssinjs-utils@2.1.3':
     resolution: {integrity: sha512-WD/40OgZ+r4GdOwk9G3jZMfZwZFvYLA1JaWCfZ+u7EjprK8Qih5r/SxCI4hCDwx+wOulsc8JyptuNYNYx1EajA==}
@@ -1429,10 +1504,6 @@ packages:
     engines: {node: '>=6.9.0'}
     peerDependencies:
       '@babel/core': ^7.0.0-0
-
-  '@babel/runtime@7.29.13':
-    resolution: {integrity: sha512-v+oN26xP4YIlQsbQ/CbTH1WG5m/l/DjKKZNy/Kp3f/AFvbgt7Em/D0FeMM3O2hX0YzeN2M16W8lOpyhIkfCBcQ==}
-    engines: {node: '>=6.9.0'}
 
   '@babel/runtime@7.29.20':
     resolution: {integrity: sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ==}
@@ -2545,12 +2616,6 @@ packages:
     resolution: {integrity: sha512-xiuXcaCwyOWpD8a8scdExFl+bntNphAW8XeenL1ig2en0AAZY0Pcp4pC0dI22qJ+NvxKn9RoNIoRdqYU3BLH4w==}
     engines: {node: '>=8.x'}
 
-  '@rc-component/motion@1.3.3':
-    resolution: {integrity: sha512-Xh3IszxvlSv3/PLYFyC2UZi9LNB83yOnkB/LNmRzaypZLvkhqUIPS7MQpGZcCMWrNsXV2p6YTSWbSGvFpEle9A==}
-    peerDependencies:
-      react: '>=16.9.0'
-      react-dom: '>=16.9.0'
-
   '@rc-component/motion@1.4.0':
     resolution: {integrity: sha512-Eg2Wop56M8ZS1KrNhBHZD29gFg+WOT3W+ckncJuuLSGV95EabAyewJH6p28BFJryCSqRsuXRH3/iMiAIY7dtnw==}
     peerDependencies:
@@ -2721,12 +2786,6 @@ packages:
     peerDependencies:
       react: '>=16.9.0'
       react-dom: '>=16.9.0'
-
-  '@rc-component/util@1.12.0':
-    resolution: {integrity: sha512-AEjPL8JVdohIITaiXokyjL9WQ6tKWWjAYK9QU16tGNE9JaQABBQy+hA4H2Lup5MgXy9yY3iLrbZJheuU13hTdQ==}
-    peerDependencies:
-      react: '>=18.0.0'
-      react-dom: '>=18.0.0'
 
   '@rc-component/util@1.14.1':
     resolution: {integrity: sha512-pyCKpJ+L2EcNspFpKBG10C1dyMv0w9FzcM+gM3FK4h6/NtMZzdimr5iYDR8ptfp4wJj9lnYHg3OTvLVE1EuTbQ==}
@@ -4609,6 +4668,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   globals@17.15.0:
     resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
@@ -5899,9 +5959,6 @@ packages:
   react-is@18.3.1:
     resolution: {integrity: sha512-/LLMVyas0ljjAtoYiPqYiL8VWXzUUdThrmU5+n20DZv+a+ClRoevUzw5JxU+Ieh5/c87ytoTBV9G1FiKfNJdmg==}
 
-  react-is@19.3.0:
-    resolution: {integrity: sha512-UpMYezM4v5/18F28aC66AEsjXIgE02kyEMH6yLdgLXu/UTfa1Ntwck/nNLrbqJsEXW7gPb0coNO9FQse9WTovA==}
-
   react-is@19.3.1:
     resolution: {integrity: sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q==}
 
@@ -7043,14 +7100,6 @@ snapshots:
     dependencies:
       '@ant-design/fast-color': 3.0.1
 
-  '@ant-design/cssinjs-utils@2.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@ant-design/cssinjs': 2.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@babel/runtime': 7.29.20
-      '@rc-component/util': 1.14.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-
   '@ant-design/cssinjs-utils@2.1.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@ant-design/cssinjs': 2.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -7079,7 +7128,7 @@ snapshots:
     dependencies:
       '@ant-design/colors': 8.0.1
       '@ant-design/icons-svg': 4.6.0
-      '@rc-component/util': 1.12.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@rc-component/util': 1.14.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -7108,11 +7157,11 @@ snapshots:
     dependencies:
       '@ant-design/colors': 8.0.1
       '@ant-design/cssinjs': 2.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@ant-design/cssinjs-utils': 2.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@ant-design/cssinjs-utils': 2.1.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@ant-design/fast-color': 3.0.1
       '@ant-design/icons': 6.3.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@babel/runtime': 7.29.13
-      '@rc-component/motion': 1.3.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@babel/runtime': 7.29.20
+      '@rc-component/motion': 1.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@rc-component/resize-observer': 1.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@rc-component/util': 1.14.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       antd: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -7623,8 +7672,6 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.7
       '@babel/helper-plugin-utils': 7.29.7
-
-  '@babel/runtime@7.29.13': {}
 
   '@babel/runtime@7.29.20': {}
 
@@ -8792,13 +8839,6 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.20
 
-  '@rc-component/motion@1.3.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@rc-component/util': 1.14.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      clsx: 2.1.1
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-
   '@rc-component/motion@1.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@rc-component/util': 1.14.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -8994,13 +9034,6 @@ snapshots:
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-
-  '@rc-component/util@1.12.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      is-mobile: 5.0.0
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      react-is: 19.3.0
 
   '@rc-component/util@1.14.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -12824,8 +12857,6 @@ snapshots:
   react-is@17.0.2: {}
 
   react-is@18.3.1: {}
-
-  react-is@19.3.0: {}
 
   react-is@19.3.1: {}
 

@@ -27,9 +27,9 @@
       "access": "public"
    },
    "devDependencies": {
-      "typescript": "~6.0.3",
-      "vite": "^8.4.4",
-      "@types/node": "^26.6.12"
+      "typescript": "catalog:",
+      "vite": "catalog:",
+      "@types/node": "catalog:"
    },
    "peerDependencies": {
       "vite": "^7.0.0 || ^8.0.0"
