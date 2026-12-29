@@ -4,12 +4,7 @@ export * from "./download";
 export * from "./dateUtils";
 export {
    API_BASE_PATH,
-   DEFAULT_DOCS_URL,
-   DEFAULT_PLATFORM_URL,
-   getApiBasePath,
-   getApiUrl,
    getAppUrl,
-   getBaseUrl,
    getDataApiUrl,
    getDocsUrl,
    getPlatformPageUrl,

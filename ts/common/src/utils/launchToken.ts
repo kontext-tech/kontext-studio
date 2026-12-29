@@ -32,7 +32,7 @@ function storeLaunchToken(token: string): void {
 }
 
 /** Read `#token=...`, strip it from the URL, and return it. */
-export function readLaunchTokenFromUrl(): string | undefined {
+function readLaunchTokenFromUrl(): string | undefined {
    if (typeof window === "undefined") {
       return undefined;
    }

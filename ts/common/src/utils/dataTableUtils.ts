@@ -352,7 +352,7 @@ export function aggregateData(
  * @param spec - The chart specification
  * @param remoteTable - Remote data table (e.g. from useInlineDataFile)
  */
-export const NUMERIC_TYPES = [
+const NUMERIC_TYPES = [
    "int64",
    "float64",
    "double",

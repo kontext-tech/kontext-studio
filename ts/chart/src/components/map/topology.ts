@@ -106,7 +106,7 @@ function normalizeFeatureOrientation(
    };
 }
 
-export function getTopologyObjectName(topology: KontextTopology): string {
+function getTopologyObjectName(topology: KontextTopology): string {
    const [objectName] = Object.keys(topology.objects);
    if (!objectName) {
       throw new Error(translate("chart", "map.topologyNoObjects"));

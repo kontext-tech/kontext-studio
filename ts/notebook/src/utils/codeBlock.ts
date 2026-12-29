@@ -17,14 +17,14 @@ export function normalizeCodeBlockData<T extends Partial<CodeBlockData>>(
    };
 }
 
-export function normalizeCodeBlock(block: CodeBlock): CodeBlock {
+function normalizeCodeBlock(block: CodeBlock): CodeBlock {
    return {
       ...block,
       data: normalizeCodeBlockData(block.data)
    };
 }
 
-export function normalizeNotebookBlock(block: NotebookBlock): NotebookBlock {
+function normalizeNotebookBlock(block: NotebookBlock): NotebookBlock {
    if (block.type !== "code") {
       return block;
    }

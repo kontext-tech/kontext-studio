@@ -26,23 +26,13 @@ function getEnvVar(key: string): string | undefined {
  * The canonical public site that hosts all non-authenticated Kontext pages
  * (docs, about, contact). Used whenever PUBLIC_KONTEXT_URL is not configured.
  */
-export const DEFAULT_PLATFORM_URL = "https://kontext.tech";
+const DEFAULT_PLATFORM_URL = "https://kontext.tech";
 
 /**
  * Canonical documentation site for the Kontext Studio product. Kept separate
  * from the platform URL so Help links land on product docs, not platform docs.
  */
-export const DEFAULT_DOCS_URL = "https://docs.kontext.tech";
-
-/**
- * Gets the base URL for the public Kontext site from environment variables.
- * Falls back to the canonical public site so links to public pages (docs,
- * about, contact) always resolve to a real destination.
- * @returns The base URL for the public Kontext site
- */
-export const getBaseUrl = (): string => {
-   return getEnvVar("PUBLIC_KONTEXT_URL") || DEFAULT_PLATFORM_URL;
-};
+const DEFAULT_DOCS_URL = "https://docs.kontext.tech";
 
 export const getDocsUrl = (path = ""): string => {
    const base = (
@@ -85,7 +75,7 @@ export const getPlatformPageUrl = (path = ""): string => {
  * Gets the API URL for the application from environment variables
  * @returns The API URL for the application
  */
-export const getApiUrl = (): string => {
+const getApiUrl = (): string => {
    return getEnvVar("PUBLIC_KONTEXT_API_URL") || "http://localhost:8101";
 };
 
@@ -157,7 +147,7 @@ export const isLocalMode = (): boolean => {
  * Gets the base API path for the application
  * @returns The base API path
  */
-export const getApiBasePath = (): string => {
+const getApiBasePath = (): string => {
    return getApiUrl();
 };
 
