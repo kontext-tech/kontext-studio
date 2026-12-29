@@ -3,7 +3,6 @@ import { BlockIcons } from "@kontext-tech/common";
 import { translate } from "@kontext-tech/i18n";
 import type { MermaidBlockData } from "@kontext-tech/schema";
 import { MermaidBlockComponent } from "@notebook/components/mermaid";
-import { sharedReactRoot } from "@notebook/utils/sharedReactRoot";
 import React from "react";
 import { BaseReactBlock, type BaseBlockConfig } from "./BaseReactBlock";
 
@@ -87,7 +86,7 @@ export class MermaidBlock extends BaseReactBlock {
       const currentDataString = JSON.stringify(this.data);
       if (this.lastRenderedData === currentDataString) return;
 
-      sharedReactRoot.removePortal(`${this.blockId}-main`);
+      this.removePortal("main");
 
       const MainComponent = React.createElement(MermaidBlockComponent, {
          id: this.blockId,
@@ -96,11 +95,7 @@ export class MermaidBlock extends BaseReactBlock {
          readonly: false
       });
 
-      sharedReactRoot.createPortal(
-         `${this.blockId}-main`,
-         this.container,
-         MainComponent
-      );
+      this.createPortal("main", this.container, MainComponent);
       this.lastRenderedData = currentDataString;
    }
 
@@ -120,7 +115,6 @@ export class MermaidBlock extends BaseReactBlock {
    }
 
    destroy(): void {
-      sharedReactRoot.removePortal(`${this.blockId}-main`);
       super.destroy();
       this.container = null;
    }

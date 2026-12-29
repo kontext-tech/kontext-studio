@@ -6,7 +6,6 @@ import type { ChartBlockData, NotebookDocument } from "@kontext-tech/schema";
 import { ChartBlockComponent } from "@notebook/components/chart/ChartBlockComponent";
 import { useNotebookStore } from "@notebook/stores/notebookStore";
 import { createBlockId } from "@notebook/utils/coreUtils";
-import { sharedReactRoot } from "@notebook/utils/sharedReactRoot";
 import { Alert } from "antd";
 import type { MessageInstance } from "antd/es/message/interface";
 import React from "react";
@@ -173,7 +172,7 @@ export class ChartBlock extends BaseReactBlock {
          );
 
          // Clear any existing portal first
-         sharedReactRoot.removePortal(`${this.blockId}-main`);
+         this.removePortal("main");
 
          // Show a placeholder when no document is available
          const PlaceholderComponent = React.createElement(
@@ -186,11 +185,7 @@ export class ChartBlock extends BaseReactBlock {
             })
          );
 
-         sharedReactRoot.createPortal(
-            `${this.blockId}-main`,
-            this.container,
-            PlaceholderComponent
-         );
+         this.createPortal("main", this.container, PlaceholderComponent);
          return;
       }
 
@@ -208,7 +203,7 @@ export class ChartBlock extends BaseReactBlock {
       );
 
       // Clear any existing portal first
-      sharedReactRoot.removePortal(`${this.blockId}-main`);
+      this.removePortal("main");
 
       const MainComponent = React.createElement(ChartBlockComponent, {
          data: this.data,
@@ -217,11 +212,7 @@ export class ChartBlock extends BaseReactBlock {
          instanceId: this.config?.instanceId
       });
 
-      sharedReactRoot.createPortal(
-         `${this.blockId}-main`,
-         this.container,
-         MainComponent
-      );
+      this.createPortal("main", this.container, MainComponent);
 
       // Remember what we rendered
       this.lastRenderedData = currentDataString;
@@ -292,22 +283,12 @@ export class ChartBlock extends BaseReactBlock {
       }
    }
 
-   /**
-    * Get the block ID for serialization purposes
-    */
-   public getBlockId(): string {
-      return this.blockId;
-   }
-
    save(): ChartBlockData {
       // Return data WITHOUT logging every time unless it's a real save or debugging
       return this.data;
    }
 
    destroy(): void {
-      // Clean up the shared React root portal
-      sharedReactRoot.removePortal(`${this.blockId}-main`);
-
       super.destroy();
       this.container = null;
    }

@@ -8,6 +8,7 @@ import type { CodeExecutionEngine, FileSystemBinding } from "../types/bindings";
 import type { NotebookDocument } from "../types/notebook";
 import { notebookInstanceId } from "../constants";
 import { useNotebookFileHelpers } from "../hooks/useNotebookFileHelpers";
+import { useNotebookInstance } from "../hooks/useNotebookInstance";
 import NotebookEditor from "./NotebookEditor";
 import { NotebookServiceProvider } from "../context/NotebookServiceContext";
 import { useNotebookStore } from "../stores/notebookStore";
@@ -80,7 +81,7 @@ export interface NotebookViewerProps {
    refreshToken?: number;
 }
 
-const NotebookViewerContent = ({
+const NotebookViewer = ({
    artifact,
    readonly = true,
    onTitleChange,
@@ -110,8 +111,6 @@ const NotebookViewerContent = ({
 
    const instanceId = notebookInstanceId(artifact.artifactId);
 
-   const createInstance = useNotebookStore((state) => state.createInstance);
-   const removeInstance = useNotebookStore((state) => state.removeInstance);
    const isInstanceInitialized = useNotebookStore(
       (state) => !!state.getInstanceState(instanceId)
    );
@@ -198,39 +197,12 @@ const NotebookViewerContent = ({
       }
    }, [storeTitle]);
 
-   useEffect(() => {
-      if (!notebook || !instanceId) return;
-
-      const existing = useNotebookStore.getState().getInstanceState(instanceId);
-      if (!existing) {
-         createInstance(instanceId, {
-            document: notebook,
-            isDarkMode: false,
-            readonly,
-            sidebarMode: "popup"
-         });
-         return;
-      }
-
-      const currentDoc = existing.document;
-      const isServerUpdate =
-         !currentDoc ||
-         (notebook.modified && notebook.modified > (currentDoc.modified || 0));
-
-      if (isServerUpdate) {
-         useNotebookStore.getState().setDocument(notebook, instanceId);
-      }
-
-      if (existing.readonly !== readonly) {
-         useNotebookStore.getState().setReadonly(readonly, instanceId);
-      }
-   }, [createInstance, instanceId, notebook, readonly]);
-
-   useEffect(() => {
-      if (!instanceId) return;
-
-      return () => removeInstance(instanceId);
-   }, [instanceId, removeInstance]);
+   useNotebookInstance({
+      instanceId,
+      document: notebook,
+      readonly,
+      sidebarMode: "popup"
+   });
 
    const actionsLength = streamingActions.length;
    const lastSequence =
@@ -469,10 +441,6 @@ const NotebookViewerContent = ({
          </NotebookServiceProvider>
       </div>
    );
-};
-
-const NotebookViewer = (props: NotebookViewerProps) => {
-   return <NotebookViewerContent {...props} />;
 };
 
 export default NotebookViewer;

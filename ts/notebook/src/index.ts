@@ -20,6 +20,10 @@ export {
 // Hooks and stores for state management
 export { useNotebookDataReference } from "./hooks/useInlineData";
 export {
+   useNotebookInstance,
+   type UseNotebookInstanceOptions
+} from "./hooks/useNotebookInstance";
+export {
    useNotebookFileHelpers,
    type UseNotebookFileHelpersReturn
 } from "./hooks/useNotebookFileHelpers";
