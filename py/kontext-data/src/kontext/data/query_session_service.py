@@ -398,29 +398,6 @@ class QuerySessionDataService(ProjectDataService):
         session.flush()
         return invalidated_ids
 
-    def invalidate_sessions(self, reason: str = "Catalog structure changed") -> list[UUID]:
-        """Invalidate all reusable sessions in the project due to catalog changes.
-
-        Prefer :meth:`invalidate_sessions_for_catalog_connection`; this project-wide
-        variant is only for callers that cannot resolve the affected connection.
-
-        Args:
-            reason: Reason for invalidation (stored in metadata as JSON)
-
-        Returns:
-            List of session IDs that were invalidated
-        """
-        with self._session_scope() as session:
-            return self._invalidate_query_sessions(
-                session,
-                where_clauses=[
-                    QuerySession.project_id == UUID(self._project_id),
-                    QuerySession.status.in_(_REUSABLE_SESSION_STATUSES),
-                    QuerySession.is_deleted == False,  # noqa: E712
-                ],
-                reason=reason,
-            )
-
     def invalidate_sessions_for_catalog_connection(
         self,
         connection_id: UUID | str,
@@ -514,57 +491,6 @@ class QuerySessionDataService(ProjectDataService):
                 session.expunge(s)
 
             return [_query_session_to_response(s) for s in sessions], total_count
-
-    def get_most_recent_session_by_status(
-        self,
-        owner_id: str,
-        statuses: list[QuerySessionStatus] | None = None,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
-        engine_type: QueryEngineType | str | None = None,
-    ) -> QuerySessionModel | None:
-        """Get the most recent session with specified status and catalog scope.
-
-        Useful for automatic session reuse - returns the most recently created
-        or accessed active/initializing session for the user.
-
-        Args:
-            owner_id: Owner ID to filter by
-            statuses: Optional list of QuerySessionStatus to filter by.
-                     If None, returns the most recent session regardless of status.
-            engine_type: Optional engine type to filter by.
-
-        Returns:
-            The most recent matching session, or None if no sessions found
-        """
-        with self._session_scope(commit=False) as session:
-            stmt = select(QuerySession).where(
-                QuerySession.project_id == UUID(self._project_id),
-                QuerySession.owner_id == UUID(owner_id),
-                QuerySession.is_deleted == False,  # noqa: E712
-            )
-
-            if statuses:
-                stmt = stmt.where(QuerySession.status.in_(statuses))
-
-            if catalog_connection_id:
-                stmt = stmt.where(QuerySession.catalog_connection_id == UUID(catalog_connection_id))
-
-            if default_namespace:
-                stmt = stmt.where(QuerySession.default_namespace == default_namespace)
-
-            if engine_type:
-                engine_val = enum_value(engine_type) or str(engine_type)
-                stmt = stmt.where(QuerySession.engine_type == engine_val)
-
-            # Order by creation date (newest first) and get the first one
-            stmt = stmt.order_by(desc(QuerySession.created_at)).limit(1)
-
-            query_session = session.execute(stmt).scalar_one_or_none()
-            if query_session:
-                session.expunge(query_session)
-                return _query_session_to_response(query_session)
-            return None
 
     def list_sessions_by_status(
         self,
