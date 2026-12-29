@@ -1,9 +1,8 @@
 """Utility functions for the Kontext API."""
 
 import logging
-from uuid import UUID
 
-from fastapi import HTTPException, Request
+from fastapi import Request
 from pydantic.alias_generators import to_camel
 
 logger = logging.getLogger(__name__)
@@ -68,43 +67,3 @@ def extract_path_param(request: Request, name: str) -> str | None:
             return val
 
     return request.path_params.get(name)
-
-
-def parse_uuid_param(value: str, param_name: str = "id") -> UUID:
-    """Parse a string parameter to UUID with consistent error handling.
-
-    Args:
-        value: String value to parse as UUID.
-        param_name: Name of the parameter for error messages.
-
-    Returns:
-        Parsed UUID.
-
-    Raises:
-        HTTPException: 400 if the value is not a valid UUID.
-    """
-    try:
-        return UUID(value)
-    except ValueError as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid {param_name}: '{value}' is not a valid UUID",
-        ) from e
-
-
-def ensure_uuid_param(value: str | UUID, param_name: str = "id") -> UUID:
-    """Ensure a value is a UUID, parsing if necessary.
-
-    Args:
-        value: String or UUID value.
-        param_name: Name of the parameter for error messages.
-
-    Returns:
-        UUID instance.
-
-    Raises:
-        HTTPException: 400 if the string is not a valid UUID.
-    """
-    if isinstance(value, UUID):
-        return value
-    return parse_uuid_param(value, param_name)

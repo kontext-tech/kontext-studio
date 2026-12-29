@@ -39,9 +39,6 @@ PAGE_SIZE_QUERY = Annotated[
     int, Query(alias="pageSize", ge=1, le=100, description="Items per page")
 ]
 FILTER_QUERY = Annotated[str | None, Query(alias="filter", description="Filter by name or text")]
-LIMIT_QUERY = Annotated[
-    int, Query(alias="limit", ge=1, le=1000, description="Maximum records to return")
-]
 
 # ---------------------------------------------------------------------------
 # Shared path parameters
@@ -56,7 +53,6 @@ PROJECT_CODE_PATH = Path(alias="projectCode")
 CONNECTION_ID_PATH = Path(alias="connectionId")
 ENTITY_ID_PATH = Path(alias="entityId")
 RUN_ID_PATH = Path(alias="runId")
-JOB_ID_PATH = Path(alias="jobId")
 JOB_TYPE_PATH = Path(alias="jobType")
 FILE_ID_PATH = Path(alias="fileId")
 BLOCK_ID_PATH = Path(alias="blockId")

@@ -695,11 +695,6 @@ def get_user_id[T](auth_context: AuthContext[T]) -> str | None:
     return str(auth_context.user.id) if auth_context.user else None
 
 
-def get_user_id_as_uuid[T](auth_context: AuthContext[T]) -> UUID | None:
-    """Extract user ID from auth context as UUID."""
-    return UUID(str(auth_context.user.id)) if auth_context.user else None
-
-
 def get_project_name[T](auth_context: AuthContext[T]) -> str | None:
     """Extract project name from auth context."""
     return auth_context.project.project_name if auth_context.project else None

@@ -13,12 +13,7 @@ from kontext.schema import (
     UpdateFileSchemaRequest,
 )
 
-from .constants import PART_NAME_PATTERN, SQL_IDENTIFIER_PATTERN
-
 __all__ = [
-    "PART_NAME_PATTERN",
-    # Constants
-    "SQL_IDENTIFIER_PATTERN",
     # File validators
     "CreateFileRequest",
     "FileUploadMetadata",
