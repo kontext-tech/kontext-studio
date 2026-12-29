@@ -153,9 +153,13 @@ function convertBaseConfig(config: ChartConfig) {
 }
 
 /**
- * Convert line chart config to Ant Design Charts LineOptions
+ * Shared conversion for single-axis Cartesian charts (line, bar, column, area).
  */
-export function convertLineChartConfig(config: LineChartConfig) {
+function convertCartesianChartConfig(
+   config:
+      LineChartConfig | BarChartConfig | ColumnChartConfig | AreaChartConfig,
+   extras: Record<string, unknown> = {}
+) {
    const data = getChartAggregatedData(config, config.data || []);
 
    return {
@@ -164,7 +168,7 @@ export function convertLineChartConfig(config: LineChartConfig) {
       xField: config.xField,
       yField: config.yField,
       colorField: config.colorField,
-      connectNulls: config.connectNulls,
+      ...extras,
       scale: createNumberScale(
          [{ channel: "y", field: config.yField }],
          config.numberFormat,
@@ -178,7 +182,7 @@ export function convertLineChartConfig(config: LineChartConfig) {
 /**
  * Convert pie chart config to Ant Design Charts PieOptions
  */
-export function convertPieChartConfig(config: PieChartConfig) {
+function convertPieChartConfig(config: PieChartConfig) {
    const data = getChartAggregatedData(config, config.data || []);
 
    return {
@@ -196,81 +200,34 @@ export function convertPieChartConfig(config: PieChartConfig) {
    };
 }
 
-/**
- * Convert bar chart config to Ant Design Charts BarOptions
- */
-export function convertBarChartConfig(config: BarChartConfig) {
-   const data = getChartAggregatedData(config, config.data || []);
-
-   return {
-      ...convertBaseConfig(config),
-      data,
-      xField: config.xField,
-      yField: config.yField,
-      colorField: config.colorField,
-      stack: config.stack,
-      group: config.group,
-      scale: createNumberScale(
-         [{ channel: "y", field: config.yField }],
-         config.numberFormat,
-         data
-      ),
-      axis: createNumberAxis("y", config.yField, config.numberFormat, data),
-      tooltip: { items: valueTooltipItems(config.yField) }
-   };
+function convertLineChartConfig(config: LineChartConfig) {
+   return convertCartesianChartConfig(config, {
+      connectNulls: config.connectNulls
+   });
 }
 
-/**
- * Convert column chart config to Ant Design Charts ColumnOptions
- */
-export function convertColumnChartConfig(config: ColumnChartConfig) {
-   const data = getChartAggregatedData(config, config.data || []);
-
-   return {
-      ...convertBaseConfig(config),
-      data,
-      xField: config.xField,
-      yField: config.yField,
-      colorField: config.colorField,
+function convertBarChartConfig(config: BarChartConfig) {
+   return convertCartesianChartConfig(config, {
       stack: config.stack,
-      group: config.group,
-      scale: createNumberScale(
-         [{ channel: "y", field: config.yField }],
-         config.numberFormat,
-         data
-      ),
-      axis: createNumberAxis("y", config.yField, config.numberFormat, data),
-      tooltip: { items: valueTooltipItems(config.yField) }
-   };
+      group: config.group
+   });
 }
 
-/**
- * Convert area chart config to Ant Design Charts AreaOptions
- */
-export function convertAreaChartConfig(config: AreaChartConfig) {
-   const data = getChartAggregatedData(config, config.data || []);
-
-   return {
-      ...convertBaseConfig(config),
-      data,
-      xField: config.xField,
-      yField: config.yField,
-      colorField: config.colorField,
+function convertColumnChartConfig(config: ColumnChartConfig) {
+   return convertCartesianChartConfig(config, {
       stack: config.stack,
-      scale: createNumberScale(
-         [{ channel: "y", field: config.yField }],
-         config.numberFormat,
-         data
-      ),
-      axis: createNumberAxis("y", config.yField, config.numberFormat, data),
-      tooltip: { items: valueTooltipItems(config.yField) }
-   };
+      group: config.group
+   });
+}
+
+function convertAreaChartConfig(config: AreaChartConfig) {
+   return convertCartesianChartConfig(config, { stack: config.stack });
 }
 
 /**
  * Convert scatter chart config to Ant Design Charts ScatterOptions
  */
-export function convertScatterChartConfig(config: ScatterChartConfig) {
+function convertScatterChartConfig(config: ScatterChartConfig) {
    const format = config.numberFormat;
    const data = config.data || [];
    const xValues = numericFieldValues(data, config.xField);
@@ -318,7 +275,7 @@ export function convertScatterChartConfig(config: ScatterChartConfig) {
  * Convert dual axes chart config to Ant Design Charts DualAxesOptions
  * Converts flattened structure back to children array format
  */
-export function convertDualAxesChartConfig(config: DualAxesChartConfig) {
+function convertDualAxesChartConfig(config: DualAxesChartConfig) {
    const baseConfig = convertBaseConfig(config);
    const format = config.numberFormat;
    const rawData = config.data || [];
@@ -414,7 +371,7 @@ export function convertDualAxesChartConfig(config: DualAxesChartConfig) {
 /**
  * Convert funnel chart config to Ant Design Charts FunnelOptions
  */
-export function convertFunnelChartConfig(config: FunnelChartConfig) {
+function convertFunnelChartConfig(config: FunnelChartConfig) {
    const data = config.data || [];
    const format = config.numberFormat;
    const userLabel = isScaleConfigRecord(config.label) ? config.label : {};
@@ -469,7 +426,7 @@ export function convertFunnelChartConfig(config: FunnelChartConfig) {
 /**
  * Convert heat map chart config to Ant Design Charts HeatmapOptions
  */
-export function convertHeatMapChartConfig(config: HeatMapConfig) {
+function convertHeatMapChartConfig(config: HeatMapConfig) {
    const format = config.numberFormat;
    const data = config.data || [];
    const metricField = config.colorField ?? config.sizeField;
@@ -506,7 +463,7 @@ export function convertHeatMapChartConfig(config: HeatMapConfig) {
 /**
  * Convert histogram chart config to Ant Design Charts HistogramOptions
  */
-export function convertHistogramChartConfig(config: HistogramChartConfig) {
+function convertHistogramChartConfig(config: HistogramChartConfig) {
    const data = config.data || [];
    return {
       ...convertBaseConfig(config),
@@ -536,7 +493,7 @@ export function convertHistogramChartConfig(config: HistogramChartConfig) {
 /**
  * Convert box chart config to Ant Design Charts BoxOptions
  */
-export function convertBoxChartConfig(config: BoxChartConfig) {
+function convertBoxChartConfig(config: BoxChartConfig) {
    const data = config.data || [];
    return {
       ...convertBaseConfig(config),
@@ -570,7 +527,7 @@ export function convertBoxChartConfig(config: BoxChartConfig) {
 /**
  * Convert radar chart config to Ant Design Charts RadarOptions
  */
-export function convertRadarChartConfig(config: RadarChartConfig) {
+function convertRadarChartConfig(config: RadarChartConfig) {
    // `@ant-design/plots` currently throws for `coordinateType: "radar"`
    // (`Missing encode for position channel`), so we render through the
    // compatible polar path until the upstream radar coordinate is stable.
