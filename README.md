@@ -7,7 +7,7 @@
 
 <h1 align="center">Kontext Studio</h1>
 
-**Kontext Studio is an open-source, local-first AI analyst for sensitive data.**
+**Kontext Studio is an open-source, local-first AI analyst that keeps data under your control.**
 Ask questions of your data — on your machine, with the model you choose — and
 get the SQL, Python, charts, and notebooks behind every answer, ready to
 inspect and re-run.
