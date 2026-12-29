@@ -16,5 +16,6 @@ export const LineChartConfig: React.FC<
       colorLabelKey="config.series"
       aggregateDefault="none"
       aggregateOrder="noneFirst"
+      aggregateOnYChange={false}
    />
 );

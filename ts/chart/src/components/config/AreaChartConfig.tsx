@@ -12,6 +12,7 @@ export const AreaChartConfig: React.FC<
    <CartesianChartConfig
       {...props}
       descriptionKey="descriptions.area"
+      axisLabels="axis"
       colorLabelKey="config.series"
       showStack
    />

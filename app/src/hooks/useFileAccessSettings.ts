@@ -8,8 +8,6 @@ import type { FileAccessSettings } from "@kontext-tech/schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 const FILE_ACCESS_QUERY_KEY = ["settings", "file-access"] as const;
-const LOAD_FAILED = translate("settings", "fileAccess.loadFailed");
-const UPDATE_FAILED = translate("settings", "fileAccess.updateFailed");
 
 /**
  * Reads and updates the locally granted files and folders. The settings
@@ -17,18 +15,20 @@ const UPDATE_FAILED = translate("settings", "fileAccess.updateFailed");
  * the site features.
  */
 export function useFileAccessSettings(options?: { enabled?: boolean }) {
+   const loadFailedMessage = translate("settings", "fileAccess.loadFailed");
+   const updateFailedMessage = translate("settings", "fileAccess.updateFailed");
    const { accountService, query } =
       useAccountSettingsQuery<FileAccessSettings>({
          queryKey: FILE_ACCESS_QUERY_KEY,
          enabled: options?.enabled,
-         fallbackMessage: LOAD_FAILED,
+         fallbackMessage: loadFailedMessage,
          fetcher: (service) => service.getFileAccessSettings()
       });
    const queryClient = useQueryClient();
 
    const save = useAccountSettingsMutation<FileAccessSettings, string[]>({
       queryKey: FILE_ACCESS_QUERY_KEY,
-      fallbackMessage: UPDATE_FAILED,
+      fallbackMessage: updateFailedMessage,
       mutate: (service, allowedPaths) =>
          service.updateFileAccessSettings({ allowedPaths })
    });
@@ -39,7 +39,7 @@ export function useFileAccessSettings(options?: { enabled?: boolean }) {
       mutationFn: async (folder) => {
          const current = unwrapAccountResult(
             await accountService.getFileAccessSettings(),
-            LOAD_FAILED
+            loadFailedMessage
          );
          if (current.allowedPaths.includes(folder)) {
             return current;
@@ -49,7 +49,7 @@ export function useFileAccessSettings(options?: { enabled?: boolean }) {
             await accountService.updateFileAccessSettings({
                allowedPaths: [...current.allowedPaths, folder]
             }),
-            UPDATE_FAILED
+            updateFailedMessage
          );
       },
       onSuccess: (data) => {

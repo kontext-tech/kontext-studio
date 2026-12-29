@@ -34,6 +34,7 @@ export interface CartesianChartConfigOptions {
    colorLabelKey?: string;
    aggregateDefault?: AggregateMethod;
    aggregateOrder?: "sumFirst" | "noneFirst";
+   aggregateOnYChange?: boolean;
    showStack?: boolean;
    showGroup?: boolean;
 }
@@ -61,6 +62,7 @@ export function CartesianChartConfig<T extends CartesianConfig>({
    colorLabelKey = "config.seriesColor",
    aggregateDefault = "sum",
    aggregateOrder = "sumFirst",
+   aggregateOnYChange = true,
    showStack = false,
    showGroup = false
 }: CartesianChartConfigProps<T> & CartesianChartConfigOptions) {
@@ -70,7 +72,10 @@ export function CartesianChartConfig<T extends CartesianConfig>({
       onChange(changes as Partial<T>);
    const aggregateOptions =
       aggregateOrder === "noneFirst"
-         ? [...AGGREGATE_OPTIONS].reverse()
+         ? [
+              AGGREGATE_OPTIONS[AGGREGATE_OPTIONS.length - 1],
+              ...AGGREGATE_OPTIONS.slice(0, -1)
+           ]
          : AGGREGATE_OPTIONS;
    const xLabel =
       axisLabels === "axis" ? t("config.xAxis") : t("config.category");
@@ -119,10 +124,14 @@ export function CartesianChartConfig<T extends CartesianConfig>({
                <Select
                   value={config.yField as string}
                   onChange={(value: string) =>
-                     update({
-                        yField: value,
-                        aggregate: config.aggregate || aggregateDefault
-                     })
+                     update(
+                        aggregateOnYChange
+                           ? {
+                                yField: value,
+                                aggregate: config.aggregate || aggregateDefault
+                             }
+                           : { yField: value }
+                     )
                   }
                   style={{ width: "100%" }}
                   disabled={readonly}
