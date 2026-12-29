@@ -35,10 +35,10 @@ members = [
 ]
 
 [manifest.dependency-groups]
-codegen = [{ name = "datamodel-code-generator", specifier = ">=0.114.0,<0.115" }]
+codegen = [{ name = "datamodel-code-generator", specifier = ">=0.117.0,<0.118" }]
 dev = [
-    { name = "boto3", specifier = ">=1.40" },
-    { name = "commitizen", specifier = ">=4.20.2,<5" },
+    { name = "boto3", specifier = ">=1.45.8" },
+    { name = "commitizen", specifier = ">=4.21.1,<5" },
     { name = "google-genai", specifier = ">=3.12.0" },
     { name = "pyright", specifier = ">=1.1.390,<2" },
     { name = "pytest", specifier = ">=9.2.0,<9.3.0" },
@@ -161,30 +161,30 @@ wheels = [
 
 [[package]]
 name = "boto3"
-version = "1.43.56"
+version = "1.45.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "botocore" },
     { name = "jmespath" },
     { name = "s3transfer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/53/05/23e1aa8c9e4b0399a61e7fd65c4f9cc0625121f24760e37471f776404abb/boto3-1.43.56.tar.gz", hash = "sha256:57c90df9fb026f2e6ae22530861198130203733c5c9ec4e5cca3a4037f5a8db4", size = 112673, upload-time = "2026-07-24T19:31:48.606Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/d0/c29821a6eef35c87803e4932df3d7f10865933a15b3abdf1ff1d5aa80209/boto3-1.45.8.tar.gz", hash = "sha256:0e86307c47e7306b8625554d3c611e5a13024864c7bca670dd25211f20977b22", size = 113996, upload-time = "2026-12-23T20:24:36.05Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b8/57/3a960c9f581c00f2a591901b46e035ff79ab3956d16607f12306b3b8d483/boto3-1.43.56-py3-none-any.whl", hash = "sha256:feb699d4ab241ef5c1b80bb58277be2aaad365cd4b672d7817e0bc59ee45131b", size = 140026, upload-time = "2026-07-24T19:31:47.155Z" },
+    { url = "https://files.pythonhosted.org/packages/59/da/6d31c04e98e91797e29415fd1379e68b83f9c2d38ad26ed633af84658507/boto3-1.45.8-py3-none-any.whl", hash = "sha256:a431015e3ceb770c82c8742c43ab0371045576f36931ed9701698602d20dd974", size = 140982, upload-time = "2026-12-23T20:24:34.588Z" },
 ]
 
 [[package]]
 name = "botocore"
-version = "1.43.56"
+version = "1.45.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jmespath" },
     { name = "python-dateutil" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b9/cc/7f84a5d3071fe878380e9f610ab36ca87b8cbbc4aa81ba2727f90e1f3ea3/botocore-1.43.56.tar.gz", hash = "sha256:6c01f85f0ff9863076f4c761e74ee3aa96c5ccc1ad09fc1efd62ef8f2d22bf57", size = 15733117, upload-time = "2026-07-24T19:31:38.125Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d4/56/097072b339572c1cbc630dce2b4f28b19268a99980f05b5b097ab42054ec/botocore-1.45.10.tar.gz", hash = "sha256:1e7842e370a9a7fa865b633148d457942d06668a175fdf0d93bbaf52bf92ab1f", size = 18033884, upload-time = "2026-12-29T20:25:03.192Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5c/cd/86fe9e659e9699f62f8dd5ecd8c6725474334b23cab8aa71d82b5f56f1a4/botocore-1.43.56-py3-none-any.whl", hash = "sha256:aafc741f1b10f6fd63253eaf6ea029680c1ff436d87e1b8969d62aefa0c76976", size = 15418773, upload-time = "2026-07-24T19:31:34.758Z" },
+    { url = "https://files.pythonhosted.org/packages/31/6e/79166496fab2331d9e5fa06215fb2e09927eac1dd6c00e0451bdc1fa4966/botocore-1.45.10-py3-none-any.whl", hash = "sha256:67dfd98caae4a7ded91be14dfb1c162e520b51e557e6e4a5d755d131bb758a39", size = 17718951, upload-time = "2026-12-29T20:25:00.181Z" },
 ]
 
 [[package]]
@@ -350,7 +350,7 @@ wheels = [
 
 [[package]]
 name = "commitizen"
-version = "4.20.2"
+version = "4.21.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "argcomplete" },
@@ -366,9 +366,9 @@ dependencies = [
     { name = "termcolor" },
     { name = "tomlkit" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1f/dc/3fd39082d6a4a20d22123e4fb7203078b2abbcad2c60de1b7b45f492037f/commitizen-4.20.2.tar.gz", hash = "sha256:38b63b358ca530354324e5fc2298b50e853b05cc8cd5766b29ae347edbbee8f1", size = 74273, upload-time = "2026-12-19T12:48:22.974Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f1/98/60e3880e8fce2bfff77c8e91bfab9a4dba4348516aedb3a959a8b5c32483/commitizen-4.21.1.tar.gz", hash = "sha256:13d96141f10ea4f011c3883a44f0cfc25076a7e0afe3ba0a2f4a110635f85c8d", size = 74643, upload-time = "2026-12-23T13:00:33.215Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5b/24/4bf15ab4bf3e5661e6c3a4633b1e258c8489c133526090bbbffaa69aff76/commitizen-4.20.2-py3-none-any.whl", hash = "sha256:ad53e187c2188a0f44372cd07f4108aab6bc63fff7c143bc85adab94d06fbf64", size = 92545, upload-time = "2026-12-19T12:48:21.485Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/c8/9938d3c08b9702eb9b144d2673782f31e1ef97a8fd0ab53407167be8e8ae/commitizen-4.21.1-py3-none-any.whl", hash = "sha256:cbf92d045a5f0bb1693bb6a00fc0d620ffba4674f52f0171708c0b93f050f5c2", size = 92709, upload-time = "2026-12-23T13:00:31.576Z" },
 ]
 
 [[package]]
@@ -492,7 +492,7 @@ wheels = [
 
 [[package]]
 name = "datamodel-code-generator"
-version = "0.114.0"
+version = "0.117.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "argcomplete" },
@@ -505,9 +505,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/99/39/3c9d66ff472f3ccb53f30886690b4df9cfd3bc170b962db20a3518179982/datamodel_code_generator-0.114.0.tar.gz", hash = "sha256:7bdf28b8b591f93a81277ecf9625e1f199ee8394b2b608001a0f7b8413803800", size = 16110107, upload-time = "2026-12-18T10:50:51.243Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c5/c0/9088395bc1214f107b36c191f7755f53e0a5841997e8e41430142cf6b7a2/datamodel_code_generator-0.117.0.tar.gz", hash = "sha256:65185d4227690243a68f1ede50408325503597a00dded55f1d9a6f6634c52bbf", size = 17064934, upload-time = "2026-12-26T02:56:55.118Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0e/b4/acb21937002ce02a38a32af55791c6af98e7a82b07d1e365c0c4312fed14/datamodel_code_generator-0.114.0-py3-none-any.whl", hash = "sha256:3c1d4dd0fa3512a66f80c675986f8f13e12e31893460503b6bcd14d5fa17c2b0", size = 2825231, upload-time = "2026-12-18T10:50:48.202Z" },
+    { url = "https://files.pythonhosted.org/packages/df/5a/edbd2c0e6387e41e8cc22ba582dfda02005802cbbfc3818576209dc36ffc/datamodel_code_generator-0.117.0-py3-none-any.whl", hash = "sha256:ef28930fac1d1e487d0fa695a27b720123460b18ebe9a52badd30690d1e54a2e", size = 2843265, upload-time = "2026-12-26T02:56:52.793Z" },
 ]
 
 [[package]]
@@ -1579,7 +1579,7 @@ gemini = [
 [package.metadata]
 requires-dist = [
     { name = "anthropic", specifier = ">=1.0.0,<2.0.0" },
-    { name = "boto3", marker = "extra == 'bedrock'", specifier = ">=1.40" },
+    { name = "boto3", marker = "extra == 'bedrock'", specifier = ">=1.45.8" },
     { name = "google-genai", marker = "extra == 'gemini'", specifier = ">=3.12.0" },
     { name = "httpx", specifier = ">=0.27.0" },
     { name = "kontext-common", editable = "py/kontext-common" },
