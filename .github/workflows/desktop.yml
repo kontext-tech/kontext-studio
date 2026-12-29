@@ -44,8 +44,38 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: desktop-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect desktop code changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.filter.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            rust:
+              - "desktop/src-tauri/src/**"
+              - "desktop/src-tauri/Cargo.toml"
+              - "desktop/src-tauri/Cargo.lock"
+              - "desktop/src-tauri/build.rs"
+              - "desktop/src-tauri/tauri.conf.json"
+              - "desktop/src-tauri/capabilities/**"
+              - "desktop/src-tauri/permissions/**"
+              - "desktop/src-tauri/Entitlements.plist"
+              - "desktop/src-tauri/Info.plist"
+              - "desktop/scripts/**"
+              - "desktop/dmg/**"
+
   validate:
     name: Validate desktop changes
     if: github.event_name == 'pull_request'
@@ -67,8 +97,10 @@ jobs:
   # is covered by the Ubuntu `validate` job above.
   macos-lint:
     name: macOS Rust lint
+    needs: changes
     if: >-
       github.event_name == 'pull_request' &&
+      needs.changes.outputs.rust == 'true' &&
       !startsWith(github.event.pull_request.title, 'chore(release):')
     runs-on: macos-15
     steps:
@@ -91,8 +123,10 @@ jobs:
 
   windows-lint:
     name: Windows Rust lint
+    needs: changes
     if: >-
       github.event_name == 'pull_request' &&
+      needs.changes.outputs.rust == 'true' &&
       !startsWith(github.event.pull_request.title, 'chore(release):')
     runs-on: windows-latest
     steps:
