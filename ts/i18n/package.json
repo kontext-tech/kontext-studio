@@ -1,6 +1,6 @@
 {
    "name": "@kontext-tech/i18n",
-   "version": "0.269.3",
+   "version": "0.270.0",
    "type": "module",
    "description": "Internationalization runtime, locale catalogs, and formatting helpers for Kontext",
    "license": "MIT",

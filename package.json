@@ -1,6 +1,6 @@
 {
    "name": "kontext-studio-workspace",
-   "version": "0.269.3",
+   "version": "0.270.0",
    "private": true,
    "type": "module",
    "packageManager": "pnpm@10.24.0",
