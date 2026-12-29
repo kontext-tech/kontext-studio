@@ -7,7 +7,6 @@ import type {
    LineChartConfig
 } from "@kontext-tech/schema";
 import { Col, Row, Select, Space, Switch, Typography } from "antd";
-import React from "react";
 import type { Field } from "../../types";
 import { NumberFormatSelect } from "../NumberFormatSelect";
 

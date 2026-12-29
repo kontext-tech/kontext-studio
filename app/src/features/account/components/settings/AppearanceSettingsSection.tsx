@@ -1,22 +1,16 @@
 import {
-   MoonOutlined,
-   SunMoonOutlined,
-   SunOutlined
-} from "@kontext-tech/icons";
-import {
    LOCALE_OPTIONS,
    useLocale,
    useTranslation,
    type Locale
 } from "@kontext-tech/i18n";
-import { ThemeMode, themeModeLabel, useTheme } from "@kontext-tech/theme";
+import {
+   THEME_MODE_OPTIONS,
+   ThemeMode,
+   themeModeLabel,
+   useTheme
+} from "@kontext-tech/theme";
 import { Card, Flex, Radio, Typography } from "antd";
-
-const THEME_OPTIONS = [
-   { value: ThemeMode.System, icon: <SunMoonOutlined /> },
-   { value: ThemeMode.Light, icon: <SunOutlined /> },
-   { value: ThemeMode.Dark, icon: <MoonOutlined /> }
-] as const;
 
 const AppearanceSettingsSection = () => {
    const { t } = useTranslation("settings");
@@ -37,7 +31,7 @@ const AppearanceSettingsSection = () => {
                   }
                >
                   <Flex vertical gap="small">
-                     {THEME_OPTIONS.map(({ value, icon }) => (
+                     {THEME_MODE_OPTIONS.map(({ value, icon }) => (
                         <Radio key={value} value={value}>
                            <span
                               style={{

@@ -1,12 +1,12 @@
 import { translate } from "@kontext-tech/i18n";
-import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
-import { AccountService } from "@kontext-tech/account";
-import { useService } from "@kontext-tech/app-runtime/hooks";
+import {
+   useAccountSettingsMutation,
+   useAccountSettingsQuery
+} from "@/hooks/useAccountSettings";
 import type {
    CodeExecutionSettings,
    PythonExecutionApprovalMode
 } from "@kontext-tech/schema";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const CODE_EXECUTION_SETTINGS_QUERY_KEY = [
    "settings",
@@ -19,48 +19,23 @@ const CODE_EXECUTION_SETTINGS_QUERY_KEY = [
  * `enabled` from the site features.
  */
 export function useCodeExecutionSettings(options?: { enabled?: boolean }) {
-   const apiErrorHandler = useApiErrorHandler();
-   const accountService = useService(AccountService, apiErrorHandler);
-   const queryClient = useQueryClient();
-
-   const query = useQuery<CodeExecutionSettings>({
+   const { query } = useAccountSettingsQuery<CodeExecutionSettings>({
       queryKey: CODE_EXECUTION_SETTINGS_QUERY_KEY,
-      enabled: options?.enabled ?? true,
-      queryFn: async () => {
-         const response = await accountService.getCodeExecutionSettings();
-
-         if (!response.succeed || !response.data) {
-            throw new Error(
-               response.error?.messages?.[0] ??
-                  translate("settings", "codeExecution.loadFailed")
-            );
-         }
-
-         return response.data;
-      },
-      staleTime: 30_000
+      enabled: options?.enabled,
+      fallbackMessage: translate("settings", "codeExecution.loadFailed"),
+      fetcher: (service) => service.getCodeExecutionSettings()
    });
 
-   const update = useMutation({
-      mutationFn: async (
-         defaultPythonExecutionApprovalMode: PythonExecutionApprovalMode
-      ) => {
-         const response = await accountService.updateCodeExecutionSettings({
+   const update = useAccountSettingsMutation<
+      CodeExecutionSettings,
+      PythonExecutionApprovalMode
+   >({
+      queryKey: CODE_EXECUTION_SETTINGS_QUERY_KEY,
+      fallbackMessage: translate("settings", "codeExecution.saveFailed"),
+      mutate: (service, defaultPythonExecutionApprovalMode) =>
+         service.updateCodeExecutionSettings({
             defaultPythonExecutionApprovalMode
-         });
-
-         if (!response.succeed || !response.data) {
-            throw new Error(
-               response.error?.messages?.[0] ??
-                  translate("settings", "codeExecution.saveFailed")
-            );
-         }
-
-         return response.data;
-      },
-      onSuccess: (data) => {
-         queryClient.setQueryData(CODE_EXECUTION_SETTINGS_QUERY_KEY, data);
-      }
+         })
    });
 
    return {

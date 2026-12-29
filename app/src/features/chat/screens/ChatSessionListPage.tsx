@@ -11,12 +11,8 @@ import { useIsLocalMode } from "@kontext-tech/common";
 import { type ChatSessionModel, type ProjectModel } from "@kontext-tech/schema";
 import { DebouncedSearch, LoadingSpinner, useUiApp } from "@kontext-tech/ui";
 import { Button, Empty, Flex, Pagination, Space } from "antd";
-import dayjs from "dayjs";
-import relativeTime from "dayjs/plugin/relativeTime";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-dayjs.extend(relativeTime);
 
 const ChatSessionListPageInternal = ({
    project

@@ -415,9 +415,6 @@ importers:
       antd:
         specifier: ^6.7.4
         version: 6.7.4(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      dayjs:
-        specifier: ^1.11.23
-        version: 1.11.23
       react-markdown:
         specifier: ^10.1.0
         version: 10.1.0(@types/react@19.3.4)(react@19.3.1)

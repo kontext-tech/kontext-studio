@@ -13,3 +13,8 @@ export {
 export { tokens } from "./tokens";
 export { useTheme } from "./useTheme";
 export { themeMenuItems, themeModeLabel } from "./themeMenuItems";
+export {
+   THEME_MODE_OPTIONS,
+   themeModeOption,
+   type ThemeModeOption
+} from "./themeModeOptions";

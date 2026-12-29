@@ -32,7 +32,6 @@
       "@kontext-tech/schema": "workspace:*",
       "@kontext-tech/ui": "workspace:*",
       "antd": "^6.7.4",
-      "dayjs": "^1.11.23",
       "react-markdown": "^10.1.0",
       "rehype-raw": "^7.0.0",
       "remark-gfm": "^4.0.1",
