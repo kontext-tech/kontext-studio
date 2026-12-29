@@ -309,14 +309,7 @@ def main() -> None:
         if args.version:
             staged_project["version"] = args.version
 
-        staged_pyproject = {
-            "project": staged_project,
-            "build-system": labs_toml.get(
-                "build-system",
-                {"requires": ["hatchling"], "build-backend": "hatchling.build"},
-            ),
-            "tool": {"hatch": {"build": {"targets": {"wheel": {"packages": ["src/kontext"]}}}}},
-        }
+        staged_pyproject = {"project": staged_project}
 
         staged_toml_path = staging_dir / "pyproject.toml"
 
@@ -329,7 +322,11 @@ def main() -> None:
             lines.append(f'description = "{p["description"]}"')
             lines.append(f'requires-python = "{p["requires-python"]}"')
             lines.append(f'readme = "{p["readme"]}"')
-            lines.append('license = { text = "MIT" }')
+            license_info = p.get("license", {})
+            license_text = (
+                license_info.get("text", "MIT") if isinstance(license_info, dict) else "MIT"
+            )
+            lines.append(f'license = {{ text = "{license_text}" }}')
 
             lines.append("\ndependencies = [")
             for dep in p["dependencies"]:

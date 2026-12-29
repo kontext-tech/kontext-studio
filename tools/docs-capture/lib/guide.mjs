@@ -127,17 +127,6 @@ export function replaceBlock(markdown, slug, slot, content) {
    );
 }
 
-export function readBlocks(markdown, slug) {
-   MARKER.lastIndex = 0;
-   return [...markdown.matchAll(MARKER)]
-      .filter((match) => match[1] === slug)
-      .map((match) => ({
-         slot: Number(match[2] ?? 1),
-         content: match[4],
-         hash: match[3]
-      }));
-}
-
 export function pageSkeleton(page) {
    return [
       `# ${page.title}`,

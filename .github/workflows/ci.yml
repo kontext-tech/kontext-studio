@@ -467,12 +467,5 @@ jobs:
           print(f"Wheel contains {len(names)} entries including the local server and app assets.")
           PY
 
-      - name: Install wheel with uv tool install
-        run: |
-          WHEEL=$(ls dist/python/kontext_studio-*.whl | head -n1)
-          uv tool install --force "$WHEEL"
-
-      - name: Smoke test CLI entry points
-        run: |
-          kontext --help
-          kontext serve --help
+      - name: Smoke test wheel install and CLI entry points
+        run: bash scripts/uv/smoke-wheel.sh

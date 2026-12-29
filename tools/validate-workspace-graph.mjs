@@ -6,8 +6,6 @@ const rootDir = process.cwd();
 const tsRoot = path.join(rootDir, "ts");
 const require = createRequire(import.meta.url);
 
-const referenceAllowlist = new Map([["site", new Set()]]);
-
 function loadTypeScript() {
    const candidates = [
       () => require("typescript"),
@@ -140,17 +138,11 @@ for (const pkg of packages.values()) {
 
    referenceGraph.set(pkg.dir, [...referencedDirs].sort());
 
-   const allowedExtraReferences = referenceAllowlist.get(pkg.dir) ?? new Set();
-
    const missingReferences = [...dependencyDirs]
       .filter((dependencyDir) => !referencedDirs.has(dependencyDir))
       .sort();
    const extraReferences = [...referencedDirs]
-      .filter(
-         (referenceDir) =>
-            !dependencyDirs.has(referenceDir) &&
-            !allowedExtraReferences.has(referenceDir)
-      )
+      .filter((referenceDir) => !dependencyDirs.has(referenceDir))
       .sort();
 
    if (missingReferences.length > 0) {

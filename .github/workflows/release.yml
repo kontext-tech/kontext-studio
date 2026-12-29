@@ -363,18 +363,7 @@ jobs:
             -f "version=$VERSION" \
             -f "confirm=$VERSION"
 
-          # This job has no checkout, so gh cannot infer the repository; without
-          # --repo the lookup aborts under `set -e` and fails an otherwise
-          # successful dispatch.
-          for _ in $(seq 1 10); do
-            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow publish-pypi.yml --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)"
-            if [ -n "$RUN_ID" ]; then
-              echo "Started PyPI publish: ${{ github.server_url }}/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
-              exit 0
-            fi
-            sleep 3
-          done
-          echo "::warning::publish-pypi.yml was dispatched but no run has appeared yet; check the Actions tab."
+          echo "Dispatched publish-pypi.yml for $VERSION"
 
   publish-desktop:
     name: Dispatch desktop build
@@ -396,12 +385,4 @@ jobs:
             -f "version=$VERSION" \
             -f upload=true
 
-          for _ in $(seq 1 10); do
-            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow desktop.yml --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)"
-            if [ -n "$RUN_ID" ]; then
-              echo "Started desktop build: ${{ github.server_url }}/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
-              exit 0
-            fi
-            sleep 3
-          done
-          echo "::warning::desktop.yml was dispatched but no run has appeared yet; check the Actions tab."
+          echo "Dispatched desktop.yml for $VERSION"
