@@ -236,6 +236,10 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
    { id: "SampleDatasetStatus", schema: Base.SampleDatasetStatusSchema },
    { id: "SampleDataSettings", schema: Base.SampleDataSettingsSchema },
    {
+      id: "RestoreSampleProjectRequest",
+      schema: Base.RestoreSampleProjectRequestSchema
+   },
+   {
       id: "DownloadDatasetRequest",
       schema: Base.DownloadDatasetRequestSchema
    },

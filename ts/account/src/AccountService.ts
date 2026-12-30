@@ -6,6 +6,7 @@ import type {
    FileAccessSettings,
    InstallPythonPackagesRequest,
    PythonEnvironmentInfo,
+   RestoreSampleProjectRequest,
    SampleDataSettings,
    UpdateCodeExecutionSettingsRequest,
    UpdateFileAccessSettingsRequest
@@ -111,11 +112,17 @@ export class AccountService extends HttpApiService {
       });
    }
 
-   async restoreSampleProject(): Promise<ApiResult<SampleDataSettings>> {
+   async restoreSampleProject(
+      request?: RestoreSampleProjectRequest
+   ): Promise<ApiResult<SampleDataSettings>> {
       return this.wrapInline(async () => {
          return await this.requestJson<SampleDataSettings>(
             "/host/settings/sample-data/restore",
-            { method: "POST" }
+            {
+               method: "POST",
+               headers: { "Content-Type": "application/json" },
+               body: JSON.stringify(request ?? {})
+            }
          );
       });
    }

@@ -51,6 +51,14 @@ def _tiny_dataset_gz(path: Path) -> bytes:
     return payload
 
 
+def _tiny_dataset_db(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    connection = duckdb.connect(str(path))
+    connection.execute("CREATE TABLE customer (customer_id INTEGER)")
+    connection.execute("INSERT INTO customer VALUES (1)")
+    connection.close()
+
+
 def test_first_run_seeds_one_sample_project(tmp_path, monkeypatch) -> None:
     database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
     storage = tmp_path / "storage"
@@ -139,6 +147,89 @@ def test_first_run_seeds_one_sample_project(tmp_path, monkeypatch) -> None:
             assert restored is not None
             assert restored["project_id"] != project.id
             assert get_project_by_code_service(SAMPLE_PROJECT_CODE).id == restored["project_id"]
+        finally:
+            _clear_caches()
+
+
+def test_sample_project_falls_back_to_installed_standard(tmp_path, monkeypatch) -> None:
+    database_url = f"sqlite:///{tmp_path / 'kontext.db'}"
+    storage = tmp_path / "storage"
+    local_data = tmp_path / "local"
+    monkeypatch.setenv("FILE_STORAGE_PATH", str(storage))
+    monkeypatch.setenv("KONTEXT_LOCAL_STORAGE_PATH", str(storage))
+    monkeypatch.setenv("KONTEXT_LAKE_PATH", str(tmp_path / "lake"))
+    monkeypatch.delenv("KONTEXT_SAMPLE_DATASET_PATH", raising=False)
+    monkeypatch.setattr(
+        sample_project,
+        "_BUNDLED_SAMPLE",
+        tmp_path / "missing-bundled-smoke.duckdb.gz",
+    )
+
+    with (
+        patch(
+            "kontext.runtime.local.config.get_local_database_url",
+            return_value=database_url,
+        ),
+        patch(
+            "kontext.runtime.local.auth.get_local_jwt_secret",
+            return_value="test-local-secret",
+        ),
+        patch(
+            "kontext.runtime.local.sample_project.get_local_data_dir",
+            return_value=local_data,
+        ),
+    ):
+        _clear_caches()
+        try:
+            initialize_local_mode()
+            complete_local_setup(
+                first_name="Sample",
+                last_name="User",
+                email="sample@example.com",
+            )
+            standard = (
+                storage / "datasets" / "synthetic-banking-test" / "standard" / "banking.duckdb"
+            )
+            _tiny_dataset_db(standard)
+            marker = seed_sample_project(force=True)
+            assert marker is not None
+            assert marker["dataset_profile"] == "standard"
+            assert marker["dataset_path"] == str(standard.resolve())
+            smoke = storage / "datasets" / "synthetic-banking-test" / "smoke" / "banking.duckdb"
+            assert not smoke.exists()
+
+            async def inspect() -> None:
+                project = get_project_by_code_service(SAMPLE_PROJECT_CODE)
+                catalog = CatalogManagementService(project.id)
+                connections = await catalog.list_connections()
+                sample_connection = next(
+                    connection
+                    for connection in connections
+                    if connection.display_name == "Synthetic Banking Test Dataset"
+                )
+                assert sample_connection.config.database_path == str(standard.resolve())
+                assert "customer" in {
+                    entity.entity_name for entity in await catalog.list_entities()
+                }
+
+            import asyncio
+
+            asyncio.run(inspect())
+            restored = seed_sample_project(force=True)
+            assert restored is not None
+            assert restored["catalog_connection_id"] == marker["catalog_connection_id"]
+
+            assert seed_sample_project(force=True, dataset_profile="smoke") is None
+            smoke = storage / "datasets" / "synthetic-banking-test" / "smoke" / "banking.duckdb"
+            _tiny_dataset_db(smoke)
+            smoke_marker = seed_sample_project(force=True, dataset_profile="smoke")
+            assert smoke_marker is not None
+            assert smoke_marker["dataset_profile"] == "smoke"
+            assert smoke_marker["dataset_path"] == str(smoke.resolve())
+            standard_marker = seed_sample_project(force=True, dataset_profile="standard")
+            assert standard_marker is not None
+            assert standard_marker["dataset_profile"] == "standard"
+            assert standard_marker["dataset_path"] == str(standard.resolve())
         finally:
             _clear_caches()
 

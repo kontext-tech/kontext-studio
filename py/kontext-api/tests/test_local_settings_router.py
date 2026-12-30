@@ -217,8 +217,18 @@ def test_sample_data_restore_and_download_endpoints(tmp_path: Path) -> None:
         with patch(
             "kontext.runtime.local.sample_project.seed_sample_project",
             return_value={"project_id": "sample-project-id"},
-        ):
+        ) as seed_default:
             restore = client.post("/host/settings/sample-data/restore", headers=headers)
+
+        with patch(
+            "kontext.runtime.local.sample_project.seed_sample_project",
+            return_value={"project_id": "sample-project-id"},
+        ) as seed_profile:
+            restore_profile = client.post(
+                "/host/settings/sample-data/restore",
+                headers=headers,
+                json={"profile": "standard"},
+            )
 
         with patch(
             "kontext.runtime.local.sample_project.start_dataset_download",
@@ -239,9 +249,19 @@ def test_sample_data_restore_and_download_endpoints(tmp_path: Path) -> None:
             return_value=None,
         ):
             unavailable = client.post("/host/settings/sample-data/restore", headers=headers)
+            unavailable_profile = client.post(
+                "/host/settings/sample-data/restore",
+                headers=headers,
+                json={"profile": "standard"},
+            )
 
     assert restore.status_code == 200
+    assert restore_profile.status_code == 200
+    seed_default.assert_called_once_with(force=True, dataset_profile=None)
+    seed_profile.assert_called_once_with(force=True, dataset_profile="standard")
     assert download.status_code == 202
     start_download.assert_called_once_with("standard")
     assert invalid.status_code == 422
     assert unavailable.status_code == 400
+    assert unavailable_profile.status_code == 400
+    assert "standard dataset profile is not available" in unavailable_profile.json()["detail"]

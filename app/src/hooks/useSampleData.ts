@@ -22,10 +22,14 @@ export function useSampleData(options?: { enabled?: boolean }) {
       fetcher: (service) => service.getSampleDataSettings()
    });
 
-   const restore = useAccountSettingsMutation<SampleDataSettings, void>({
+   const restore = useAccountSettingsMutation<
+      SampleDataSettings,
+      DatasetProfile | undefined
+   >({
       queryKey: SAMPLE_DATA_QUERY_KEY,
       fallbackMessage: actionFailedMessage,
-      mutate: (service) => service.restoreSampleProject()
+      mutate: (service, profile) =>
+         service.restoreSampleProject(profile ? { profile } : undefined)
    });
 
    const download = useAccountSettingsMutation<
@@ -61,7 +65,8 @@ export function useSampleData(options?: { enabled?: boolean }) {
       isLoading: query.isLoading,
       errorMessage: query.error instanceof Error ? query.error.message : null,
       refresh: () => query.refetch(),
-      restoreSampleProject: restore.mutateAsync,
+      restoreSampleProject: (profile?: DatasetProfile) =>
+         restore.mutateAsync(profile),
       isRestoring: restore.isPending,
       restoreErrorMessage:
          restore.error instanceof Error ? restore.error.message : null,

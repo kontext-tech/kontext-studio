@@ -29,6 +29,7 @@ from kontext.schema import (
     CodeExecutionSettings,
     DownloadDatasetRequest,
     FileAccessSettings,
+    RestoreSampleProjectRequest,
     SampleDataSettings,
     UpdateCodeExecutionSettingsRequest,
     UpdateFileAccessSettingsRequest,
@@ -148,14 +149,32 @@ async def get_sample_data_settings(
 
 @router.post("/sample-data/restore", response_model=SampleDataSettings)
 async def restore_sample_project(
+    payload: RestoreSampleProjectRequest | None = None,
     current_user: UserProfile = _CURRENT_USER_DEP,
 ) -> SampleDataSettings:
     del current_user
     from kontext.runtime.local.sample_project import seed_sample_project
 
-    marker = await asyncio.to_thread(seed_sample_project, force=True)
+    dataset_profile = (
+        payload.profile.value if payload is not None and payload.profile is not None else None
+    )
+    try:
+        marker = await asyncio.to_thread(
+            seed_sample_project,
+            force=True,
+            dataset_profile=dataset_profile,
+        )
+    except ValueError as exc:
+        raise BadRequestError(str(exc)) from exc
     if marker is None:
-        raise BadRequestError("No local profile or bundled sample dataset is available.")
+        if dataset_profile is not None:
+            raise BadRequestError(
+                f"The {dataset_profile} dataset profile is not available. Download it first."
+            )
+        raise BadRequestError(
+            "No local profile or installed sample dataset is available. "
+            "Download the standard dataset first."
+        )
     return _current_sample_data_settings()
 
 

@@ -96,6 +96,9 @@
          "ready": "Available",
          "missing": "Not created",
          "description": "A synthetic sample project with a read-only DuckDB data source, guided notebook, README, and sample knowledge concepts. The data is not real customer data.",
+         "profileHint": "Choose which installed dataset profile the sample project should use.",
+         "profileLabel": "Dataset profile",
+         "profileRequired": "Download a dataset profile before creating the sample project.",
          "open": "Open Sample Project",
          "restore": "Restore Sample Project",
          "create": "Create Sample Project"

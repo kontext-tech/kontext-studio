@@ -737,6 +737,12 @@ def _add_sample_parser(subparsers: argparse._SubParsersAction) -> None:
         default=None,
         help="Use a specific DuckDB or .duckdb.gz dataset file.",
     )
+    restore.add_argument(
+        "--profile",
+        choices=("smoke", "standard"),
+        default=None,
+        help="Dataset profile to use (default: bundled smoke, then an installed profile).",
+    )
     restore.add_argument("--lake-path", default=None, help="Lake directory.")
     restore.set_defaults(func=_cmd_sample_restore)
 
@@ -745,9 +751,13 @@ def _cmd_sample_restore(args: argparse.Namespace) -> None:
     _init_engine(getattr(args, "lake_path", None))
     from kontext.runtime.local.sample_project import seed_sample_project
 
-    marker = seed_sample_project(dataset_path=args.dataset, force=True)
+    marker = seed_sample_project(
+        dataset_path=args.dataset,
+        dataset_profile=args.profile,
+        force=True,
+    )
     if marker is None:
-        print("No local profile or bundled dataset is available to restore the sample project.")
+        print("No local profile or available dataset is available to restore the sample project.")
         sys.exit(1)
     print(f"Restored sample project {marker['project_id']} ({marker['project_code']})")
 
