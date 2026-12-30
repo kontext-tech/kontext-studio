@@ -7,7 +7,7 @@ from banking_test_data.schema import apply_schema
 from banking_test_data.validation import validate_dataset
 
 
-def test_phase2_origination_hardship_and_insurance() -> None:
+def test_origination_hardship_and_insurance() -> None:
     connection = duckdb.connect()
     apply_schema(connection)
     summary = generate_dataset(connection, SMOKE, 20261130)

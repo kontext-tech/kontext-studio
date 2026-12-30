@@ -6,7 +6,13 @@
    "useLibraryCodeForTypes": true,
    "reportMissingTypeStubs": "none",
    "reportPrivateImportUsage": "none",
-   "include": ["conftest.py", "py", "scripts/uv"],
+   "include": [
+      "conftest.py",
+      "py",
+      "scripts/uv",
+      "tools/banking-test-data/banking_test_data",
+      "tools/banking-test-data/reference/build_reference.py"
+   ],
    "exclude": [
       "**/.*",
       "**/__pycache__",
@@ -39,6 +45,10 @@
             "py/kontext-storage/src",
             "py/kontext-studio/src"
          ]
+      },
+      {
+         "root": "tools/banking-test-data",
+         "extraPaths": ["tools/banking-test-data"]
       }
    ]
 }

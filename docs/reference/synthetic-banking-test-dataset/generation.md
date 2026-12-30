@@ -13,7 +13,9 @@ PYTHONPATH=tools/banking-test-data uv run python -m banking_test_data generate \
 Run from the repository root with `PYTHONPATH=tools/banking-test-data`, or from
 `tools/banking-test-data` without it. The command applies the schema, loads reference
 extracts, generates the dataset, runs invariant checks, writes a deterministic
-manifest, and optionally exports CSV tables.
+manifest, and optionally exports CSV tables. See the [overview](overview.md),
+[schema reference](schema.md), and [reference data](reference-data.md) for the
+generated model and inputs.
 
 ## Determinism
 
@@ -88,3 +90,5 @@ kontext sample restore
 ```
 
 The `standard` profile is never generated or downloaded silently on first run.
+For end-user steps, see the Kontext Studio user guide section on the sample
+project in [Install and start Kontext Studio](../../user-guide/01-install-and-start.md).

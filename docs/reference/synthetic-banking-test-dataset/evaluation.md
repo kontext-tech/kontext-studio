@@ -1,7 +1,9 @@
 # Evaluating data agents
 
 The evaluation bundle lives under `tools/banking-test-data/eval/` and is separate from
-the agent-visible dataset.
+the agent-visible dataset. The [evaluation pack README](../../../tools/banking-test-data/eval/README.md)
+documents its layout and publishing rules; this page describes the tracks and
+metric scope.
 
 ## Tracks
 
@@ -39,3 +41,8 @@ grounding, definition/method adherence, safety/privacy, and reproducibility. Eff
 is informational only. The evaluation pack ships single-turn SQL/Python task packs;
 scripted multi-turn scenarios and LLM user simulation are later extensions. Held-out
 test labels and expected answers must never be published in the reference docs.
+
+For the modeling protocol and leakage rules, see the
+[predictive modeling README](../../../tools/banking-test-data/eval/modeling/README.md).
+For dataset construction and the sample project, see
+[generation and publishing](generation.md) and the [overview](overview.md).

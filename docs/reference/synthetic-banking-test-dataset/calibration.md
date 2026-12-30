@@ -27,3 +27,7 @@ public aggregate benchmarks—not that the data replicates a real bank.
 Only public aggregate data and synthetic seed catalogs are used. Confidential
 supervisory data, real customer records, and scraped personal data are out of scope.
 The current postcode crosswalk is synthetic and marked as a fixture.
+
+See [geography and reference data](reference-data.md) for source editions and
+caveats, and [generation and publishing](generation.md) for how calibration
+checks fit into a dataset build.

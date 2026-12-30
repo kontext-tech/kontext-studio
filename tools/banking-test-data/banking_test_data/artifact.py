@@ -59,6 +59,7 @@ class _ChunkWriter:
             remaining = self._chunk_bytes - self._current_size
             piece = view[written : written + remaining]
             assert self._handle is not None
+            assert self._current_digest is not None
             self._handle.write(piece)
             self._current_digest.update(piece)
             self._current_size += len(piece)
@@ -72,6 +73,10 @@ class _ChunkWriter:
     def close(self) -> None:
         if self._handle is not None:
             self._close_chunk()
+
+    def flush(self) -> None:
+        if self._handle is not None:
+            self._handle.flush()
 
     def _open_chunk(self) -> None:
         name = f"{self._prefix}.{self._index:03d}.duckdb.gz.part"

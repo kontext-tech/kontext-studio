@@ -39,6 +39,9 @@ Architecture, conventions, and design decisions for contributors.
   claims, project roles, feature gates, and the permission map.
 - [Python execution](development/python-execution.md) — internal decision
   record for the bespoke kernel and managed virtualenv (repository-only).
+- [Synthetic Banking Test Dataset](reference/synthetic-banking-test-dataset/overview.md) —
+  deterministic synthetic Australian banking data for docs artifacts, testing, and
+  data-agent evaluation.
 
 ## Change Kontext
 
@@ -58,6 +61,8 @@ Workflows for building, verifying, and releasing this repository.
   local runtime into the macOS and Windows desktop apps.
 - [Map data](development/map-data.md) — the map chart's TopoJSON pipeline,
   bundled and streamed levels, and the Australia-only boundary policy.
+- [Synthetic Banking Test Dataset tooling](../tools/banking-test-data/README.md) —
+  generator, schema, reference data, calibration, and evaluation commands.
 - [Contributing](../CONTRIBUTING.md)
 - [App development](../app/README.md)
 - [Agent guide](../AGENTS.md)

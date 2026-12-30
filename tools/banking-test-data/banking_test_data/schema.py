@@ -1,4 +1,4 @@
-"""Load the canonical P0 DuckDB schema."""
+"""Load the canonical DuckDB schema."""
 
 from __future__ import annotations
 

@@ -12,6 +12,7 @@ from datetime import date, timedelta
 
 from duckdb import DuckDBPyConnection
 
+from .db import fetch_scalar
 from .profiles import Profile
 
 
@@ -19,7 +20,7 @@ def _date_literal(value: date) -> str:
     return f"DATE '{value.isoformat()}'"
 
 
-def _seed_hash(seed: int, *parts: str) -> str:
+def _seed_hash_sql(seed: int, *parts: str) -> str:
     return f"abs(md5_number({seed}::VARCHAR || '|' || " + " || '|' || ".join(parts) + "))"
 
 
@@ -59,7 +60,7 @@ def generate_standard_activity(
 
 
 def _table_count(connection: DuckDBPyConnection, table: str) -> int:
-    return int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
+    return int(fetch_scalar(connection, f'SELECT COUNT(*) FROM "{table}"'))
 
 
 def _delinquency_window(profile: Profile) -> tuple[date, int]:
@@ -93,7 +94,7 @@ def _create_support_tables(
         WHERE rn = 1
         """
     )
-    initial_balance = _seed_hash(seed, "'balance'", "a.account_id")
+    initial_balance = _seed_hash_sql(seed, "'balance'", "a.account_id")
     connection.execute(
         f"""
         CREATE OR REPLACE TEMP TABLE std_account_state AS
@@ -185,7 +186,7 @@ def _insert_initial_transactions(connection: DuckDBPyConnection) -> None:
 def _create_monthly_events(
     connection: DuckDBPyConnection, seed: int, as_of: str, history_start: str
 ) -> None:
-    event_hash = _seed_hash(
+    event_hash = _seed_hash_sql(
         seed,
         "'transaction'",
         "account_id",
@@ -365,7 +366,7 @@ def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
             r.party_id,
             a.open_date,
             CASE CAST(
-                {_seed_hash(seed, "'payee'", "a.account_id")} % 5 AS INTEGER
+                {_seed_hash_sql(seed, "'payee'", "a.account_id")} % 5 AS INTEGER
             )
                 WHEN 0 THEN 'Harbour Energy'
                 WHEN 1 THEN 'Clearwater Utility'
@@ -394,16 +395,16 @@ def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
             payee_name,
             payee_name,
             '999-' || LPAD(
-                CAST({_seed_hash(seed, "'payee-bsb'", "account_id")} % 1000 AS VARCHAR),
+                CAST({_seed_hash_sql(seed, "'payee-bsb'", "account_id")} % 1000 AS VARCHAR),
                 3, '0'
             ),
             '****' || LPAD(
-                CAST(1 + {_seed_hash(seed, "'payee-acct'", "account_id")} % 9999 AS VARCHAR),
+                CAST(1 + {_seed_hash_sql(seed, "'payee-acct'", "account_id")} % 9999 AS VARCHAR),
                 4, '0'
             ),
             LPAD(
                 CAST(
-                    100000 + {_seed_hash(seed, "'payee-biller'", "account_id")} % 900000
+                    100000 + {_seed_hash_sql(seed, "'payee-biller'", "account_id")} % 900000
                     AS VARCHAR
                 ),
                 6, '0'
@@ -427,7 +428,7 @@ def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
             LPAD(
                 CAST(
                     10000000000
-                    + {_seed_hash(seed, "'mandate'", "p.account_id")} % 89999999999
+                    + {_seed_hash_sql(seed, "'mandate'", "p.account_id")} % 89999999999
                     AS VARCHAR
                 ),
                 11, '0'
@@ -521,7 +522,7 @@ def _insert_salary_and_direct_debit_payments(connection: DuckDBPyConnection, see
             NULL,
             e.account_id,
             NULL,
-            CASE CAST({_seed_hash(seed, "'employer'", "e.account_id")} % 5 AS INTEGER)
+            CASE CAST({_seed_hash_sql(seed, "'employer'", "e.account_id")} % 5 AS INTEGER)
                 WHEN 0 THEN 'Harbour Group'
                 WHEN 1 THEN 'Southern Cross Services'
                 WHEN 2 THEN 'Brightwater Health'
@@ -985,14 +986,14 @@ def _insert_delinquency(
                 CAST(
                     {start_date}
                     + CAST(
-                        {_seed_hash(seed, "'delinquency'", "la.account_id")}
+                        {_seed_hash_sql(seed, "'delinquency'", "la.account_id")}
                         % {span_days + 1} AS INTEGER
                     )
                     AS DATE
                 ) AS cutoff
             FROM loan_account la
             WHERE CAST(
-                {_seed_hash(seed, "'delinquency-select'", "la.account_id")} % 33 AS INTEGER
+                {_seed_hash_sql(seed, "'delinquency-select'", "la.account_id")} % 33 AS INTEGER
             ) = 0
         ),
         first_unpaid AS (
@@ -1211,9 +1212,9 @@ def _insert_loan_repayments(connection: DuckDBPyConnection, as_of: str) -> None:
 
 
 def _insert_pending_transactions(connection: DuckDBPyConnection, seed: int, as_of: str) -> None:
-    pending_hash = _seed_hash(seed, "'pending'", "a.account_id", "CAST(n.n AS VARCHAR)")
-    pending_day_hash = _seed_hash(seed, "'pending-day'", "a.account_id", "CAST(n.n AS VARCHAR)")
-    pending_merchant_hash = _seed_hash(
+    pending_hash = _seed_hash_sql(seed, "'pending'", "a.account_id", "CAST(n.n AS VARCHAR)")
+    pending_day_hash = _seed_hash_sql(seed, "'pending-day'", "a.account_id", "CAST(n.n AS VARCHAR)")
+    pending_merchant_hash = _seed_hash_sql(
         seed, "'pending-merchant'", "p.account_id", "CAST(p.n AS VARCHAR)"
     )
     connection.execute(
@@ -1489,7 +1490,7 @@ def _insert_transaction_disputes(connection: DuckDBPyConnection, seed: int, as_o
                 t.posting_date,
                 t.amount_cents,
                 ROW_NUMBER() OVER (
-                    ORDER BY {_seed_hash(seed, "'dispute-order'", "t.transaction_id")}
+                    ORDER BY {_seed_hash_sql(seed, "'dispute-order'", "t.transaction_id")}
                 ) AS rn
             FROM transaction t
             WHERE t.type_code = 'CARD_PURCHASE'
@@ -1506,7 +1507,7 @@ def _insert_transaction_disputes(connection: DuckDBPyConnection, seed: int, as_o
                 LEAST(
                     {as_of},
                     posting_date + CAST(
-                        {_seed_hash(seed, "'dispute-raised'", "transaction_id")} % 20 AS INTEGER
+                        {_seed_hash_sql(seed, "'dispute-raised'", "transaction_id")} % 20 AS INTEGER
                     ) + 1
                 ) AS raised_at
             FROM chosen
@@ -1515,7 +1516,7 @@ def _insert_transaction_disputes(connection: DuckDBPyConnection, seed: int, as_o
             SELECT
                 *,
                 raised_at + CAST(
-                    {_seed_hash(seed, "'dispute-resolved'", "transaction_id")} % 45 AS INTEGER
+                    {_seed_hash_sql(seed, "'dispute-resolved'", "transaction_id")} % 45 AS INTEGER
                 ) + 3 AS resolved_at_candidate
             FROM dated
         )
@@ -1524,7 +1525,7 @@ def _insert_transaction_disputes(connection: DuckDBPyConnection, seed: int, as_o
             transaction_id,
             raised_at,
             CASE CAST(
-                {_seed_hash(seed, "'dispute-reason'", "transaction_id")} % 4 AS INTEGER
+                {_seed_hash_sql(seed, "'dispute-reason'", "transaction_id")} % 4 AS INTEGER
             )
                 WHEN 0 THEN 'UNAUTHORISED'
                 WHEN 1 THEN 'DUPLICATE'
@@ -1534,7 +1535,7 @@ def _insert_transaction_disputes(connection: DuckDBPyConnection, seed: int, as_o
             CASE WHEN resolved_at_candidate <= {as_of} THEN 'CLOSED' ELSE 'OPEN' END,
             CASE
                 WHEN CAST(
-                    {_seed_hash(seed, "'dispute-credit'", "transaction_id")} % 2 AS INTEGER
+                    {_seed_hash_sql(seed, "'dispute-credit'", "transaction_id")} % 2 AS INTEGER
                 ) = 0
                     THEN -amount_cents
                 ELSE 0
@@ -1543,10 +1544,10 @@ def _insert_transaction_disputes(connection: DuckDBPyConnection, seed: int, as_o
             CASE
                 WHEN resolved_at_candidate > {as_of} THEN NULL
                 WHEN CAST(
-                    {_seed_hash(seed, "'dispute-outcome'", "transaction_id")} % 3 AS INTEGER
+                    {_seed_hash_sql(seed, "'dispute-outcome'", "transaction_id")} % 3 AS INTEGER
                 ) = 0 THEN 'RESOLVED_CUSTOMER'
                 WHEN CAST(
-                    {_seed_hash(seed, "'dispute-outcome'", "transaction_id")} % 3 AS INTEGER
+                    {_seed_hash_sql(seed, "'dispute-outcome'", "transaction_id")} % 3 AS INTEGER
                 ) = 1 THEN 'RESOLVED_MERCHANT'
                 ELSE 'WITHDRAWN'
             END,

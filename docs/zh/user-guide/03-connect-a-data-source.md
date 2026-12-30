@@ -8,6 +8,9 @@
 始终存在，并保存导入的文件和生成的产物。智能体和查询编辑器无需额外设置即可读取它，
 因此新项目在连接任何其他内容之前就能回答问题。
 
+**Synthetic Banking Test Dataset sample** 项目还包含一个名为 **Synthetic Banking Test Dataset**
+的只读 DuckDB 数据源。它指向随附的 `smoke` 数据库，可以像其他外部数据源一样查询。
+
 ## 支持的数据源
 
 | 数据源 | 类型 | 说明 |

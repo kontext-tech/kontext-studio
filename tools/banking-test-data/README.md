@@ -52,4 +52,4 @@ PYTHONPATH=tools/banking-test-data uv run python -m banking_test_data package-ar
   merchant/branch seeds, and provenance notes.
 - `calibration/` — frozen calibration targets and source register.
 - `eval/` — SQL, Python, and predictive-modeling evaluation packs.
-- `tests/` — generator, schema, reference, calibration, and eval-pack tests.
+- `tests/` — generator, schema, reference, calibration, artifact, and eval-pack tests.

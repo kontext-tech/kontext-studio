@@ -10,6 +10,10 @@ project. It needs no credentials, is always present, and stores imported files
 and generated artifacts. Agents and the query editor can read it with no extra
 setup, so a new project can answer questions before you connect anything else.
 
+The **Synthetic Banking Test Dataset sample** project also includes a read-only
+DuckDB source named **Synthetic Banking Test Dataset**. It points at the bundled
+`smoke` database and can be queried like any other external source.
+
 ## Supported sources
 
 | Source | Type | Notes |

@@ -1,8 +1,10 @@
-"""Invariant checks for the generated banking dataset."""
+"""Invariant checks for the generated synthetic banking test dataset."""
 
 from __future__ import annotations
 
 from duckdb import DuckDBPyConnection
+
+from .db import fetch_scalar
 
 LEDGER_DAILY_RECONCILIATION = """
 WITH posted AS (
@@ -176,7 +178,7 @@ def validate_dataset(connection: DuckDBPyConnection) -> dict[str, int]:
     results: dict[str, int] = {}
     failures: list[str] = []
     for name, sql in CHECKS:
-        count = int(connection.execute(sql).fetchone()[0])
+        count = int(fetch_scalar(connection, sql))
         results[name] = count
         if count:
             failures.append(f"{name}={count}")

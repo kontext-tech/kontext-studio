@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-DEFAULT_EVAL_DIR = Path(__file__).resolve().parents[1] / "eval"
+DEFAULT_SQL_EVAL_DIR = Path(__file__).resolve().parents[1] / "eval"
 
 CATEGORIES = (
     "TRANS_AND_SAVINGS_ACCOUNTS",
@@ -566,7 +566,7 @@ def build_sql_questions() -> list[dict[str, object]]:
     return questions
 
 
-def write_pack(directory: Path) -> Path:
+def write_sql_pack(directory: Path) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "questions.jsonl"
     lines = [json.dumps(question, sort_keys=True) for question in build_sql_questions()]

@@ -1,4 +1,4 @@
-"""Phase 5 predictive-modeling task pack, snapshots, and metric helpers."""
+"""Predictive-modeling task pack, snapshot builder, and metric helpers."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any
 
 import duckdb
+
+from .db import fetch_scalar
 
 DEFAULT_MODELING_DIR = Path(__file__).resolve().parents[1] / "eval" / "modeling"
 
@@ -360,7 +362,7 @@ def build_snapshot(
             connection.execute(
                 f'CREATE TABLE "{table}" AS SELECT {select_sql} FROM src."{table}" {where}'
             )
-            counts[table] = int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
+            counts[table] = int(fetch_scalar(connection, f'SELECT COUNT(*) FROM "{table}"'))
         connection.execute("DETACH src")
         return counts
     finally:

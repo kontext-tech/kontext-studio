@@ -44,6 +44,22 @@ Run from the repository root with `PYTHONPATH=tools/banking-test-data`, or from
 `--profile standard`; see the [generation guide](generation.md) for its measured
 row counts, runtime, and artifact size.
 
+## Documentation map
+
+- [Schema reference](schema.md) — domain map, core relationships, conventions, and how to inspect columns.
+- [Geography and reference data](reference-data.md) — ASGS Edition 4, ERP and postcode caveats, and seed catalogs.
+- [Generation and publishing](generation.md) — deterministic build, validation, release artifacts, and the first-run sample project.
+- [Calibration and realism](calibration.md) — target bands, provenance, tiers, and current scope.
+- [Evaluation guide](evaluation.md) — SQL, Python, and predictive-modeling tracks.
+
+## Sample project and downloads
+
+Fresh Kontext Studio installations include the `smoke` profile in a
+**Synthetic Banking Test Dataset sample** project. The larger `standard` profile
+is published as a GitHub Release artifact and downloaded explicitly with
+`kontext dataset download --profile standard`. See the
+[generation guide](generation.md#publishing-and-downloading) for details.
+
 ## Limitations
 
 The dataset is synthetic. Calibration targets are ranges derived from public

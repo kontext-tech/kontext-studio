@@ -7,6 +7,8 @@ from pathlib import Path
 
 from duckdb import DuckDBPyConnection
 
+from .db import fetch_scalar
+
 REFERENCE_DIR = Path(__file__).resolve().parents[1] / "reference"
 
 # Insertion order follows FK dependencies.
@@ -142,7 +144,7 @@ def load_reference(
             f"SELECT {column_sql} FROM read_csv(?, header=true, all_varchar=true)",
             [str(path)],
         )
-        count = int(connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+        count = int(fetch_scalar(connection, f"SELECT COUNT(*) FROM {table}"))
         counts[table] = count
         expected = EXPECTED_COUNTS.get(table)
         if expected is not None and count != expected:
@@ -151,9 +153,10 @@ def load_reference(
     edition = connection.execute("SELECT DISTINCT geo_edition FROM geo_sa3").fetchall()
     if len(edition) != 1:
         raise ValueError(f"geo_sa3 has multiple or no geography editions: {edition}")
-    erp_rows = connection.execute(
-        "SELECT COUNT(*) FROM geo_sa3 WHERE population_erp IS NOT NULL"
-    ).fetchone()[0]
+    erp_rows = fetch_scalar(
+        connection,
+        "SELECT COUNT(*) FROM geo_sa3 WHERE population_erp IS NOT NULL",
+    )
     return ReferenceSummary(
         counts=counts,
         geography_edition=str(edition[0][0]),
@@ -211,5 +214,5 @@ def _validate_reference(connection: DuckDBPyConnection) -> None:
         ),
     )
     for name, sql in checks:
-        if int(connection.execute(sql).fetchone()[0]) != 0:
+        if int(fetch_scalar(connection, sql)) != 0:
             raise ValueError(f"reference validation failed: {name}")

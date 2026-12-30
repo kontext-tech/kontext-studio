@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import duckdb
 import pytest
-from banking_test_data.eval_pack import build_sql_questions, write_pack
 from banking_test_data.eval_runner import run_sql_pack
 from banking_test_data.generator import generate_dataset
 from banking_test_data.profiles import SMOKE
 from banking_test_data.python_eval_pack import build_python_tasks
 from banking_test_data.schema import apply_schema
+from banking_test_data.sql_eval_pack import build_sql_questions, write_sql_pack
 
 
 def test_sql_eval_pack_is_unique_and_executes_on_smoke(tmp_path) -> None:
@@ -24,7 +24,7 @@ def test_sql_eval_pack_is_unique_and_executes_on_smoke(tmp_path) -> None:
     finally:
         connection.close()
     pack_dir = tmp_path / "eval"
-    questions_path = write_pack(pack_dir)
+    questions_path = write_sql_pack(pack_dir)
     outcome = run_sql_pack(database, questions_path, write_expected=pack_dir / "expected.json")
     assert outcome["questions"] == len(questions)
     assert outcome["failures"] == []

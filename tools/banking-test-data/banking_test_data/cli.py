@@ -13,7 +13,7 @@ import duckdb
 
 from .artifact import package_artifact
 from .calibration import CALIBRATION_DIR, load_calibration
-from .eval_pack import DEFAULT_EVAL_DIR, build_sql_questions, write_pack
+from .db import fetch_scalar
 from .eval_runner import run_sql_pack
 from .exports import export_csv
 from .generator import generate_dataset
@@ -23,6 +23,7 @@ from .profiles import DEFAULT_AS_OF, DEFAULT_SEED, get_profile
 from .python_eval_pack import build_python_tasks, write_python_pack
 from .reference import REFERENCE_DIR, load_reference
 from .schema import SCHEMA_VERSION, apply_schema
+from .sql_eval_pack import DEFAULT_SQL_EVAL_DIR, build_sql_questions, write_sql_pack
 from .validation import validate_dataset
 
 
@@ -54,14 +55,16 @@ def _build_parser() -> argparse.ArgumentParser:
         "build-eval",
         help="Write the deterministic SQL evaluation question pack.",
     )
-    build_eval.add_argument("--out-dir", type=Path, default=DEFAULT_EVAL_DIR)
+    build_eval.add_argument("--out-dir", type=Path, default=DEFAULT_SQL_EVAL_DIR)
 
     run_eval = subcommands.add_parser(
         "run-sql-eval",
         help="Execute the SQL evaluation pack against a DuckDB dataset.",
     )
     run_eval.add_argument("--database", type=Path, required=True)
-    run_eval.add_argument("--questions", type=Path, default=DEFAULT_EVAL_DIR / "questions.jsonl")
+    run_eval.add_argument(
+        "--questions", type=Path, default=DEFAULT_SQL_EVAL_DIR / "questions.jsonl"
+    )
     run_eval.add_argument("--expected", type=Path, default=None)
     run_eval.add_argument("--write-expected", type=Path, default=None)
 
@@ -95,8 +98,7 @@ def _row_counts(connection: duckdb.DuckDBPyConnection) -> dict[str, int]:
         ).fetchall()
     ]
     return {
-        table: int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
-        for table in tables
+        table: int(fetch_scalar(connection, f'SELECT COUNT(*) FROM "{table}"')) for table in tables
     }
 
 
@@ -177,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "generate":
         return _run_generate(args)
     if args.command == "build-eval":
-        path = write_pack(args.out_dir)
+        path = write_sql_pack(args.out_dir)
         python_path = write_python_pack(args.out_dir / "python")
         print(
             json.dumps(

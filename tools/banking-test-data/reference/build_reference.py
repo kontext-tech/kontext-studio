@@ -181,12 +181,12 @@ def build_geo(out_dir: Path, source_dir: Path, erp_csv: Path) -> None:
     )
 
     # A small branch seed: one per state/territory, then extra branches up to 20.
-    sa2_to_sa3 = {row[0]: row[2] for row in geo_sa2}
-    sa3_to_state = {row[0]: row[2] for row in geo_sa3}
-    sa3_to_name = {row[0]: row[1] for row in geo_sa3}
+    sa2_to_sa3 = {str(row[0]): str(row[2]) for row in geo_sa2}
+    sa3_to_state = {str(row[0]): str(row[2]) for row in geo_sa3}
+    sa3_to_name = {str(row[0]): str(row[1]) for row in geo_sa3}
     sa1_by_state: dict[str, list[list[object]]] = {}
     for sa1 in geo_sa1:
-        sa3_code = sa2_to_sa3.get(sa1[2])
+        sa3_code = sa2_to_sa3.get(str(sa1[2]))
         if sa3_code is None:
             continue
         state_code = sa3_to_state.get(sa3_code)
@@ -212,7 +212,7 @@ def build_geo(out_dir: Path, source_dir: Path, erp_csv: Path) -> None:
     branches: list[list[object]] = []
     for state in sorted(selected):
         for index, sa1 in enumerate(selected[state], start=1):
-            sa3_code = str(sa2_to_sa3[sa1[2]])
+            sa3_code = str(sa2_to_sa3[str(sa1[2])])
             branches.append(
                 [
                     f"BR-{len(branches) + 1:04d}",

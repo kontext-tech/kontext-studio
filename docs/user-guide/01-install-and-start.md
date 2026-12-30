@@ -115,6 +115,33 @@ in on later launches.
    ![Kontext opens your workspace with the Local Project already created.](assets/01-install-and-start/landing.png)
 <!-- /docs:capture -->
 
+## Explore the sample project
+
+After you create your local profile, Kontext adds a **Synthetic Banking Test
+Dataset sample** project. It contains the bundled `smoke` database as a read-only
+**Synthetic Banking Test Dataset** DuckDB source, a guided overview notebook, a
+README, and sample knowledge concepts. The data is synthetic and is not real
+customer data.
+
+The sample project is created once per installation and local profile. Its data
+is the same deterministic `smoke` profile used by CI and documentation.
+
+Deleting the sample project does not recreate it on later starts. Restore it with:
+
+```bash
+kontext sample restore
+```
+
+The `smoke` profile is small and included with the installation. To download the larger `standard` profile from GitHub Releases and verify its checksums:
+
+```bash
+kontext dataset download --profile standard
+```
+
+Pass `--version <version>` to download from a specific release instead of the latest one.
+
+See [Open or create a project](02-create-a-project.md) and [Connect a data source](03-connect-a-data-source.md) for where the sample appears in the workspace.
+
 ## Connect an AI model
 
 Kontext Studio does not bundle a model. After signing in, open
@@ -136,6 +163,8 @@ workspace from the terminal:
 | `kontext project import <files…>` | Import data files into a project |
 | `kontext job list` | List available job types |
 | `kontext job run <type>` | Run a job synchronously |
+| `kontext dataset download [--profile smoke\|standard]` | Download and verify a published dataset artifact |
+| `kontext sample restore` | Restore the Synthetic Banking Test Dataset sample project |
 
 `project import` accepts CSV, Parquet, JSON, and other data files. Pass
 `--project` to target a project other than the first one, and `--subdir` to

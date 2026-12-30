@@ -1,8 +1,9 @@
-"""Phase 1 core banking dataset generator.
+"""Synthetic banking test dataset generator.
 
-This implementation targets the P0 tables and the `smoke` profile end to end.
-It intentionally keeps formulas explicit and deterministic; every random draw
-comes from a keyed stream for the owning entity.
+The smoke generator keeps activity and balance derivation in memory for rich
+cross-entity linkage; standard-scale activity is generated in DuckDB set-based
+stages from ``standard_activity``. Every random draw comes from a keyed stream
+for the owning entity.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from .ids import make_id
 from .profiles import GEOGRAPHY_EDITION, Profile
 from .reference import REFERENCE_DIR, load_reference
 from .rng import DeterministicRandom, stream
-from .scale import generate_standard_activity
+from .standard_activity import generate_standard_activity
 
 GIVEN_NAMES = (
     "Alex",
@@ -273,8 +274,8 @@ class DatasetGenerator:
         if self.profile.name == "standard":
             self._generate_customers()
             self._generate_accounts()
-            self._generate_phase2()
-            self._generate_phase3()
+            self._generate_lending_and_protection()
+            self._generate_service_and_consents()
             self._insert_all()
             counts = generate_standard_activity(self.connection, self.profile, self.seed)
             self._insert_loan_components()
@@ -289,7 +290,7 @@ class DatasetGenerator:
         self._generate_activity()
         self._generate_applications()
         self._generate_insurance()
-        self._generate_phase3()
+        self._generate_service_and_consents()
         self._insert_all()
         self._insert_loan_components()
         return self._summary(
@@ -1575,7 +1576,7 @@ class DatasetGenerator:
             )
 
     # ------------------------------------------------------------------ phase 2
-    def _generate_phase2(self) -> None:
+    def _generate_lending_and_protection(self) -> None:
         self._generate_applications()
         self._generate_hardship()
         self._generate_insurance()
@@ -2510,7 +2511,7 @@ class DatasetGenerator:
         )
 
     # ------------------------------------------------------------------ phase 3
-    def _generate_phase3(self) -> None:
+    def _generate_service_and_consents(self) -> None:
         self._generate_complaints()
         self._generate_disputes()
         self._generate_consents()
