@@ -1,3 +1,9 @@
+## ts-packages-v0.271.0 (2026-12-30)
+
+### Feat
+
+- **banking-test-data**: add synthetic banking test dataset and data source (#162)
+
 ## ts-packages-v0.270.1 (2026-12-29)
 
 ### Refactor
