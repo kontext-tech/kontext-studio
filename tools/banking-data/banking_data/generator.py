@@ -214,6 +214,7 @@ class DatasetGenerator:
         self.balance_daily: list[tuple[Any, ...]] = []
         self.balance_monthly: list[tuple[Any, ...]] = []
         self.phase2_rows: dict[str, list[tuple[Any, ...]]] = defaultdict(list)
+        self.phase3_rows: dict[str, list[tuple[Any, ...]]] = defaultdict(list)
         self._load_reference_data()
 
     def next_id(self, prefix: str, width: int = 6) -> str:
@@ -273,6 +274,7 @@ class DatasetGenerator:
         self._generate_accounts()
         self._generate_activity()
         self._generate_phase2()
+        self._generate_phase3()
         self._insert_all()
         return {
             "profile": self.profile.name,
@@ -284,6 +286,7 @@ class DatasetGenerator:
             "logical_counts": {
                 **{key: len(value) for key, value in self.personal_rows.items() if value},
                 **{key: len(value) for key, value in self.phase2_rows.items() if value},
+                **{key: len(value) for key, value in self.phase3_rows.items() if value},
             },
         }
 
@@ -2409,6 +2412,311 @@ class DatasetGenerator:
             self.phase2_rows["insurance_claim"],
         )
 
+    # ------------------------------------------------------------------ phase 3
+    def _generate_phase3(self) -> None:
+        self._generate_complaints()
+        self._generate_disputes()
+        self._generate_consents()
+        self._generate_instalment_plans()
+
+    def _generate_complaints(self) -> None:
+        customers = [customer for customer in self.customers if customer["accounts"]]
+        if not customers:
+            return
+        count = max(1, round(len(customers) * 0.08))
+        issues = (
+            ("31", "FINANCIAL_DIFFICULTY"),
+            ("33", "FINANCIAL_DIFFICULTY"),
+            ("40", "FEES_AND_CHARGES"),
+            ("45", "TRANSACTION_DISPUTE"),
+            ("51", "INTEREST_RATE"),
+            ("61", "ACCOUNT_ACCESS"),
+            ("71", "PRIVACY"),
+            ("99", "OTHER"),
+        )
+        hardship_cases = self.phase2_rows["hardship_case"]
+        for index in range(1, count + 1):
+            complaint_rng = stream(self.seed, "complaint", index)
+            customer = complaint_rng.choice(customers)
+            account = complaint_rng.choice(customer["accounts"])
+            issue_code, issue_category = complaint_rng.choice(issues)
+            received_date = rng_date_between(
+                complaint_rng,
+                self.profile.history_start + timedelta(days=30),
+                self.profile.as_of_date - timedelta(days=15),
+            )
+            status = complaint_rng.weighted_choice(
+                ["CLOSED", "OPEN", "ESCALATED"], [0.65, 0.25, 0.10]
+            )
+            closed_date = (
+                received_date + timedelta(days=complaint_rng.randint(1, 45))
+                if status == "CLOSED"
+                else None
+            )
+            hardship_case_id = None
+            if hardship_cases and complaint_rng.random() < 0.3:
+                matching = [case for case in hardship_cases if case[1] == customer["customer_id"]]
+                if matching:
+                    hardship_case_id = complaint_rng.choice(matching)[0]
+            self.phase3_rows["complaint"].append(
+                (
+                    self.next_id("CMP"),
+                    customer["customer_id"],
+                    account.account_id,
+                    self.reference_products.get(account.product_id),
+                    datetime.combine(received_date, time(10, 0)),
+                    datetime.combine(closed_date, time(15, 0)) if closed_date else None,
+                    complaint_rng.choice(["PHONE", "ONLINE", "EMAIL", "BRANCH", "AFCA_REFERRAL"]),
+                    status,
+                    issue_code,
+                    issue_category,
+                    complaint_rng.choice(["UPHELD", "PARTIALLY_UPHELD", "NOT_UPHELD", "NO_REMEDY"]),
+                    complaint_rng.randint(0, 100_000) if complaint_rng.random() < 0.4 else 0,
+                    hardship_case_id,
+                )
+            )
+
+    def _generate_disputes(self) -> None:
+        rng = stream(self.seed, "phase3-disputes")
+        candidates = [
+            event
+            for events in self.events.values()
+            for event in events
+            if event["type_code"] == "CARD_PURCHASE" and event["amount_cents"] < 0
+        ]
+        if not candidates:
+            return
+        complaints = self.phase3_rows["complaint"]
+        for index, event in enumerate(rng.sample(candidates, min(8, len(candidates))), start=1):
+            dispute_rng = stream(self.seed, "dispute", index)
+            raised = event["posting_date"] + timedelta(days=dispute_rng.randint(1, 20))
+            resolved = raised + timedelta(days=dispute_rng.randint(3, 45))
+            status = "CLOSED" if resolved <= self.profile.as_of_date else "OPEN"
+            complaint_id = (
+                dispute_rng.choice(complaints)[0]
+                if complaints and dispute_rng.random() < 0.4
+                else None
+            )
+            self.phase3_rows["transaction_dispute"].append(
+                (
+                    self.next_id("DISP"),
+                    event["transaction_id"],
+                    raised,
+                    dispute_rng.choice(
+                        ["UNAUTHORISED", "DUPLICATE", "NOT_RECEIVED", "AMOUNT_MISMATCH"]
+                    ),
+                    status,
+                    abs(event["amount_cents"]) if dispute_rng.random() < 0.5 else 0,
+                    resolved if status == "CLOSED" else None,
+                    dispute_rng.choice(["RESOLVED_CUSTOMER", "RESOLVED_MERCHANT", "WITHDRAWN"]),
+                    complaint_id,
+                )
+            )
+
+    def _generate_consents(self) -> None:
+        customers = [customer for customer in self.customers if customer["accounts"]]
+        if not customers:
+            return
+        count = max(1, round(len(customers) * 0.1))
+        for index in range(1, count + 1):
+            consent_rng = stream(self.seed, "consent", index)
+            customer = consent_rng.choice(customers)
+            granted = self.profile.history_start + timedelta(days=consent_rng.randint(0, 300))
+            expires = granted + timedelta(days=consent_rng.choice([90, 180, 365]))
+            status = consent_rng.weighted_choice(
+                ["ACTIVE", "EXPIRED", "REVOKED"], [0.55, 0.25, 0.20]
+            )
+            consent_id = self.next_id("CONSENT")
+            self.phase3_rows["consent"].append(
+                (
+                    consent_id,
+                    customer["customer_id"],
+                    consent_rng.choice(
+                        ["Example Broker", "FinCompare", "Budget Planner", "Data Recipient X"]
+                    ),
+                    consent_rng.choice(["DRSP", "BROKER", "ADI"]),
+                    consent_rng.choice(["ACCOUNT_COMPARISON", "FINANCIAL_MANAGEMENT", "BUDGETING"]),
+                    "bank:accounts.basic:read bank:transactions:read",
+                    status,
+                    f"ARR-{index:06d}",
+                    datetime.combine(granted, time(10, 0)),
+                    datetime.combine(expires, time(23, 59)),
+                    datetime.combine(
+                        granted + timedelta(days=consent_rng.randint(1, 60)), time(12, 0)
+                    )
+                    if status == "REVOKED"
+                    else None,
+                )
+            )
+            accounts = consent_rng.sample(
+                customer["accounts"], min(len(customer["accounts"]), consent_rng.randint(1, 2))
+            )
+            for account_index, account in enumerate(accounts, start=1):
+                self.phase3_rows["consent_account"].append(
+                    (
+                        consent_id,
+                        account.account_id,
+                        granted,
+                        expires,
+                        f"EXT-{index:04d}-{account_index}",
+                    )
+                )
+
+    def _generate_instalment_plans(self) -> None:
+        card_accounts = [account for account in self.accounts if account.kind == "credit_card"]
+        if not card_accounts or not self.merchants:
+            return
+        count = max(1, round(len(card_accounts) * 0.2))
+        for index in range(1, count + 1):
+            plan_rng = stream(self.seed, "instalment", index)
+            account = plan_rng.choice(card_accounts)
+            merchant = plan_rng.choice(self.merchants)
+            start_date = rng_date_between(
+                plan_rng,
+                self.profile.history_start + timedelta(days=30),
+                self.profile.as_of_date - timedelta(days=30),
+            )
+            principal = plan_rng.randint(50_000, 500_000)
+            charge = round(principal * plan_rng.uniform(0.0, 0.08))
+            count_instalments = plan_rng.choice([4, 6, 8, 12])
+            interval_days = plan_rng.choice([14, 30])
+            plan_id = self.next_id("PLAN")
+            total = principal + charge
+            base = total // count_instalments
+            due_amounts = [base] * (count_instalments - 1) + [
+                total - base * (count_instalments - 1)
+            ]
+            status = (
+                "COMPLETED"
+                if start_date + timedelta(days=count_instalments * interval_days)
+                < self.profile.as_of_date
+                else "ACTIVE"
+            )
+            self.phase3_rows["instalment_plan"].append(
+                (
+                    plan_id,
+                    account.account_id,
+                    merchant[0],
+                    f"INST-{index:06d}",
+                    principal,
+                    charge,
+                    plan_rng.randint(0, 1999),
+                    count_instalments,
+                    interval_days,
+                    start_date,
+                    status,
+                )
+            )
+            for number, amount in enumerate(due_amounts, start=1):
+                due_date = start_date + timedelta(days=interval_days * number)
+                self.phase3_rows["instalment_schedule"].append(
+                    (
+                        plan_id,
+                        number,
+                        due_date,
+                        amount,
+                        due_date
+                        if status == "COMPLETED" and due_date <= self.profile.as_of_date
+                        else None,
+                        None,
+                        "PAID"
+                        if status == "COMPLETED" and due_date <= self.profile.as_of_date
+                        else "SCHEDULED",
+                    )
+                )
+            for event in self.events.get(account.account_id, []):
+                if event["type_code"] == "CARD_PURCHASE":
+                    event["instalment_plan_id"] = plan_id
+                    break
+
+    def _insert_phase3_rows(self) -> None:
+        self._insert_rows(
+            "complaint",
+            (
+                "complaint_id",
+                "customer_id",
+                "account_id",
+                "product_category",
+                "received_at",
+                "closed_at",
+                "channel",
+                "status",
+                "issue_code",
+                "issue_category",
+                "outcome_code",
+                "compensation_cents",
+                "hardship_case_id",
+            ),
+            self.phase3_rows["complaint"],
+        )
+        self._insert_rows(
+            "transaction_dispute",
+            (
+                "dispute_id",
+                "transaction_id",
+                "raised_at",
+                "reason_code",
+                "status",
+                "provisional_credit_cents",
+                "resolved_at",
+                "outcome_code",
+                "complaint_id",
+            ),
+            self.phase3_rows["transaction_dispute"],
+        )
+        self._insert_rows(
+            "consent",
+            (
+                "consent_id",
+                "customer_id",
+                "recipient_name",
+                "recipient_type",
+                "purpose",
+                "scopes",
+                "status",
+                "arrangement_id",
+                "granted_at",
+                "expires_at",
+                "revoked_at",
+            ),
+            self.phase3_rows["consent"],
+        )
+        self._insert_rows(
+            "consent_account",
+            ("consent_id", "account_id", "shared_from", "shared_to", "external_account_ref"),
+            self.phase3_rows["consent_account"],
+        )
+        self._insert_rows(
+            "instalment_plan",
+            (
+                "plan_id",
+                "account_id",
+                "merchant_id",
+                "plan_reference",
+                "principal_cents",
+                "plan_charge_cents",
+                "plan_rate_bps",
+                "instalment_count",
+                "instalment_interval_days",
+                "start_date",
+                "status",
+            ),
+            self.phase3_rows["instalment_plan"],
+        )
+        self._insert_rows(
+            "instalment_schedule",
+            (
+                "plan_id",
+                "instalment_number",
+                "due_date",
+                "amount_due_cents",
+                "paid_at",
+                "transaction_id",
+                "status",
+            ),
+            self.phase3_rows["instalment_schedule"],
+        )
+
     # ------------------------------------------------------------------ inserts
     def _insert_rows(
         self, table: str, columns: tuple[str, ...], rows: list[tuple[Any, ...]]
@@ -2941,6 +3249,7 @@ class DatasetGenerator:
             self.balance_monthly,
         )
         self._insert_phase2_rows()
+        self._insert_phase3_rows()
         metadata = (
             ("schema_version", "1.0.0"),
             ("profile", self.profile.name),

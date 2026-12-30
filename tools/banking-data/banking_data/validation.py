@@ -99,6 +99,17 @@ JOIN product pr ON pr.product_id = p.product_id
 WHERE pr.domain <> 'INSURANCE'
 """
 
+INSTALMENT_TOTALS = """
+SELECT COUNT(*)
+FROM (
+    SELECT p.plan_id
+    FROM instalment_plan p
+    JOIN instalment_schedule s ON s.plan_id = p.plan_id
+    GROUP BY p.plan_id, p.principal_cents, p.plan_charge_cents
+    HAVING SUM(s.amount_due_cents) <> p.principal_cents + p.plan_charge_cents
+)
+"""
+
 CHECKS: tuple[tuple[str, str], ...] = (
     ("ledger_daily_reconciliation", LEDGER_DAILY_RECONCILIATION),
     ("daily_continuity", DAILY_CONTINUITY),
@@ -112,6 +123,7 @@ CHECKS: tuple[tuple[str, str], ...] = (
     ("funded_application_links", FUNDED_APPLICATION_LINKS),
     ("hardship_arrangement_links", HARDSHIP_ARRANGEMENT_LINKS),
     ("insurance_policy_domain", INSURANCE_POLICY_DOMAIN),
+    ("instalment_totals", INSTALMENT_TOTALS),
 )
 
 

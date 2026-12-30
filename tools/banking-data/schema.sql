@@ -766,3 +766,81 @@ CREATE TABLE insurance_claim (
     approved_amount_cents BIGINT,
     excess_cents BIGINT
 );
+
+-- Phase 3: complaints, transaction disputes, consents, and instalments.
+
+CREATE TABLE complaint (
+    complaint_id VARCHAR PRIMARY KEY,
+    customer_id VARCHAR NOT NULL REFERENCES customer(customer_id),
+    account_id VARCHAR REFERENCES account(account_id),
+    product_category VARCHAR,
+    received_at TIMESTAMP NOT NULL,
+    closed_at TIMESTAMP,
+    channel VARCHAR,
+    status VARCHAR NOT NULL,
+    issue_code VARCHAR,
+    issue_category VARCHAR,
+    outcome_code VARCHAR,
+    compensation_cents BIGINT,
+    hardship_case_id VARCHAR REFERENCES hardship_case(case_id)
+);
+
+CREATE TABLE transaction_dispute (
+    dispute_id VARCHAR PRIMARY KEY,
+    transaction_id VARCHAR NOT NULL REFERENCES transaction(transaction_id),
+    raised_at DATE NOT NULL,
+    reason_code VARCHAR,
+    status VARCHAR NOT NULL,
+    provisional_credit_cents BIGINT,
+    resolved_at DATE,
+    outcome_code VARCHAR,
+    complaint_id VARCHAR REFERENCES complaint(complaint_id)
+);
+
+CREATE TABLE consent (
+    consent_id VARCHAR PRIMARY KEY,
+    customer_id VARCHAR NOT NULL REFERENCES customer(customer_id),
+    recipient_name VARCHAR NOT NULL,
+    recipient_type VARCHAR NOT NULL,
+    purpose VARCHAR,
+    scopes VARCHAR,
+    status VARCHAR NOT NULL,
+    arrangement_id VARCHAR NOT NULL,
+    granted_at TIMESTAMP NOT NULL,
+    expires_at TIMESTAMP,
+    revoked_at TIMESTAMP
+);
+
+CREATE TABLE consent_account (
+    consent_id VARCHAR NOT NULL REFERENCES consent(consent_id),
+    account_id VARCHAR NOT NULL REFERENCES account(account_id),
+    shared_from DATE NOT NULL,
+    shared_to DATE,
+    external_account_ref VARCHAR NOT NULL,
+    PRIMARY KEY (consent_id, account_id)
+);
+
+CREATE TABLE instalment_plan (
+    plan_id VARCHAR PRIMARY KEY,
+    account_id VARCHAR NOT NULL REFERENCES account(account_id),
+    merchant_id VARCHAR NOT NULL REFERENCES merchant(merchant_id),
+    plan_reference VARCHAR NOT NULL,
+    principal_cents BIGINT NOT NULL,
+    plan_charge_cents BIGINT NOT NULL,
+    plan_rate_bps INTEGER NOT NULL,
+    instalment_count INTEGER NOT NULL,
+    instalment_interval_days INTEGER NOT NULL,
+    start_date DATE NOT NULL,
+    status VARCHAR NOT NULL
+);
+
+CREATE TABLE instalment_schedule (
+    plan_id VARCHAR NOT NULL REFERENCES instalment_plan(plan_id),
+    instalment_number INTEGER NOT NULL,
+    due_date DATE NOT NULL,
+    amount_due_cents BIGINT NOT NULL,
+    paid_at DATE,
+    transaction_id VARCHAR REFERENCES transaction(transaction_id),
+    status VARCHAR NOT NULL,
+    PRIMARY KEY (plan_id, instalment_number)
+);

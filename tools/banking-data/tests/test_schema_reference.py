@@ -15,7 +15,10 @@ def test_schema_applies_and_reference_loads() -> None:
     assert "application" in tables
     assert "hardship_arrangement" in tables
     assert "insurance_claim" in tables
-    assert len(tables) == 64
+    assert "complaint" in tables
+    assert "consent_account" in tables
+    assert "instalment_plan" in tables
+    assert len(tables) == 70
     assert SCHEMA_VERSION == "1.0.0"
 
     summary = load_reference(connection)
