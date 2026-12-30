@@ -683,6 +683,67 @@ async def _run_job(project_id: str, job_type: str, params: dict[str, Any]) -> No
 # ── Top-level CLI ────────────────────────────────────────────────────────────
 
 
+def _add_dataset_parser(subparsers: argparse._SubParsersAction) -> None:
+    p = subparsers.add_parser("dataset", help="Manage synthetic banking test datasets.")
+    sp = p.add_subparsers(dest="dataset_cmd")
+
+    download = sp.add_parser(
+        "download",
+        help="Download a published Synthetic Banking Test Dataset artifact.",
+    )
+    download.add_argument("--profile", choices=("smoke", "standard"), default="standard")
+    download.add_argument("--version", default=None, help="Release version (default: latest).")
+    download.add_argument(
+        "--base-url",
+        default=None,
+        help="Override the release asset base URL.",
+    )
+    download.add_argument("--out", type=Path, default=None, help="Destination DuckDB path.")
+    download.add_argument("--lake-path", default=None, help="Lake directory.")
+    download.set_defaults(func=_cmd_dataset_download)
+
+
+def _cmd_dataset_download(args: argparse.Namespace) -> None:
+    _init_engine(getattr(args, "lake_path", None))
+    from kontext.runtime.local.sample_project import download_dataset
+
+    result = download_dataset(
+        args.profile,
+        version=args.version,
+        base_url=args.base_url,
+        destination=args.out,
+    )
+    print(f"Downloaded {args.profile} dataset to {result['path']}")
+
+
+def _add_sample_parser(subparsers: argparse._SubParsersAction) -> None:
+    p = subparsers.add_parser("sample", help="Manage first-run sample projects.")
+    sp = p.add_subparsers(dest="sample_cmd")
+
+    restore = sp.add_parser(
+        "restore", help="Restore the Synthetic Banking Test Dataset sample project."
+    )
+    restore.add_argument(
+        "--dataset",
+        type=Path,
+        default=None,
+        help="Use a specific DuckDB or .duckdb.gz dataset file.",
+    )
+    restore.add_argument("--lake-path", default=None, help="Lake directory.")
+    restore.set_defaults(func=_cmd_sample_restore)
+
+
+def _cmd_sample_restore(args: argparse.Namespace) -> None:
+    _init_engine(getattr(args, "lake_path", None))
+    from kontext.runtime.local.sample_project import seed_sample_project
+
+    marker = seed_sample_project(dataset_path=args.dataset, force=True)
+    if marker is None:
+        print("No local profile or bundled dataset is available to restore the sample project.")
+        sys.exit(1)
+    print(f"Restored sample project {marker['project_id']} ({marker['project_code']})")
+
+
 def cli(argv: list[str] | None = None) -> None:
     """Unified CLI entry point: ``kontext``."""
     parser = argparse.ArgumentParser(
@@ -697,6 +758,8 @@ def cli(argv: list[str] | None = None) -> None:
     _add_project_parser(subs)
     _add_import_parser(subs)
     _add_job_parser(subs)
+    _add_dataset_parser(subs)
+    _add_sample_parser(subs)
 
     args = parser.parse_args(argv)
 

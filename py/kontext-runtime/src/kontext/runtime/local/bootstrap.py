@@ -46,7 +46,20 @@ def initialize_local_mode(*, log_level: str | None = None, log_format: str | Non
         run_local_migrations(db_url)
         seed_default_local_admin_user()
         seed_default_local_project()
+        from kontext.account import is_setup_complete
+
+        if is_setup_complete():
+            _seed_sample_project_best_effort()
     return db_url
+
+
+def _seed_sample_project_best_effort(*, force: bool = False) -> None:
+    from kontext.runtime.local.sample_project import seed_sample_project
+
+    try:
+        seed_sample_project(force=force)
+    except Exception:
+        logger.exception("Could not seed the synthetic banking test sample project")
 
 
 def complete_local_setup(
@@ -87,6 +100,7 @@ def complete_local_setup(
         raise ValueError("Choose a non-default local profile to complete setup.")
     write_profile(None, profile)
     seed_default_local_project()
+    _seed_sample_project_best_effort()
     return profile
 
 

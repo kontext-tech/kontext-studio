@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Publish Synthetic Banking Test Dataset
+
+# Builds the deterministic smoke and standard databases from the tagged commit,
+# validates them, and attaches chunked compressed artifacts plus their manifest
+# to the matching GitHub Release. The release.yml workflow dispatches this for
+# production releases; dispatch it manually to republish an existing tag.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version whose v<version> tag should be built"
+        required: true
+        type: string
+      upload:
+        description: "Attach generated artifacts to the GitHub Release"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-banking-test-data-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build dataset artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: v${{ inputs.version }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Sync workspace
+        run: uv sync --frozen
+
+      - name: Build smoke and standard databases
+        env:
+          PYTHONPATH: tools/banking-test-data
+        run: |
+          set -euo pipefail
+          mkdir -p dist/dataset/smoke dist/dataset/standard dist/dataset/release
+          uv run python -m banking_test_data generate \
+            --profile smoke \
+            --seed 20261130 \
+            --out dist/dataset/smoke/banking.duckdb \
+            --manifest dist/dataset/smoke/banking.manifest.json
+          uv run python -m banking_test_data generate \
+            --profile standard \
+            --seed 20261130 \
+            --out dist/dataset/standard/banking.duckdb \
+            --manifest dist/dataset/standard/banking.manifest.json
+
+      - name: Verify smoke evaluation baseline
+        env:
+          PYTHONPATH: tools/banking-test-data
+        run: |
+          set -euo pipefail
+          uv run python -m banking_test_data run-sql-eval \
+            --database dist/dataset/smoke/banking.duckdb \
+            --questions tools/banking-test-data/eval/questions.jsonl \
+            --expected tools/banking-test-data/eval/expected/smoke-20261130.json
+
+      - name: Package chunked artifacts
+        env:
+          PYTHONPATH: tools/banking-test-data
+        run: |
+          set -euo pipefail
+          uv run python -m banking_test_data package-artifact \
+            --database dist/dataset/smoke/banking.duckdb \
+            --manifest dist/dataset/smoke/banking.manifest.json \
+            --out-dir dist/dataset/release
+          uv run python -m banking_test_data package-artifact \
+            --database dist/dataset/standard/banking.duckdb \
+            --manifest dist/dataset/standard/banking.manifest.json \
+            --out-dir dist/dataset/release
+
+      - name: Upload artifact bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: synthetic-banking-test-data
+          path: dist/dataset/release/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Attach artifacts to release
+    needs: build
+    if: ${{ inputs.upload }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifact bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: synthetic-banking-test-data
+          path: dist/dataset/release
+
+      - name: Upload release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(dist/dataset/release/*)
+          test "${#assets[@]}" -gt 0
+          gh release upload "v${VERSION}" "${assets[@]}" \
+            --clobber --repo "$GITHUB_REPOSITORY"

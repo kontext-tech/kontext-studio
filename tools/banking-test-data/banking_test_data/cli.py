@@ -11,6 +11,7 @@ from pathlib import Path
 
 import duckdb
 
+from .artifact import package_artifact
 from .calibration import CALIBRATION_DIR, load_calibration
 from .eval_pack import DEFAULT_EVAL_DIR, build_sql_questions, write_pack
 from .eval_runner import run_sql_pack
@@ -63,6 +64,15 @@ def _build_parser() -> argparse.ArgumentParser:
     run_eval.add_argument("--questions", type=Path, default=DEFAULT_EVAL_DIR / "questions.jsonl")
     run_eval.add_argument("--expected", type=Path, default=None)
     run_eval.add_argument("--write-expected", type=Path, default=None)
+
+    package = subcommands.add_parser(
+        "package-artifact",
+        help="Compress, chunk, and manifest a generated dataset for publishing.",
+    )
+    package.add_argument("--database", type=Path, required=True)
+    package.add_argument("--manifest", type=Path, required=True)
+    package.add_argument("--out-dir", type=Path, required=True)
+    package.add_argument("--chunk-bytes", type=int, default=1_500_000_000)
 
     snapshot = subcommands.add_parser(
         "build-modeling-snapshot",
@@ -200,6 +210,15 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         return 0 if not outcome["failures"] else 1
+    if args.command == "package-artifact":
+        result = package_artifact(
+            args.database,
+            args.manifest,
+            args.out_dir,
+            chunk_bytes=args.chunk_bytes,
+        )
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return 0
     if args.command == "build-modeling-snapshot":
         counts = build_snapshot(
             args.source,

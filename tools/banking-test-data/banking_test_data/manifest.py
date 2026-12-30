@@ -22,6 +22,15 @@ def _table_columns(connection: DuckDBPyConnection, table: str) -> list[str]:
     return [str(row[0]) for row in rows]
 
 
+def _primary_key_columns(connection: DuckDBPyConnection, table: str) -> list[str]:
+    rows = connection.execute(
+        "SELECT unnest(constraint_column_names) FROM duckdb_constraints() "
+        "WHERE schema_name = 'main' AND table_name = ? AND constraint_type = 'PRIMARY KEY'",
+        [table],
+    ).fetchall()
+    return [str(row[0]) for row in rows]
+
+
 def logical_hash(connection: DuckDBPyConnection) -> str:
     digest = hashlib.sha256()
     digest.update(schema_sql().encode())
@@ -36,7 +45,8 @@ def logical_hash(connection: DuckDBPyConnection) -> str:
         columns = _table_columns(connection, table)
         if not columns:
             continue
-        order_by = ", ".join(f'"{column}"' for column in columns)
+        order_columns = _primary_key_columns(connection, table) or columns
+        order_by = ", ".join(f'"{column}"' for column in order_columns)
         select_sql = ", ".join(f'"{column}"' for column in columns)
         digest.update(table.encode())
         cursor = connection.execute(f'SELECT {select_sql} FROM "{table}" ORDER BY {order_by}')

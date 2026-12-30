@@ -34,6 +34,15 @@ to end; see
 [`docs/reference/synthetic-banking-test-dataset/generation.md`](../../docs/reference/synthetic-banking-test-dataset/generation.md)
 for the measured standard build size and runtime.
 
+Package a generated database for release (gzip chunks plus verification manifest):
+
+```bash
+PYTHONPATH=tools/banking-test-data uv run python -m banking_test_data package-artifact \
+  --database /tmp/banking-standard.duckdb \
+  --manifest /tmp/banking-standard.manifest.json \
+  --out-dir /tmp/banking-release
+```
+
 ## Layout
 
 - `schema.sql` — canonical core-banking DuckDB schema.

@@ -52,3 +52,39 @@ instalment schedule totals. Any failure aborts the build.
 - Pull requests: generator unit tests and `smoke` generation twice with identical hash.
 - Scheduled/nightly: full `standard` generation and manifest verification.
 - Releases: build/cache the `standard` DuckDB artifact and verify its manifest/hash.
+
+## Publishing and downloading
+
+`publish-banking-test-data.yml` builds and validates the `smoke` and `standard`
+profiles from the release tag, packages each as deterministic gzip chunks with a
+verification manifest, and attaches them to the matching GitHub Release. The
+database files stay out of Git; only the generator, schema, reference extracts,
+and evaluation assets are committed.
+
+Download an explicit artifact with:
+
+```bash
+kontext dataset download --profile standard
+```
+
+The downloader verifies every chunk and the decompressed database hash before
+replacing the local copy under `~/.kontext/storage/datasets/synthetic-banking-test/`.
+
+## First-run sample project
+
+The built wheel and desktop installer bundle the compressed `smoke` database.
+After local setup, Kontext creates a `Synthetic Banking Test Dataset sample`
+project once per installation/profile with:
+
+- a read-only `duckdb_external` catalog pointing at the bundled dataset,
+- a guided overview notebook and README,
+- sample OKF concepts describing customers, accounts, and available balance.
+
+A marker under `~/.kontext/sample_projects/` prevents a deleted sample project
+from being recreated on every launch. Restore it explicitly with:
+
+```bash
+kontext sample restore
+```
+
+The `standard` profile is never generated or downloaded silently on first run.
