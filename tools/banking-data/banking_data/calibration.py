@@ -23,7 +23,15 @@ REQUIRED_TARGET_FIELDS = {
     "test",
     "rationale",
 }
-REQUIRED_SOURCE_FIELDS = {"publisher", "dataset", "reference_period", "url", "license", "version"}
+REQUIRED_SOURCE_FIELDS = {
+    "source_id",
+    "publisher",
+    "dataset",
+    "reference_period",
+    "url",
+    "license",
+    "version",
+}
 
 
 @dataclass(frozen=True)
@@ -39,7 +47,8 @@ def load_calibration(calibration_dir: Path = CALIBRATION_DIR) -> CalibrationMani
     sources_doc = json.loads((calibration_dir / "source-register.json").read_text(encoding="utf-8"))
     targets = targets_doc["targets"]
     sources = sources_doc["sources"]
-    _validate_targets(targets)
+    source_ids = _validate_sources(sources)
+    _validate_targets(targets, source_ids)
     return CalibrationManifest(
         schema_version=str(targets_doc["schema_version"]),
         geo_edition=str(targets_doc["geo_edition"]),
@@ -48,7 +57,22 @@ def load_calibration(calibration_dir: Path = CALIBRATION_DIR) -> CalibrationMani
     )
 
 
-def _validate_targets(targets: list[dict[str, object]]) -> None:
+def _validate_sources(sources: list[dict[str, object]]) -> set[str]:
+    if not sources:
+        raise ValueError("calibration source register must not be empty")
+    seen: set[str] = set()
+    for source in sources:
+        missing = REQUIRED_SOURCE_FIELDS - set(source)
+        if missing:
+            raise ValueError(f"calibration source missing fields: {sorted(missing)}")
+        source_id = str(source["source_id"])
+        if source_id in seen:
+            raise ValueError(f"duplicate source_id: {source_id}")
+        seen.add(source_id)
+    return seen
+
+
+def _validate_targets(targets: list[dict[str, object]], source_ids: set[str]) -> None:
     if not targets:
         raise ValueError("calibration targets must not be empty")
     seen: set[str] = set()
@@ -65,6 +89,8 @@ def _validate_targets(targets: list[dict[str, object]]) -> None:
         source = target["source"]
         if not isinstance(source, dict) or not REQUIRED_SOURCE_FIELDS.issubset(source):
             raise ValueError(f"{target_id}: source provenance is incomplete")
+        if str(source["source_id"]) not in source_ids:
+            raise ValueError(f"{target_id}: unknown calibration source_id")
         bounds = target["target"]
         if not isinstance(bounds, dict) or "min" not in bounds or "max" not in bounds:
             raise ValueError(f"{target_id}: target must have min and max")

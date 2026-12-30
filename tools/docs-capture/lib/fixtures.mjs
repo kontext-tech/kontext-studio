@@ -1,9 +1,10 @@
 /**
  * Seed and assert the fixture workspace.
  *
- * Runs after `POST /host/setup` and before any `configured` story. The dataset is
- * Chinook: a real SQLite database plus CSV exports of the same tables, so every
- * screen in the guide tells one coherent story.
+ * Runs after `POST /host/setup` and before any `configured` story. The primary
+ * dataset is Chinook: a real SQLite database plus CSV exports of its tables. A
+ * generated banking reference DuckDB is also registered as a second catalog
+ * data source.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -61,7 +62,8 @@ function fixturePaths(server) {
       root,
       exports: path.join(root, "exports"),
       database: path.join(root, catalogFixture.databaseFile),
-      bankingDatabase: path.join(root, bankingCatalogFixture.databaseFile)
+      bankingDatabase: path.join(root, bankingCatalogFixture.databaseFile),
+      bankingManifest: path.join(root, bankingCatalogFixture.manifestFile)
    };
 }
 
@@ -74,7 +76,7 @@ function prepareFixtureData(server) {
    fs.mkdirSync(paths.exports, { recursive: true });
    fs.rmSync(paths.database, { force: true });
    fs.rmSync(paths.bankingDatabase, { force: true });
-   fs.rmSync(paths.bankingDatabase.replace(/\.duckdb$/, ".manifest.json"), { force: true });
+   fs.rmSync(paths.bankingManifest, { force: true });
    for (const file of fs.readdirSync(paths.exports)) {
       fs.rmSync(path.join(paths.exports, file), { force: true });
    }
@@ -289,12 +291,8 @@ async function uploadMissingFiles(server, token, projectId, paths, omit) {
    }
 }
 
-async function ensureCatalog(server, token, projectId, paths, fixture) {
+async function ensureCatalog(server, token, projectId, fixture, databasePath) {
    const query = qs({ projectId });
-   const databasePath =
-      fixture.databaseFile === bankingCatalogFixture.databaseFile
-         ? paths.bankingDatabase
-         : paths.database;
    const connections = await api(server, token, `/catalog/connections?${query}`);
    let connection = connections.find(
       (candidate) => candidate.displayName === fixture.displayName
@@ -400,15 +398,15 @@ export async function seedFixtures({ server, token, omit = [] }) {
       server,
       token,
       project.id,
-      paths,
-      catalogFixture
+      catalogFixture,
+      paths.database
    );
    const bankingConnection = await ensureCatalog(
       server,
       token,
       project.id,
-      paths,
-      bankingCatalogFixture
+      bankingCatalogFixture,
+      paths.bankingDatabase
    );
    // Runs are queued by uploads and by the catalog sync, so stabilize after both.
    stabilizeTimestamps(server);

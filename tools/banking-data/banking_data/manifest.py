@@ -40,8 +40,12 @@ def logical_hash(connection: DuckDBPyConnection) -> str:
         select_sql = ", ".join(f'"{column}"' for column in columns)
         digest.update(table.encode())
         cursor = connection.execute(f'SELECT {select_sql} FROM "{table}" ORDER BY {order_by}')
-        for row in cursor.fetchall():
-            digest.update(repr(tuple(row)).encode())
+        while True:
+            rows = cursor.fetchmany(10_000)
+            if not rows:
+                break
+            for row in rows:
+                digest.update(repr(row).encode())
     return digest.hexdigest()
 
 
@@ -55,6 +59,7 @@ def build_manifest(
     duckdb_version: str,
     reference_counts: dict[str, int],
     invariant_results: dict[str, int],
+    calibration_targets_sha256: str = "",
 ) -> dict[str, Any]:
     return {
         "dataset": "kontext-banking-reference",
@@ -67,6 +72,7 @@ def build_manifest(
         "geography_edition": GEOGRAPHY_EDITION,
         "duckdb_version": duckdb_version,
         "logical_hash": logical_hash(connection),
+        "calibration_targets_sha256": calibration_targets_sha256,
         "row_counts": reference_counts,
         "invariants": invariant_results,
     }

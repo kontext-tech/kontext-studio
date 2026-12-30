@@ -33,14 +33,14 @@ Edition 4 (2026).
 ## Quick start
 
 ```bash
-uv run python -m banking_data validate-reference
-uv run python -m banking_data generate \
+PYTHONPATH=tools/banking-data uv run python -m banking_data validate-reference
+PYTHONPATH=tools/banking-data uv run python -m banking_data generate \
   --profile smoke --seed 20261130 \
   --out /tmp/banking-smoke.duckdb
 ```
 
-The CLI must be run from `tools/banking-data`, or with
-`PYTHONPATH=tools/banking-data`. The main `standard` profile is generated with
+Run from the repository root with `PYTHONPATH=tools/banking-data`, or from
+`tools/banking-data` without it. The main `standard` profile is generated with
 `--profile standard`; see the [generation guide](generation.md) for its measured
 row counts, runtime, and artifact size.
 

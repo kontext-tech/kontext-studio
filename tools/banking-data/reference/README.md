@@ -1,6 +1,6 @@
 # Banking reference extracts
 
-These CSVs are the committed Phase 0 reference snapshot for the banking dataset.
+These CSVs are the committed reference snapshot for the banking dataset.
 
 ## ASGS geography
 
@@ -13,7 +13,8 @@ These CSVs are the committed Phase 0 reference snapshot for the banking dataset.
   non-spatial special-purpose areas; they remain in the reference table but have
   no ERP weight and should not receive generated household addresses.
 - `geo_sa1.csv` intentionally has no SA1 names (the source does not publish
-  them) and no population column. `area_sqkm` comes from the source.
+  them); its `population` column is left blank for the same reason. `area_sqkm`
+  comes from the source.
 
 ## ERP
 
@@ -27,8 +28,9 @@ non-spatial SA3s have null ERP instead of a fabricated value.
 
 `geo_postcode_sa1.csv.gz` is a deterministic **synthetic fixture** used only to give
 addresses a plausible state-consistent postcode. Every row is marked
-`quality_flag = synthetic_fixture`. Replace it with an official ABS POA-to-SA1
-correspondence extract before using postcode-level calibration targets.
+`quality_flag = synthetic_fixture`. The builder writes gzip files with fixed
+metadata so rebuilding produces identical bytes. Replace it with an official ABS
+POA-to-SA1 correspondence extract before using postcode-level calibration targets.
 
 ## Product, merchant, and branch seeds
 

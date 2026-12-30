@@ -11,9 +11,9 @@ public aggregate benchmarks—not that the data replicates a real bank.
   test identifier, and rationale.
 - `tools/banking-data/calibration/source-register.json` records provenance for every
   source.
-- Phase 0 targets cover ASGS reference-row counts and the seeded product catalog.
-  Higher-level population, product, transaction, hardship, and model targets are
-  added as their generators are calibrated.
+- The committed target set covers ASGS reference-row counts and the seeded product
+  catalog. Population, transaction, origination, hardship, and behavioral targets
+  are tracked as a calibration extension rather than claimed as implemented.
 
 ## Tiers
 

@@ -23,57 +23,142 @@ STATIC_TABLES = (
     "product_fee",
     "product_feature",
     "product_eligibility",
-    "party",
-    "person",
-    "organisation",
-    "customer",
-    "party_address",
-    "party_contact",
-    "party_relationship",
-    "account",
-    "account_party_role",
-    "deposit_account",
-    "term_deposit",
-    "loan_account",
-    "credit_card_account",
-    "account_rate_history",
-    "account_limit_history",
-    "offset_link",
-    "card",
     "merchant",
     "transaction_type",
-    "payee",
-    "scheduled_payment",
-    "scheduled_payment_leg",
-    "direct_debit_mandate",
+    "dataset_metadata",
 )
 
-DATED_TABLES: tuple[tuple[str, str], ...] = (
-    ("transaction", "posting_date"),
-    ("payment", "scheduled_date"),
-    ("loan_repayment_schedule", "due_date"),
-    ("loan_repayment_allocation", "paid_at"),
-    ("card_statement", "statement_end"),
-    ("account_balance_daily", "balance_date"),
-    ("account_balance_monthly", "month_end_date"),
-    ("application", "submitted_at"),
-    ("complaint", "received_at"),
-    ("transaction_dispute", "raised_at"),
-    ("consent", "granted_at"),
-    ("consent_account", "shared_from"),
-    ("instalment_plan", "start_date"),
-    ("instalment_schedule", "due_date"),
-    ("insurance_policy", "start_date"),
-    ("insurance_claim", "lodged_at"),
-)
+APPLICATION_PREDICATE = "submitted_at <= {c} AND (decision_at IS NULL OR decision_at <= {c})"
 
-LABEL_TABLES = (
-    "hardship_case",
-    "hardship_account",
-    "hardship_assessment",
-    "hardship_arrangement",
-    "hardship_event",
-)
+SNAPSHOT_FILTERS: dict[str, str] = {
+    "party": "WHERE created_at <= {c}",
+    "person": "WHERE party_id IN (SELECT party_id FROM src.party WHERE created_at <= {c})",
+    "organisation": "WHERE incorporation_date <= {c}",
+    "customer": "WHERE customer_since <= {c}",
+    "party_address": "WHERE valid_from <= {c}",
+    "party_contact": ("WHERE party_id IN (SELECT party_id FROM src.party WHERE created_at <= {c})"),
+    "party_relationship": "WHERE valid_from <= {c}",
+    "account": "WHERE open_date <= {c}",
+    "account_party_role": (
+        "WHERE valid_from <= {c} "
+        "AND account_id IN (SELECT account_id FROM src.account WHERE open_date <= {c})"
+    ),
+    "deposit_account": (
+        "WHERE account_id IN (SELECT account_id FROM src.account WHERE open_date <= {c})"
+    ),
+    "term_deposit": "WHERE start_date <= {c}",
+    "loan_account": (
+        "WHERE account_id IN (SELECT account_id FROM src.account WHERE open_date <= {c})"
+    ),
+    "credit_card_account": (
+        "WHERE account_id IN (SELECT account_id FROM src.account WHERE open_date <= {c})"
+    ),
+    "account_rate_history": "WHERE effective_from <= {c}",
+    "account_limit_history": "WHERE effective_from <= {c}",
+    "offset_link": "WHERE linked_from <= {c}",
+    "card": "WHERE issued_at <= {c}",
+    "payee": "WHERE created_at <= {c}",
+    "scheduled_payment": "WHERE start_date <= {c}",
+    "scheduled_payment_leg": (
+        "WHERE schedule_id IN ("
+        "SELECT schedule_id FROM src.scheduled_payment WHERE start_date <= {c})"
+    ),
+    "direct_debit_mandate": "WHERE created_at <= {c}",
+    "transaction": "WHERE posting_date <= {c}",
+    "transaction_component": (
+        "WHERE transaction_id IN ("
+        "SELECT transaction_id FROM src.transaction WHERE posting_date <= {c})"
+    ),
+    "payment": "WHERE scheduled_date <= {c}",
+    "loan_repayment_schedule": "WHERE due_date <= {c}",
+    "loan_repayment_allocation": "WHERE paid_at <= {c}",
+    "card_statement": "WHERE statement_end <= {c}",
+    "account_balance_daily": "WHERE balance_date <= {c}",
+    "account_balance_monthly": "WHERE month_end_date <= {c}",
+    "application": f"WHERE {APPLICATION_PREDICATE}",
+    "application_party": (
+        "WHERE application_id IN ("
+        f"SELECT application_id FROM src.application WHERE {APPLICATION_PREDICATE})"
+    ),
+    "application_assessment": (
+        "WHERE assessed_at <= {c} AND application_id IN ("
+        f"SELECT application_id FROM src.application WHERE {APPLICATION_PREDICATE})"
+    ),
+    "application_offer": (
+        "WHERE (accepted_at IS NULL OR accepted_at <= {c}) AND application_id IN ("
+        f"SELECT application_id FROM src.application WHERE {APPLICATION_PREDICATE})"
+    ),
+    "application_event": (
+        "WHERE event_at <= {c} AND application_id IN ("
+        f"SELECT application_id FROM src.application WHERE {APPLICATION_PREDICATE})"
+    ),
+    "home_loan_application": (
+        "WHERE application_id IN ("
+        f"SELECT application_id FROM src.application WHERE {APPLICATION_PREDICATE})"
+    ),
+    "personal_loan_application": (
+        "WHERE application_id IN ("
+        f"SELECT application_id FROM src.application WHERE {APPLICATION_PREDICATE})"
+    ),
+    "credit_card_application": (
+        "WHERE application_id IN ("
+        f"SELECT application_id FROM src.application WHERE {APPLICATION_PREDICATE})"
+    ),
+    "business_loan_application": (
+        "WHERE application_id IN ("
+        f"SELECT application_id FROM src.application WHERE {APPLICATION_PREDICATE})"
+    ),
+    "collateral": "WHERE purchase_date <= {c}",
+    "collateral_valuation": "WHERE valued_at <= {c}",
+    "security_interest": "WHERE created_at <= {c}",
+    "guarantee": "WHERE created_at <= {c}",
+    "insurance_policy": "WHERE start_date <= {c}",
+    "policy_covered_party": (
+        "WHERE policy_id IN (SELECT policy_id FROM src.insurance_policy WHERE start_date <= {c})"
+    ),
+    "insurance_claim": "WHERE lodged_at <= {c} AND event_date <= {c}",
+    "complaint": ("WHERE received_at <= {c} AND (closed_at IS NULL OR closed_at <= {c})"),
+    "transaction_dispute": (
+        "WHERE raised_at <= {c} AND (resolved_at IS NULL OR resolved_at <= {c})"
+    ),
+    "consent": "WHERE granted_at <= {c} AND (revoked_at IS NULL OR revoked_at <= {c})",
+    "consent_account": (
+        "WHERE shared_from <= {c} AND consent_id IN ("
+        "SELECT consent_id FROM src.consent "
+        "WHERE granted_at <= {c} AND (revoked_at IS NULL OR revoked_at <= {c}))"
+    ),
+    "instalment_plan": "WHERE start_date <= {c}",
+    "instalment_schedule": (
+        "WHERE due_date <= {c} AND plan_id IN ("
+        "SELECT plan_id FROM src.instalment_plan WHERE start_date <= {c})"
+    ),
+}
+
+LABEL_FILTERS: dict[str, str] = {
+    "hardship_case": ("WHERE opened_at <= {l} AND (closed_at IS NULL OR closed_at <= {l})"),
+    "hardship_account": (
+        "WHERE case_id IN ("
+        "SELECT case_id FROM src.hardship_case "
+        "WHERE opened_at <= {l} AND (closed_at IS NULL OR closed_at <= {l}))"
+    ),
+    "hardship_assessment": (
+        "WHERE assessed_at <= {l} AND case_id IN ("
+        "SELECT case_id FROM src.hardship_case "
+        "WHERE opened_at <= {l} AND (closed_at IS NULL OR closed_at <= {l}))"
+    ),
+    "hardship_arrangement": (
+        "WHERE created_at <= {l} AND case_id IN ("
+        "SELECT case_id FROM src.hardship_case "
+        "WHERE opened_at <= {l} AND (closed_at IS NULL OR closed_at <= {l}))"
+    ),
+    "hardship_event": (
+        "WHERE event_at <= {l} AND case_id IN ("
+        "SELECT case_id FROM src.hardship_case "
+        "WHERE opened_at <= {l} AND (closed_at IS NULL OR closed_at <= {l}))"
+    ),
+}
+
+LABEL_TABLES = tuple(LABEL_FILTERS)
 
 
 def load_modeling_pack(directory: Path = DEFAULT_MODELING_DIR) -> dict[str, Any]:
@@ -107,9 +192,24 @@ def load_modeling_pack(directory: Path = DEFAULT_MODELING_DIR) -> dict[str, Any]
         )
         if list(ordered) != sorted(ordered):
             raise ValueError(f"{task_id}: cutoffs are not ordered")
+        task_cutoffs = {
+            "train_feature_cutoff": task["feature_cutoff_train"],
+            "train_label_horizon": task["label_horizon_train"],
+            "test_feature_cutoff": task["feature_cutoff_test"],
+            "test_label_horizon": task["label_horizon_test"],
+        }
+        if any(str(task_cutoffs[key]) != str(temporal[key]) for key in task_cutoffs):
+            raise ValueError(f"{task_id}: task cutoffs do not match split")
+        if str(task["group_key"]) != str(split["group_key"]):
+            raise ValueError(f"{task_id}: task group key does not match split")
         if task_id not in baselines:
             raise ValueError(f"{task_id}: missing baseline config")
     return {"tasks": tasks, "splits": splits, "baselines": baselines}
+
+
+def _date_sql(value: date | str) -> str:
+    parsed = value if isinstance(value, date) else date.fromisoformat(value)
+    return f"DATE '{parsed.isoformat()}'"
 
 
 def build_snapshot(
@@ -120,45 +220,32 @@ def build_snapshot(
     include_labels: bool = False,
     label_end: date | str | None = None,
 ) -> dict[str, int]:
-    cutoff = cutoff_date.isoformat() if isinstance(cutoff_date, date) else cutoff_date
-    output_database.parent.mkdir(parents=True, exist_ok=True)
-    output_database.unlink(missing_ok=True)
-    connection = duckdb.connect(str(output_database))
+    source_path = source_database.resolve()
+    output_path = output_database.resolve()
+    if source_path == output_path:
+        raise ValueError("snapshot output must not overwrite the source database")
+    cutoff = _date_sql(cutoff_date)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.unlink(missing_ok=True)
+    connection = duckdb.connect(str(output_path))
     try:
         connection.execute(
-            f"ATTACH '{str(source_database).replace(chr(39), chr(39) * 2)}' AS src (READ_ONLY)"
+            f"ATTACH '{str(source_path).replace(chr(39), chr(39) * 2)}' AS src (READ_ONLY)"
         )
         counts: dict[str, int] = {}
-        for table in STATIC_TABLES:
-            connection.execute(f'CREATE TABLE "{table}" AS SELECT * FROM src."{table}"')
-            counts[table] = int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
-        for table, date_column in DATED_TABLES:
-            connection.execute(
-                f'CREATE TABLE "{table}" AS SELECT * FROM src."{table}" '
-                f'WHERE CAST("{date_column}" AS DATE) <= CAST(? AS DATE)',
-                [cutoff],
-            )
-            counts[table] = int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
+        statements: list[tuple[str, str]] = [(table, "") for table in STATIC_TABLES] + [
+            (table, where.format(c=cutoff)) for table, where in SNAPSHOT_FILTERS.items()
+        ]
         if include_labels:
             if label_end is None:
                 raise ValueError("label_end is required when include_labels is true")
-            end = label_end.isoformat() if isinstance(label_end, date) else label_end
-            connection.execute(
-                'CREATE TABLE "hardship_case" AS SELECT * FROM src."hardship_case" '
-                "WHERE CAST(opened_at AS DATE) <= CAST(? AS DATE)",
-                [end],
+            end = _date_sql(label_end)
+            statements.extend(
+                (table, where.format(l=end)) for table, where in LABEL_FILTERS.items()
             )
-            counts["hardship_case"] = int(
-                connection.execute('SELECT COUNT(*) FROM "hardship_case"').fetchone()[0]
-            )
-            for table in LABEL_TABLES[1:]:
-                connection.execute(
-                    f'CREATE TABLE "{table}" AS SELECT * FROM src."{table}" '
-                    f'WHERE case_id IN (SELECT case_id FROM "hardship_case")'
-                )
-                counts[table] = int(
-                    connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
-                )
+        for table, where in statements:
+            connection.execute(f'CREATE TABLE "{table}" AS SELECT * FROM src."{table}" {where}')
+            counts[table] = int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
         connection.execute("DETACH src")
         return counts
     finally:
@@ -186,43 +273,63 @@ def average_precision(labels: list[int], scores: list[float]) -> float | None:
         return None
     ranked = sorted(zip(scores, labels, strict=True), key=lambda item: item[0], reverse=True)
     true_positives = 0
+    false_positives = 0
     precision_sum = 0.0
-    for rank, (_, label) in enumerate(ranked, start=1):
-        if label == 1:
-            true_positives += 1
-            precision_sum += true_positives / rank
+    index = 0
+    while index < len(ranked):
+        score = ranked[index][0]
+        group_size = 0
+        group_positives = 0
+        while index < len(ranked) and ranked[index][0] == score:
+            if ranked[index][1] == 1:
+                group_positives += 1
+            group_size += 1
+            index += 1
+        true_positives += group_positives
+        false_positives += group_size - group_positives
+        precision_sum += (true_positives / (true_positives + false_positives)) * group_positives
     return precision_sum / positives
 
 
-def brier_score(labels: list[int], scores: list[float]) -> float:
+def brier_score(labels: list[int], scores: list[float]) -> float | None:
+    if not labels:
+        return None
     return sum((score - label) ** 2 for score, label in zip(scores, labels, strict=True)) / len(
         labels
     )
 
 
-def regression_metrics(labels: list[float], predictions: list[float]) -> dict[str, float]:
-    errors = [
-        abs(label - prediction) for label, prediction in zip(labels, predictions, strict=True)
-    ]
-    mae = sum(errors) / len(errors)
+def regression_metrics(labels: list[float], predictions: list[float]) -> dict[str, float | None]:
+    if not labels:
+        return {"mae": None, "mape": None, "rmse": None}
+    errors = [label - prediction for label, prediction in zip(labels, predictions, strict=True)]
+    mae = sum(abs(error) for error in errors) / len(errors)
+    rmse = (sum(error * error for error in errors) / len(errors)) ** 0.5
     mape_values = [
-        abs(label - prediction) / abs(label)
-        for label, prediction in zip(labels, predictions, strict=True)
-        if label != 0
+        abs(error) / abs(label) for error, label in zip(errors, labels, strict=True) if label != 0
     ]
-    mape = sum(mape_values) / len(mape_values) if mape_values else float("nan")
-    return {"mae": mae, "mape": mape}
+    mape = sum(mape_values) / len(mape_values) if mape_values else None
+    return {"mae": mae, "mape": mape, "rmse": rmse}
 
 
 def evaluate_predictions(
     task: dict[str, Any], labels: list[int] | list[float], predictions: list[float]
 ) -> dict[str, float | None]:
     metrics = set(task["metrics"])
-    if "auroc" in metrics or "pr_auc" in metrics:
+    if not metrics:
+        raise ValueError("task metrics must not be empty")
+    classification = {"auroc", "pr_auc", "brier"}
+    regression = {"mae", "mape", "rmse"}
+    if metrics <= classification:
         binary_labels = [int(label) for label in labels]
         return {
             "auroc": auroc(binary_labels, predictions),
             "pr_auc": average_precision(binary_labels, predictions),
             "brier": brier_score(binary_labels, predictions),
         }
-    return regression_metrics([float(label) for label in labels], predictions)
+    if metrics <= regression:
+        return regression_metrics(
+            [float(label) for label in labels],
+            [float(prediction) for prediction in predictions],
+        )
+    raise ValueError(f"unsupported metric mix: {sorted(metrics)}")

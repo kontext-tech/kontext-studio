@@ -17,6 +17,49 @@ LEFT JOIN posted p ON p.account_id = b.account_id AND p.balance_date = b.balance
 WHERE b.closing_balance_cents <> b.opening_balance_cents + COALESCE(p.net, 0)
 """
 
+MONTHLY_FLOW_RECONCILIATION = """
+WITH flows AS (
+    SELECT
+        account_id,
+        CAST(date_trunc('month', posting_date) AS DATE) AS month_start,
+        SUM(CASE WHEN amount_cents > 0 THEN amount_cents ELSE 0 END) AS credits,
+        SUM(CASE WHEN amount_cents < 0 THEN -amount_cents ELSE 0 END) AS debits,
+        SUM(CASE WHEN type_code = 'INTEREST_CHARGED' THEN -amount_cents ELSE 0 END)
+            AS interest_charged,
+        SUM(CASE WHEN type_code = 'INTEREST_PAID' THEN amount_cents ELSE 0 END)
+            AS interest_paid,
+        SUM(CASE WHEN type_code = 'FEE' THEN -amount_cents ELSE 0 END) AS fees
+    FROM transaction
+    WHERE status = 'POSTED'
+    GROUP BY account_id, CAST(date_trunc('month', posting_date) AS DATE)
+)
+SELECT COUNT(*)
+FROM account_balance_monthly m
+LEFT JOIN flows f
+  ON f.account_id = m.account_id
+ AND f.month_start = CAST(date_trunc('month', m.month_end_date) AS DATE)
+WHERE m.total_credits_cents <> COALESCE(f.credits, 0)
+   OR m.total_debits_cents <> COALESCE(f.debits, 0)
+   OR m.interest_charged_cents <> COALESCE(f.interest_charged, 0)
+   OR m.interest_paid_cents <> COALESCE(f.interest_paid, 0)
+   OR m.fees_cents <> COALESCE(f.fees, 0)
+"""
+
+PENDING_HOLDS = """
+WITH pending AS (
+    SELECT account_id, posting_date, SUM(-amount_cents) AS hold_cents
+    FROM transaction
+    WHERE status = 'PENDING'
+    GROUP BY account_id, posting_date
+)
+SELECT COUNT(*)
+FROM account_balance_daily d
+LEFT JOIN pending p
+  ON p.account_id = d.account_id
+ AND p.posting_date = d.balance_date
+WHERE d.pending_hold_cents <> COALESCE(p.hold_cents, 0)
+"""
+
 DAILY_CONTINUITY = """
 SELECT COUNT(*)
 FROM (
@@ -112,6 +155,8 @@ FROM (
 
 CHECKS: tuple[tuple[str, str], ...] = (
     ("ledger_daily_reconciliation", LEDGER_DAILY_RECONCILIATION),
+    ("monthly_flow_reconciliation", MONTHLY_FLOW_RECONCILIATION),
+    ("pending_holds", PENDING_HOLDS),
     ("daily_continuity", DAILY_CONTINUITY),
     ("available_balance_non_negative", AVAILABLE_BALANCE),
     ("account_primary_holder", ACCOUNT_HOLDERS),

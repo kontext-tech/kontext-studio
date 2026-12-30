@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import duckdb
+import pytest
 from banking_data.eval_pack import build_sql_questions, write_pack
 from banking_data.eval_runner import run_sql_pack
 from banking_data.generator import generate_dataset
@@ -28,6 +29,14 @@ def test_sql_eval_pack_is_unique_and_executes_on_smoke(tmp_path) -> None:
     assert outcome["questions"] == len(questions)
     assert outcome["failures"] == []
     assert (pack_dir / "expected.json").exists()
+    verified = run_sql_pack(
+        database,
+        questions_path,
+        expected_path=pack_dir / "expected.json",
+    )
+    assert verified["failures"] == []
+    with pytest.raises(FileNotFoundError):
+        run_sql_pack(database, questions_path, expected_path=pack_dir / "missing.json")
 
     python_tasks = build_python_tasks()
     assert len(python_tasks) == 30

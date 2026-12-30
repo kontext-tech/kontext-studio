@@ -246,21 +246,23 @@ def build_sql_questions() -> list[dict[str, object]]:
         "geography",
         "medium",
         "How many customers are there by state code?",
-        "SELECT a.state_code, COUNT(DISTINCT pa.party_id) AS customer_count "
-        "FROM party_address pa JOIN address a ON a.address_id = pa.address_id "
-        "WHERE pa.purpose = 'RESIDENTIAL' GROUP BY a.state_code ORDER BY a.state_code",
+        "SELECT a.state_code, COUNT(DISTINCT c.customer_id) AS customer_count "
+        "FROM customer c JOIN party_address pa ON pa.party_id = c.party_id AND pa.is_primary "
+        "JOIN address a ON a.address_id = pa.address_id "
+        "GROUP BY a.state_code ORDER BY a.state_code",
         ("geography", "customer"),
     )
     add(
         "geography",
         "medium",
         "How many customers are there in each SA3?",
-        "SELECT g.sa3_code, g.sa3_name, COUNT(DISTINCT pa.party_id) AS customer_count "
-        "FROM party_address pa JOIN address a ON a.address_id = pa.address_id "
+        "SELECT g.sa3_code, g.sa3_name, COUNT(DISTINCT c.customer_id) AS customer_count "
+        "FROM customer c JOIN party_address pa ON pa.party_id = c.party_id AND pa.is_primary "
+        "JOIN address a ON a.address_id = pa.address_id "
         "JOIN geo_sa1 s1 ON s1.sa1_code = a.sa1_code "
         "JOIN geo_sa2 s2 ON s2.sa2_code = s1.sa2_code "
         "JOIN geo_sa3 g ON g.sa3_code = s2.sa3_code "
-        "WHERE pa.purpose = 'RESIDENTIAL' GROUP BY g.sa3_code, g.sa3_name ORDER BY g.sa3_code",
+        "GROUP BY g.sa3_code, g.sa3_name ORDER BY g.sa3_code",
         ("geography", "customer"),
     )
     add(
@@ -451,10 +453,9 @@ def build_sql_questions() -> list[dict[str, object]]:
     add(
         "loans",
         "medium",
-        "What is the total scheduled principal due by loan account status?",
-        "SELECT s.status, SUM(a.principal_cents) AS principal_due_cents "
-        "FROM loan_repayment_schedule s JOIN loan_repayment_allocation a "
-        "ON a.schedule_id = s.schedule_id GROUP BY s.status ORDER BY s.status",
+        "What is the total scheduled instalment amount by loan schedule status?",
+        "SELECT status, SUM(scheduled_instalment_cents) AS scheduled_amount_cents "
+        "FROM loan_repayment_schedule GROUP BY status ORDER BY status",
         ("loan",),
     )
     add(

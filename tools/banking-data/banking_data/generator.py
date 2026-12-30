@@ -277,39 +277,68 @@ class DatasetGenerator:
             self._generate_phase2()
             self._generate_phase3()
             self._insert_all()
-            counts = generate_standard_activity(self.connection, self.profile)
-            return {
-                "profile": self.profile.name,
-                "customers": len(self.customers),
-                "accounts": len(self.accounts),
-                "transactions": counts["transactions"],
-                "daily_balances": counts["daily_balances"],
-                "monthly_balances": counts["monthly_balances"],
-                "logical_counts": {
-                    **{key: len(value) for key, value in self.personal_rows.items() if value},
-                    **{key: len(value) for key, value in self.phase2_rows.items() if value},
-                    **{key: len(value) for key, value in self.phase3_rows.items() if value},
-                },
-            }
+            counts = generate_standard_activity(self.connection, self.profile, self.seed)
+            self._insert_loan_components()
+            return self._summary(
+                transactions=counts["transactions"],
+                daily_balances=counts["daily_balances"],
+                monthly_balances=counts["monthly_balances"],
+            )
         self._generate_customers()
         self._generate_accounts()
+        self._generate_hardship()
         self._generate_activity()
-        self._generate_phase2()
+        self._generate_applications()
+        self._generate_insurance()
         self._generate_phase3()
         self._insert_all()
+        self._insert_loan_components()
+        return self._summary(
+            transactions=sum(len(events) for events in self.events.values()),
+            daily_balances=len(self.balance_daily),
+            monthly_balances=len(self.balance_monthly),
+        )
+
+    def _summary(
+        self, *, transactions: int, daily_balances: int, monthly_balances: int
+    ) -> dict[str, Any]:
         return {
             "profile": self.profile.name,
             "customers": len(self.customers),
             "accounts": len(self.accounts),
-            "transactions": sum(len(events) for events in self.events.values()),
-            "daily_balances": len(self.balance_daily),
-            "monthly_balances": len(self.balance_monthly),
+            "transactions": transactions,
+            "daily_balances": daily_balances,
+            "monthly_balances": monthly_balances,
             "logical_counts": {
                 **{key: len(value) for key, value in self.personal_rows.items() if value},
                 **{key: len(value) for key, value in self.phase2_rows.items() if value},
                 **{key: len(value) for key, value in self.phase3_rows.items() if value},
             },
         }
+
+    def _insert_loan_components(self) -> None:
+        self.connection.execute(
+            """
+            INSERT INTO transaction_component (
+                component_id, transaction_id, component_type, amount_cents
+            )
+            SELECT
+                'COMP-' || allocation_id || '-PRINCIPAL',
+                transaction_id,
+                'PRINCIPAL',
+                principal_cents
+            FROM loan_repayment_allocation
+            WHERE principal_cents > 0
+            UNION ALL
+            SELECT
+                'COMP-' || allocation_id || '-INTEREST',
+                transaction_id,
+                'INTEREST',
+                interest_cents
+            FROM loan_repayment_allocation
+            WHERE interest_cents > 0
+            """
+        )
 
     # ------------------------------------------------------------------ customers
     def _sample_geography(self, rng: DeterministicRandom) -> dict[str, str]:
@@ -329,7 +358,7 @@ class DatasetGenerator:
             "postcode": postcode,
         }
 
-    def _new_address(self, rng: DeterministicRandom, geo: dict[str, str], purpose: str) -> str:
+    def _new_address(self, rng: DeterministicRandom, geo: dict[str, str]) -> str:
         address_id = self.next_id("ADDR")
         number = rng.randint(1, 240)
         street = f"{rng.choice(STREET_NAMES)} {rng.choice(STREET_TYPES)}"
@@ -374,9 +403,7 @@ class DatasetGenerator:
         for index, kind in enumerate(kinds, start=1):
             customer_rng = stream(self.seed, "customer", index)
             geo = self._sample_geography(customer_rng)
-            address_id = self._new_address(
-                customer_rng, geo, "RESIDENTIAL" if kind == "PERSON" else "REGISTERED"
-            )
+            address_id = self._new_address(customer_rng, geo)
             customer_since = self.profile.as_of_date - timedelta(
                 days=customer_rng.randint(30, 3000)
             )
@@ -879,6 +906,7 @@ class DatasetGenerator:
         status: str = "COMPLETED",
         scheduled_date: date | None = None,
         channel: str = "INTERNAL",
+        hardship_arrangement_id: str | None = None,
     ) -> str:
         payment_id = self.next_id("PAY")
         payment = {
@@ -891,7 +919,7 @@ class DatasetGenerator:
             "mandate_id": mandate_id,
             "schedule_id": schedule_id,
             "schedule_leg_number": schedule_leg_number,
-            "hardship_arrangement_id": None,
+            "hardship_arrangement_id": hardship_arrangement_id,
             "payment_type": payment_type,
             "amount_cents": amount_cents,
             "currency": "AUD",
@@ -1037,7 +1065,7 @@ class DatasetGenerator:
                     category_code="SALARY",
                 )
         if account.kind == "business_transaction":
-            for month_start, month_end in rng_windows(windows):
+            for month_start, month_end in windows:
                 for _ in range(rng.randint(4, 8)):
                     receipt_date = rng_date_between(rng, month_start, month_end)
                     payment_id = self._add_payment(
@@ -1335,19 +1363,26 @@ class DatasetGenerator:
         for row in self.loan_schedules[account.account_id]:
             if row["due_date"] > self.profile.as_of_date:
                 continue
+            paid_total = row["total_due_cents"]
+            reduced_payment = row.get("hardship_reduced_payment_cents")
+            if reduced_payment is not None:
+                paid_total = min(paid_total, reduced_payment)
+            interest_paid = min(row["interest_cents"], paid_total)
+            principal_paid = paid_total - interest_paid
             payment_id = self._add_payment(
                 payment_type="LOAN_REPAYMENT",
-                amount_cents=row["total_due_cents"],
+                amount_cents=paid_total,
                 from_account_id=payment_account.account_id,
                 to_account_id=account.account_id,
                 scheduled_date=row["due_date"],
                 channel="INTERNAL",
+                hardship_arrangement_id=row.get("hardship_arrangement_id"),
             )
             loan_tx = self._add_event(
                 account.account_id,
                 row["due_date"],
                 "LOAN_REPAYMENT_IN",
-                row["total_due_cents"],
+                paid_total,
                 description="Loan repayment",
                 payment_id=payment_id,
                 counterparty_account_id=payment_account.account_id,
@@ -1358,19 +1393,19 @@ class DatasetGenerator:
                 payment_account.account_id,
                 row["due_date"],
                 "LOAN_REPAYMENT_OUT",
-                -row["total_due_cents"],
+                -paid_total,
                 description="Loan repayment",
                 payment_id=payment_id,
                 counterparty_account_id=account.account_id,
                 channel="INTERNAL",
                 category_code="LOAN_REPAYMENT",
             )
-            if row["interest_cents"]:
+            if interest_paid:
                 self._add_event(
                     account.account_id,
                     row["due_date"],
                     "INTEREST_CHARGED",
-                    -row["interest_cents"],
+                    -interest_paid,
                     description="Loan interest",
                     channel="INTERNAL",
                     category_code="INTEREST",
@@ -1382,11 +1417,11 @@ class DatasetGenerator:
                     payment_id,
                     loan_tx,
                     row["due_date"],
-                    row["principal_cents"],
-                    row["interest_cents"],
+                    principal_paid,
+                    interest_paid,
                     0,
                     0,
-                    row["total_due_cents"],
+                    paid_total,
                 )
             )
             row["status"] = "PAID"
@@ -1585,7 +1620,7 @@ class DatasetGenerator:
         for index in range(1, count + 1):
             app_rng = stream(self.seed, "application", index)
             type_name = app_rng.weighted_choice(choices, weights)
-            _kind, _share, account_kinds, default_product, personal_app = mix_by_name[type_name]
+            _kind, _weight, account_kinds, default_product, personal_app = mix_by_name[type_name]
             pool = personal_pool if personal_app else org_pool
             if not pool:
                 continue
@@ -1617,7 +1652,7 @@ class DatasetGenerator:
                 decision_at = submitted_at + timedelta(days=app_rng.randint(1, 20), hours=2)
             application_id = self.next_id("APP")
             requested_amount, requested_term, rate_bps, extra = self._application_terms(
-                type_name, app_rng
+                type_name, app_rng, product_id
             )
             approved = status in {"FUNDED", "APPROVED"}
             approved_amount = requested_amount if approved else None
@@ -1645,7 +1680,9 @@ class DatasetGenerator:
             )
             self._add_application_party(application_id, owner, app_rng, type_name)
             self._add_application_detail(application_id, type_name, app_rng, extra)
-            self._add_application_assessment(application_id, status, app_rng, extra)
+            self._add_application_assessment(
+                application_id, status, app_rng, extra, submitted_at, decision_at
+            )
             if approved:
                 self.phase2_rows["application_offer"].append(
                     (
@@ -1664,13 +1701,25 @@ class DatasetGenerator:
             self._add_application_events(application_id, status, submitted_at, decision_at, app_rng)
             if status == "FUNDED" and candidate is not None:
                 funded_account_ids.add(candidate.account_id)
-                if type_name != "credit_limit_increase":
+                if type_name == "credit_limit_increase":
+                    self.personal_rows["account_limit_history"].append(
+                        (
+                            self.next_id("LIMIT"),
+                            candidate.account_id,
+                            application_id,
+                            "CREDIT_LIMIT",
+                            (decision_at or submitted_at).date(),
+                            None,
+                            requested_amount,
+                            "LIMIT_INCREASE",
+                        )
+                    )
+                else:
                     self._set_account_opened_by(candidate.account_id, application_id)
-            if status in {"FUNDED", "APPROVED"} and type_name in {
-                "home_loan",
-                "business_loan",
-                "personal_loan",
-            }:
+            secured = type_name == "home_loan" or (
+                type_name in {"business_loan", "personal_loan"} and extra.get("is_secured")
+            )
+            if status in {"FUNDED", "APPROVED"} and secured:
                 self._add_security(
                     application_id,
                     owner,
@@ -1680,21 +1729,10 @@ class DatasetGenerator:
                 )
 
     def _application_terms(
-        self, type_name: str, rng: DeterministicRandom
+        self, type_name: str, rng: DeterministicRandom, product_id: str
     ) -> tuple[int, int | None, int, dict[str, Any]]:
         extra: dict[str, Any] = {}
-        rate = self.product_rate.get(
-            {
-                "home_loan": "PROD-HL-01",
-                "personal_loan": "PROD-PL-01",
-                "credit_card": "PROD-CC-01",
-                "business_loan": "PROD-BL-01",
-                "term_deposit": "PROD-TD-12",
-                "overdraft": "PROD-OD-01",
-                "credit_limit_increase": "PROD-CC-01",
-            }[type_name],
-            ("STANDARD_VARIABLE", 0),
-        )[1]
+        rate = self.product_rate.get(product_id, ("STANDARD_VARIABLE", 0))[1]
         if type_name == "home_loan":
             price = rng.randint(50_000_000, 180_000_000)
             deposit = round(price * rng.uniform(0.1, 0.35))
@@ -1846,7 +1884,13 @@ class DatasetGenerator:
             )
 
     def _add_application_assessment(
-        self, application_id: str, status: str, rng: DeterministicRandom, extra: dict[str, Any]
+        self,
+        application_id: str,
+        status: str,
+        rng: DeterministicRandom,
+        extra: dict[str, Any],
+        submitted_at: datetime,
+        decision_at: datetime | None,
     ) -> None:
         if rng.random() < 0.1:
             return
@@ -1860,14 +1904,18 @@ class DatasetGenerator:
             if status == "DECLINED"
             else "REFER"
         )
+        earliest = submitted_at + timedelta(hours=1)
+        latest = decision_at or min(
+            datetime.combine(self.profile.as_of_date, time(23, 59)),
+            earliest + timedelta(days=3),
+        )
+        max_minutes = max(0, int((latest - earliest).total_seconds() // 60))
+        assessed_at = earliest + timedelta(minutes=rng.randint(0, max_minutes))
         self.phase2_rows["application_assessment"].append(
             (
                 self.next_id("ASSESS"),
                 application_id,
-                datetime.combine(
-                    rng_date_between(rng, self.profile.history_start, self.profile.as_of_date),
-                    time(10, 0),
-                ),
+                assessed_at,
                 "AUTO" if rng.random() < 0.8 else "MANUAL",
                 income,
                 expenses,
@@ -1920,7 +1968,7 @@ class DatasetGenerator:
         collateral_type = "RESIDENTIAL_PROPERTY" if type_name == "home_loan" else "OTHER"
         address_id = None
         if collateral_type == "RESIDENTIAL_PROPERTY":
-            address_id = self._new_address(rng, owner["geo"], "PROPERTY")
+            address_id = self._new_address(rng, owner["geo"])
         collateral_id = self.next_id("COLL")
         purchase_price = rng.randint(30_000_000, 150_000_000)
         self.phase2_rows["collateral"].append(
@@ -2001,16 +2049,20 @@ class DatasetGenerator:
             )
             case_id = self.next_id("HARD")
             outcome = case_rng.choice(["ARRANGEMENT", "DECLINED", "REFERRED", "CLOSED"])
+            closed_date = (
+                min(
+                    self.profile.as_of_date,
+                    opened_date + timedelta(days=case_rng.randint(5, 60)),
+                )
+                if status in {"CLOSED", "DECLINED", "WITHDRAWN"}
+                else None
+            )
             self.phase2_rows["hardship_case"].append(
                 (
                     case_id,
                     customer["customer_id"],
                     datetime.combine(opened_date, time(9, 30)),
-                    datetime.combine(
-                        opened_date + timedelta(days=case_rng.randint(5, 60)), time(16, 0)
-                    )
-                    if status in {"CLOSED", "DECLINED", "WITHDRAWN"}
-                    else None,
+                    datetime.combine(closed_date, time(16, 0)) if closed_date else None,
                     status,
                     case_rng.choice(
                         ["INCOME_LOSS", "MEDICAL", "EXPENSE_SHOCK", "NATURAL_DISASTER", "OTHER"]
@@ -2054,7 +2106,10 @@ class DatasetGenerator:
             if status in {"APPROVED", "CLOSED", "OPEN"}:
                 arrangement_account = accounts[0]
                 arrangement_id = self.next_id("ARR")
-                start_date = opened_date + timedelta(days=case_rng.randint(3, 15))
+                start_date = min(
+                    self.profile.as_of_date,
+                    opened_date + timedelta(days=case_rng.randint(3, 15)),
+                )
                 arrangement_status = (
                     "BROKEN"
                     if status == "CLOSED" and case_rng.random() < 0.25
@@ -2063,6 +2118,9 @@ class DatasetGenerator:
                     else "ACTIVE"
                 )
                 end_date = start_date + timedelta(days=case_rng.randint(60, 180))
+                if arrangement_status != "ACTIVE":
+                    end_date = max(start_date, min(end_date, self.profile.as_of_date))
+                reduced_payment = case_rng.randint(200, 2_000) * 100
                 self.phase2_rows["hardship_arrangement"].append(
                     (
                         arrangement_id,
@@ -2073,7 +2131,7 @@ class DatasetGenerator:
                         ),
                         start_date,
                         end_date,
-                        case_rng.randint(200, 2_000) * 100,
+                        reduced_payment,
                         case_rng.randint(0, 2_000_000),
                         case_rng.randint(0, 200_000),
                         case_rng.choice([0, 6, 12]),
@@ -2090,6 +2148,7 @@ class DatasetGenerator:
                     for schedule_row in self.loan_schedules.get(arrangement_account.account_id, []):
                         if start_date <= schedule_row["due_date"] <= end_date:
                             schedule_row["hardship_arrangement_id"] = arrangement_id
+                            schedule_row["hardship_reduced_payment_cents"] = reduced_payment
             self.phase2_rows["hardship_event"].append(
                 (
                     self.next_id("HEVT"),
@@ -2483,7 +2542,10 @@ class DatasetGenerator:
                 ["CLOSED", "OPEN", "ESCALATED"], [0.65, 0.25, 0.10]
             )
             closed_date = (
-                received_date + timedelta(days=complaint_rng.randint(1, 45))
+                min(
+                    self.profile.as_of_date,
+                    received_date + timedelta(days=complaint_rng.randint(1, 45)),
+                )
                 if status == "CLOSED"
                 else None
             )
@@ -2523,7 +2585,10 @@ class DatasetGenerator:
         complaints = self.phase3_rows["complaint"]
         for index, event in enumerate(rng.sample(candidates, min(8, len(candidates))), start=1):
             dispute_rng = stream(self.seed, "dispute", index)
-            raised = event["posting_date"] + timedelta(days=dispute_rng.randint(1, 20))
+            raised = min(
+                self.profile.as_of_date,
+                event["posting_date"] + timedelta(days=dispute_rng.randint(1, 20)),
+            )
             resolved = raised + timedelta(days=dispute_rng.randint(3, 45))
             status = "CLOSED" if resolved <= self.profile.as_of_date else "OPEN"
             complaint_id = (
@@ -2557,9 +2622,14 @@ class DatasetGenerator:
             customer = consent_rng.choice(customers)
             granted = self.profile.history_start + timedelta(days=consent_rng.randint(0, 300))
             expires = granted + timedelta(days=consent_rng.choice([90, 180, 365]))
-            status = consent_rng.weighted_choice(
-                ["ACTIVE", "EXPIRED", "REVOKED"], [0.55, 0.25, 0.20]
-            )
+            if expires < self.profile.as_of_date:
+                status = "EXPIRED"
+            else:
+                status = consent_rng.weighted_choice(["ACTIVE", "REVOKED"], [0.75, 0.25])
+            revoked_at = None
+            if status == "REVOKED":
+                max_revoke_days = max(1, (min(expires, self.profile.as_of_date) - granted).days)
+                revoked_at = granted + timedelta(days=consent_rng.randint(1, max_revoke_days))
             consent_id = self.next_id("CONSENT")
             self.phase3_rows["consent"].append(
                 (
@@ -2575,11 +2645,7 @@ class DatasetGenerator:
                     f"ARR-{index:06d}",
                     datetime.combine(granted, time(10, 0)),
                     datetime.combine(expires, time(23, 59)),
-                    datetime.combine(
-                        granted + timedelta(days=consent_rng.randint(1, 60)), time(12, 0)
-                    )
-                    if status == "REVOKED"
-                    else None,
+                    datetime.combine(revoked_at, time(12, 0)) if revoked_at else None,
                 )
             )
             accounts = consent_rng.sample(
@@ -3293,10 +3359,6 @@ class DatasetGenerator:
             ("geography_edition", GEOGRAPHY_EDITION),
         )
         self._insert_rows("dataset_metadata", ("key", "value"), list(metadata))
-
-
-def rng_windows(windows: list[tuple[date, date]]) -> list[tuple[date, date]]:
-    return windows
 
 
 def rng_date_between(rng: DeterministicRandom, start: date, end: date) -> date:

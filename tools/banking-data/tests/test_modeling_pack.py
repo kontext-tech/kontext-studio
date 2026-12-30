@@ -4,6 +4,10 @@ import duckdb
 import pytest
 from banking_data.generator import generate_dataset
 from banking_data.modeling_eval import (
+    LABEL_TABLES,
+    SNAPSHOT_FILTERS,
+    STATIC_TABLES,
+    average_precision,
     build_snapshot,
     evaluate_predictions,
     load_modeling_pack,
@@ -50,6 +54,34 @@ def test_modeling_pack_and_snapshots(tmp_path) -> None:
             .isoformat()
             <= "2026-06-30"
         )
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM account WHERE open_date > DATE '2026-06-30'"
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM customer WHERE customer_since > DATE '2026-06-30'"
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM account_limit_history "
+                "WHERE effective_from > DATE '2026-06-30'"
+            ).fetchone()[0]
+            == 0
+        )
+        assert all(
+            connection.execute(
+                "SELECT COUNT(*) FROM information_schema.tables "
+                "WHERE table_schema = 'main' AND table_name = ?",
+                [table],
+            ).fetchone()[0]
+            == 0
+            for table in LABEL_TABLES
+        )
     finally:
         connection.close()
 
@@ -64,8 +96,39 @@ def test_modeling_pack_and_snapshots(tmp_path) -> None:
             .isoformat()
             <= "2026-08-31"
         )
+        assert (
+            connection.execute("SELECT MAX(CAST(event_at AS DATE)) FROM hardship_event")
+            .fetchone()[0]
+            .isoformat()
+            <= "2026-08-31"
+        )
+        snapshot_tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'"
+            ).fetchall()
+        }
+        assert snapshot_tables == set(STATIC_TABLES) | set(SNAPSHOT_FILTERS) | set(LABEL_TABLES)
     finally:
         connection.close()
+
+
+def test_snapshot_filters_cover_every_schema_table() -> None:
+    connection = duckdb.connect()
+    try:
+        apply_schema(connection)
+        schema_tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'"
+            ).fetchall()
+        }
+    finally:
+        connection.close()
+    covered = set(STATIC_TABLES) | set(SNAPSHOT_FILTERS) | set(LABEL_TABLES)
+    assert covered == schema_tables
+    assert not (set(STATIC_TABLES) & set(SNAPSHOT_FILTERS))
+    assert not (set(SNAPSHOT_FILTERS) & set(LABEL_TABLES))
 
 
 def test_modeling_metrics() -> None:
@@ -80,3 +143,10 @@ def test_modeling_metrics() -> None:
     regression = regression_metrics([10.0, 20.0], [12.0, 18.0])
     assert regression["mae"] == 2.0
     assert regression["mape"] == pytest.approx(0.15)
+    assert regression["rmse"] == pytest.approx(2.0)
+    tied = average_precision([1, 0], [0.5, 0.5])
+    reversed_tied = average_precision([0, 1], [0.5, 0.5])
+    assert tied == reversed_tied == pytest.approx(0.5)
+    assert evaluate_predictions({"metrics": ["mae"]}, [1.0], [2.0])["mae"] == 1.0
+    with pytest.raises(ValueError):
+        evaluate_predictions({"metrics": []}, [1], [1.0])

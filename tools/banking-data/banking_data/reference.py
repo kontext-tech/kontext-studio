@@ -112,7 +112,13 @@ EXPECTED_COUNTS = {
     "geo_sa3": 366,
     "geo_sa2": 2570,
     "geo_sa1": 63484,
+    "geo_postcode_sa1": 63484,
+    "branch": 20,
     "product": 14,
+    "product_rate": 12,
+    "product_fee": 5,
+    "product_feature": 9,
+    "product_eligibility": 5,
     "merchant": 25,
 }
 
@@ -182,8 +188,22 @@ def _validate_reference(connection: DuckDBPyConnection) -> None:
             "SELECT COUNT(*) FROM product_feature r LEFT JOIN product p ON r.product_id = p.product_id WHERE p.product_id IS NULL",
         ),
         (
+            "product fee parent",
+            "SELECT COUNT(*) FROM product_fee r LEFT JOIN product p ON r.product_id = p.product_id WHERE p.product_id IS NULL",
+        ),
+        (
+            "product eligibility parent",
+            "SELECT COUNT(*) FROM product_eligibility r LEFT JOIN product p ON r.product_id = p.product_id WHERE p.product_id IS NULL",
+        ),
+        (
             "mixed geography editions",
-            "SELECT COUNT(*) FROM (SELECT DISTINCT geo_edition FROM geo_sa1) WHERE geo_edition <> 'ASGS_2026_ED4'",
+            "SELECT COUNT(*) FROM ("
+            "SELECT geo_edition FROM geo_sa1 "
+            "UNION ALL SELECT geo_edition FROM geo_sa2 "
+            "UNION ALL SELECT geo_edition FROM geo_sa3 "
+            "UNION ALL SELECT geo_edition FROM geo_postcode_sa1 "
+            "UNION ALL SELECT geo_edition FROM branch"
+            ") WHERE geo_edition <> 'ASGS_2026_ED4' OR geo_edition IS NULL",
         ),
         (
             "invalid SA1 postcode ratio",

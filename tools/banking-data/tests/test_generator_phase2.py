@@ -39,3 +39,37 @@ def test_phase2_origination_hardship_and_insurance() -> None:
         ).fetchone()[0]
         > 0
     )
+    assert (
+        connection.execute(
+            "SELECT COUNT(*) FROM payment WHERE hardship_arrangement_id IS NOT NULL"
+        ).fetchone()[0]
+        > 0
+    )
+    assert (
+        connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM application_assessment a
+            JOIN application p USING (application_id)
+            WHERE a.assessed_at < p.submitted_at
+            """
+        ).fetchone()[0]
+        == 0
+    )
+    assert (
+        connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM collateral c
+            JOIN security_interest s ON s.collateral_id = c.collateral_id
+            JOIN application a ON a.application_id = s.application_id
+            WHERE a.application_type = 'PERSONAL_LOAN'
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM personal_loan_application p
+                  WHERE p.application_id = a.application_id AND p.is_secured
+              )
+            """
+        ).fetchone()[0]
+        == 0
+    )

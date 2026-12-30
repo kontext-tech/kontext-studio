@@ -32,3 +32,16 @@ def test_phase3_service_consent_and_instalments() -> None:
         ).fetchone()[0]
         > 0
     )
+    assert (
+        connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM consent
+            WHERE status = 'ACTIVE'
+              AND expires_at < (
+                  SELECT CAST(value AS TIMESTAMP) FROM dataset_metadata WHERE key = 'as_of_date'
+              )
+            """
+        ).fetchone()[0]
+        == 0
+    )

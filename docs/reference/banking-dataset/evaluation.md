@@ -10,7 +10,7 @@ the agent-visible dataset.
   application, hardship, insurance, geography, consent, complaint, and reconciliation
   domains.
 - **Track B — Python deterministic analytics:** `eval/python/tasks.jsonl` contains 30
-  descriptive tasks with reference SQL/expected scalar outputs and tolerances.
+  descriptive tasks with reference SQL, expected scalar kinds, and tolerances.
 - **Track C — Predictive modeling:** `eval/modeling/tasks.jsonl` defines hardship
   onset, 90+ days-past-due risk, and card-spend forecast tasks; `splits/` records
   feature cutoffs and label horizons, and `baselines/` records baseline/threshold
@@ -22,7 +22,7 @@ the agent-visible dataset.
 ## Running the SQL baseline
 
 ```bash
-uv run python -m banking_data run-sql-eval \
+PYTHONPATH=tools/banking-data uv run python -m banking_data run-sql-eval \
   --database /tmp/banking-smoke.duckdb \
   --questions tools/banking-data/eval/questions.jsonl \
   --expected tools/banking-data/eval/expected/smoke-20261130.json
@@ -35,6 +35,6 @@ hashes. Expected smoke results are committed under `eval/expected/`.
 
 The focused ADK-inspired metric set prioritizes deterministic correctness, numeric
 grounding, definition/method adherence, safety/privacy, and reproducibility. Efficiency
-is informational only. Phase 4 ships single-turn SQL/Python task packs; scripted
-multi-turn scenarios and LLM user simulation are later extensions. Held-out test
-labels and expected answers must never be published in the reference docs.
+is informational only. The evaluation pack ships single-turn SQL/Python task packs;
+scripted multi-turn scenarios and LLM user simulation are later extensions. Held-out
+test labels and expected answers must never be published in the reference docs.

@@ -12,6 +12,7 @@ import argparse
 import csv
 import gzip
 import hashlib
+import io
 from pathlib import Path
 
 import duckdb
@@ -22,11 +23,11 @@ DEFAULT_ERP = ROOT / "tools/docs-capture/fixtures/abs/au-sa3-erp-2025.csv"
 GEO_EDITION = "ASGS_2026_ED4"
 
 STATE_POSTCODE_RANGES: dict[str, list[tuple[int, int]]] = {
-    "1": [(2000, 2599), (2619, 2899)],
+    "1": [(2000, 2599), (2619, 2898)],
     "2": [(3000, 3999)],
     "3": [(4000, 4999)],
     "4": [(5000, 5999)],
-    "5": [(6000, 6999)],
+    "5": [(6000, 6797), (6800, 6999)],
     "6": [(7000, 7799)],
     "7": [(800, 899), (900, 999)],
     "8": [(2600, 2618), (2900, 2920)],
@@ -65,7 +66,11 @@ def _write_rows(handle, columns: list[str], rows: list[list[object]]) -> None:
 
 def write_csv(path: Path, columns: list[str], rows: list[list[object]]) -> None:
     if path.suffix == ".gz":
-        with gzip.open(path, "wt", newline="", encoding="utf-8") as handle:
+        with (
+            path.open("wb") as raw,
+            gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gzip_handle,
+            io.TextIOWrapper(gzip_handle, newline="", encoding="utf-8") as handle,
+        ):
             _write_rows(handle, columns, rows)
     else:
         with path.open("w", newline="", encoding="utf-8") as handle:
@@ -175,27 +180,49 @@ def build_geo(out_dir: Path, source_dir: Path, erp_csv: Path) -> None:
         postcodes,
     )
 
-    # A small branch seed, one per state/territory and a few larger states.
-    branches: list[list[object]] = []
-    seen_states: dict[str, int] = {}
+    # A small branch seed: one per state/territory, then extra branches up to 20.
+    sa2_to_sa3 = {row[0]: row[2] for row in geo_sa2}
+    sa3_to_state = {row[0]: row[2] for row in geo_sa3}
+    sa3_to_name = {row[0]: row[1] for row in geo_sa3}
+    sa1_by_state: dict[str, list[list[object]]] = {}
     for sa1 in geo_sa1:
-        sa2_code = sa1[2]
-        sa2_parent = next(row[2] for row in geo_sa2 if row[0] == sa2_code)
-        state_code = next(row[2] for row in geo_sa3 if row[0] == sa2_parent)
-        if seen_states.get(state_code, 0) >= 3 or len(branches) >= 20:
+        sa3_code = sa2_to_sa3.get(sa1[2])
+        if sa3_code is None:
             continue
-        seen_states[state_code] = seen_states.get(state_code, 0) + 1
-        sa3_name = next(row[1] for row in geo_sa3 if row[0] == sa2_parent)
-        branches.append(
-            [
-                f"BR-{len(branches) + 1:04d}",
-                f"{sa3_name} Branch {seen_states[state_code]}",
-                state_code,
-                synthetic_postcode(sa1[0], state_code),
-                sa2_parent,
-                GEO_EDITION,
-            ]
-        )
+        state_code = sa3_to_state.get(sa3_code)
+        if state_code is None:
+            continue
+        sa1_by_state.setdefault(state_code, []).append(sa1)
+
+    selected: dict[str, list[list[object]]] = {
+        state: [rows[0]] for state, rows in sa1_by_state.items() if rows
+    }
+    remaining = max(0, 20 - sum(len(rows) for rows in selected.values()))
+    for round_index in range(1, 3):
+        for state in sorted(sa1_by_state):
+            if remaining <= 0:
+                break
+            rows = sa1_by_state[state]
+            if round_index < len(rows):
+                selected[state].append(rows[round_index])
+                remaining -= 1
+        if remaining <= 0:
+            break
+
+    branches: list[list[object]] = []
+    for state in sorted(selected):
+        for index, sa1 in enumerate(selected[state], start=1):
+            sa3_code = str(sa2_to_sa3[sa1[2]])
+            branches.append(
+                [
+                    f"BR-{len(branches) + 1:04d}",
+                    f"{sa3_to_name[sa3_code]} Branch {index}",
+                    state,
+                    synthetic_postcode(str(sa1[0]), state),
+                    sa3_code,
+                    GEO_EDITION,
+                ]
+            )
     write_csv(
         out_dir / "branches.csv",
         ["branch_id", "branch_name", "state_code", "postcode", "sa3_code", "geo_edition"],

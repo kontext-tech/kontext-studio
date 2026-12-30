@@ -1,21 +1,21 @@
 branch_id,branch_name,state_code,postcode,sa3_code,geo_edition
-BR-0001,Queanbeyan Branch 1,1,2087,10102,ASGS_2026_ED4
-BR-0002,Queanbeyan Branch 2,1,2861,10102,ASGS_2026_ED4
-BR-0003,Queanbeyan Branch 3,1,2037,10102,ASGS_2026_ED4
+BR-0001,Queanbeyan Branch 1,1,2101,10102,ASGS_2026_ED4
+BR-0002,Queanbeyan Branch 2,1,2572,10102,ASGS_2026_ED4
+BR-0003,Queanbeyan Branch 3,1,2258,10102,ASGS_2026_ED4
 BR-0004,Ballarat Branch 1,2,3100,20101,ASGS_2026_ED4
 BR-0005,Ballarat Branch 2,2,3771,20101,ASGS_2026_ED4
 BR-0006,Ballarat Branch 3,2,3712,20101,ASGS_2026_ED4
 BR-0007,Capalaba Branch 1,3,4647,30101,ASGS_2026_ED4
 BR-0008,Capalaba Branch 2,3,4091,30101,ASGS_2026_ED4
-BR-0009,Capalaba Branch 3,3,4594,30101,ASGS_2026_ED4
-BR-0010,Adelaide City Branch 1,4,5557,40101,ASGS_2026_ED4
-BR-0011,Adelaide City Branch 2,4,5079,40101,ASGS_2026_ED4
-BR-0012,Adelaide City Branch 3,4,5819,40101,ASGS_2026_ED4
-BR-0013,Augusta - Margaret River - Busselton Branch 1,5,6488,50101,ASGS_2026_ED4
-BR-0014,Augusta - Margaret River - Busselton Branch 2,5,6754,50101,ASGS_2026_ED4
-BR-0015,Augusta - Margaret River - Busselton Branch 3,5,6264,50101,ASGS_2026_ED4
-BR-0016,Brighton Branch 1,6,7461,60101,ASGS_2026_ED4
-BR-0017,Brighton Branch 2,6,7323,60101,ASGS_2026_ED4
-BR-0018,Brighton Branch 3,6,7186,60101,ASGS_2026_ED4
-BR-0019,Darwin City Branch 1,7,0936,70101,ASGS_2026_ED4
-BR-0020,Darwin City Branch 2,7,0851,70101,ASGS_2026_ED4
+BR-0009,Adelaide City Branch 1,4,5557,40101,ASGS_2026_ED4
+BR-0010,Adelaide City Branch 2,4,5079,40101,ASGS_2026_ED4
+BR-0011,Augusta - Margaret River - Busselton Branch 1,5,6954,50101,ASGS_2026_ED4
+BR-0012,Augusta - Margaret River - Busselton Branch 2,5,6672,50101,ASGS_2026_ED4
+BR-0013,Brighton Branch 1,6,7461,60101,ASGS_2026_ED4
+BR-0014,Brighton Branch 2,6,7323,60101,ASGS_2026_ED4
+BR-0015,Darwin City Branch 1,7,0936,70101,ASGS_2026_ED4
+BR-0016,Darwin City Branch 2,7,0851,70101,ASGS_2026_ED4
+BR-0017,Belconnen Branch 1,8,2915,80101,ASGS_2026_ED4
+BR-0018,Belconnen Branch 2,8,2609,80101,ASGS_2026_ED4
+BR-0019,Christmas Island Branch 1,9,6799,90101,ASGS_2026_ED4
+BR-0020,Christmas Island Branch 2,9,0870,90101,ASGS_2026_ED4

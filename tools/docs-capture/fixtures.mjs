@@ -1,10 +1,11 @@
 /**
  * Fixture data for the user guide.
  *
- * The dataset is Chinook 1.4.5, vendored under `fixtures/chinook/` (MIT, see the
- * LICENSE there). Everything the guide shows comes from that one database:
- * CSV exports for the Files screen, the SQLite connection for Data Sources,
- * and notebooks built from real aggregates.
+ * The primary dataset is Chinook 1.4.5, vendored under `fixtures/chinook/`
+ * (MIT, see the LICENSE there): CSV exports for Files, the SQLite connection
+ * for Data Sources, and notebooks built from real aggregates. A second catalog
+ * connection exposes the generated banking reference DuckDB for data-source
+ * examples.
  *
  * Files whose content is generated at seed time declare an `sql` query; the
  * others carry `content` directly.
@@ -58,7 +59,8 @@ export const bankingCatalogFixture = {
    authType: "none",
    executionMode: "duckdb_federated",
    defaultNamespace: "main",
-   databaseFile: "banking.duckdb"
+   databaseFile: "banking.duckdb",
+   manifestFile: "banking.manifest.json"
 };
 
 export const bankingCatalogEntities = [

@@ -15,7 +15,8 @@ def canonical_result(connection: duckdb.DuckDBPyConnection, sql: str) -> dict[st
     columns = [str(item[0]) for item in cursor.description]
     rows = cursor.fetchall()
     serialised = sorted(repr(tuple(row)) for row in rows)
-    result_hash = hashlib.sha256("\n".join(serialised).encode("utf-8")).hexdigest()
+    payload = "\n".join(["\t".join(columns), *serialised])
+    result_hash = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     return {
         "columns": columns,
         "row_count": len(rows),
@@ -36,16 +37,19 @@ def run_sql_pack(
     expected_path: Path | None = None,
     write_expected: Path | None = None,
 ) -> dict[str, Any]:
+    if expected_path is not None and not expected_path.exists():
+        raise FileNotFoundError(f"expected results file not found: {expected_path}")
     connection = duckdb.connect(str(database), read_only=True)
     try:
         questions = load_questions(questions_path)
         expected = (
             json.loads(expected_path.read_text(encoding="utf-8"))
-            if expected_path is not None and expected_path.exists()
+            if expected_path is not None
             else None
         )
         results: dict[str, dict[str, Any]] = {}
         failures: list[str] = []
+        execution_failures: list[str] = []
         for question in questions:
             question_id = str(question["id"])
             try:
@@ -57,17 +61,23 @@ def run_sql_pack(
                         failures.append(question_id)
             except Exception as exc:
                 failures.append(question_id)
+                execution_failures.append(question_id)
                 results[question_id] = {"error": str(exc)}
         if write_expected is not None:
+            if execution_failures:
+                raise ValueError(
+                    "cannot write expected results when queries fail: "
+                    + ", ".join(execution_failures)
+                )
             write_expected.parent.mkdir(parents=True, exist_ok=True)
             serialisable = {
                 question_id: {
-                    "columns": outcome.get("columns", []),
-                    "row_count": outcome.get("row_count", 0),
-                    "result_hash": outcome.get("result_hash", ""),
+                    "columns": outcome["columns"],
+                    "row_count": outcome["row_count"],
+                    "result_hash": outcome["result_hash"],
                     "rows": [
                         [str(value) if value is not None else None for value in row]
-                        for row in outcome.get("rows", [])
+                        for row in outcome["rows"]
                     ],
                 }
                 for question_id, outcome in results.items()

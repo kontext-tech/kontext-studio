@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from datetime import date
 from pathlib import Path
 
 import duckdb
@@ -91,9 +93,6 @@ def _row_counts(connection: duckdb.DuckDBPyConnection) -> dict[str, int]:
 def _run_generate(args: argparse.Namespace) -> int:
     profile = get_profile(args.profile)
     if args.as_of_date != DEFAULT_AS_OF.isoformat():
-        from dataclasses import replace
-        from datetime import date
-
         profile = replace(profile, as_of_date=date.fromisoformat(args.as_of_date))
     calibration = load_calibration(args.calibration_dir)
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -120,6 +119,9 @@ def _run_generate(args: argparse.Namespace) -> int:
             duckdb_version=duckdb.__version__,
             reference_counts=row_counts,
             invariant_results=invariants,
+            calibration_targets_sha256=hashlib.sha256(
+                (args.calibration_dir / "targets.json").read_bytes()
+            ).hexdigest(),
         )
         manifest["calibration_targets"] = len(calibration.targets)
         write_manifest(manifest_path, manifest)

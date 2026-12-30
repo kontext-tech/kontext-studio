@@ -13,6 +13,10 @@ DuckDB. It contains 70 tables across the following domains.
 | Origination and security | `application`, `application_party`, `application_assessment`, application subtype tables, `application_offer`, `application_event`, `collateral`, `collateral_valuation`, `security_interest`, `guarantee` |
 | Hardship and insurance | `hardship_case`, `hardship_account`, `hardship_assessment`, `hardship_arrangement`, `hardship_event`, `insurance_policy`, `policy_covered_party`, `insurance_claim` |
 | Service and consent | `complaint`, `transaction_dispute`, `consent`, `consent_account`, `instalment_plan`, `instalment_schedule` |
+| Metadata | `dataset_metadata` |
+
+The application subtype tables are `home_loan_application`, `personal_loan_application`,
+`credit_card_application`, and `business_loan_application`.
 
 ## Conventions
 
