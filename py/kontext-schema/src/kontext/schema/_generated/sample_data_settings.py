@@ -9,6 +9,7 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
+from .dataset_profile import DatasetProfile
 from .sample_dataset_status import SampleDatasetStatus
 
 
@@ -26,4 +27,7 @@ class SampleDataSettings(SchemaModel):
     sample_project_name: Annotated[str, Field(alias="sampleProjectName")]
     sample_project_id: Annotated[str | None, Field(alias="sampleProjectId")] = None
     sample_project_exists: Annotated[bool, Field(alias="sampleProjectExists")]
+    sample_project_profile: Annotated[
+        DatasetProfile | None, Field(alias="sampleProjectProfile")
+    ] = None
     profiles: Annotated[list[SampleDatasetStatus], Field(validate_default=True)] = []

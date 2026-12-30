@@ -297,6 +297,7 @@ from .quote_block_data import QuoteBlockData
 from .radar_chart_config import RadarChartConfig
 from .radar_coordinate_type import RadarCoordinateType
 from .reset_job_runs_request import ResetJobRunsRequest
+from .restore_sample_project_request import RestoreSampleProjectRequest
 from .run_event import RunEvent
 from .run_paused_event_data import RunPausedEventData
 from .run_token_usage import RunTokenUsage
@@ -658,6 +659,7 @@ __all__ = [
     "RadarChartConfig",
     "RadarCoordinateType",
     "ResetJobRunsRequest",
+    "RestoreSampleProjectRequest",
     "RunEvent",
     "RunPausedEventData",
     "RunTokenUsage",

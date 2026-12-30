@@ -96,7 +96,9 @@
          "ready": "可用",
          "missing": "尚未创建",
          "description": "合成示例项目，包含只读 DuckDB 数据源、引导式笔记本、README 和示例知识概念。这些数据不是真实客户数据。",
-         "profileHint": "优先使用随附的 smoke 数据集；若不可用，则使用已安装的数据集配置（下载后可使用 standard）。",
+         "profileHint": "选择示例项目要使用的已安装数据集配置。",
+         "profileLabel": "数据集配置",
+         "profileRequired": "创建示例项目前请先下载一个数据集配置。",
          "open": "打开示例项目",
          "restore": "恢复示例项目",
          "create": "创建示例项目"

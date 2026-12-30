@@ -16,11 +16,13 @@ import {
    Empty,
    Flex,
    Progress,
+   Segmented,
    Space,
    Spin,
    Tag,
    Typography
 } from "antd";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const isActiveDownload = (status: SampleDatasetStatus) =>
@@ -60,10 +62,41 @@ const SampleDataSection = () => {
       isStartingDownload,
       downloadErrorMessage
    } = useSampleData({ enabled: true });
+   const [selectedProfileChoice, setSelectedProfileChoice] =
+      useState<DatasetProfile | null>(null);
+   const isProfileAvailable = (profile: DatasetProfile) => {
+      const status = settings?.profiles.find(
+         (item) => item.profile === profile
+      );
+      return Boolean(
+         status && (status.installed || (profile === "smoke" && status.bundled))
+      );
+   };
+   const defaultProfile: DatasetProfile | null =
+      settings?.sampleProjectProfile &&
+      isProfileAvailable(settings.sampleProjectProfile)
+         ? settings.sampleProjectProfile
+         : isProfileAvailable("smoke")
+           ? "smoke"
+           : isProfileAvailable("standard")
+             ? "standard"
+             : null;
+   const selectedProfile =
+      selectedProfileChoice && isProfileAvailable(selectedProfileChoice)
+         ? selectedProfileChoice
+         : defaultProfile;
+   const profileOptions = (["smoke", "standard"] as const).map((profile) => ({
+      label: t(`sampleData.profiles.${profile}.title`),
+      value: profile,
+      disabled: !isProfileAvailable(profile)
+   }));
 
    const handleRestore = async () => {
+      if (!selectedProfile) {
+         return;
+      }
       try {
-         await restoreSampleProject();
+         await restoreSampleProject(selectedProfile);
          ui.message.success(t("sampleData.restoreSuccess"));
       } catch (error) {
          ui.message.error(
@@ -266,6 +299,14 @@ const SampleDataSection = () => {
                               version: settings.datasetVersion
                            })}
                         </Tag>
+                        {settings.sampleProjectExists &&
+                           settings.sampleProjectProfile && (
+                              <Tag color="blue">
+                                 {t(
+                                    `sampleData.profiles.${settings.sampleProjectProfile}.title`
+                                 )}
+                              </Tag>
+                           )}
                      </Flex>
                      <Typography.Text type="secondary">
                         {t("sampleData.sampleProject.description")}
@@ -273,6 +314,24 @@ const SampleDataSection = () => {
                      <Typography.Text type="secondary">
                         {t("sampleData.sampleProject.profileHint")}
                      </Typography.Text>
+                     <Flex vertical gap={4}>
+                        <Typography.Text strong>
+                           {t("sampleData.sampleProject.profileLabel")}
+                        </Typography.Text>
+                        <Segmented
+                           value={selectedProfile ?? undefined}
+                           options={profileOptions}
+                           disabled={isRestoring}
+                           onChange={(value) =>
+                              setSelectedProfileChoice(value as DatasetProfile)
+                           }
+                        />
+                        {!selectedProfile && (
+                           <Typography.Text type="secondary">
+                              {t("sampleData.sampleProject.profileRequired")}
+                           </Typography.Text>
+                        )}
+                     </Flex>
                      <Flex gap="small" wrap>
                         {settings.sampleProjectExists && (
                            <Button
@@ -286,6 +345,7 @@ const SampleDataSection = () => {
                         <Button
                            icon={<ReloadOutlined />}
                            loading={isRestoring}
+                           disabled={!selectedProfile}
                            onClick={() => void handleRestore()}
                         >
                            {settings.sampleProjectExists

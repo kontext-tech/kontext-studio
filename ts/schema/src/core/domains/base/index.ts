@@ -190,11 +190,29 @@ export const SampleDataSettingsSchema = z
       sampleProjectName: z.string(),
       sampleProjectId: z.string().nullable().optional(),
       sampleProjectExists: z.boolean(),
+      sampleProjectProfile: z
+         .lazy(() => DatasetProfileSchema)
+         .nullable()
+         .optional(),
       profiles: z.array(SampleDatasetStatusSchema).default([])
    })
    .describe("Local sample project and dataset status");
 
 export type SampleDataSettings = z.infer<typeof SampleDataSettingsSchema>;
+
+export const RestoreSampleProjectRequestSchema = z
+   .object({
+      profile: z
+         .lazy(() => DatasetProfileSchema)
+         .nullable()
+         .optional()
+         .describe("Dataset profile to use for the sample project")
+   })
+   .describe("Request to create or restore the sample project");
+
+export type RestoreSampleProjectRequest = z.infer<
+   typeof RestoreSampleProjectRequestSchema
+>;
 
 export const DownloadDatasetRequestSchema = z
    .object({

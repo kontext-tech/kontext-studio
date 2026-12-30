@@ -177,20 +177,33 @@ def _sample_dataset_source(dataset_path: Path | None = None) -> Path | None:
 
 def _sample_dataset_plan(
     dataset_path: Path | None = None,
+    dataset_profile: str | None = None,
 ) -> tuple[Path, str, Path | None] | None:
     """Choose the dataset for the sample project.
 
     Returns ``(source_path, profile, install_destination)``. A destination means
     the source is copied into managed storage; ``None`` means an already
-    installed profile is used in place.
+    installed profile is used in place. An explicit ``dataset_profile`` never
+    falls back to another profile.
     """
+    if dataset_profile is not None and dataset_profile not in SUPPORTED_DATASET_PROFILES:
+        raise ValueError(f"Unsupported dataset profile: {dataset_profile}")
     if dataset_path is not None:
         if not dataset_path.is_file():
             return None
-        profile = dataset_path.parent.name
+        profile = dataset_profile or dataset_path.parent.name
         if profile not in SUPPORTED_DATASET_PROFILES:
             profile = "smoke"
         return dataset_path, profile, dataset_storage_path(profile)
+    if dataset_profile is not None:
+        if dataset_profile == "smoke":
+            bundled = _sample_dataset_source()
+            if bundled is not None and bundled.is_file():
+                return bundled, "smoke", dataset_storage_path("smoke")
+        installed = dataset_storage_path(dataset_profile)
+        if installed.is_file():
+            return installed, dataset_profile, None
+        return None
     bundled = _sample_dataset_source()
     if bundled is not None and bundled.is_file():
         return bundled, "smoke", dataset_storage_path("smoke")
@@ -479,6 +492,7 @@ def _ensure_sample_project(profile: UserProfile) -> str:
 def seed_sample_project(
     *,
     dataset_path: Path | None = None,
+    dataset_profile: str | None = None,
     force: bool = False,
     profile_id: str | None = None,
 ) -> dict[str, Any] | None:
@@ -486,8 +500,11 @@ def seed_sample_project(
 
     The marker is recorded after successful seeding so deleting the sample
     project does not recreate it on every launch. ``force`` is intended for an
-    explicit restore action and reuses/creates the sample project.
+    explicit restore action and reuses/creates the sample project. When
+    ``dataset_profile`` is provided it must be an available profile.
     """
+    if dataset_profile is not None and dataset_profile not in SUPPORTED_DATASET_PROFILES:
+        raise ValueError(f"Unsupported dataset profile: {dataset_profile}")
     profile = read_profile()
     if profile is None:
         return None
@@ -500,26 +517,26 @@ def seed_sample_project(
     if marker_path.exists() and not force:
         return None
 
-    plan = _sample_dataset_plan(dataset_path)
+    plan = _sample_dataset_plan(dataset_path, dataset_profile)
     if plan is None:
         logger.info(
-            "No bundled or installed synthetic banking test dataset is available; "
+            "No requested or available synthetic banking test dataset is available; "
             "skipping sample project."
         )
         return None
-    source, dataset_profile, install_destination = plan
+    source, selected_profile, install_destination = plan
 
     project_id = _ensure_sample_project(profile)
     if install_destination is not None:
         destination = install_destination
         if force or not destination.is_file():
             _install_sample_dataset(source, destination)
-        if force or not dataset_manifest_path(dataset_profile).is_file():
+        if force or not dataset_manifest_path(selected_profile).is_file():
             _write_dataset_manifest(
-                dataset_profile,
+                selected_profile,
                 {
                     "artifact": SAMPLE_DATASET_PREFIX,
-                    "profile": dataset_profile,
+                    "profile": selected_profile,
                     "dataset_version": DATASET_VERSION,
                     "schema_version": DATASET_SCHEMA_VERSION,
                     "source": "bundled",
@@ -533,9 +550,9 @@ def seed_sample_project(
             project_id,
             str(profile.id),
             destination,
-            dataset_profile,
+            selected_profile,
         )
-        await _seed_files(UUID(project_id), UUID(str(profile.id)), dataset_profile)
+        await _seed_files(UUID(project_id), UUID(str(profile.id)), selected_profile)
         await _seed_knowledge(project_id)
         return connection_id
 
@@ -548,7 +565,7 @@ def seed_sample_project(
         "profile_id": str(profile.id),
         "catalog_connection_id": connection_id,
         "dataset_path": str(destination),
-        "dataset_profile": dataset_profile,
+        "dataset_profile": selected_profile,
     }
     marker_path.write_text(json.dumps(marker, indent=2) + "\n", encoding="utf-8")
     logger.info("Seeded sample project %s from %s", project_id, source)
@@ -611,6 +628,28 @@ def dataset_status(profile: str = "standard") -> dict[str, Any]:
     }
 
 
+def _sample_project_dataset_profile() -> str | None:
+    profile = read_profile()
+    if profile is None:
+        return None
+    marker_path = _sample_marker_path(str(profile.id))
+    if not marker_path.is_file():
+        return None
+    try:
+        marker = json.loads(marker_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    dataset_profile = marker.get("dataset_profile")
+    if isinstance(dataset_profile, str) and dataset_profile in SUPPORTED_DATASET_PROFILES:
+        return dataset_profile
+    dataset_path = marker.get("dataset_path")
+    if isinstance(dataset_path, str):
+        inferred = Path(dataset_path).parent.name
+        if inferred in SUPPORTED_DATASET_PROFILES:
+            return inferred
+    return None
+
+
 def sample_data_settings() -> dict[str, Any]:
     """Return sample-project and dataset status for the Settings UI."""
     try:
@@ -620,6 +659,7 @@ def sample_data_settings() -> dict[str, Any]:
     except NotFoundError:
         project_id = None
         project_exists = False
+    sample_profile = _sample_project_dataset_profile() if project_exists else None
     return {
         "dataset_version": DATASET_VERSION,
         "release_tag": DATASET_RELEASE_TAG,
@@ -627,6 +667,7 @@ def sample_data_settings() -> dict[str, Any]:
         "sample_project_name": SAMPLE_PROJECT_NAME,
         "sample_project_id": project_id,
         "sample_project_exists": project_exists,
+        "sample_project_profile": sample_profile,
         "profiles": [dataset_status("smoke"), dataset_status("standard")],
     }
 

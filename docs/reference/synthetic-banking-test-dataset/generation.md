@@ -92,17 +92,19 @@ project once per installation/profile with:
 - a guided overview notebook and README,
 - sample OKF concepts describing customers, accounts, and available balance.
 
-Sample project creation prefers the bundled `smoke` dataset, then an installed
-`smoke` or `standard` profile when the bundle is unavailable. The project
-contains one read-only catalog for the chosen profile; downloading `standard` is
-independent and does not add a second catalog to an existing sample project.
+Sample project creation uses the selected dataset profile: `smoke` when bundled
+or installed, or `standard` after it has been downloaded. The Settings UI
+disables profiles that are not available; the CLI accepts an explicit profile
+with `kontext sample restore --profile standard`. The project contains one
+read-only catalog for the chosen profile; downloading `standard` is independent
+and does not add a second catalog to an existing sample project.
 
 Manage the sample project and datasets from **Settings → Sample Data**, or use
 the CLI. A marker under `~/.kontext/sample_projects/` prevents a deleted sample
 project from being recreated on every launch. Restore it explicitly with:
 
 ```bash
-kontext sample restore
+kontext sample restore --profile standard
 ```
 
 The `standard` profile is never generated or downloaded silently on first run.

@@ -218,6 +218,18 @@ def test_sample_project_falls_back_to_installed_standard(tmp_path, monkeypatch) 
             restored = seed_sample_project(force=True)
             assert restored is not None
             assert restored["catalog_connection_id"] == marker["catalog_connection_id"]
+
+            assert seed_sample_project(force=True, dataset_profile="smoke") is None
+            smoke = storage / "datasets" / "synthetic-banking-test" / "smoke" / "banking.duckdb"
+            _tiny_dataset_db(smoke)
+            smoke_marker = seed_sample_project(force=True, dataset_profile="smoke")
+            assert smoke_marker is not None
+            assert smoke_marker["dataset_profile"] == "smoke"
+            assert smoke_marker["dataset_path"] == str(smoke.resolve())
+            standard_marker = seed_sample_project(force=True, dataset_profile="standard")
+            assert standard_marker is not None
+            assert standard_marker["dataset_profile"] == "standard"
+            assert standard_marker["dataset_path"] == str(standard.resolve())
         finally:
             _clear_caches()
 

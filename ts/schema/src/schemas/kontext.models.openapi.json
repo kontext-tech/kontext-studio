@@ -2906,6 +2906,14 @@
      "sampleProjectExists": {
       "type": "boolean"
      },
+     "sampleProjectProfile": {
+      "nullable": true,
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/DatasetProfile"
+       }
+      ]
+     },
      "profiles": {
       "default": [],
       "type": "array",
@@ -2924,6 +2932,22 @@
     ],
     "additionalProperties": false,
     "description": "Local sample project and dataset status"
+   },
+   "RestoreSampleProjectRequest": {
+    "type": "object",
+    "properties": {
+     "profile": {
+      "description": "Dataset profile to use for the sample project",
+      "nullable": true,
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/DatasetProfile"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "description": "Request to create or restore the sample project"
    },
    "DownloadDatasetRequest": {
     "type": "object",
