@@ -61,9 +61,12 @@ their local paths, versions, and sizes.
 
 - **Open Sample Project** opens the sample project when it exists.
 - **Restore Sample Project** (or **Create Sample Project** when it is missing)
-  restores the bundled `smoke` data and ensures the sample project's catalog,
-  files, and sample knowledge concepts are present without overwriting existing
-  project files.
+  uses the bundled `smoke` dataset when available, or an already-installed
+  profile (the `standard` dataset if you downloaded it), and ensures the sample
+  project's catalog, files, and sample knowledge concepts are present without
+  overwriting existing project files. The sample project exposes one read-only
+  DuckDB catalog for the chosen profile; downloading `standard` does not attach
+  a second catalog to an existing sample project.
 - **Download** fetches the larger `standard` profile from the dataset release
   pinned to your Kontext Studio version. Progress and verification are shown in
   place, and the download verifies its chunks and database hash before use.

@@ -155,7 +155,10 @@ async def restore_sample_project(
 
     marker = await asyncio.to_thread(seed_sample_project, force=True)
     if marker is None:
-        raise BadRequestError("No local profile or bundled sample dataset is available.")
+        raise BadRequestError(
+            "No local profile or installed sample dataset is available. "
+            "Download the standard dataset first."
+        )
     return _current_sample_data_settings()
 
 

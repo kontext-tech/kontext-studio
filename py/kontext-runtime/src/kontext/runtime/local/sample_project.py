@@ -175,6 +175,32 @@ def _sample_dataset_source(dataset_path: Path | None = None) -> Path | None:
     return None
 
 
+def _sample_dataset_plan(
+    dataset_path: Path | None = None,
+) -> tuple[Path, str, Path | None] | None:
+    """Choose the dataset for the sample project.
+
+    Returns ``(source_path, profile, install_destination)``. A destination means
+    the source is copied into managed storage; ``None`` means an already
+    installed profile is used in place.
+    """
+    if dataset_path is not None:
+        if not dataset_path.is_file():
+            return None
+        profile = dataset_path.parent.name
+        if profile not in SUPPORTED_DATASET_PROFILES:
+            profile = "smoke"
+        return dataset_path, profile, dataset_storage_path(profile)
+    bundled = _sample_dataset_source()
+    if bundled is not None and bundled.is_file():
+        return bundled, "smoke", dataset_storage_path("smoke")
+    for profile in ("smoke", "standard"):
+        installed = dataset_storage_path(profile)
+        if installed.is_file():
+            return installed, profile, None
+    return None
+
+
 def _sample_marker_path(profile_id: str) -> Path:
     return get_local_data_dir() / "sample_projects" / f"{SAMPLE_PROJECT_CODE}-{profile_id}.json"
 
@@ -277,8 +303,8 @@ def _sample_notebook() -> NotebookDocument:
                 id=str(uuid5(namespace, "intro")),
                 data=ParagraphBlockData(
                     text=(
-                        "This project contains a small, deterministic synthetic Australian "
-                        "banking dataset for exploration and agent evaluation. "
+                        "This project contains a deterministic synthetic Australian banking "
+                        "test dataset for exploration and agent evaluation. "
                         "It is not real customer data."
                     )
                 ),
@@ -325,17 +351,18 @@ def _sample_notebook() -> NotebookDocument:
     )
 
 
-async def _create_catalog_connection(project_id: str, owner_id: str, database_path: Path) -> str:
+async def _create_catalog_connection(
+    project_id: str,
+    owner_id: str,
+    database_path: Path,
+    dataset_profile: str,
+) -> str:
     service = CatalogManagementService(project_id)
-    existing = await service.list_connections()
-    for connection in existing:
-        if connection.display_name == SAMPLE_DISPLAY_NAME:
-            return str(connection.id)
     request = CatalogConnectionRequest(
         provider_kind=CatalogSourceKind.DUCKDBEXTERNAL,
         connection_kind=CatalogConnectionKind.EXTERNAL,
         display_name=SAMPLE_DISPLAY_NAME,
-        description="Bundled synthetic banking test dataset (DuckDB).",
+        description=f"Synthetic banking test dataset ({dataset_profile} profile, DuckDB).",
         enabled=True,
         source_category=CatalogSourceCategory.SQL,
         auth_type=CatalogConnectionAuthType.NONE,
@@ -345,7 +372,18 @@ async def _create_catalog_connection(project_id: str, owner_id: str, database_pa
             default_namespace="main",
         ),
     )
-    connection = await service.create_connection(request, owner_id=owner_id)
+    existing = next(
+        (
+            connection
+            for connection in await service.list_connections()
+            if connection.display_name == SAMPLE_DISPLAY_NAME
+        ),
+        None,
+    )
+    if existing is None:
+        connection = await service.create_connection(request, owner_id=owner_id)
+    else:
+        connection = await service.update_connection(str(existing.id), request, owner_id=owner_id)
     sync_status = await service.sync_connection(str(connection.id))
     if sync_status.status != "succeeded":
         logger.warning(
@@ -356,16 +394,17 @@ async def _create_catalog_connection(project_id: str, owner_id: str, database_pa
     return str(connection.id)
 
 
-async def _seed_files(project_id: UUID, owner_id: UUID) -> None:
+async def _seed_files(project_id: UUID, owner_id: UUID, dataset_profile: str) -> None:
     storage = get_storage_provider()
     data_service = FileDataService(project_id)
     readme = (
-        b"# Synthetic Banking Test Dataset\n\n"
-        b"This sample project contains a small synthetic Australian banking test "
-        b"dataset for testing and evaluation. It is not real bank data.\n\n"
-        b"Open the **Synthetic Banking Test Dataset overview** notebook from the "
-        b"Notebooks view to run the guided SQL example.\n"
-    )
+        "# Synthetic Banking Test Dataset\n\n"
+        f"This sample project contains the deterministic synthetic Australian banking "
+        f"test dataset ({dataset_profile} profile) for testing and evaluation. "
+        "It is not real bank data.\n\n"
+        "Open the **Synthetic Banking Test Dataset overview** notebook from the "
+        "Notebooks view to run the guided SQL example.\n"
+    ).encode()
     readme_name = _SAMPLE_README
     if not await data_service.file_exists_async(project_id, readme_name):
         uploaded = await storage.upload_file(
@@ -461,32 +500,42 @@ def seed_sample_project(
     if marker_path.exists() and not force:
         return None
 
-    source = _sample_dataset_source(dataset_path)
-    if source is None or not source.is_file():
+    plan = _sample_dataset_plan(dataset_path)
+    if plan is None:
         logger.info(
-            "No bundled synthetic banking test dataset is available; skipping sample project."
+            "No bundled or installed synthetic banking test dataset is available; "
+            "skipping sample project."
         )
         return None
+    source, dataset_profile, install_destination = plan
 
     project_id = _ensure_sample_project(profile)
-    destination = dataset_storage_path()
-    if force or not destination.is_file():
-        _install_sample_dataset(source, destination)
-    if force or not dataset_manifest_path().is_file():
-        _write_dataset_manifest(
-            "smoke",
-            {
-                "artifact": SAMPLE_DATASET_PREFIX,
-                "profile": "smoke",
-                "dataset_version": DATASET_VERSION,
-                "schema_version": DATASET_SCHEMA_VERSION,
-                "source": "bundled",
-            },
-        )
+    if install_destination is not None:
+        destination = install_destination
+        if force or not destination.is_file():
+            _install_sample_dataset(source, destination)
+        if force or not dataset_manifest_path(dataset_profile).is_file():
+            _write_dataset_manifest(
+                dataset_profile,
+                {
+                    "artifact": SAMPLE_DATASET_PREFIX,
+                    "profile": dataset_profile,
+                    "dataset_version": DATASET_VERSION,
+                    "schema_version": DATASET_SCHEMA_VERSION,
+                    "source": "bundled",
+                },
+            )
+    else:
+        destination = source
 
     async def seed() -> str:
-        connection_id = await _create_catalog_connection(project_id, str(profile.id), destination)
-        await _seed_files(UUID(project_id), UUID(str(profile.id)))
+        connection_id = await _create_catalog_connection(
+            project_id,
+            str(profile.id),
+            destination,
+            dataset_profile,
+        )
+        await _seed_files(UUID(project_id), UUID(str(profile.id)), dataset_profile)
         await _seed_knowledge(project_id)
         return connection_id
 
@@ -499,6 +548,7 @@ def seed_sample_project(
         "profile_id": str(profile.id),
         "catalog_connection_id": connection_id,
         "dataset_path": str(destination),
+        "dataset_profile": dataset_profile,
     }
     marker_path.write_text(json.dumps(marker, indent=2) + "\n", encoding="utf-8")
     logger.info("Seeded sample project %s from %s", project_id, source)

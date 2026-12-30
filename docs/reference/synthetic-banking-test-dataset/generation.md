@@ -88,9 +88,14 @@ The built wheel and desktop installer bundle the compressed `smoke` database.
 After local setup, Kontext creates a `Synthetic Banking Test Dataset sample`
 project once per installation/profile with:
 
-- a read-only `duckdb_external` catalog pointing at the bundled dataset,
+- a read-only `duckdb_external` catalog pointing at the selected dataset,
 - a guided overview notebook and README,
 - sample OKF concepts describing customers, accounts, and available balance.
+
+Sample project creation prefers the bundled `smoke` dataset, then an installed
+`smoke` or `standard` profile when the bundle is unavailable. The project
+contains one read-only catalog for the chosen profile; downloading `standard` is
+independent and does not add a second catalog to an existing sample project.
 
 Manage the sample project and datasets from **Settings → Sample Data**, or use
 the CLI. A marker under `~/.kontext/sample_projects/` prevents a deleted sample

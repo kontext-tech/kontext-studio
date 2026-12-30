@@ -270,6 +270,9 @@ const SampleDataSection = () => {
                      <Typography.Text type="secondary">
                         {t("sampleData.sampleProject.description")}
                      </Typography.Text>
+                     <Typography.Text type="secondary">
+                        {t("sampleData.sampleProject.profileHint")}
+                     </Typography.Text>
                      <Flex gap="small" wrap>
                         {settings.sampleProjectExists && (
                            <Button
