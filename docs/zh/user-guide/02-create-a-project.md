@@ -11,7 +11,7 @@ Kontext 中的所有内容都位于项目内。项目拥有其数据源、文件
 
 完成本地设置后，新安装还会创建一个 **Synthetic Banking Test Dataset sample**
 项目。它和其他项目一样打开，并包含只读 DuckDB 数据源、引导式概览笔记本和示例知识概念。
-如果删除该项目，可以在终端运行 `kontext sample restore` 恢复。随附数据和下载方式请参阅
+如果删除该项目，可以在 **设置 → 示例数据** 中恢复，或在终端运行 `kontext sample restore`。随附数据和下载方式请参阅
 [安装并启动 Kontext Studio](01-install-and-start.md)。
 
 ## 查找项目

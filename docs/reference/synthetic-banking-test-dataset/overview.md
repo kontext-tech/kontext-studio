@@ -55,9 +55,11 @@ row counts, runtime, and artifact size.
 ## Sample project and downloads
 
 Fresh Kontext Studio installations include the `smoke` profile in a
-**Synthetic Banking Test Dataset sample** project. The larger `standard` profile
-is published as a GitHub Release artifact and downloaded explicitly with
-`kontext dataset download --profile standard`. See the
+**Synthetic Banking Test Dataset sample** project. Manage it and download the
+larger `standard` profile from **Settings → Sample Data**, or use
+`kontext dataset download --profile standard`. The standard profile is published
+on a pinned `banking-test-data-v<dataset_version>` release and downloaded
+explicitly. See the
 [generation guide](generation.md#publishing-and-downloading) for details.
 
 ## Limitations

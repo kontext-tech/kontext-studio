@@ -74,5 +74,9 @@ export const manifest = {
       kind: "documented",
       page: "15-settings"
    },
+   USER_SETTINGS_SAMPLE_DATA: {
+      kind: "documented",
+      page: "15-settings"
+   },
    NOT_FOUND: { kind: "excluded", reason: "not-found" }
 };

@@ -113,19 +113,16 @@ kontext serve --open
 
 创建本地个人资料后，Kontext 会添加一个 **Synthetic Banking Test Dataset sample** 项目。该项目包含作为只读 **Synthetic Banking Test Dataset** DuckDB 数据源的随附 `smoke` 数据库、引导式概览笔记本、README 和示例知识概念。这些数据是合成数据，不是真实客户数据。
 
-删除示例项目后，后续启动不会自动重新创建它。可以使用以下命令恢复：
+在 **设置 → 示例数据** 中可以管理示例项目和数据集下载：查看示例项目及各个数据集配置是否可用、恢复示例项目，以及带进度和校验和验证地下载较大的 `standard` 配置。删除示例项目后，后续启动不会自动重新创建它。
+
+也可以在终端执行同样的操作：
 
 ```bash
 kontext sample restore
-```
-
-`smoke` 配置体积较小，随安装包提供。如需从 GitHub Releases 下载较大的 `standard` 配置并验证校验和：
-
-```bash
 kontext dataset download --profile standard
 ```
 
-如需从指定版本而非最新版本下载，请添加 `--version <version>`。
+下载器默认使用与当前安装的 Kontext Studio 版本匹配的固定数据集发布；如需显式选择其他数据集版本，请添加 `--version <dataset-version>`。
 
 示例项目在界面中的位置请参阅 [打开或创建项目](02-create-a-project.md) 和 [连接数据源](03-connect-a-data-source.md)。
 

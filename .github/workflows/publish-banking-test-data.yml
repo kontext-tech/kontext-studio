@@ -1,19 +1,27 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: Publish Synthetic Banking Test Dataset
 
-# Builds the deterministic smoke and standard databases from the tagged commit,
-# validates them, and attaches chunked compressed artifacts plus their manifest
-# to the matching GitHub Release. The release.yml workflow dispatches this for
-# production releases; dispatch it manually to republish an existing tag.
+# Builds the deterministic smoke and standard databases from a source ref and
+# attaches chunked compressed artifacts plus manifests to an immutable dataset
+# release tagged banking-test-data-v<dataset_version>. Dataset releases are
+# intentionally not marked "latest" (product releases own that slot). The
+# release.yml workflow dispatches this after an app release; if the compatible
+# dataset release already has both profile manifests, the build is skipped.
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "Release version whose v<version> tag should be built"
-        required: true
+      dataset_version:
+        description: "Dataset release version (default: read from tools/banking-test-data)"
+        required: false
+        default: ""
+        type: string
+      source_ref:
+        description: "Git ref whose generator code builds the dataset"
+        required: false
+        default: "main"
         type: string
       upload:
-        description: "Attach generated artifacts to the GitHub Release"
+        description: "Attach generated artifacts to the dataset GitHub Release"
         required: false
         default: true
         type: boolean
@@ -22,19 +30,74 @@ permissions:
   contents: read
 
 concurrency:
-  group: publish-banking-test-data-${{ inputs.version }}
+  group: publish-banking-test-data-${{ inputs.dataset_version || 'auto' }}
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    name: Resolve dataset release
+    runs-on: ubuntu-latest
+    outputs:
+      dataset_version: ${{ steps.version.outputs.dataset_version }}
+      release_tag: ${{ steps.version.outputs.release_tag }}
+      source_sha: ${{ steps.version.outputs.source_sha }}
+      already_published: ${{ steps.release.outputs.already_published }}
+    steps:
+      - name: Checkout source ref
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source_ref }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Resolve dataset version and source commit
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.dataset_version }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="${INPUT_VERSION#banking-test-data-v}"
+            VERSION="${VERSION#v}"
+          else
+            VERSION="$(PYTHONPATH=tools/banking-test-data python3 -c 'from banking_test_data.artifact import DATASET_VERSION; print(DATASET_VERSION)')"
+          fi
+          SHA="$(git rev-parse HEAD)"
+          echo "dataset_version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release_tag=banking-test-data-v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Check for existing dataset release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          echo "already_published=false" >> "$GITHUB_OUTPUT"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[].name' > /tmp/release-assets.txt 2>/dev/null; then
+            if grep -qx "synthetic-banking-test-smoke.manifest.json" /tmp/release-assets.txt \
+              && grep -qx "synthetic-banking-test-standard.manifest.json" /tmp/release-assets.txt; then
+              echo "already_published=true" >> "$GITHUB_OUTPUT"
+              echo "Dataset release $RELEASE_TAG already has both profile manifests; skipping build."
+            fi
+          fi
+
   build:
     name: Build dataset artifacts
+    needs: prepare
+    if: needs.prepare.outputs.already_published != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout release tag
+      - name: Checkout source commit
         uses: actions/checkout@v7
         with:
-          ref: v${{ inputs.version }}
+          ref: ${{ needs.prepare.outputs.source_sha }}
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -100,9 +163,9 @@ jobs:
           retention-days: 7
 
   publish:
-    name: Attach artifacts to release
-    needs: build
-    if: ${{ inputs.upload }}
+    name: Attach artifacts to dataset release
+    needs: [prepare, build]
+    if: ${{ inputs.upload && needs.prepare.outputs.already_published != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -113,15 +176,33 @@ jobs:
           name: synthetic-banking-test-data
           path: dist/dataset/release
 
-      - name: Upload release assets
+      - name: Create or update dataset release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ inputs.version }}
+          DATASET_VERSION: ${{ needs.prepare.outputs.dataset_version }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.release_tag }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
         run: |
           set -euo pipefail
           shopt -s nullglob
           assets=(dist/dataset/release/*)
           test "${#assets[@]}" -gt 0
-          gh release upload "v${VERSION}" "${assets[@]}" \
+
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            args=(
+              "$RELEASE_TAG"
+              --title "Synthetic Banking Test Dataset $DATASET_VERSION"
+              --notes "Deterministic Synthetic Banking Test Dataset artifacts for version ${DATASET_VERSION}. Download with kontext dataset download or from Settings > Sample Data."
+              --latest=false
+            )
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+              args+=(--verify-tag)
+            else
+              args+=(--target "$SOURCE_SHA")
+            fi
+            gh release create "${args[@]}" --repo "$GITHUB_REPOSITORY"
+          fi
+
+          gh release upload "$RELEASE_TAG" "${assets[@]}" \
             --clobber --repo "$GITHUB_REPOSITORY"

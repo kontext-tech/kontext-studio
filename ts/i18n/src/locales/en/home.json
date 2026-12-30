@@ -53,6 +53,13 @@
       "askQuestion": "Ask a question",
       "prepare": "Prepare"
    },
+   "sampleData": {
+      "missingTitle": "Restore the synthetic banking sample project?",
+      "missingDescription": "The bundled Synthetic Banking Test Dataset sample was deleted. Restore it to explore synthetic banking data and sample knowledge concepts.",
+      "restore": "Restore sample project",
+      "restored": "Sample project restored.",
+      "restoreFailed": "Failed to restore the sample project."
+   },
    "setup": {
       "aria": "Workspace setup",
       "badge": "Setup",

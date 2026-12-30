@@ -101,7 +101,7 @@ example with copy-paste values; this page is the reference.
 | `KONTEXT_PROJECT_PERMISSION_MAP_PATH` | Empty | Override file for the project permission-to-role map; empty uses the bundled map. |
 | `PROJECT_PERMISSION_MAP_PATH` | Empty | Legacy alias for `KONTEXT_PROJECT_PERMISSION_MAP_PATH`. |
 | `KONTEXT_SAMPLE_DATASET_PATH` | Bundled sample | Override the `.duckdb` or `.duckdb.gz` file used to seed the first-run Synthetic Banking Test Dataset sample project. |
-| `KONTEXT_DATASET_BASE_URL` | GitHub latest release | Base URL for explicit `kontext dataset download` artifact manifests and chunks. |
+| `KONTEXT_DATASET_BASE_URL` | Pinned dataset release tag | Base URL override for synthetic dataset release manifests and chunks. |
 
 ## Worker and execution
 

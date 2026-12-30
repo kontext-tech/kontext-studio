@@ -692,11 +692,15 @@ def _add_dataset_parser(subparsers: argparse._SubParsersAction) -> None:
         help="Download a published Synthetic Banking Test Dataset artifact.",
     )
     download.add_argument("--profile", choices=("smoke", "standard"), default="standard")
-    download.add_argument("--version", default=None, help="Release version (default: latest).")
+    download.add_argument(
+        "--version",
+        default=None,
+        help="Dataset release version (default: version compatible with this runtime).",
+    )
     download.add_argument(
         "--base-url",
         default=None,
-        help="Override the release asset base URL.",
+        help="Override the dataset release asset base URL.",
     )
     download.add_argument("--out", type=Path, default=None, help="Destination DuckDB path.")
     download.add_argument("--lake-path", default=None, help="Lake directory.")
@@ -713,7 +717,11 @@ def _cmd_dataset_download(args: argparse.Namespace) -> None:
         base_url=args.base_url,
         destination=args.out,
     )
-    print(f"Downloaded {args.profile} dataset to {result['path']}")
+    manifest = result["manifest"]
+    print(
+        f"Downloaded {args.profile} dataset v{manifest.get('dataset_version', 'unknown')} "
+        f"to {result['path']}"
+    )
 
 
 def _add_sample_parser(subparsers: argparse._SubParsersAction) -> None:

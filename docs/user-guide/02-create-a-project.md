@@ -14,8 +14,8 @@ a project card or in the project switcher.
 Fresh installations also create a **Synthetic Banking Test Dataset sample**
 project once local setup is complete. It opens like any other project and
 includes a read-only DuckDB source, a guided overview notebook, and sample
-knowledge concepts. If you delete it, run `kontext sample restore` from a
-terminal to bring it back. See
+knowledge concepts. If you delete it, restore it from **Settings → Sample Data**
+or run `kontext sample restore` from a terminal. See
 [Install and start Kontext Studio](01-install-and-start.md) for the bundled
 data and downloads.
 

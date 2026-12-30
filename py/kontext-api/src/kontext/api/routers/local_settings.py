@@ -27,7 +27,9 @@ from kontext.common.user_settings import (
 from kontext.common.utils.file_storage import get_file_storage_path
 from kontext.schema import (
     CodeExecutionSettings,
+    DownloadDatasetRequest,
     FileAccessSettings,
+    SampleDataSettings,
     UpdateCodeExecutionSettingsRequest,
     UpdateFileAccessSettingsRequest,
 )
@@ -128,3 +130,50 @@ async def update_code_execution_settings(
         payload.default_python_execution_approval_mode,
     )
     return _current_code_execution_settings()
+
+
+def _current_sample_data_settings() -> SampleDataSettings:
+    from kontext.runtime.local.sample_project import sample_data_settings
+
+    return SampleDataSettings.model_validate(sample_data_settings())
+
+
+@router.get("/sample-data", response_model=SampleDataSettings)
+async def get_sample_data_settings(
+    current_user: UserProfile = _CURRENT_USER_DEP,
+) -> SampleDataSettings:
+    del current_user
+    return _current_sample_data_settings()
+
+
+@router.post("/sample-data/restore", response_model=SampleDataSettings)
+async def restore_sample_project(
+    current_user: UserProfile = _CURRENT_USER_DEP,
+) -> SampleDataSettings:
+    del current_user
+    from kontext.runtime.local.sample_project import seed_sample_project
+
+    marker = await asyncio.to_thread(seed_sample_project, force=True)
+    if marker is None:
+        raise BadRequestError("No local profile or bundled sample dataset is available.")
+    return _current_sample_data_settings()
+
+
+@router.post(
+    "/sample-data/datasets/download",
+    response_model=SampleDataSettings,
+    status_code=202,
+)
+async def download_sample_dataset(
+    payload: DownloadDatasetRequest,
+    current_user: UserProfile = _CURRENT_USER_DEP,
+) -> SampleDataSettings:
+    del current_user
+    from kontext.runtime.local.sample_project import start_dataset_download
+
+    profile = payload.profile.value if payload.profile is not None else "standard"
+    try:
+        start_dataset_download(profile)
+    except ValueError as exc:
+        raise BadRequestError(str(exc)) from exc
+    return _current_sample_data_settings()

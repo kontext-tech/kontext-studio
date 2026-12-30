@@ -193,3 +193,55 @@ def test_update_code_execution_settings_rejects_unknown_mode(tmp_path: Path) -> 
         )
 
     assert response.status_code == 422
+
+
+def test_sample_data_settings_report_pinned_dataset_and_profiles(tmp_path: Path) -> None:
+    with _local_client(tmp_path) as (client, headers):
+        response = client.get("/host/settings/sample-data", headers=headers)
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["datasetVersion"] == "1.0.0"
+    assert payload["releaseTag"] == "banking-test-data-v1.0.0"
+    assert payload["sampleProjectCode"] == "synthetic-banking-test"
+    assert payload["sampleProjectName"] == "Synthetic Banking Test Dataset sample"
+    profiles = {item["profile"]: item for item in payload["profiles"]}
+    assert set(profiles) == {"smoke", "standard"}
+    assert profiles["standard"]["state"] == "not_downloaded"
+    assert profiles["standard"]["installed"] is False
+    assert profiles["standard"]["path"].endswith("/standard/banking.duckdb")
+
+
+def test_sample_data_restore_and_download_endpoints(tmp_path: Path) -> None:
+    with _local_client(tmp_path) as (client, headers):
+        with patch(
+            "kontext.runtime.local.sample_project.seed_sample_project",
+            return_value={"project_id": "sample-project-id"},
+        ):
+            restore = client.post("/host/settings/sample-data/restore", headers=headers)
+
+        with patch(
+            "kontext.runtime.local.sample_project.start_dataset_download",
+            return_value={"profile": "standard"},
+        ) as start_download:
+            download = client.post(
+                "/host/settings/sample-data/datasets/download",
+                headers=headers,
+                json={"profile": "standard"},
+            )
+        invalid = client.post(
+            "/host/settings/sample-data/datasets/download",
+            headers=headers,
+            json={"profile": "large"},
+        )
+        with patch(
+            "kontext.runtime.local.sample_project.seed_sample_project",
+            return_value=None,
+        ):
+            unavailable = client.post("/host/settings/sample-data/restore", headers=headers)
+
+    assert restore.status_code == 200
+    assert download.status_code == 202
+    start_download.assert_called_once_with("standard")
+    assert invalid.status_code == 422
+    assert unavailable.status_code == 400

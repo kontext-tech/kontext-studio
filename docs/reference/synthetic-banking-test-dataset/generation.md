@@ -57,20 +57,30 @@ instalment schedule totals. Any failure aborts the build.
 
 ## Publishing and downloading
 
-`publish-banking-test-data.yml` builds and validates the `smoke` and `standard`
-profiles from the release tag, packages each as deterministic gzip chunks with a
-verification manifest, and attaches them to the matching GitHub Release. The
+The dataset is published on its own immutable GitHub Releases tag,
+`banking-test-data-v<dataset_version>` (currently `banking-test-data-v1.0.0`).
+`publish-banking-test-data.yml` reads the dataset version from the tooling,
+builds and validates the `smoke` and `standard` profiles from the source ref,
+packages each as deterministic gzip chunks with a verification manifest, and
+attaches them to that release without marking it as "latest". If the dataset
+release already has both profile manifests, the workflow skips rebuilding. The
 database files stay out of Git; only the generator, schema, reference extracts,
 and evaluation assets are committed.
 
-Download an explicit artifact with:
+The runtime pins the dataset version it supports. Download an explicit artifact
+with:
 
 ```bash
 kontext dataset download --profile standard
 ```
 
-The downloader verifies every chunk and the decompressed database hash before
-replacing the local copy under `~/.kontext/storage/datasets/synthetic-banking-test/`.
+The downloader resolves the manifest from the pinned dataset release, rejects
+manifests whose `dataset_version` or `schema_version` does not match what this
+runtime supports, then verifies every chunk and the compressed and decompressed
+database hashes before replacing the local copy under
+`~/.kontext/storage/datasets/synthetic-banking-test/`. Use `--version` to select
+a different dataset release version or `KONTEXT_DATASET_BASE_URL` for an
+alternate mirror.
 
 ## First-run sample project
 
@@ -82,8 +92,9 @@ project once per installation/profile with:
 - a guided overview notebook and README,
 - sample OKF concepts describing customers, accounts, and available balance.
 
-A marker under `~/.kontext/sample_projects/` prevents a deleted sample project
-from being recreated on every launch. Restore it explicitly with:
+Manage the sample project and datasets from **Settings → Sample Data**, or use
+the CLI. A marker under `~/.kontext/sample_projects/` prevents a deleted sample
+project from being recreated on every launch. Restore it explicitly with:
 
 ```bash
 kontext sample restore

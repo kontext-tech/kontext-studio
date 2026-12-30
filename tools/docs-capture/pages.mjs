@@ -292,7 +292,8 @@ export const pages = [
       routes: [
          "USER_SETTINGS",
          "USER_SETTINGS_APPEARANCE",
-         "USER_SETTINGS_FILE_ACCESS"
+         "USER_SETTINGS_FILE_ACCESS",
+         "USER_SETTINGS_SAMPLE_DATA"
       ],
       flow: "workspace-settings"
    },

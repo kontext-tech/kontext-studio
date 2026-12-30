@@ -17,7 +17,10 @@ import logging
 import os
 import shutil
 import tempfile
+import threading
 import urllib.request
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -79,7 +82,14 @@ SAMPLE_DISPLAY_NAME = "Synthetic Banking Test Dataset"
 SAMPLE_DATASET_PREFIX = "synthetic-banking-test"
 SAMPLE_DATASET_ENV = "KONTEXT_SAMPLE_DATASET_PATH"
 DATASET_BASE_URL_ENV = "KONTEXT_DATASET_BASE_URL"
-DEFAULT_RELEASE_BASE_URL = "https://github.com/kontext-tech/kontext-studio/releases/latest/download"
+DATASET_VERSION = "1.0.0"
+DATASET_SCHEMA_VERSION = "1.0.0"
+DATASET_RELEASE_TAG_PREFIX = "banking-test-data-v"
+DATASET_RELEASE_TAG = f"{DATASET_RELEASE_TAG_PREFIX}{DATASET_VERSION}"
+SUPPORTED_DATASET_PROFILES = ("smoke", "standard")
+DEFAULT_RELEASE_BASE_URL = (
+    f"https://github.com/kontext-tech/kontext-studio/releases/download/{DATASET_RELEASE_TAG}"
+)
 _BUNDLED_SAMPLE = (
     Path(__file__).resolve().parent / "sample_data" / "synthetic-banking-test-smoke.duckdb.gz"
 )
@@ -87,10 +97,70 @@ _SAMPLE_NOTEBOOK_TITLE = "Synthetic Banking Test Dataset overview"
 _SAMPLE_README = "Synthetic Banking Test Dataset.md"
 _SAMPLE_CONCEPT_VERIFIED_AT = datetime(2026, 12, 30, tzinfo=UTC)
 
+ProgressCallback = Callable[[str, int, int | None], None]
+
+
+@dataclass
+class _DownloadState:
+    state: str = "downloading"
+    downloaded_bytes: int = 0
+    total_bytes: int | None = None
+    error: str | None = None
+
+
+_download_states: dict[str, _DownloadState] = {}
+_download_lock = threading.Lock()
+
 
 def dataset_storage_path(profile: str = "smoke") -> Path:
     storage_root = Path(get_file_storage_path()).expanduser().resolve()
     return storage_root / "datasets" / SAMPLE_DATASET_PREFIX / profile / "banking.duckdb"
+
+
+def dataset_manifest_path(profile: str = "smoke") -> Path:
+    return dataset_storage_path(profile).with_suffix(".manifest.json")
+
+
+def _write_dataset_manifest_path(path: Path, manifest: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".json.tmp")
+    try:
+        temporary.write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _write_dataset_manifest(profile: str, manifest: dict[str, Any]) -> None:
+    _write_dataset_manifest_path(dataset_manifest_path(profile), manifest)
+
+
+def _read_dataset_manifest(profile: str) -> dict[str, Any] | None:
+    path = dataset_manifest_path(profile)
+    if not path.is_file():
+        return None
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return manifest if isinstance(manifest, dict) else None
+
+
+def _normalize_dataset_version(version: str | None) -> str:
+    normalized = (version or DATASET_VERSION).strip()
+    if normalized.startswith(DATASET_RELEASE_TAG_PREFIX):
+        normalized = normalized[len(DATASET_RELEASE_TAG_PREFIX) :]
+    return normalized.lstrip("v") or DATASET_VERSION
+
+
+def dataset_release_base_url(version: str | None = None) -> str:
+    resolved_version = _normalize_dataset_version(version)
+    return (
+        "https://github.com/kontext-tech/kontext-studio/releases/download/"
+        f"{DATASET_RELEASE_TAG_PREFIX}{resolved_version}"
+    )
 
 
 def _sample_dataset_source(dataset_path: Path | None = None) -> Path | None:
@@ -401,6 +471,17 @@ def seed_sample_project(
     destination = dataset_storage_path()
     if force or not destination.is_file():
         _install_sample_dataset(source, destination)
+    if force or not dataset_manifest_path().is_file():
+        _write_dataset_manifest(
+            "smoke",
+            {
+                "artifact": SAMPLE_DATASET_PREFIX,
+                "profile": "smoke",
+                "dataset_version": DATASET_VERSION,
+                "schema_version": DATASET_SCHEMA_VERSION,
+                "source": "bundled",
+            },
+        )
 
     async def seed() -> str:
         connection_id = await _create_catalog_connection(project_id, str(profile.id), destination)
@@ -436,41 +517,124 @@ def _fetch_bytes(url: str) -> bytes:
         return response.read()
 
 
+def dataset_status(profile: str = "standard") -> dict[str, Any]:
+    """Return the local state of a dataset profile for the Settings UI."""
+    if profile not in SUPPORTED_DATASET_PROFILES:
+        raise ValueError(f"Unsupported dataset profile: {profile}")
+    destination = dataset_storage_path(profile)
+    installed = destination.is_file()
+    size_bytes = destination.stat().st_size if installed else None
+    with _download_lock:
+        active = _download_states.get(profile)
+        active_state = active.state if active is not None else None
+        downloaded_bytes = active.downloaded_bytes if active is not None else (size_bytes or 0)
+        total_bytes = active.total_bytes if active is not None else size_bytes
+        error = active.error if active is not None else None
+
+    state = (
+        active_state if active_state is not None else ("ready" if installed else "not_downloaded")
+    )
+    installed_version = None
+    if installed:
+        manifest = _read_dataset_manifest(profile)
+        installed_version = (
+            str(manifest.get("dataset_version"))
+            if manifest and manifest.get("dataset_version")
+            else DATASET_VERSION
+        )
+    return {
+        "profile": profile,
+        "state": state,
+        "installed": installed,
+        "bundled": profile == "smoke" and _sample_dataset_source() is not None,
+        "path": str(destination),
+        "size_bytes": size_bytes,
+        "downloaded_bytes": downloaded_bytes,
+        "total_bytes": total_bytes,
+        "error": error,
+        "installed_version": installed_version,
+    }
+
+
+def sample_data_settings() -> dict[str, Any]:
+    """Return sample-project and dataset status for the Settings UI."""
+    try:
+        project = get_project_by_code_service(SAMPLE_PROJECT_CODE)
+        project_id: str | None = project.id
+        project_exists = True
+    except NotFoundError:
+        project_id = None
+        project_exists = False
+    return {
+        "dataset_version": DATASET_VERSION,
+        "release_tag": DATASET_RELEASE_TAG,
+        "sample_project_code": SAMPLE_PROJECT_CODE,
+        "sample_project_name": SAMPLE_PROJECT_NAME,
+        "sample_project_id": project_id,
+        "sample_project_exists": project_exists,
+        "profiles": [dataset_status("smoke"), dataset_status("standard")],
+    }
+
+
+def _report_progress(
+    progress: ProgressCallback | None,
+    stage: str,
+    downloaded_bytes: int,
+    total_bytes: int | None,
+) -> None:
+    if progress is not None:
+        progress(stage, downloaded_bytes, total_bytes)
+
+
 def download_dataset(
     profile: str = "standard",
     *,
     version: str | None = None,
     base_url: str | None = None,
     destination: Path | None = None,
+    progress: ProgressCallback | None = None,
 ) -> dict[str, Any]:
     """Download and verify a published ``smoke`` or ``standard`` artifact.
 
-    Chunks are byte ranges of a single gzip stream; they are concatenated,
-    verified against the manifest, decompressed, and verified again before the
-    destination path is replaced atomically.
+    The artifact URL is pinned to the dataset release version compatible with
+    this runtime unless a base URL or version is explicitly supplied. Chunks
+    are byte ranges of one gzip stream; they are concatenated, verified against
+    the manifest, decompressed, and verified again before the destination path
+    is replaced atomically.
     """
-    resolved_base = base_url or os.getenv(DATASET_BASE_URL_ENV)
-    if not resolved_base:
-        if version:
-            resolved_base = (
-                "https://github.com/kontext-tech/kontext-studio/releases/download/"
-                f"v{version.lstrip('v')}"
-            )
-        else:
-            resolved_base = DEFAULT_RELEASE_BASE_URL
+    resolved_version = _normalize_dataset_version(version)
+    resolved_base = (
+        base_url or os.getenv(DATASET_BASE_URL_ENV) or dataset_release_base_url(resolved_version)
+    )
     base = resolved_base.rstrip("/") + "/"
     manifest_name = f"{SAMPLE_DATASET_PREFIX}-{profile}.manifest.json"
+    _report_progress(progress, "manifest", 0, None)
     manifest = json.loads(_fetch_bytes(urljoin(base, manifest_name)).decode("utf-8"))
     if manifest.get("artifact") != SAMPLE_DATASET_PREFIX or manifest.get("profile") != profile:
         raise ValueError("Downloaded dataset manifest does not match the requested profile")
+    manifest_version = str(manifest.get("dataset_version") or "")
+    if manifest_version != resolved_version:
+        raise ValueError(
+            f"Downloaded dataset version {manifest_version or 'unknown'} does not match "
+            f"expected {resolved_version}"
+        )
+    manifest_schema = str(manifest.get("schema_version") or "")
+    if manifest_schema != DATASET_SCHEMA_VERSION:
+        raise ValueError(
+            f"Dataset schema version {manifest_schema or 'unknown'} is not supported "
+            f"(expected {DATASET_SCHEMA_VERSION})"
+        )
 
     destination = (destination or dataset_storage_path(profile)).expanduser().resolve()
     destination.parent.mkdir(parents=True, exist_ok=True)
     compressed_path = destination.with_suffix(".duckdb.gz.tmp")
     database_temp = destination.with_suffix(".duckdb.tmp")
+    compressed_size_expected = int(manifest["compressed_size"])
     try:
         compressed_digest = hashlib.sha256()
         compressed_size = 0
+        reported_size = 0
+        _report_progress(progress, "downloading", 0, compressed_size_expected)
         with compressed_path.open("wb") as output:
             for chunk in manifest["chunks"]:
                 chunk_digest = hashlib.sha256()
@@ -484,15 +648,25 @@ def download_dataset(
                         compressed_digest.update(block)
                         chunk_size += len(block)
                         compressed_size += len(block)
+                        if compressed_size - reported_size >= 4 * 1024 * 1024:
+                            reported_size = compressed_size
+                            _report_progress(
+                                progress,
+                                "downloading",
+                                compressed_size,
+                                compressed_size_expected,
+                            )
                 if chunk_size != int(chunk["size"]):
                     raise ValueError(f"chunk size mismatch for {chunk['name']}")
                 if chunk_digest.hexdigest() != chunk["sha256"]:
                     raise ValueError(f"chunk checksum mismatch for {chunk['name']}")
-        if compressed_size != int(manifest["compressed_size"]):
+                _report_progress(progress, "downloading", compressed_size, compressed_size_expected)
+        if compressed_size != compressed_size_expected:
             raise ValueError("compressed artifact size mismatch")
         if compressed_digest.hexdigest() != manifest["compressed_sha256"]:
             raise ValueError("compressed artifact checksum mismatch")
 
+        _report_progress(progress, "verifying", compressed_size, compressed_size_expected)
         uncompressed_digest = hashlib.sha256()
         uncompressed_size = 0
         with (
@@ -508,7 +682,63 @@ def download_dataset(
         if uncompressed_digest.hexdigest() != manifest["uncompressed_sha256"]:
             raise ValueError("uncompressed artifact checksum mismatch")
         os.replace(database_temp, destination)
+        _write_dataset_manifest_path(destination.with_suffix(".manifest.json"), manifest)
+        _report_progress(progress, "ready", uncompressed_size, uncompressed_size)
     finally:
         compressed_path.unlink(missing_ok=True)
         database_temp.unlink(missing_ok=True)
     return {"path": destination, "manifest": manifest}
+
+
+def start_dataset_download(
+    profile: str = "standard",
+    *,
+    version: str | None = None,
+    base_url: str | None = None,
+    destination: Path | None = None,
+) -> dict[str, Any]:
+    """Start a background download and return its initial status."""
+    if profile not in SUPPORTED_DATASET_PROFILES:
+        raise ValueError(f"Unsupported dataset profile: {profile}")
+    with _download_lock:
+        current = _download_states.get(profile)
+        if current is not None and current.state in ("downloading", "verifying"):
+            raise ValueError(f"A {profile} dataset download is already in progress")
+        state = _DownloadState()
+        _download_states[profile] = state
+
+    def report(stage: str, downloaded_bytes: int, total_bytes: int | None) -> None:
+        with _download_lock:
+            state.state = stage
+            state.downloaded_bytes = downloaded_bytes
+            if total_bytes is not None:
+                state.total_bytes = total_bytes
+
+    def run() -> None:
+        try:
+            result = download_dataset(
+                profile,
+                version=version,
+                base_url=base_url,
+                destination=destination,
+                progress=report,
+            )
+            total = int(result["manifest"].get("uncompressed_size") or 0)
+            with _download_lock:
+                state.state = "ready"
+                state.downloaded_bytes = total
+                state.total_bytes = total
+                state.error = None
+                _download_states.pop(profile, None)
+        except Exception as exc:
+            logger.exception("Could not download %s dataset", profile)
+            with _download_lock:
+                state.state = "error"
+                state.error = str(exc)
+
+    threading.Thread(
+        target=run,
+        name=f"dataset-download-{profile}",
+        daemon=True,
+    ).start()
+    return dataset_status(profile)

@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 
 ARTIFACT_PREFIX = "synthetic-banking-test"
+DATASET_VERSION = "1.0.0"
+DATASET_RELEASE_TAG_PREFIX = "banking-test-data-v"
 DEFAULT_CHUNK_BYTES = 1_500_000_000
 
 
@@ -149,7 +151,10 @@ def package_artifact(
             writer.close()
 
     artifact_manifest = {
-        "schema_version": "1.0.0",
+        "dataset_version": DATASET_VERSION,
+        "schema_version": source_manifest.get("schema_version"),
+        "generator_version": source_manifest.get("generator_version"),
+        "geography_edition": source_manifest.get("geography_edition"),
         "artifact": ARTIFACT_PREFIX,
         "dataset": source_manifest.get("dataset"),
         "profile": profile,
@@ -175,6 +180,7 @@ def package_artifact(
     return {
         "manifest": str(manifest_out),
         "chunks": [str(out_dir / chunk["name"]) for chunk in chunks],
+        "dataset_version": DATASET_VERSION,
         "compressed_size": compressed_size,
         "uncompressed_size": artifact_manifest["uncompressed_size"],
         "logical_hash": artifact_manifest["logical_hash"],

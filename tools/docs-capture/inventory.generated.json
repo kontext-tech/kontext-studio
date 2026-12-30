@@ -1,7 +1,7 @@
 {
   "generatedFrom": "app/src/routing/routes.ts",
-  "sourceHash": "1c6d6321c64166caeb773b5397587bbdea405151d92ba91a718fe51e3a9eda2e",
-  "routeCount": 18,
+  "sourceHash": "2bbd2e61677d2384cdaee6950ee45d036d8ad8745c55397284ddb8d31e2553e1",
+  "routeCount": 19,
   "routes": [
     {
       "name": "LOGIN",
@@ -98,6 +98,19 @@
       "name": "USER_SETTINGS_FILE_ACCESS",
       "pathPattern": "/settings/file-access",
       "label": "routes.fileAccess",
+      "layout": "UserLayout",
+      "public": false,
+      "hidden": false,
+      "sidebar": true,
+      "adminOnly": false,
+      "permissions": [],
+      "features": [],
+      "dynamic": false
+    },
+    {
+      "name": "USER_SETTINGS_SAMPLE_DATA",
+      "pathPattern": "/settings/sample-data",
+      "label": "routes.sampleData",
       "layout": "UserLayout",
       "public": false,
       "hidden": false,

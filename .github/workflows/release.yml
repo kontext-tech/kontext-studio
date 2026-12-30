@@ -404,7 +404,7 @@ jobs:
           gh workflow run publish-banking-test-data.yml \
             --repo "$GITHUB_REPOSITORY" \
             --ref main \
-            -f "version=$VERSION" \
+            -f "source_ref=v$VERSION" \
             -f upload=true
 
-          echo "Dispatched publish-banking-test-data.yml for $VERSION"
+          echo "Dispatched publish-banking-test-data.yml for dataset source v$VERSION"

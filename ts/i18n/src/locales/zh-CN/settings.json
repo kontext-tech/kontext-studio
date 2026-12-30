@@ -1,12 +1,13 @@
 {
    "title": "设置",
-   "description": "配置外观、AI 模型、Python 和文件访问。",
+   "description": "配置外观、AI 模型、Python、文件访问和示例数据。",
    "scopeNote": "外观偏好设置应用于此浏览器。其他设置应用于整个 Kontext 安装。",
    "empty": "此处没有可用的设置。",
    "tabs": {
       "aiModels": "AI 模型",
       "pythonEnvironment": "Python 环境",
       "fileAccess": "文件访问",
+      "sampleData": "示例数据",
       "appearance": "外观"
    },
    "models": {
@@ -60,6 +61,55 @@
       "installPlaceholder": "例如 sympy==1.13.1 或 beautifulsoup4",
       "install": "安装",
       "loadFailed": "加载 Python 环境详情失败。"
+   },
+   "sampleData": {
+      "title": "示例数据",
+      "description": "管理 Synthetic Banking Test Dataset 示例项目和可选数据集下载。",
+      "refresh": "刷新",
+      "loadFailed": "无法加载示例数据设置",
+      "actionFailed": "更新示例数据失败。",
+      "unavailable": "示例数据设置不可用。",
+      "version": "数据集版本 {{version}}",
+      "restoreSuccess": "示例项目已恢复。",
+      "restoreFailed": "恢复示例项目失败。",
+      "downloadStarted": "数据集下载已开始。",
+      "downloadFailed": "无法启动数据集下载。",
+      "downloadConfirmTitle": "下载合成数据集？",
+      "downloadConfirmDescription": "将从 GitHub Releases 下载较大的 standard Synthetic Banking Test Dataset（版本 {{version}}），并占用数 GB 磁盘空间。",
+      "download": "下载",
+      "downloadAgain": "重新下载",
+      "preparing": "准备中...",
+      "progress": "{{downloaded}} / {{total}}",
+      "size": "磁盘占用 {{size}}",
+      "notDownloaded": "尚未下载",
+      "installedVersion": "已安装版本 {{version}}",
+      "state": {
+         "not_downloaded": "尚未下载",
+         "manifest": "准备中",
+         "downloading": "下载中",
+         "verifying": "校验中",
+         "ready": "就绪",
+         "error": "下载失败"
+      },
+      "sampleProject": {
+         "title": "示例项目",
+         "ready": "可用",
+         "missing": "尚未创建",
+         "description": "合成示例项目，包含只读 DuckDB 数据源、引导式笔记本、README 和示例知识概念。这些数据不是真实客户数据。",
+         "open": "打开示例项目",
+         "restore": "恢复示例项目",
+         "create": "创建示例项目"
+      },
+      "profiles": {
+         "smoke": {
+            "title": "Smoke 数据集",
+            "description": "随附的小型配置，用于探索、测试和文档。"
+         },
+         "standard": {
+            "title": "Standard 数据集",
+            "description": "用于评估和建模的较大配置，需从固定版本的数据集发布中显式下载。"
+         }
+      }
    },
    "fileAccess": {
       "title": "文件访问",

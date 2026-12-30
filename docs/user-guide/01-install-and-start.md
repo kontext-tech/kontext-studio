@@ -126,19 +126,22 @@ customer data.
 The sample project is created once per installation and local profile. Its data
 is the same deterministic `smoke` profile used by CI and documentation.
 
-Deleting the sample project does not recreate it on later starts. Restore it with:
+Manage the sample project and dataset downloads from **Settings → Sample Data**.
+It shows whether the sample project and each dataset profile are available, lets
+you restore the sample project, and can download the larger `standard` profile
+with progress and checksum verification. Deleting the sample project does not
+recreate it on later starts.
+
+From the terminal, the same actions are available as:
 
 ```bash
 kontext sample restore
-```
-
-The `smoke` profile is small and included with the installation. To download the larger `standard` profile from GitHub Releases and verify its checksums:
-
-```bash
 kontext dataset download --profile standard
 ```
 
-Pass `--version <version>` to download from a specific release instead of the latest one.
+The downloader uses the dataset release pinned to your installed Kontext
+Studio version. Pass `--version <dataset-version>` to select another dataset
+release explicitly.
 
 See [Open or create a project](02-create-a-project.md) and [Connect a data source](03-connect-a-data-source.md) for where the sample appears in the workspace.
 

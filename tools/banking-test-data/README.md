@@ -34,7 +34,8 @@ to end; see
 [`docs/reference/synthetic-banking-test-dataset/generation.md`](../../docs/reference/synthetic-banking-test-dataset/generation.md)
 for the measured standard build size and runtime.
 
-Package a generated database for release (gzip chunks plus verification manifest):
+Package a generated database for release (gzip chunks plus a verification manifest
+that records the dataset, schema, generator, and geography versions):
 
 ```bash
 PYTHONPATH=tools/banking-test-data uv run python -m banking_test_data package-artifact \

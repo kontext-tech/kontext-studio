@@ -3,6 +3,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import time
 import uuid
 from pathlib import Path
 from unittest.mock import patch
@@ -17,11 +18,18 @@ from kontext.data.database import get_engine, get_session_factory, get_sync_db_s
 from kontext.data.models import Project, ProjectFile
 from kontext.okf import OkfConceptStore
 from kontext.project.local import delete_project_service, get_project_by_code_service
+from kontext.runtime.local import sample_project
 from kontext.runtime.local.bootstrap import complete_local_setup, initialize_local_mode
 from kontext.runtime.local.sample_project import (
+    DATASET_RELEASE_TAG,
+    DATASET_SCHEMA_VERSION,
+    DATASET_VERSION,
     SAMPLE_PROJECT_CODE,
+    dataset_release_base_url,
+    dataset_status,
     download_dataset,
     seed_sample_project,
+    start_dataset_download,
 )
 from kontext.storage import clear_storage_provider_cache
 
@@ -135,9 +143,13 @@ def test_first_run_seeds_one_sample_project(tmp_path, monkeypatch) -> None:
             _clear_caches()
 
 
-def test_download_dataset_verifies_chunks(tmp_path) -> None:
-    release = tmp_path / "release"
-    release.mkdir()
+def _write_release_bundle(
+    release: Path,
+    *,
+    dataset_version: str = DATASET_VERSION,
+    schema_version: str = DATASET_SCHEMA_VERSION,
+) -> tuple[bytes, dict[str, object]]:
+    release.mkdir(parents=True, exist_ok=True)
     raw = b"synthetic-banking-test-download-payload" * 200
     compressed = gzip.compress(raw, mtime=0)
     chunks = [compressed[:257], compressed[257:513], compressed[513:]]
@@ -148,9 +160,11 @@ def test_download_dataset_verifies_chunks(tmp_path) -> None:
         chunk_entries.append(
             {"name": name, "size": len(chunk), "sha256": hashlib.sha256(chunk).hexdigest()}
         )
-    manifest = {
+    manifest: dict[str, object] = {
         "artifact": "synthetic-banking-test",
         "profile": "smoke",
+        "dataset_version": dataset_version,
+        "schema_version": schema_version,
         "compressed_size": len(compressed),
         "compressed_sha256": hashlib.sha256(compressed).hexdigest(),
         "uncompressed_size": len(raw),
@@ -160,6 +174,12 @@ def test_download_dataset_verifies_chunks(tmp_path) -> None:
     (release / "synthetic-banking-test-smoke.manifest.json").write_text(
         json.dumps(manifest), encoding="utf-8"
     )
+    return raw, manifest
+
+
+def test_download_dataset_verifies_chunks(tmp_path) -> None:
+    release = tmp_path / "release"
+    raw, _ = _write_release_bundle(release)
     destination = tmp_path / "out" / "banking.duckdb"
     result = download_dataset(
         "smoke",
@@ -168,7 +188,52 @@ def test_download_dataset_verifies_chunks(tmp_path) -> None:
     )
     assert result["path"] == destination.resolve()
     assert destination.read_bytes() == raw
+    sidecar = json.loads(destination.with_suffix(".manifest.json").read_text(encoding="utf-8"))
+    assert sidecar["dataset_version"] == DATASET_VERSION
+    assert sidecar["schema_version"] == DATASET_SCHEMA_VERSION
 
-    (release / chunk_entries[0]["name"]).write_bytes(b"corrupt")
+    (release / "synthetic-banking-test-smoke.000.duckdb.gz.part").write_bytes(b"corrupt")
     with pytest.raises(ValueError, match=r"chunk size mismatch|chunk checksum mismatch"):
         download_dataset("smoke", base_url=release.as_uri(), destination=destination)
+
+
+def test_download_dataset_rejects_version_and_schema_mismatches(tmp_path) -> None:
+    release = tmp_path / "release"
+    _write_release_bundle(release, dataset_version="9.9.9")
+    with pytest.raises(ValueError, match="does not match expected"):
+        download_dataset("smoke", base_url=release.as_uri(), destination=tmp_path / "out.duckdb")
+
+    _write_release_bundle(release, schema_version="9.9.9")
+    with pytest.raises(ValueError, match="schema version"):
+        download_dataset("smoke", base_url=release.as_uri(), destination=tmp_path / "out.duckdb")
+
+
+def test_dataset_release_url_is_pinned() -> None:
+    assert dataset_release_base_url().endswith(f"/releases/download/{DATASET_RELEASE_TAG}")
+    assert dataset_release_base_url("2.0.0").endswith("/releases/download/banking-test-data-v2.0.0")
+
+
+def test_background_download_updates_dataset_status(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        sample_project,
+        "dataset_storage_path",
+        lambda profile="smoke": tmp_path / "datasets" / profile / "banking.duckdb",
+    )
+    monkeypatch.setattr(sample_project, "_download_states", {})
+    release = tmp_path / "release"
+    raw, _ = _write_release_bundle(release)
+
+    initial = start_dataset_download("smoke", base_url=release.as_uri())
+    assert initial["profile"] == "smoke"
+    assert initial["path"] == str(tmp_path / "datasets" / "smoke" / "banking.duckdb")
+
+    deadline = time.monotonic() + 5
+    status = dataset_status("smoke")
+    while status["state"] not in ("ready", "error") and time.monotonic() < deadline:
+        time.sleep(0.02)
+        status = dataset_status("smoke")
+    assert status["state"] == "ready", status.get("error")
+    assert status["installed"] is True
+    assert status["installed_version"] == DATASET_VERSION
+    assert status["size_bytes"] == len(raw)
+    assert Path(status["path"]).read_bytes() == raw
