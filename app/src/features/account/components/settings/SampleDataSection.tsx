@@ -72,7 +72,7 @@ const SampleDataSection = () => {
          status && (status.installed || (profile === "smoke" && status.bundled))
       );
    };
-   const defaultProfile = (): DatasetProfile | null => {
+   const getDefaultProfile = (): DatasetProfile | null => {
       if (
          settings?.sampleProjectProfile &&
          isProfileAvailable(settings.sampleProjectProfile)
@@ -87,7 +87,7 @@ const SampleDataSection = () => {
       }
       return null;
    };
-   const preferredProfile = defaultProfile();
+   const preferredProfile = getDefaultProfile();
    const selectedProfile =
       selectedProfileChoice && isProfileAvailable(selectedProfileChoice)
          ? selectedProfileChoice
