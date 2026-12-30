@@ -59,7 +59,24 @@ jobs:
           INPUT_VERSION: ${{ inputs.dataset_version }}
         run: |
           set -euo pipefail
-          CODE_VERSION="$(PYTHONPATH=tools/banking-test-data python3 -c 'from banking_test_data.artifact import DATASET_VERSION; print(DATASET_VERSION)')"
+          CODE_VERSION="$(python3 - <<'PY'
+          import ast
+          from pathlib import Path
+
+          module = ast.parse(
+              Path("tools/banking-test-data/banking_test_data/artifact.py").read_text(
+                  encoding="utf-8"
+              )
+          )
+          for node in module.body:
+              if isinstance(node, ast.Assign) and any(
+                  isinstance(target, ast.Name) and target.id == "DATASET_VERSION"
+                  for target in node.targets
+              ):
+                  print(ast.literal_eval(node.value))
+                  break
+          PY
+          )"
           if [ -n "$INPUT_VERSION" ]; then
             VERSION="${INPUT_VERSION#banking-test-data-v}"
             VERSION="${VERSION#v}"
