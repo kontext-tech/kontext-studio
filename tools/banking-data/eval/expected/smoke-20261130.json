@@ -1,0 +1,3304 @@
+{
+  "sql-001": {
+    "columns": [
+      "customer_count"
+    ],
+    "result_hash": "89149265c95ba89288abe6e663bc8a9f25766490bb09db99000386af256962cd",
+    "row_count": 1,
+    "rows": [
+      [
+        "300"
+      ]
+    ]
+  },
+  "sql-002": {
+    "columns": [
+      "party_type",
+      "customer_count"
+    ],
+    "result_hash": "849f0b8cb822cc73350acbc561ed994629b4fb40b11cd4475abf82fac1728edb",
+    "row_count": 2,
+    "rows": [
+      [
+        "ORGANISATION",
+        "30"
+      ],
+      [
+        "PERSON",
+        "270"
+      ]
+    ]
+  },
+  "sql-003": {
+    "columns": [
+      "segment",
+      "customer_count"
+    ],
+    "result_hash": "2261c553519381e0b0f9ac7f3127665d0e4a0312855374c20433a329a1f36b70",
+    "row_count": 4,
+    "rows": [
+      [
+        "COMMERCIAL",
+        "7"
+      ],
+      [
+        "PREMIER",
+        "65"
+      ],
+      [
+        "RETAIL",
+        "205"
+      ],
+      [
+        "SMALL_BUSINESS",
+        "23"
+      ]
+    ]
+  },
+  "sql-004": {
+    "columns": [
+      "category",
+      "account_count"
+    ],
+    "result_hash": "c1c9c1aa703169eec371d95ab0a05038df650d9d33b2260d33520e58ec61b431",
+    "row_count": 7,
+    "rows": [
+      [
+        "BUSINESS_LOANS",
+        "6"
+      ],
+      [
+        "CRED_AND_CHRG_CARDS",
+        "45"
+      ],
+      [
+        "OVERDRAFTS",
+        "4"
+      ],
+      [
+        "PERS_LOANS",
+        "19"
+      ],
+      [
+        "RESIDENTIAL_MORTGAGES",
+        "15"
+      ],
+      [
+        "TERM_DEPOSITS",
+        "10"
+      ],
+      [
+        "TRANS_AND_SAVINGS_ACCOUNTS",
+        "351"
+      ]
+    ]
+  },
+  "sql-005": {
+    "columns": [
+      "category",
+      "closing_balance_cents"
+    ],
+    "result_hash": "edec03ae4c7b4eebf1d503da5cde13072f2b53de87fc69a4d244f4414ad0b19a",
+    "row_count": 7,
+    "rows": [
+      [
+        "BUSINESS_LOANS",
+        "-123094206"
+      ],
+      [
+        "CRED_AND_CHRG_CARDS",
+        "-82271"
+      ],
+      [
+        "OVERDRAFTS",
+        "0"
+      ],
+      [
+        "PERS_LOANS",
+        "-40695654"
+      ],
+      [
+        "RESIDENTIAL_MORTGAGES",
+        "-935808450"
+      ],
+      [
+        "TERM_DEPOSITS",
+        "66283337"
+      ],
+      [
+        "TRANS_AND_SAVINGS_ACCOUNTS",
+        "4692141046"
+      ]
+    ]
+  },
+  "sql-006": {
+    "columns": [
+      "type_code",
+      "transaction_count"
+    ],
+    "result_hash": "93633d45c2bb677e1407ea9450a7ad3781cef71f3f0844dbc25a80fc9c598b38",
+    "row_count": 14,
+    "rows": [
+      [
+        "BUSINESS_RECEIPT",
+        "2154"
+      ],
+      [
+        "CARD_PAYMENT_IN",
+        "540"
+      ],
+      [
+        "CARD_PAYMENT_OUT",
+        "540"
+      ],
+      [
+        "CARD_PURCHASE",
+        "19352"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "2355"
+      ],
+      [
+        "INTEREST_CHARGED",
+        "884"
+      ],
+      [
+        "INTEREST_PAID",
+        "612"
+      ],
+      [
+        "INTERNAL_TRANSFER_IN",
+        "370"
+      ],
+      [
+        "INTERNAL_TRANSFER_OUT",
+        "370"
+      ],
+      [
+        "LOAN_DRAWDOWN_IN",
+        "40"
+      ],
+      [
+        "LOAN_DRAWDOWN_OUT",
+        "40"
+      ],
+      [
+        "LOAN_REPAYMENT_IN",
+        "440"
+      ],
+      [
+        "LOAN_REPAYMENT_OUT",
+        "440"
+      ],
+      [
+        "SALARY",
+        "2568"
+      ]
+    ]
+  },
+  "sql-007": {
+    "columns": [
+      "type_code",
+      "total_amount_cents"
+    ],
+    "result_hash": "8574ba44cf4276a61c08f698f3b1de6a6aee720cdcb7faa95fe744132d94e04c",
+    "row_count": 14,
+    "rows": [
+      [
+        "BUSINESS_RECEIPT",
+        "1661104808"
+      ],
+      [
+        "CARD_PAYMENT_IN",
+        "3682330"
+      ],
+      [
+        "CARD_PAYMENT_OUT",
+        "-3682330"
+      ],
+      [
+        "CARD_PURCHASE",
+        "-34045620"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "-65393888"
+      ],
+      [
+        "INTEREST_CHARGED",
+        "-68041690"
+      ],
+      [
+        "INTEREST_PAID",
+        "8756892"
+      ],
+      [
+        "INTERNAL_TRANSFER_IN",
+        "84411341"
+      ],
+      [
+        "INTERNAL_TRANSFER_OUT",
+        "-84411341"
+      ],
+      [
+        "LOAN_DRAWDOWN_IN",
+        "1144767333"
+      ],
+      [
+        "LOAN_DRAWDOWN_OUT",
+        "-1144767333"
+      ],
+      [
+        "LOAN_REPAYMENT_IN",
+        "113192607"
+      ],
+      [
+        "LOAN_REPAYMENT_OUT",
+        "-113192607"
+      ],
+      [
+        "SALARY",
+        "1410831700"
+      ]
+    ]
+  },
+  "sql-008": {
+    "columns": [
+      "month",
+      "transaction_count",
+      "net_amount_cents"
+    ],
+    "result_hash": "787f3935f94aa1ab9f92f7629265ff72bb6755adca822f1aa60a66749e93e067",
+    "row_count": 12,
+    "rows": [
+      [
+        "2025-12-01 00:00:00",
+        "2523",
+        "253837338"
+      ],
+      [
+        "2026-01-01 00:00:00",
+        "2565",
+        "241156726"
+      ],
+      [
+        "2026-02-01 00:00:00",
+        "2577",
+        "231706551"
+      ],
+      [
+        "2026-03-01 00:00:00",
+        "2530",
+        "248256374"
+      ],
+      [
+        "2026-04-01 00:00:00",
+        "2564",
+        "241632833"
+      ],
+      [
+        "2026-05-01 00:00:00",
+        "2533",
+        "241026415"
+      ],
+      [
+        "2026-06-01 00:00:00",
+        "2580",
+        "233316065"
+      ],
+      [
+        "2026-07-01 00:00:00",
+        "2545",
+        "257400718"
+      ],
+      [
+        "2026-08-01 00:00:00",
+        "2577",
+        "233111487"
+      ],
+      [
+        "2026-09-01 00:00:00",
+        "2588",
+        "239707657"
+      ],
+      [
+        "2026-10-01 00:00:00",
+        "2583",
+        "247855467"
+      ],
+      [
+        "2026-11-01 00:00:00",
+        "2540",
+        "244204571"
+      ]
+    ]
+  },
+  "sql-009": {
+    "columns": [
+      "payment_type",
+      "status",
+      "payment_count"
+    ],
+    "result_hash": "d74229c12fd97189c4198e3bbdaeaa06f4b61e2106565a80076c1cbe74300abd",
+    "row_count": 7,
+    "rows": [
+      [
+        "CARD_PAYMENT",
+        "COMPLETED",
+        "540"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "COMPLETED",
+        "2355"
+      ],
+      [
+        "INTERNAL_TRANSFER",
+        "COMPLETED",
+        "370"
+      ],
+      [
+        "LOAN_DRAWDOWN",
+        "COMPLETED",
+        "40"
+      ],
+      [
+        "LOAN_REPAYMENT",
+        "COMPLETED",
+        "440"
+      ],
+      [
+        "OTHER",
+        "COMPLETED",
+        "2154"
+      ],
+      [
+        "SALARY",
+        "COMPLETED",
+        "2568"
+      ]
+    ]
+  },
+  "sql-010": {
+    "columns": [
+      "payment_type",
+      "total_amount_cents"
+    ],
+    "result_hash": "94196e894ad67d6249200847380bb1594aab15d795f28743a2d21a295f1c92e6",
+    "row_count": 7,
+    "rows": [
+      [
+        "CARD_PAYMENT",
+        "3682330"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "65393888"
+      ],
+      [
+        "INTERNAL_TRANSFER",
+        "84411341"
+      ],
+      [
+        "LOAN_DRAWDOWN",
+        "1144767333"
+      ],
+      [
+        "LOAN_REPAYMENT",
+        "113192607"
+      ],
+      [
+        "OTHER",
+        "1661104808"
+      ],
+      [
+        "SALARY",
+        "1410831700"
+      ]
+    ]
+  },
+  "sql-011": {
+    "columns": [
+      "application_type",
+      "status",
+      "application_count"
+    ],
+    "result_hash": "df65f6acbf36ca5234f182374cc4ccd59ea60cbcd92a60ee1b6093fafde5987c",
+    "row_count": 20,
+    "rows": [
+      [
+        "BUSINESS_LOAN",
+        "DECLINED",
+        "5"
+      ],
+      [
+        "BUSINESS_LOAN",
+        "WITHDRAWN",
+        "1"
+      ],
+      [
+        "CREDIT_CARD",
+        "APPROVED",
+        "6"
+      ],
+      [
+        "CREDIT_CARD",
+        "ASSESSING",
+        "2"
+      ],
+      [
+        "CREDIT_CARD",
+        "DECLINED",
+        "6"
+      ],
+      [
+        "CREDIT_CARD",
+        "EXPIRED",
+        "1"
+      ],
+      [
+        "CREDIT_CARD",
+        "FUNDED",
+        "1"
+      ],
+      [
+        "CREDIT_CARD",
+        "WITHDRAWN",
+        "3"
+      ],
+      [
+        "HOME_LOAN",
+        "DECLINED",
+        "3"
+      ],
+      [
+        "HOME_LOAN",
+        "WITHDRAWN",
+        "1"
+      ],
+      [
+        "OVERDRAFT",
+        "APPROVED",
+        "1"
+      ],
+      [
+        "OVERDRAFT",
+        "DECLINED",
+        "2"
+      ],
+      [
+        "PERSONAL_LOAN",
+        "APPROVED",
+        "5"
+      ],
+      [
+        "PERSONAL_LOAN",
+        "ASSESSING",
+        "2"
+      ],
+      [
+        "PERSONAL_LOAN",
+        "DECLINED",
+        "8"
+      ],
+      [
+        "PERSONAL_LOAN",
+        "WITHDRAWN",
+        "4"
+      ],
+      [
+        "TERM_DEPOSIT",
+        "APPROVED",
+        "2"
+      ],
+      [
+        "TERM_DEPOSIT",
+        "DECLINED",
+        "1"
+      ],
+      [
+        "TERM_DEPOSIT",
+        "EXPIRED",
+        "2"
+      ],
+      [
+        "TERM_DEPOSIT",
+        "WITHDRAWN",
+        "1"
+      ]
+    ]
+  },
+  "sql-012": {
+    "columns": [
+      "application_type",
+      "approval_rate_pct"
+    ],
+    "result_hash": "f69cae40e3e7dfebbbbf719f904437e40f7ef8652937f0047fb6ccb3ba955ef1",
+    "row_count": 6,
+    "rows": [
+      [
+        "BUSINESS_LOAN",
+        "0.0"
+      ],
+      [
+        "CREDIT_CARD",
+        "36.84"
+      ],
+      [
+        "HOME_LOAN",
+        "0.0"
+      ],
+      [
+        "OVERDRAFT",
+        "33.33"
+      ],
+      [
+        "PERSONAL_LOAN",
+        "26.32"
+      ],
+      [
+        "TERM_DEPOSIT",
+        "33.33"
+      ]
+    ]
+  },
+  "sql-013": {
+    "columns": [
+      "status",
+      "trigger_reason",
+      "case_count"
+    ],
+    "result_hash": "6b90a9c455d0c252d00dc38e5a25beb2cc771eee6535cde5d0d320f53214a70b",
+    "row_count": 10,
+    "rows": [
+      [
+        "APPROVED",
+        "EXPENSE_SHOCK",
+        "1"
+      ],
+      [
+        "APPROVED",
+        "INCOME_LOSS",
+        "2"
+      ],
+      [
+        "APPROVED",
+        "NATURAL_DISASTER",
+        "1"
+      ],
+      [
+        "CLOSED",
+        "EXPENSE_SHOCK",
+        "1"
+      ],
+      [
+        "CLOSED",
+        "OTHER",
+        "1"
+      ],
+      [
+        "DECLINED",
+        "EXPENSE_SHOCK",
+        "1"
+      ],
+      [
+        "DECLINED",
+        "MEDICAL",
+        "1"
+      ],
+      [
+        "DECLINED",
+        "OTHER",
+        "1"
+      ],
+      [
+        "OPEN",
+        "INCOME_LOSS",
+        "1"
+      ],
+      [
+        "OPEN",
+        "OTHER",
+        "1"
+      ]
+    ]
+  },
+  "sql-014": {
+    "columns": [
+      "arrangement_type",
+      "status",
+      "arrangement_count"
+    ],
+    "result_hash": "3deb40c4b5626d8269df34cbd9333c2827121360adb2be9712e98eb344b34b77",
+    "row_count": 6,
+    "rows": [
+      [
+        "COMBINATION",
+        "ACTIVE",
+        "2"
+      ],
+      [
+        "PAYMENT_DEFERRAL",
+        "ACTIVE",
+        "1"
+      ],
+      [
+        "PAYMENT_DEFERRAL",
+        "BROKEN",
+        "1"
+      ],
+      [
+        "PAYMENT_DEFERRAL",
+        "COMPLETED",
+        "1"
+      ],
+      [
+        "REDUCED_PAYMENT",
+        "ACTIVE",
+        "2"
+      ],
+      [
+        "TERM_EXTENSION",
+        "ACTIVE",
+        "1"
+      ]
+    ]
+  },
+  "sql-015": {
+    "columns": [
+      "policy_type",
+      "status",
+      "policy_count"
+    ],
+    "result_hash": "3facaea9a46a238a810e0c19dff4820dcd9cbd5de45c327f3437b7afaa9d43d6",
+    "row_count": 8,
+    "rows": [
+      [
+        "CAR",
+        "ACTIVE",
+        "6"
+      ],
+      [
+        "CAR",
+        "EXPIRED",
+        "3"
+      ],
+      [
+        "CONTENTS",
+        "ACTIVE",
+        "10"
+      ],
+      [
+        "CONTENTS",
+        "EXPIRED",
+        "2"
+      ],
+      [
+        "HOME",
+        "ACTIVE",
+        "8"
+      ],
+      [
+        "HOME",
+        "EXPIRED",
+        "6"
+      ],
+      [
+        "LIFE",
+        "ACTIVE",
+        "9"
+      ],
+      [
+        "LIFE",
+        "EXPIRED",
+        "1"
+      ]
+    ]
+  },
+  "sql-016": {
+    "columns": [
+      "policy_type",
+      "approved_amount_cents"
+    ],
+    "result_hash": "23ba1253a3b8287bb35cf55f65a25a4a6c405bfb999a4e56c456865ad05df816",
+    "row_count": 3,
+    "rows": [
+      [
+        "CAR",
+        "146997"
+      ],
+      [
+        "CONTENTS",
+        "1681832"
+      ],
+      [
+        "LIFE",
+        "472079"
+      ]
+    ]
+  },
+  "sql-017": {
+    "columns": [
+      "state_code",
+      "customer_count"
+    ],
+    "result_hash": "fb5c48b3b77522b8d6e23a4ecfc6e10b3e97e2bc1cf97b2ec50105940980b09c",
+    "row_count": 9,
+    "rows": [
+      [
+        "1",
+        "88"
+      ],
+      [
+        "2",
+        "52"
+      ],
+      [
+        "3",
+        "56"
+      ],
+      [
+        "4",
+        "14"
+      ],
+      [
+        "5",
+        "38"
+      ],
+      [
+        "6",
+        "8"
+      ],
+      [
+        "7",
+        "3"
+      ],
+      [
+        "8",
+        "10"
+      ],
+      [
+        "9",
+        "1"
+      ]
+    ]
+  },
+  "sql-018": {
+    "columns": [
+      "sa3_code",
+      "sa3_name",
+      "customer_count"
+    ],
+    "result_hash": "ebb675405d231a685241ff372728895715e152b0219994353fd80bb7699e8ccd",
+    "row_count": 159,
+    "rows": [
+      [
+        "10102",
+        "Queanbeyan",
+        "1"
+      ],
+      [
+        "10104",
+        "South Coast",
+        "1"
+      ],
+      [
+        "10201",
+        "Gosford",
+        "4"
+      ],
+      [
+        "10202",
+        "Wyong",
+        "1"
+      ],
+      [
+        "10301",
+        "Bathurst",
+        "4"
+      ],
+      [
+        "10304",
+        "Orange",
+        "3"
+      ],
+      [
+        "10601",
+        "Lower Hunter",
+        "2"
+      ],
+      [
+        "10602",
+        "Maitland",
+        "1"
+      ],
+      [
+        "10701",
+        "Dapto - Port Kembla",
+        "1"
+      ],
+      [
+        "10703",
+        "Kiama - Shellharbour",
+        "3"
+      ],
+      [
+        "10704",
+        "Wollongong",
+        "2"
+      ],
+      [
+        "10804",
+        "Port Macquarie",
+        "1"
+      ],
+      [
+        "10805",
+        "Taree - Gloucester",
+        "1"
+      ],
+      [
+        "10901",
+        "Albury",
+        "2"
+      ],
+      [
+        "10903",
+        "Upper Murray exc Albury",
+        "1"
+      ],
+      [
+        "11001",
+        "Armidale",
+        "2"
+      ],
+      [
+        "11004",
+        "Tamworth - Gunnedah",
+        "3"
+      ],
+      [
+        "11101",
+        "Lake Macquarie - East",
+        "1"
+      ],
+      [
+        "11102",
+        "Lake Macquarie - West",
+        "2"
+      ],
+      [
+        "11401",
+        "Shoalhaven",
+        "2"
+      ],
+      [
+        "11402",
+        "Southern Highlands",
+        "1"
+      ],
+      [
+        "11501",
+        "Baulkham Hills",
+        "2"
+      ],
+      [
+        "11504",
+        "Rouse Hill - McGraths Hill",
+        "3"
+      ],
+      [
+        "11601",
+        "Blacktown",
+        "1"
+      ],
+      [
+        "11602",
+        "Blacktown - North",
+        "1"
+      ],
+      [
+        "11603",
+        "Mount Druitt",
+        "3"
+      ],
+      [
+        "11703",
+        "Sydney Inner City",
+        "1"
+      ],
+      [
+        "11801",
+        "Eastern Suburbs - North",
+        "1"
+      ],
+      [
+        "11802",
+        "Eastern Suburbs - South",
+        "3"
+      ],
+      [
+        "11901",
+        "Bankstown",
+        "1"
+      ],
+      [
+        "11902",
+        "Canterbury",
+        "4"
+      ],
+      [
+        "11903",
+        "Hurstville",
+        "1"
+      ],
+      [
+        "11904",
+        "Kogarah - Rockdale",
+        "1"
+      ],
+      [
+        "12102",
+        "Hornsby",
+        "1"
+      ],
+      [
+        "12103",
+        "Ku-ring-gai",
+        "2"
+      ],
+      [
+        "12201",
+        "Manly",
+        "2"
+      ],
+      [
+        "12202",
+        "Pittwater",
+        "1"
+      ],
+      [
+        "12203",
+        "Warringah",
+        "2"
+      ],
+      [
+        "12302",
+        "Campbelltown (NSW)",
+        "1"
+      ],
+      [
+        "12303",
+        "Wollondilly",
+        "2"
+      ],
+      [
+        "12403",
+        "Penrith",
+        "2"
+      ],
+      [
+        "12405",
+        "St Marys",
+        "1"
+      ],
+      [
+        "12501",
+        "Auburn",
+        "4"
+      ],
+      [
+        "12502",
+        "Carlingford",
+        "1"
+      ],
+      [
+        "12504",
+        "Parramatta",
+        "1"
+      ],
+      [
+        "12601",
+        "Pennant Hills - Epping",
+        "1"
+      ],
+      [
+        "12602",
+        "Ryde - Hunters Hill",
+        "2"
+      ],
+      [
+        "12702",
+        "Fairfield",
+        "1"
+      ],
+      [
+        "12801",
+        "Cronulla - Miranda - Caringbah",
+        "2"
+      ],
+      [
+        "12802",
+        "Sutherland - Menai - Heathcote",
+        "1"
+      ],
+      [
+        "20302",
+        "Geelong",
+        "3"
+      ],
+      [
+        "20303",
+        "Surf Coast - Bellarine Peninsula",
+        "1"
+      ],
+      [
+        "20401",
+        "Upper Goulburn Valley",
+        "1"
+      ],
+      [
+        "20501",
+        "Baw Baw",
+        "1"
+      ],
+      [
+        "20502",
+        "Gippsland - East",
+        "1"
+      ],
+      [
+        "20504",
+        "Latrobe Valley",
+        "1"
+      ],
+      [
+        "20505",
+        "Wellington",
+        "1"
+      ],
+      [
+        "20601",
+        "Brunswick - Coburg",
+        "1"
+      ],
+      [
+        "20603",
+        "Essendon",
+        "1"
+      ],
+      [
+        "20604",
+        "Melbourne City",
+        "5"
+      ],
+      [
+        "20605",
+        "Port Phillip",
+        "1"
+      ],
+      [
+        "20606",
+        "Stonnington - West",
+        "1"
+      ],
+      [
+        "20701",
+        "Boroondara",
+        "1"
+      ],
+      [
+        "20801",
+        "Bayside",
+        "1"
+      ],
+      [
+        "20802",
+        "Glen Eira",
+        "2"
+      ],
+      [
+        "20803",
+        "Kingston",
+        "2"
+      ],
+      [
+        "21001",
+        "Keilor",
+        "1"
+      ],
+      [
+        "21003",
+        "Moreland - North",
+        "1"
+      ],
+      [
+        "21005",
+        "Tullamarine - Broadmeadows",
+        "3"
+      ],
+      [
+        "21103",
+        "Maroondah",
+        "3"
+      ],
+      [
+        "21104",
+        "Whitehorse - East",
+        "1"
+      ],
+      [
+        "21105",
+        "Yarra Ranges",
+        "1"
+      ],
+      [
+        "21201",
+        "Cardinia",
+        "3"
+      ],
+      [
+        "21202",
+        "Casey - North",
+        "1"
+      ],
+      [
+        "21204",
+        "Dandenong",
+        "6"
+      ],
+      [
+        "21205",
+        "Monash",
+        "2"
+      ],
+      [
+        "21302",
+        "Hobsons Bay",
+        "1"
+      ],
+      [
+        "21303",
+        "Maribyrnong",
+        "1"
+      ],
+      [
+        "21401",
+        "Frankston",
+        "1"
+      ],
+      [
+        "21402",
+        "Mornington Peninsula",
+        "2"
+      ],
+      [
+        "21703",
+        "Colac - Corangamite",
+        "1"
+      ],
+      [
+        "30103",
+        "Wynnum - Manly",
+        "3"
+      ],
+      [
+        "30201",
+        "Bald Hills - Everton Park",
+        "2"
+      ],
+      [
+        "30202",
+        "Chermside",
+        "2"
+      ],
+      [
+        "30302",
+        "Holland Park - Yeronga",
+        "1"
+      ],
+      [
+        "30303",
+        "Mt Gravatt",
+        "2"
+      ],
+      [
+        "30305",
+        "Rocklea - Acacia Ridge",
+        "2"
+      ],
+      [
+        "30306",
+        "Sunnybank",
+        "2"
+      ],
+      [
+        "30401",
+        "Centenary",
+        "1"
+      ],
+      [
+        "30501",
+        "Brisbane Inner",
+        "1"
+      ],
+      [
+        "30503",
+        "Brisbane Inner - North",
+        "2"
+      ],
+      [
+        "30601",
+        "Cairns - North",
+        "1"
+      ],
+      [
+        "30602",
+        "Cairns - South",
+        "3"
+      ],
+      [
+        "30605",
+        "Tablelands (East) - Kuranda",
+        "1"
+      ],
+      [
+        "30803",
+        "Rockhampton",
+        "1"
+      ],
+      [
+        "30902",
+        "Coolangatta",
+        "1"
+      ],
+      [
+        "30909",
+        "Southport",
+        "3"
+      ],
+      [
+        "30910",
+        "Surfers Paradise",
+        "2"
+      ],
+      [
+        "31003",
+        "Ipswich Inner",
+        "1"
+      ],
+      [
+        "31105",
+        "Loganlea - Carbrook",
+        "1"
+      ],
+      [
+        "31106",
+        "Springwood - Kingston",
+        "4"
+      ],
+      [
+        "31201",
+        "Bowen Basin - North",
+        "1"
+      ],
+      [
+        "31202",
+        "Mackay",
+        "1"
+      ],
+      [
+        "31302",
+        "Caboolture",
+        "1"
+      ],
+      [
+        "31304",
+        "Narangba - Burpengary",
+        "2"
+      ],
+      [
+        "31402",
+        "North Lakes",
+        "3"
+      ],
+      [
+        "31501",
+        "Far North",
+        "2"
+      ],
+      [
+        "31602",
+        "Caloundra",
+        "3"
+      ],
+      [
+        "31607",
+        "Nambour",
+        "2"
+      ],
+      [
+        "31608",
+        "Noosa Hinterland",
+        "3"
+      ],
+      [
+        "31802",
+        "Townsville",
+        "1"
+      ],
+      [
+        "31902",
+        "Burnett",
+        "1"
+      ],
+      [
+        "40102",
+        "Adelaide Hills",
+        "1"
+      ],
+      [
+        "40103",
+        "Burnside",
+        "1"
+      ],
+      [
+        "40202",
+        "Playford",
+        "1"
+      ],
+      [
+        "40203",
+        "Port Adelaide - East",
+        "2"
+      ],
+      [
+        "40205",
+        "Tea Tree Gully",
+        "1"
+      ],
+      [
+        "40301",
+        "Holdfast Bay",
+        "1"
+      ],
+      [
+        "40302",
+        "Marion",
+        "1"
+      ],
+      [
+        "40304",
+        "Onkaparinga",
+        "2"
+      ],
+      [
+        "40401",
+        "Charles Sturt",
+        "2"
+      ],
+      [
+        "40403",
+        "West Torrens",
+        "1"
+      ],
+      [
+        "40703",
+        "Murray and Mallee",
+        "1"
+      ],
+      [
+        "50101",
+        "Augusta - Margaret River - Busselton",
+        "4"
+      ],
+      [
+        "50102",
+        "Bunbury",
+        "3"
+      ],
+      [
+        "50103",
+        "Manjimup",
+        "2"
+      ],
+      [
+        "50201",
+        "Mandurah",
+        "1"
+      ],
+      [
+        "50301",
+        "Cottesloe - Claremont",
+        "1"
+      ],
+      [
+        "50401",
+        "Bayswater - Bassendean",
+        "1"
+      ],
+      [
+        "50403",
+        "Swan",
+        "2"
+      ],
+      [
+        "50501",
+        "Joondalup",
+        "5"
+      ],
+      [
+        "50502",
+        "Stirling",
+        "2"
+      ],
+      [
+        "50503",
+        "Wanneroo",
+        "2"
+      ],
+      [
+        "50601",
+        "Armadale",
+        "1"
+      ],
+      [
+        "50602",
+        "Belmont - Victoria Park",
+        "2"
+      ],
+      [
+        "50603",
+        "Canning",
+        "1"
+      ],
+      [
+        "50604",
+        "Gosnells",
+        "2"
+      ],
+      [
+        "50607",
+        "South Perth",
+        "1"
+      ],
+      [
+        "50701",
+        "Cockburn",
+        "1"
+      ],
+      [
+        "50703",
+        "Kwinana",
+        "1"
+      ],
+      [
+        "50704",
+        "Melville",
+        "1"
+      ],
+      [
+        "50705",
+        "Rockingham",
+        "1"
+      ],
+      [
+        "50901",
+        "Albany",
+        "1"
+      ],
+      [
+        "50902",
+        "Wheat Belt - North",
+        "1"
+      ],
+      [
+        "50903",
+        "Wheat Belt - South",
+        "1"
+      ],
+      [
+        "51001",
+        "Kimberley",
+        "1"
+      ],
+      [
+        "60102",
+        "Hobart - North East",
+        "3"
+      ],
+      [
+        "60302",
+        "Huon - Bruny Island",
+        "1"
+      ],
+      [
+        "60401",
+        "Burnie - Ulverstone",
+        "4"
+      ],
+      [
+        "70102",
+        "Darwin Suburbs",
+        "1"
+      ],
+      [
+        "70103",
+        "Litchfield",
+        "1"
+      ],
+      [
+        "70201",
+        "Alice Springs",
+        "1"
+      ],
+      [
+        "80101",
+        "Belconnen",
+        "1"
+      ],
+      [
+        "80104",
+        "Gungahlin",
+        "3"
+      ],
+      [
+        "80105",
+        "North Canberra",
+        "2"
+      ],
+      [
+        "80106",
+        "South Canberra",
+        "1"
+      ],
+      [
+        "80107",
+        "Tuggeranong",
+        "2"
+      ],
+      [
+        "80109",
+        "Woden Valley",
+        "1"
+      ],
+      [
+        "90104",
+        "Norfolk Island",
+        "1"
+      ]
+    ]
+  },
+  "sql-019": {
+    "columns": [
+      "mismatch_count"
+    ],
+    "result_hash": "91d6039a01f57163ec02db197e5481ffc170187e262006fa833b26f0cc064633",
+    "row_count": 1,
+    "rows": [
+      [
+        "0"
+      ]
+    ]
+  },
+  "sql-020": {
+    "columns": [
+      "pending_count"
+    ],
+    "result_hash": "91d6039a01f57163ec02db197e5481ffc170187e262006fa833b26f0cc064633",
+    "row_count": 1,
+    "rows": [
+      [
+        "0"
+      ]
+    ]
+  },
+  "sql-021": {
+    "columns": [
+      "account_id",
+      "instalment_count"
+    ],
+    "result_hash": "b363e3c572e7c25ad67215ed4c9afba4e7dd52a0abc13cf821a93b2a8a2fe53d",
+    "row_count": 17,
+    "rows": [
+      [
+        "ACCT-000416",
+        "341"
+      ],
+      [
+        "ACCT-000417",
+        "270"
+      ],
+      [
+        "ACCT-000418",
+        "253"
+      ],
+      [
+        "ACCT-000419",
+        "298"
+      ],
+      [
+        "ACCT-000420",
+        "259"
+      ],
+      [
+        "ACCT-000421",
+        "261"
+      ],
+      [
+        "ACCT-000422",
+        "300"
+      ],
+      [
+        "ACCT-000423",
+        "242"
+      ],
+      [
+        "ACCT-000424",
+        "330"
+      ],
+      [
+        "ACCT-000425",
+        "305"
+      ],
+      [
+        "ACCT-000428",
+        "249"
+      ],
+      [
+        "ACCT-000429",
+        "330"
+      ],
+      [
+        "ACCT-000430",
+        "245"
+      ],
+      [
+        "ACCT-000441",
+        "62"
+      ],
+      [
+        "ACCT-000442",
+        "87"
+      ],
+      [
+        "ACCT-000444",
+        "64"
+      ],
+      [
+        "ACCT-000446",
+        "88"
+      ]
+    ]
+  },
+  "sql-022": {
+    "columns": [
+      "issue_category",
+      "status",
+      "complaint_count"
+    ],
+    "result_hash": "768275ab2766219ef2a6a97ef2da16b93925e261996ff113d09eb8d26d8c2ebf",
+    "row_count": 11,
+    "rows": [
+      [
+        "ACCOUNT_ACCESS",
+        "OPEN",
+        "3"
+      ],
+      [
+        "FEES_AND_CHARGES",
+        "OPEN",
+        "2"
+      ],
+      [
+        "FINANCIAL_DIFFICULTY",
+        "CLOSED",
+        "4"
+      ],
+      [
+        "FINANCIAL_DIFFICULTY",
+        "OPEN",
+        "1"
+      ],
+      [
+        "INTEREST_RATE",
+        "CLOSED",
+        "4"
+      ],
+      [
+        "INTEREST_RATE",
+        "ESCALATED",
+        "1"
+      ],
+      [
+        "INTEREST_RATE",
+        "OPEN",
+        "1"
+      ],
+      [
+        "OTHER",
+        "CLOSED",
+        "3"
+      ],
+      [
+        "PRIVACY",
+        "ESCALATED",
+        "1"
+      ],
+      [
+        "PRIVACY",
+        "OPEN",
+        "2"
+      ],
+      [
+        "TRANSACTION_DISPUTE",
+        "CLOSED",
+        "2"
+      ]
+    ]
+  },
+  "sql-023": {
+    "columns": [
+      "status",
+      "recipient_type",
+      "consent_count"
+    ],
+    "result_hash": "248854f512770efd1e091225a9df5b125ca5ca66633afec61651a71a92fefb3f",
+    "row_count": 9,
+    "rows": [
+      [
+        "ACTIVE",
+        "ADI",
+        "3"
+      ],
+      [
+        "ACTIVE",
+        "BROKER",
+        "3"
+      ],
+      [
+        "ACTIVE",
+        "DRSP",
+        "4"
+      ],
+      [
+        "EXPIRED",
+        "ADI",
+        "2"
+      ],
+      [
+        "EXPIRED",
+        "BROKER",
+        "6"
+      ],
+      [
+        "EXPIRED",
+        "DRSP",
+        "5"
+      ],
+      [
+        "REVOKED",
+        "ADI",
+        "2"
+      ],
+      [
+        "REVOKED",
+        "BROKER",
+        "1"
+      ],
+      [
+        "REVOKED",
+        "DRSP",
+        "4"
+      ]
+    ]
+  },
+  "sql-024": {
+    "columns": [
+      "account_id",
+      "active_consent_count"
+    ],
+    "result_hash": "50134c778de3e3f2f53de0265751c74617fedc02f484344ef0c0073d197aa5bf",
+    "row_count": 11,
+    "rows": [
+      [
+        "ACCT-000002",
+        "1"
+      ],
+      [
+        "ACCT-000006",
+        "1"
+      ],
+      [
+        "ACCT-000083",
+        "1"
+      ],
+      [
+        "ACCT-000089",
+        "1"
+      ],
+      [
+        "ACCT-000110",
+        "1"
+      ],
+      [
+        "ACCT-000147",
+        "1"
+      ],
+      [
+        "ACCT-000198",
+        "1"
+      ],
+      [
+        "ACCT-000276",
+        "1"
+      ],
+      [
+        "ACCT-000277",
+        "1"
+      ],
+      [
+        "ACCT-000282",
+        "1"
+      ],
+      [
+        "ACCT-000434",
+        "1"
+      ]
+    ]
+  },
+  "sql-025": {
+    "columns": [
+      "merchant_name",
+      "status",
+      "plan_count"
+    ],
+    "result_hash": "9c6b14580edc6d5029b0c8eb70dc5a959d9d18ce83c65d2075c39c5babee84ac",
+    "row_count": 8,
+    "rows": [
+      [
+        "Blue Gum Cafe",
+        "COMPLETED",
+        "1"
+      ],
+      [
+        "Cloud Music",
+        "COMPLETED",
+        "1"
+      ],
+      [
+        "Coastal Insurance",
+        "ACTIVE",
+        "1"
+      ],
+      [
+        "Garden Pharmacy",
+        "ACTIVE",
+        "1"
+      ],
+      [
+        "Garden Pharmacy",
+        "COMPLETED",
+        "1"
+      ],
+      [
+        "Peak Fitness",
+        "ACTIVE",
+        "1"
+      ],
+      [
+        "Southern Cross Supermarket",
+        "COMPLETED",
+        "2"
+      ],
+      [
+        "Streamly",
+        "ACTIVE",
+        "1"
+      ]
+    ]
+  },
+  "sql-026": {
+    "columns": [
+      "status",
+      "account_count"
+    ],
+    "result_hash": "f982b7a0d2aac9db96050d4de6fa49bfb8f8affc6244f1b41fc3666b4da74c56",
+    "row_count": 1,
+    "rows": [
+      [
+        "OPEN",
+        "450"
+      ]
+    ]
+  },
+  "sql-027": {
+    "columns": [
+      "multi_role_accounts"
+    ],
+    "result_hash": "6d4ca59e3366097db5e053100c3b73b972e7249ee296352f6a35652e877045f5",
+    "row_count": 1,
+    "rows": [
+      [
+        "91"
+      ]
+    ]
+  },
+  "sql-028": {
+    "columns": [
+      "ownership_type",
+      "closing_balance_cents"
+    ],
+    "result_hash": "b8744607127ebdb0eabf78552374f3c00a35cde66b2d09f7670ccf4b90d5d921",
+    "row_count": 3,
+    "rows": [
+      [
+        "BUSINESS",
+        "1954820729"
+      ],
+      [
+        "INDIVIDUAL",
+        "1335092899"
+      ],
+      [
+        "JOINT",
+        "368830174"
+      ]
+    ]
+  },
+  "sql-029": {
+    "columns": [
+      "category_name",
+      "spend_cents"
+    ],
+    "result_hash": "d168cb48e21f76433344a2e86726870f2ee04c7354df1a223383f5e721586b41",
+    "row_count": 14,
+    "rows": [
+      [
+        "Transport",
+        "4197877"
+      ],
+      [
+        "Utilities",
+        "4042633"
+      ],
+      [
+        "Retail",
+        "4000234"
+      ],
+      [
+        "Subscriptions",
+        "2793477"
+      ],
+      [
+        "Groceries",
+        "2767515"
+      ],
+      [
+        "Health",
+        "2723737"
+      ],
+      [
+        "Dining",
+        "2715626"
+      ],
+      [
+        "Entertainment",
+        "2640395"
+      ],
+      [
+        "Travel",
+        "1426664"
+      ],
+      [
+        "Housing",
+        "1385245"
+      ],
+      [
+        "Insurance",
+        "1385227"
+      ],
+      [
+        "Home",
+        "1347031"
+      ],
+      [
+        "Professional",
+        "1313621"
+      ],
+      [
+        "Education",
+        "1306338"
+      ]
+    ]
+  },
+  "sql-030": {
+    "columns": [
+      "merchant_name",
+      "spend_cents"
+    ],
+    "result_hash": "405325354251aac1888b2195534213046742e4c5b446ddd92b3cec70e8f172ce",
+    "row_count": 10,
+    "rows": [
+      [
+        "Clearwater Utility",
+        "1509886"
+      ],
+      [
+        "Streamly",
+        "1494951"
+      ],
+      [
+        "Harbour Fresh Grocers",
+        "1483652"
+      ],
+      [
+        "Blue Gum Cafe",
+        "1460367"
+      ],
+      [
+        "City Fuel",
+        "1451317"
+      ],
+      [
+        "Sunny Travel",
+        "1426664"
+      ],
+      [
+        "Metro Rail",
+        "1398619"
+      ],
+      [
+        "Riverside Rentals",
+        "1385245"
+      ],
+      [
+        "Coastal Insurance",
+        "1385227"
+      ],
+      [
+        "Everyday Electronics",
+        "1375737"
+      ]
+    ]
+  },
+  "sql-031": {
+    "columns": [
+      "type_code",
+      "average_amount_cents"
+    ],
+    "result_hash": "6eda8cd1d09acc42512ef12fce7b0ef8d3cf86a5e438c42368dc863cce71634a",
+    "row_count": 14,
+    "rows": [
+      [
+        "BUSINESS_RECEIPT",
+        "771172.1485608171"
+      ],
+      [
+        "CARD_PAYMENT_IN",
+        "6819.12962962963"
+      ],
+      [
+        "CARD_PAYMENT_OUT",
+        "6819.12962962963"
+      ],
+      [
+        "CARD_PURCHASE",
+        "1759.2817279867713"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "27768.105307855625"
+      ],
+      [
+        "INTEREST_CHARGED",
+        "76970.23755656109"
+      ],
+      [
+        "INTEREST_PAID",
+        "14308.64705882353"
+      ],
+      [
+        "INTERNAL_TRANSFER_IN",
+        "228138.75945945946"
+      ],
+      [
+        "INTERNAL_TRANSFER_OUT",
+        "228138.75945945946"
+      ],
+      [
+        "LOAN_DRAWDOWN_IN",
+        "28619183.325"
+      ],
+      [
+        "LOAN_DRAWDOWN_OUT",
+        "28619183.325"
+      ],
+      [
+        "LOAN_REPAYMENT_IN",
+        "257255.925"
+      ],
+      [
+        "LOAN_REPAYMENT_OUT",
+        "257255.925"
+      ],
+      [
+        "SALARY",
+        "549389.2912772585"
+      ]
+    ]
+  },
+  "sql-032": {
+    "columns": [
+      "authorised_entity_name",
+      "payment_count"
+    ],
+    "result_hash": "e1536d05dec4fa5c7be66f157d8f23ed5b5404c22ecb18c72a291f8206ec04ba",
+    "row_count": 5,
+    "rows": [
+      [
+        "Connect Mobile",
+        "542"
+      ],
+      [
+        "Spark Energy",
+        "479"
+      ],
+      [
+        "Coastal Insurance",
+        "469"
+      ],
+      [
+        "Clearwater Utility",
+        "463"
+      ],
+      [
+        "Riverside Rentals",
+        "402"
+      ]
+    ]
+  },
+  "sql-033": {
+    "columns": [
+      "application_type",
+      "average_requested_cents"
+    ],
+    "result_hash": "074f07c1c95c2a3dac90352614e1b4f3f902e909c2b8c849eb70f5b7f66dd677",
+    "row_count": 6,
+    "rows": [
+      [
+        "BUSINESS_LOAN",
+        "36852145.0"
+      ],
+      [
+        "CREDIT_CARD",
+        "1205381.4210526317"
+      ],
+      [
+        "HOME_LOAN",
+        "74290103.5"
+      ],
+      [
+        "OVERDRAFT",
+        "2260287.3333333335"
+      ],
+      [
+        "PERSONAL_LOAN",
+        "3801850.736842105"
+      ],
+      [
+        "TERM_DEPOSIT",
+        "10271298.333333334"
+      ]
+    ]
+  },
+  "sql-034": {
+    "columns": [
+      "risk_grade",
+      "assessment_count"
+    ],
+    "result_hash": "5ad3362a45eb4a1a415dbae63dcf4bb1f2cd906f671317c30f7c2d6c4dc13a13",
+    "row_count": 4,
+    "rows": [
+      [
+        "A",
+        "18"
+      ],
+      [
+        "B",
+        "14"
+      ],
+      [
+        "C",
+        "8"
+      ],
+      [
+        "D",
+        "14"
+      ]
+    ]
+  },
+  "sql-035": {
+    "columns": [
+      "arrangement_type",
+      "average_reduced_payment_cents"
+    ],
+    "result_hash": "666e6e135f2fe32362c8c62507b5071da1d23300ce891cababa854f3a5f9a38f",
+    "row_count": 4,
+    "rows": [
+      [
+        "COMBINATION",
+        "134850.0"
+      ],
+      [
+        "PAYMENT_DEFERRAL",
+        "142933.33333333334"
+      ],
+      [
+        "REDUCED_PAYMENT",
+        "90950.0"
+      ],
+      [
+        "TERM_EXTENSION",
+        "108900.0"
+      ]
+    ]
+  },
+  "sql-036": {
+    "columns": [
+      "policy_type",
+      "average_days"
+    ],
+    "result_hash": "b8d15a3aefb4cb5b1b68db84470c2d26fe898a8a06235d0eaa4a336cac1c34f7",
+    "row_count": 3,
+    "rows": [
+      [
+        "CAR",
+        "13.0"
+      ],
+      [
+        "CONTENTS",
+        "10.0"
+      ],
+      [
+        "LIFE",
+        "13.0"
+      ]
+    ]
+  },
+  "sql-037": {
+    "columns": [
+      "linked_complaints"
+    ],
+    "result_hash": "91d6039a01f57163ec02db197e5481ffc170187e262006fa833b26f0cc064633",
+    "row_count": 1,
+    "rows": [
+      [
+        "0"
+      ]
+    ]
+  },
+  "sql-038": {
+    "columns": [
+      "customer_id",
+      "shared_account_count"
+    ],
+    "result_hash": "5feea18cf480b516b742665bd4c5ce3294425e2273aff6b5c38837689d302c21",
+    "row_count": 1,
+    "rows": [
+      [
+        "CUST-000150",
+        "2"
+      ]
+    ]
+  },
+  "sql-039": {
+    "columns": [
+      "over_limit_accounts"
+    ],
+    "result_hash": "91d6039a01f57163ec02db197e5481ffc170187e262006fa833b26f0cc064633",
+    "row_count": 1,
+    "rows": [
+      [
+        "0"
+      ]
+    ]
+  },
+  "sql-040": {
+    "columns": [
+      "status",
+      "principal_due_cents"
+    ],
+    "result_hash": "a8ad43d372e93d1a4a4a873a4a367dba2dbd0b83de4c1baaa8dc89fef3cd0dff",
+    "row_count": 1,
+    "rows": [
+      [
+        "PAID",
+        "45169023"
+      ]
+    ]
+  },
+  "sql-041": {
+    "columns": [
+      "channel",
+      "transaction_count"
+    ],
+    "result_hash": "975e119cb28b90f76f4cb93bc4d63d15260cc3965b2c7b6f5e6bd8b01c65e018",
+    "row_count": 4,
+    "rows": [
+      [
+        "CARD",
+        "19352"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "2355"
+      ],
+      [
+        "INTERNAL",
+        "4276"
+      ],
+      [
+        "NPP",
+        "4722"
+      ]
+    ]
+  },
+  "sql-042": {
+    "columns": [
+      "customer_count"
+    ],
+    "result_hash": "89149265c95ba89288abe6e663bc8a9f25766490bb09db99000386af256962cd",
+    "row_count": 1,
+    "rows": [
+      [
+        "300"
+      ]
+    ]
+  },
+  "sql-043": {
+    "columns": [
+      "account_count"
+    ],
+    "result_hash": "db9525495129e8e5af324a121e19203d5ede911db7c38db84d9c59954da2cb93",
+    "row_count": 1,
+    "rows": [
+      [
+        "351"
+      ]
+    ]
+  },
+  "sql-044": {
+    "columns": [
+      "account_count"
+    ],
+    "result_hash": "3623a2e9858c067d563fa6b3354b7a7045038331fe0d34a8c4ff773aa932df16",
+    "row_count": 1,
+    "rows": [
+      [
+        "10"
+      ]
+    ]
+  },
+  "sql-045": {
+    "columns": [
+      "account_count"
+    ],
+    "result_hash": "d191274a09f80cfc352cafed0399344435269b287a15250717135084f8692ee7",
+    "row_count": 1,
+    "rows": [
+      [
+        "45"
+      ]
+    ]
+  },
+  "sql-046": {
+    "columns": [
+      "account_count"
+    ],
+    "result_hash": "d9220edbfa6b330ba1ba2ca1591e5896c08a18a550087d50361f921c798d346f",
+    "row_count": 1,
+    "rows": [
+      [
+        "19"
+      ]
+    ]
+  },
+  "sql-047": {
+    "columns": [
+      "account_count"
+    ],
+    "result_hash": "4fdda04c7f662284dff0638f584b9ef030cc7c7ebcc515a78b40c937d0731aad",
+    "row_count": 1,
+    "rows": [
+      [
+        "15"
+      ]
+    ]
+  },
+  "sql-048": {
+    "columns": [
+      "account_count"
+    ],
+    "result_hash": "3af5d6e7f9476d9d4e87dbae192b638574daaf75257b5695e32c15e9d696ef66",
+    "row_count": 1,
+    "rows": [
+      [
+        "6"
+      ]
+    ]
+  },
+  "sql-049": {
+    "columns": [
+      "account_count"
+    ],
+    "result_hash": "3912a1d67a34110e64fafba35d047a5c5a25d02720a2a3951311518803e6fc47",
+    "row_count": 1,
+    "rows": [
+      [
+        "4"
+      ]
+    ]
+  },
+  "sql-050": {
+    "columns": [
+      "customer_count"
+    ],
+    "result_hash": "ac07d2579a1243c931cb5d00f6b756a4037880d3f6980e151ea80e51b904d806",
+    "row_count": 1,
+    "rows": [
+      [
+        "205"
+      ]
+    ]
+  },
+  "sql-051": {
+    "columns": [
+      "customer_count"
+    ],
+    "result_hash": "a7da76809d43d2a1cfca20c85ab111b6fac2e7b9382fa1c1d536699fb4b6d4f2",
+    "row_count": 1,
+    "rows": [
+      [
+        "65"
+      ]
+    ]
+  },
+  "sql-052": {
+    "columns": [
+      "customer_count"
+    ],
+    "result_hash": "5503efdc6ad9dccebac8fe307c98c3bee3492bd6496a1705c42dfe47271252cd",
+    "row_count": 1,
+    "rows": [
+      [
+        "23"
+      ]
+    ]
+  },
+  "sql-053": {
+    "columns": [
+      "customer_count"
+    ],
+    "result_hash": "24a6ade6d35f1e5ecc7a2982ec631d0848f6d1a5bd903c1be2c04491e4cc224c",
+    "row_count": 1,
+    "rows": [
+      [
+        "7"
+      ]
+    ]
+  },
+  "sql-054": {
+    "columns": [
+      "address_count"
+    ],
+    "result_hash": "061a150ab73d51ffd5b68a24eefa1c81f9ab2e1cb55b632fef04fc86684fdcf5",
+    "row_count": 1,
+    "rows": [
+      [
+        "88"
+      ]
+    ]
+  },
+  "sql-055": {
+    "columns": [
+      "address_count"
+    ],
+    "result_hash": "72f4694c59823812c4cfd82336dc624a455968cd5b52b420621d93da684c5b65",
+    "row_count": 1,
+    "rows": [
+      [
+        "52"
+      ]
+    ]
+  },
+  "sql-056": {
+    "columns": [
+      "address_count"
+    ],
+    "result_hash": "568f1b83263a4496a8d8d70d10d469db53556e834220e3025ca4d98c4e5ea3ac",
+    "row_count": 1,
+    "rows": [
+      [
+        "56"
+      ]
+    ]
+  },
+  "sql-057": {
+    "columns": [
+      "address_count"
+    ],
+    "result_hash": "187d5a0656b543825419abcbdedd529686c71c055fc7efecc4f47cc51c6bf1c0",
+    "row_count": 1,
+    "rows": [
+      [
+        "14"
+      ]
+    ]
+  },
+  "sql-058": {
+    "columns": [
+      "address_count"
+    ],
+    "result_hash": "5e784258e23111e591cdb02cfbe7edf9df2e517c110a13062ac9a80d9f686d0b",
+    "row_count": 1,
+    "rows": [
+      [
+        "38"
+      ]
+    ]
+  },
+  "sql-059": {
+    "columns": [
+      "address_count"
+    ],
+    "result_hash": "8c98d396d4e298913f14ad3186e933dcf7c381317bff365d582835405c2c45dc",
+    "row_count": 1,
+    "rows": [
+      [
+        "8"
+      ]
+    ]
+  },
+  "sql-060": {
+    "columns": [
+      "address_count"
+    ],
+    "result_hash": "4079e4af87d7d813c698db35d58eab6fd13988b0ab8eeb87523f8eccae2d2e98",
+    "row_count": 1,
+    "rows": [
+      [
+        "3"
+      ]
+    ]
+  },
+  "sql-061": {
+    "columns": [
+      "address_count"
+    ],
+    "result_hash": "3623a2e9858c067d563fa6b3354b7a7045038331fe0d34a8c4ff773aa932df16",
+    "row_count": 1,
+    "rows": [
+      [
+        "10"
+      ]
+    ]
+  },
+  "sql-062": {
+    "columns": [
+      "address_count"
+    ],
+    "result_hash": "28cb03b06c288e88c6a880eeba293bf9c9bb9fa586128586459a486a511f832f",
+    "row_count": 1,
+    "rows": [
+      [
+        "1"
+      ]
+    ]
+  },
+  "sql-063": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "2627df6fd92183fe5eb3f09a2e1dd4f327e6eda710fd8683eaffcfffcf7a2862",
+    "row_count": 1,
+    "rows": [
+      [
+        "2568"
+      ]
+    ]
+  },
+  "sql-064": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "1cd08b0ac2ac86fc25eae36796127c50526d9c4bcff1e7c43de4fd932194964d",
+    "row_count": 1,
+    "rows": [
+      [
+        "2154"
+      ]
+    ]
+  },
+  "sql-065": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "80f5105e495b5fdde7c2a68606125a9e5b4407182f0dc6ce7c2ef8e82a6b343b",
+    "row_count": 1,
+    "rows": [
+      [
+        "19352"
+      ]
+    ]
+  },
+  "sql-066": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "e6ace00f46dd3d015932f123b6a79433b4cce7329240589323cfefcc06e9021e",
+    "row_count": 1,
+    "rows": [
+      [
+        "2355"
+      ]
+    ]
+  },
+  "sql-067": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "4e9c1830fdd7b2468e2a98dc5b2c344bedf95921aa0dd47939179e272c511aa6",
+    "row_count": 1,
+    "rows": [
+      [
+        "370"
+      ]
+    ]
+  },
+  "sql-068": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "4e9c1830fdd7b2468e2a98dc5b2c344bedf95921aa0dd47939179e272c511aa6",
+    "row_count": 1,
+    "rows": [
+      [
+        "370"
+      ]
+    ]
+  },
+  "sql-069": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "dad43864faa1ad7cfd4eb123539c70097f98aa994bba269d42d595508a663df1",
+    "row_count": 1,
+    "rows": [
+      [
+        "540"
+      ]
+    ]
+  },
+  "sql-070": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "dad43864faa1ad7cfd4eb123539c70097f98aa994bba269d42d595508a663df1",
+    "row_count": 1,
+    "rows": [
+      [
+        "540"
+      ]
+    ]
+  },
+  "sql-071": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "cf7dc7dcc81629747a300940f39f26e858258400bcce50281c59a3c7560a1184",
+    "row_count": 1,
+    "rows": [
+      [
+        "440"
+      ]
+    ]
+  },
+  "sql-072": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "cf7dc7dcc81629747a300940f39f26e858258400bcce50281c59a3c7560a1184",
+    "row_count": 1,
+    "rows": [
+      [
+        "440"
+      ]
+    ]
+  },
+  "sql-073": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "13a299db68f90cdd5a98db31e45036578c63fc7afe90f543b67f00be64d0157f",
+    "row_count": 1,
+    "rows": [
+      [
+        "40"
+      ]
+    ]
+  },
+  "sql-074": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "13a299db68f90cdd5a98db31e45036578c63fc7afe90f543b67f00be64d0157f",
+    "row_count": 1,
+    "rows": [
+      [
+        "40"
+      ]
+    ]
+  },
+  "sql-075": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "e46ec22e20124f18b05e46ad00282844938e1240c4b3a1c3f0c480dd76f8792a",
+    "row_count": 1,
+    "rows": [
+      [
+        "884"
+      ]
+    ]
+  },
+  "sql-076": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "7228a543c09de9aac845ca3c5474501519a5113944cebb72fa21e8e36aa1f892",
+    "row_count": 1,
+    "rows": [
+      [
+        "612"
+      ]
+    ]
+  },
+  "sql-077": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "91d6039a01f57163ec02db197e5481ffc170187e262006fa833b26f0cc064633",
+    "row_count": 1,
+    "rows": [
+      [
+        "0"
+      ]
+    ]
+  },
+  "sql-078": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "91d6039a01f57163ec02db197e5481ffc170187e262006fa833b26f0cc064633",
+    "row_count": 1,
+    "rows": [
+      [
+        "0"
+      ]
+    ]
+  },
+  "sql-079": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "e28ec327e9d021fb8ff4d83689b88a845c118e52ff5199d325c07b199f7c49ee",
+    "row_count": 1,
+    "rows": [
+      [
+        "1515"
+      ]
+    ]
+  },
+  "sql-080": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "42a9e013c5102de680bc12b03dae979c4363a574e75d0657f120e7afdc10cb45",
+    "row_count": 1,
+    "rows": [
+      [
+        "1510"
+      ]
+    ]
+  },
+  "sql-081": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "b38f258a2d27632f262d645f719b57c69833e9c763466891666f4e4d61631b84",
+    "row_count": 1,
+    "rows": [
+      [
+        "2351"
+      ]
+    ]
+  },
+  "sql-082": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "ccc898508662ee700b9a0c66353f41e9231fb40d5c189beaad47b1ae47c4bef1",
+    "row_count": 1,
+    "rows": [
+      [
+        "2278"
+      ]
+    ]
+  },
+  "sql-083": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "91caaba40a1353e178d387d51d1c3120f30da8f524ded75540882a3ddbbd5c95",
+    "row_count": 1,
+    "rows": [
+      [
+        "1587"
+      ]
+    ]
+  },
+  "sql-084": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "591f451dd287f06951d8bc16d13f21636298ccc5738d90f70b92281dac051e05",
+    "row_count": 1,
+    "rows": [
+      [
+        "1580"
+      ]
+    ]
+  },
+  "sql-085": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "47b3b2cb3608dba415e7ef19cd0d3bcc1404416cef032cb4efed185b1f93ff4b",
+    "row_count": 1,
+    "rows": [
+      [
+        "2297"
+      ]
+    ]
+  },
+  "sql-086": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "dc92e0c22d9bd59eb38a4c54bb48d4a41597aeee599b165ba3ddee377d78e35d",
+    "row_count": 1,
+    "rows": [
+      [
+        "770"
+      ]
+    ]
+  },
+  "sql-087": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "daa5ecbd6ec4d3ae1774f7716e63854a62bf7a88e20a681abb9cf015e6ed77ca",
+    "row_count": 1,
+    "rows": [
+      [
+        "814"
+      ]
+    ]
+  },
+  "sql-088": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "daa5ecbd6ec4d3ae1774f7716e63854a62bf7a88e20a681abb9cf015e6ed77ca",
+    "row_count": 1,
+    "rows": [
+      [
+        "814"
+      ]
+    ]
+  },
+  "sql-089": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "afba61b8d9bc4e0e3b12cf0618b72c6a4a71b0d4ea3aa0705b1e6317b88ca056",
+    "row_count": 1,
+    "rows": [
+      [
+        "1509"
+      ]
+    ]
+  },
+  "sql-090": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "383c4feda95334942660010dca97f0275be0d9d7312a54163d359879f50c2f91",
+    "row_count": 1,
+    "rows": [
+      [
+        "771"
+      ]
+    ]
+  },
+  "sql-091": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "0abe25b49165cb4f21876c87a4d55214ead4962ccf0e6b4ece87624d03b29f5c",
+    "row_count": 1,
+    "rows": [
+      [
+        "798"
+      ]
+    ]
+  },
+  "sql-092": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "6a31b1a040097c177475b6e0b3b14166b479cc090b1a95eaf7f71e6223d749f0",
+    "row_count": 1,
+    "rows": [
+      [
+        "758"
+      ]
+    ]
+  },
+  "sql-093": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "80f5105e495b5fdde7c2a68606125a9e5b4407182f0dc6ce7c2ef8e82a6b343b",
+    "row_count": 1,
+    "rows": [
+      [
+        "19352"
+      ]
+    ]
+  },
+  "sql-094": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "075733627a1646d0d9e21fe009dd29d41abcc734fbaea6260e1d1ff92ea934e7",
+    "row_count": 1,
+    "rows": [
+      [
+        "4276"
+      ]
+    ]
+  },
+  "sql-095": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "e6ace00f46dd3d015932f123b6a79433b4cce7329240589323cfefcc06e9021e",
+    "row_count": 1,
+    "rows": [
+      [
+        "2355"
+      ]
+    ]
+  },
+  "sql-096": {
+    "columns": [
+      "transaction_count"
+    ],
+    "result_hash": "16c845d73760ef2c6a85b642b321af98606242ad17f93d9133560dd81b5af603",
+    "row_count": 1,
+    "rows": [
+      [
+        "4722"
+      ]
+    ]
+  },
+  "sql-097": {
+    "columns": [
+      "application_count"
+    ],
+    "result_hash": "3912a1d67a34110e64fafba35d047a5c5a25d02720a2a3951311518803e6fc47",
+    "row_count": 1,
+    "rows": [
+      [
+        "4"
+      ]
+    ]
+  },
+  "sql-098": {
+    "columns": [
+      "application_count"
+    ],
+    "result_hash": "d9220edbfa6b330ba1ba2ca1591e5896c08a18a550087d50361f921c798d346f",
+    "row_count": 1,
+    "rows": [
+      [
+        "19"
+      ]
+    ]
+  },
+  "sql-099": {
+    "columns": [
+      "application_count"
+    ],
+    "result_hash": "d9220edbfa6b330ba1ba2ca1591e5896c08a18a550087d50361f921c798d346f",
+    "row_count": 1,
+    "rows": [
+      [
+        "19"
+      ]
+    ]
+  },
+  "sql-100": {
+    "columns": [
+      "application_count"
+    ],
+    "result_hash": "3af5d6e7f9476d9d4e87dbae192b638574daaf75257b5695e32c15e9d696ef66",
+    "row_count": 1,
+    "rows": [
+      [
+        "6"
+      ]
+    ]
+  },
+  "sql-101": {
+    "columns": [
+      "application_count"
+    ],
+    "result_hash": "3af5d6e7f9476d9d4e87dbae192b638574daaf75257b5695e32c15e9d696ef66",
+    "row_count": 1,
+    "rows": [
+      [
+        "6"
+      ]
+    ]
+  },
+  "sql-102": {
+    "columns": [
+      "application_count"
+    ],
+    "result_hash": "4079e4af87d7d813c698db35d58eab6fd13988b0ab8eeb87523f8eccae2d2e98",
+    "row_count": 1,
+    "rows": [
+      [
+        "3"
+      ]
+    ]
+  },
+  "sql-103": {
+    "columns": [
+      "application_count"
+    ],
+    "result_hash": "91d6039a01f57163ec02db197e5481ffc170187e262006fa833b26f0cc064633",
+    "row_count": 1,
+    "rows": [
+      [
+        "0"
+      ]
+    ]
+  },
+  "sql-104": {
+    "columns": [
+      "payment_count"
+    ],
+    "result_hash": "2627df6fd92183fe5eb3f09a2e1dd4f327e6eda710fd8683eaffcfffcf7a2862",
+    "row_count": 1,
+    "rows": [
+      [
+        "2568"
+      ]
+    ]
+  },
+  "sql-105": {
+    "columns": [
+      "payment_count"
+    ],
+    "result_hash": "e6ace00f46dd3d015932f123b6a79433b4cce7329240589323cfefcc06e9021e",
+    "row_count": 1,
+    "rows": [
+      [
+        "2355"
+      ]
+    ]
+  },
+  "sql-106": {
+    "columns": [
+      "payment_count"
+    ],
+    "result_hash": "4e9c1830fdd7b2468e2a98dc5b2c344bedf95921aa0dd47939179e272c511aa6",
+    "row_count": 1,
+    "rows": [
+      [
+        "370"
+      ]
+    ]
+  },
+  "sql-107": {
+    "columns": [
+      "payment_count"
+    ],
+    "result_hash": "dad43864faa1ad7cfd4eb123539c70097f98aa994bba269d42d595508a663df1",
+    "row_count": 1,
+    "rows": [
+      [
+        "540"
+      ]
+    ]
+  },
+  "sql-108": {
+    "columns": [
+      "payment_count"
+    ],
+    "result_hash": "cf7dc7dcc81629747a300940f39f26e858258400bcce50281c59a3c7560a1184",
+    "row_count": 1,
+    "rows": [
+      [
+        "440"
+      ]
+    ]
+  },
+  "sql-109": {
+    "columns": [
+      "payment_count"
+    ],
+    "result_hash": "13a299db68f90cdd5a98db31e45036578c63fc7afe90f543b67f00be64d0157f",
+    "row_count": 1,
+    "rows": [
+      [
+        "40"
+      ]
+    ]
+  },
+  "sql-110": {
+    "columns": [
+      "payment_count"
+    ],
+    "result_hash": "1cd08b0ac2ac86fc25eae36796127c50526d9c4bcff1e7c43de4fd932194964d",
+    "row_count": 1,
+    "rows": [
+      [
+        "2154"
+      ]
+    ]
+  },
+  "sql-111": {
+    "columns": [
+      "case_count"
+    ],
+    "result_hash": "0555debc8a6534944b0c566bdb92c2b72a14a9b1564b8e9920191f65e049ce4a",
+    "row_count": 1,
+    "rows": [
+      [
+        "2"
+      ]
+    ]
+  },
+  "sql-112": {
+    "columns": [
+      "case_count"
+    ],
+    "result_hash": "3912a1d67a34110e64fafba35d047a5c5a25d02720a2a3951311518803e6fc47",
+    "row_count": 1,
+    "rows": [
+      [
+        "4"
+      ]
+    ]
+  },
+  "sql-113": {
+    "columns": [
+      "case_count"
+    ],
+    "result_hash": "4079e4af87d7d813c698db35d58eab6fd13988b0ab8eeb87523f8eccae2d2e98",
+    "row_count": 1,
+    "rows": [
+      [
+        "3"
+      ]
+    ]
+  },
+  "sql-114": {
+    "columns": [
+      "case_count"
+    ],
+    "result_hash": "0555debc8a6534944b0c566bdb92c2b72a14a9b1564b8e9920191f65e049ce4a",
+    "row_count": 1,
+    "rows": [
+      [
+        "2"
+      ]
+    ]
+  },
+  "sql-115": {
+    "columns": [
+      "case_count"
+    ],
+    "result_hash": "91d6039a01f57163ec02db197e5481ffc170187e262006fa833b26f0cc064633",
+    "row_count": 1,
+    "rows": [
+      [
+        "0"
+      ]
+    ]
+  },
+  "sql-116": {
+    "columns": [
+      "policy_count"
+    ],
+    "result_hash": "187d5a0656b543825419abcbdedd529686c71c055fc7efecc4f47cc51c6bf1c0",
+    "row_count": 1,
+    "rows": [
+      [
+        "14"
+      ]
+    ]
+  },
+  "sql-117": {
+    "columns": [
+      "policy_count"
+    ],
+    "result_hash": "dfece6a4d63315010fed9a2876fbd8b5b508bf7db1ae48fc84d401a56c8af8f0",
+    "row_count": 1,
+    "rows": [
+      [
+        "12"
+      ]
+    ]
+  },
+  "sql-118": {
+    "columns": [
+      "policy_count"
+    ],
+    "result_hash": "6fd93f706bb5fdabca59b7e431f5825913b43bcf192a5ff7ee061c8e9874a6bf",
+    "row_count": 1,
+    "rows": [
+      [
+        "9"
+      ]
+    ]
+  },
+  "sql-119": {
+    "columns": [
+      "policy_count"
+    ],
+    "result_hash": "3623a2e9858c067d563fa6b3354b7a7045038331fe0d34a8c4ff773aa932df16",
+    "row_count": 1,
+    "rows": [
+      [
+        "10"
+      ]
+    ]
+  }
+}

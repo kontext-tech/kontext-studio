@@ -1,0 +1,35 @@
+# Evaluating data agents
+
+The evaluation bundle lives under `tools/banking-data/eval/` and is separate from
+the agent-visible dataset.
+
+## Tracks
+
+- **Track A — SQL and semantic correctness:** `eval/questions.jsonl` contains 119
+  deterministic SQL questions across customer, account, transaction, payment,
+  application, hardship, insurance, geography, consent, complaint, and reconciliation
+  domains.
+- **Track B — Python deterministic analytics:** `eval/python/tasks.jsonl` contains 30
+  descriptive tasks with reference SQL/expected scalar outputs and tolerances.
+- **Track C — Predictive modeling:** task catalog, cutoff splits, baselines, and
+  withheld-label contracts are planned for the modeling evaluation phase.
+
+## Running the SQL baseline
+
+```bash
+uv run python -m banking_data run-sql-eval \
+  --database /tmp/banking-smoke.duckdb \
+  --questions tools/banking-data/eval/questions.jsonl \
+  --expected tools/banking-data/eval/expected/smoke-20261130.json
+```
+
+The runner executes each reference query read-only and compares canonical result
+hashes. Expected smoke results are committed under `eval/expected/`.
+
+## Metrics
+
+The focused ADK-inspired metric set prioritizes deterministic correctness, numeric
+grounding, definition/method adherence, safety/privacy, and reproducibility. Efficiency
+is informational only. Phase 4 ships single-turn SQL/Python task packs; scripted
+multi-turn scenarios and LLM user simulation are later extensions. Held-out test
+labels and expected answers must never be published in the reference docs.

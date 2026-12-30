@@ -127,6 +127,7 @@ export const developerGroups = [
    { id: "ai", label: "AI architecture" },
    { id: "notebook", label: "Notebook" },
    { id: "concepts", label: "Concepts" },
+   { id: "reference-datasets", label: "Reference datasets" },
    { id: "workflows", label: "Repository workflows" }
 ];
 
@@ -274,6 +275,51 @@ export const developerDocs = [
          "Claims, project roles, feature gates, and the permission map.",
       group: "concepts",
       order: 2
+   },
+   {
+      source: "reference/banking-dataset/overview.md",
+      route: "develop/reference/banking-dataset/overview",
+      title: "Banking reference dataset",
+      description:
+         "Synthetic Australian banking dataset, profiles, scope, and quick start.",
+      group: "reference-datasets",
+      order: 1
+   },
+   {
+      source: "reference/banking-dataset/schema.md",
+      route: "develop/reference/banking-dataset/schema",
+      title: "Banking dataset schema",
+      description:
+         "DuckDB schema domains, tables, conventions, and reference data.",
+      group: "reference-datasets",
+      order: 2
+   },
+   {
+      source: "reference/banking-dataset/generation.md",
+      route: "develop/reference/banking-dataset/generation",
+      title: "Generating the banking dataset",
+      description:
+         "Deterministic generation, validation gates, and CI shape.",
+      group: "reference-datasets",
+      order: 3
+   },
+   {
+      source: "reference/banking-dataset/calibration.md",
+      route: "develop/reference/banking-dataset/calibration",
+      title: "Banking calibration and realism",
+      description:
+         "Calibration targets, provenance, tiers, and scope boundaries.",
+      group: "reference-datasets",
+      order: 4
+   },
+   {
+      source: "reference/banking-dataset/evaluation.md",
+      route: "develop/reference/banking-dataset/evaluation",
+      title: "Evaluating data agents on banking data",
+      description:
+         "SQL and Python evaluation packs, runner commands, and metric scope.",
+      group: "reference-datasets",
+      order: 5
    }
 ];
 

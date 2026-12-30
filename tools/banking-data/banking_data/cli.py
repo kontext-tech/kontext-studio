@@ -10,10 +10,13 @@ from pathlib import Path
 import duckdb
 
 from .calibration import CALIBRATION_DIR, load_calibration
+from .eval_pack import DEFAULT_EVAL_DIR, build_sql_questions, write_pack
+from .eval_runner import run_sql_pack
 from .exports import export_csv
 from .generator import generate_dataset
 from .manifest import build_manifest, write_manifest
 from .profiles import DEFAULT_AS_OF, DEFAULT_SEED, get_profile
+from .python_eval_pack import build_python_tasks, write_python_pack
 from .reference import REFERENCE_DIR, load_reference
 from .schema import SCHEMA_VERSION, apply_schema
 from .validation import validate_dataset
@@ -42,6 +45,21 @@ def _build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--export-dir", type=Path, default=None)
     generate.add_argument("--reference-dir", type=Path, default=REFERENCE_DIR)
     generate.add_argument("--calibration-dir", type=Path, default=CALIBRATION_DIR)
+
+    build_eval = subcommands.add_parser(
+        "build-eval",
+        help="Write the deterministic SQL evaluation question pack.",
+    )
+    build_eval.add_argument("--out-dir", type=Path, default=DEFAULT_EVAL_DIR)
+
+    run_eval = subcommands.add_parser(
+        "run-sql-eval",
+        help="Execute the SQL evaluation pack against a DuckDB dataset.",
+    )
+    run_eval.add_argument("--database", type=Path, required=True)
+    run_eval.add_argument("--questions", type=Path, default=DEFAULT_EVAL_DIR / "questions.jsonl")
+    run_eval.add_argument("--expected", type=Path, default=None)
+    run_eval.add_argument("--write-expected", type=Path, default=None)
     return parser
 
 
@@ -135,6 +153,40 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "generate":
         return _run_generate(args)
+    if args.command == "build-eval":
+        path = write_pack(args.out_dir)
+        python_path = write_python_pack(args.out_dir / "python")
+        print(
+            json.dumps(
+                {
+                    "questions": str(path),
+                    "count": len(build_sql_questions()),
+                    "python_tasks": str(python_path),
+                    "python_count": len(build_python_tasks()),
+                },
+                indent=2,
+            )
+        )
+        return 0
+    if args.command == "run-sql-eval":
+        outcome = run_sql_pack(
+            args.database,
+            args.questions,
+            expected_path=args.expected,
+            write_expected=args.write_expected,
+        )
+        print(
+            json.dumps(
+                {
+                    "questions": outcome["questions"],
+                    "passed": outcome["passed"],
+                    "failures": outcome["failures"],
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0 if not outcome["failures"] else 1
     raise AssertionError(f"unknown command: {args.command}")
 
 

@@ -1,0 +1,50 @@
+# Banking reference dataset
+
+The banking reference dataset is a synthetic Australian banking dataset used for
+documentation artifacts and data-agent evaluation. It is generated deterministically
+from a seed and a frozen as-of date, with a DuckDB database as the canonical store.
+It is not a real bank dataset and contains no real customer records.
+
+## Profiles
+
+| Profile | Purpose | Customers | History |
+| --- | --- | --- | --- |
+| `smoke` | Fast CI, generator tests, docs smoke | 300 | 12 months |
+| `standard` | Main docs, agent evaluation, calibration, modeling | 25,000 | 60 months |
+
+The default as-of date is `2026-11-30` and the geography edition is ABS ASGS
+Edition 4 (2026).
+
+## What is included
+
+- Parties, personal and organisation customers, addresses, contacts, relationships.
+- ASGS SA1/SA2/SA3 geography, branches, products, rates, fees, features, and eligibility.
+- Accounts and subtypes: transaction/savings, term deposits, credit cards, personal
+  loans, home loans, business loans, and overdrafts, with rates, limits, cards,
+  statements, repayment schedules/allocations, and offset links.
+- Payments, scheduled payments, direct debits, payees, transactions, merchants, and
+  daily/monthly balances.
+- Applications, assessments, offers, collateral, valuations, security interests, and
+  guarantees.
+- Hardship cases, assessments, arrangements, and events.
+- Insurance policies, covered parties, and claims.
+- Complaints, transaction disputes, consents/account sharing, and instalment plans.
+
+## Quick start
+
+```bash
+uv run python -m banking_data validate-reference
+uv run python -m banking_data generate \
+  --profile smoke --seed 20261130 \
+  --out /tmp/banking-smoke.duckdb
+```
+
+The CLI must be run from `tools/banking-data`, or with
+`PYTHONPATH=tools/banking-data`.
+
+## Limitations
+
+The dataset is synthetic. Calibration targets are ranges derived from public
+aggregates and synthetic seed catalogs, not a claim of exact real-bank replication.
+The postcode crosswalk is currently a documented synthetic fixture, and the
+`standard` profile scale path has not yet been benchmarked for full generation.
