@@ -4,8 +4,8 @@
  * The primary dataset is Chinook 1.4.5, vendored under `fixtures/chinook/`
  * (MIT, see the LICENSE there): CSV exports for Files, the SQLite connection
  * for Data Sources, and notebooks built from real aggregates. A second catalog
- * connection exposes the generated banking reference DuckDB for data-source
- * examples.
+ * connection exposes the generated synthetic banking test dataset DuckDB for
+ * data-source examples.
  *
  * Files whose content is generated at seed time declare an `sql` query; the
  * others carry `content` directly.
@@ -50,9 +50,9 @@ export const catalogFixture = {
 };
 
 export const bankingCatalogFixture = {
-   displayName: "Banking reference dataset",
+   displayName: "Synthetic Banking Test Dataset",
    description:
-      "Synthetic Australian banking reference dataset generated as a DuckDB database.",
+      "Deterministic synthetic banking test dataset for documentation and evaluation, stored as DuckDB.",
    providerKind: "duckdb_external",
    connectionKind: "external",
    sourceCategory: "sql",

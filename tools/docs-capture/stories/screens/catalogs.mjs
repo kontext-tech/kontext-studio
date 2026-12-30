@@ -1,7 +1,7 @@
 /**
  * Screen: project data sources.
  *
- * The fixtures seed and sync Chinook SQLite and the banking reference DuckDB.
+ * The fixtures seed and sync Chinook SQLite and the synthetic banking test dataset DuckDB.
  * The story scopes actions to the Chinook card so it stays independent of the
  * catalog connection order. The dialog is opened and captured but never
  * submitted, so the screenshot cannot create a duplicate.

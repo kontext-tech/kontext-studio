@@ -3,8 +3,8 @@
  *
  * Runs after `POST /host/setup` and before any `configured` story. The primary
  * dataset is Chinook: a real SQLite database plus CSV exports of its tables. A
- * generated banking reference DuckDB is also registered as a second catalog
- * data source.
+ * generated synthetic banking test dataset DuckDB is also registered as a
+ * second catalog data source.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -142,7 +142,7 @@ function prepareFixtureData(server) {
          "run",
          "python",
          "-m",
-         "banking_data",
+         "banking_test_data",
          "generate",
          "--profile",
          "smoke",
@@ -155,7 +155,7 @@ function prepareFixtureData(server) {
          cwd: repoRoot,
          env: {
             ...process.env,
-            PYTHONPATH: path.join(repoRoot, "tools", "banking-data")
+            PYTHONPATH: path.join(repoRoot, "tools", "banking-test-data")
          },
          stdio: "inherit"
       }
