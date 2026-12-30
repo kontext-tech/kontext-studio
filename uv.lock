@@ -1227,7 +1227,7 @@ wheels = [
 
 [[package]]
 name = "kontext-account"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-account" }
 dependencies = [
     { name = "kontext-common" },
@@ -1250,7 +1250,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-agentic"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-agentic" }
 dependencies = [
     { name = "docstring-parser" },
@@ -1285,7 +1285,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-api"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-api" }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
@@ -1342,7 +1342,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-auth"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-auth" }
 dependencies = [
     { name = "httpx" },
@@ -1361,7 +1361,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-catalog"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-catalog" }
 dependencies = [
     { name = "duckdb" },
@@ -1414,7 +1414,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-common"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-common" }
 dependencies = [
     { name = "kontext-schema" },
@@ -1433,7 +1433,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-data"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-data" }
 dependencies = [
     { name = "kontext-common" },
@@ -1452,7 +1452,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-engine"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-engine" }
 dependencies = [
     { name = "duckdb" },
@@ -1485,7 +1485,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-file"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-file" }
 dependencies = [
     { name = "kontext-auth" },
@@ -1514,7 +1514,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-job"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-job" }
 dependencies = [
     { name = "duckdb" },
@@ -1549,7 +1549,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-kernel"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-kernel" }
 dependencies = [
     { name = "kontext-common" },
@@ -1560,7 +1560,7 @@ requires-dist = [{ name = "kontext-common", editable = "py/kontext-common" }]
 
 [[package]]
 name = "kontext-llm"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-llm" }
 dependencies = [
     { name = "anthropic" },
@@ -1592,7 +1592,7 @@ provides-extras = ["gemini", "bedrock"]
 
 [[package]]
 name = "kontext-map-data"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-map-data" }
 dependencies = [
     { name = "pyproj" },
@@ -1607,7 +1607,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-okf"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-okf" }
 dependencies = [
     { name = "kontext-common" },
@@ -1624,7 +1624,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-project"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-project" }
 dependencies = [
     { name = "kontext-account" },
@@ -1653,7 +1653,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-query"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-query" }
 dependencies = [
     { name = "kontext-auth" },
@@ -1678,7 +1678,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-runtime"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-runtime" }
 dependencies = [
     { name = "kontext-account" },
@@ -1721,7 +1721,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-schema"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-schema" }
 dependencies = [
     { name = "pydantic" },
@@ -1732,7 +1732,7 @@ requires-dist = [{ name = "pydantic", specifier = ">=2.14.4,<3.0.0" }]
 
 [[package]]
 name = "kontext-storage"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-storage" }
 dependencies = [
     { name = "kontext-common" },
@@ -1747,7 +1747,7 @@ requires-dist = [
 
 [[package]]
 name = "kontext-studio"
-version = "0.271.0"
+version = "0.271.1"
 source = { editable = "py/kontext-studio" }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },

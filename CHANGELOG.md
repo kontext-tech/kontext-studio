@@ -1,3 +1,10 @@
+## ts-packages-v0.271.1 (2026-12-30)
+
+### Fix
+
+- **sample-data**: select dataset profile for sample project (#165)
+- **banking-test-data**: resolve dataset version without importing tooling (#164)
+
 ## ts-packages-v0.271.0 (2026-12-30)
 
 ### Feat
