@@ -92,10 +92,11 @@ project once per installation/profile with:
 - a guided overview notebook and README,
 - sample OKF concepts describing customers, accounts, and available balance.
 
-Sample project creation uses the selected dataset profile: `smoke` when bundled
-or installed, or `standard` after it has been downloaded. The Settings UI
-disables profiles that are not available; the CLI accepts an explicit profile
-with `kontext sample restore --profile standard`. The project contains one
+First-run seeding prefers the bundled `smoke` dataset and falls back to an
+installed `smoke` or `standard` profile when the bundle is unavailable. In
+**Settings → Sample Data**, choose the dataset profile explicitly; unavailable
+profiles are disabled. The CLI accepts an explicit profile with
+`kontext sample restore --profile standard`. The project contains one
 read-only catalog for the chosen profile; downloading `standard` is independent
 and does not add a second catalog to an existing sample project.
 

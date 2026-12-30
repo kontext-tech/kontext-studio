@@ -72,19 +72,26 @@ const SampleDataSection = () => {
          status && (status.installed || (profile === "smoke" && status.bundled))
       );
    };
-   const defaultProfile: DatasetProfile | null =
-      settings?.sampleProjectProfile &&
-      isProfileAvailable(settings.sampleProjectProfile)
-         ? settings.sampleProjectProfile
-         : isProfileAvailable("smoke")
-           ? "smoke"
-           : isProfileAvailable("standard")
-             ? "standard"
-             : null;
+   const defaultProfile = (): DatasetProfile | null => {
+      if (
+         settings?.sampleProjectProfile &&
+         isProfileAvailable(settings.sampleProjectProfile)
+      ) {
+         return settings.sampleProjectProfile;
+      }
+      if (isProfileAvailable("smoke")) {
+         return "smoke";
+      }
+      if (isProfileAvailable("standard")) {
+         return "standard";
+      }
+      return null;
+   };
+   const preferredProfile = defaultProfile();
    const selectedProfile =
       selectedProfileChoice && isProfileAvailable(selectedProfileChoice)
          ? selectedProfileChoice
-         : defaultProfile;
+         : preferredProfile;
    const profileOptions = (["smoke", "standard"] as const).map((profile) => ({
       label: t(`sampleData.profiles.${profile}.title`),
       value: profile,

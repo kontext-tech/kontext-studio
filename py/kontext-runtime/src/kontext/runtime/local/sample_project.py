@@ -164,9 +164,7 @@ def dataset_release_base_url(version: str | None = None) -> str:
     )
 
 
-def _sample_dataset_source(dataset_path: Path | None = None) -> Path | None:
-    if dataset_path is not None:
-        return dataset_path
+def _sample_dataset_source() -> Path | None:
     override = os.getenv(SAMPLE_DATASET_ENV)
     if override:
         return Path(override).expanduser()
@@ -186,8 +184,6 @@ def _sample_dataset_plan(
     installed profile is used in place. An explicit ``dataset_profile`` never
     falls back to another profile.
     """
-    if dataset_profile is not None and dataset_profile not in SUPPORTED_DATASET_PROFILES:
-        raise ValueError(f"Unsupported dataset profile: {dataset_profile}")
     if dataset_path is not None:
         if not dataset_path.is_file():
             return None
