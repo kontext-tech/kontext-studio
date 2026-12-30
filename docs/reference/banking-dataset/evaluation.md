@@ -11,8 +11,13 @@ the agent-visible dataset.
   domains.
 - **Track B — Python deterministic analytics:** `eval/python/tasks.jsonl` contains 30
   descriptive tasks with reference SQL/expected scalar outputs and tolerances.
-- **Track C — Predictive modeling:** task catalog, cutoff splits, baselines, and
-  withheld-label contracts are planned for the modeling evaluation phase.
+- **Track C — Predictive modeling:** `eval/modeling/tasks.jsonl` defines hardship
+  onset, 90+ days-past-due risk, and card-spend forecast tasks; `splits/` records
+  feature cutoffs and label horizons, and `baselines/` records baseline/threshold
+  policy. Snapshots are built with `build-modeling-snapshot`; testing snapshots
+  exclude hardship labels, while training snapshots include labels only through the
+  train horizon. Classification and regression metrics are implemented in
+  `banking_data.modeling_eval`.
 
 ## Running the SQL baseline
 

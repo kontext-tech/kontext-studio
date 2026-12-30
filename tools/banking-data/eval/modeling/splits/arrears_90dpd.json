@@ -1,0 +1,13 @@
+{
+  "split_id": "arrears_90dpd",
+  "task_id": "model-arrears-90dpd",
+  "temporal": {
+    "train_feature_cutoff": "2025-05-31",
+    "train_label_horizon": "2025-11-30",
+    "test_feature_cutoff": "2026-05-31",
+    "test_label_horizon": "2026-11-30"
+  },
+  "group_key": "account_id",
+  "feature_policy": "Features use balances, schedules, and transactions observed at or before each feature cutoff; future days-past-due fields are excluded.",
+  "label_policy": "Labels are 90+ days-past-due events in the forward label horizon; test labels are withheld from the agent snapshot."
+}

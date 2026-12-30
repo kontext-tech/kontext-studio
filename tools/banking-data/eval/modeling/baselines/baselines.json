@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0.0",
+  "model-hardship-onset": {
+    "baselines": ["dummy", "logistic_regression", "gradient_boosted_tree"],
+    "thresholds": {"relative_to_baseline": true, "auroc_min": 0.65, "brier_max": null},
+    "status": "pending_standard_run"
+  },
+  "model-arrears-90dpd": {
+    "baselines": ["dummy", "logistic_regression", "gradient_boosted_tree"],
+    "thresholds": {"relative_to_baseline": true, "auroc_min": 0.65, "brier_max": null},
+    "status": "pending_standard_run"
+  },
+  "model-card-spend-forecast": {
+    "baselines": ["dummy", "linear_regression", "gradient_boosted_tree"],
+    "thresholds": {"relative_to_baseline": true, "mape_max": 0.5},
+    "status": "pending_standard_run"
+  }
+}

@@ -15,6 +15,7 @@ from .eval_runner import run_sql_pack
 from .exports import export_csv
 from .generator import generate_dataset
 from .manifest import build_manifest, write_manifest
+from .modeling_eval import build_snapshot
 from .profiles import DEFAULT_AS_OF, DEFAULT_SEED, get_profile
 from .python_eval_pack import build_python_tasks, write_python_pack
 from .reference import REFERENCE_DIR, load_reference
@@ -60,6 +61,16 @@ def _build_parser() -> argparse.ArgumentParser:
     run_eval.add_argument("--questions", type=Path, default=DEFAULT_EVAL_DIR / "questions.jsonl")
     run_eval.add_argument("--expected", type=Path, default=None)
     run_eval.add_argument("--write-expected", type=Path, default=None)
+
+    snapshot = subcommands.add_parser(
+        "build-modeling-snapshot",
+        help="Build a cutoff-truncated DuckDB snapshot for Track C modeling.",
+    )
+    snapshot.add_argument("--source", type=Path, required=True)
+    snapshot.add_argument("--out", type=Path, required=True)
+    snapshot.add_argument("--cutoff-date", required=True)
+    snapshot.add_argument("--include-labels", action="store_true")
+    snapshot.add_argument("--label-end", default=None)
     return parser
 
 
@@ -187,6 +198,18 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         return 0 if not outcome["failures"] else 1
+    if args.command == "build-modeling-snapshot":
+        counts = build_snapshot(
+            args.source,
+            args.out,
+            args.cutoff_date,
+            include_labels=args.include_labels,
+            label_end=args.label_end,
+        )
+        print(
+            json.dumps({"snapshot": str(args.out), "row_counts": counts}, indent=2, sort_keys=True)
+        )
+        return 0
     raise AssertionError(f"unknown command: {args.command}")
 
 
