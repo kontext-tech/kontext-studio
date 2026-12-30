@@ -69,6 +69,36 @@ WHERE (to_account_id IS NOT NULL AND payee_id IS NOT NULL)
    OR (to_account_id IS NULL AND payee_id IS NULL)
 """
 
+FUNDED_APPLICATIONS = """
+SELECT COUNT(*)
+FROM application
+WHERE status = 'FUNDED' AND resulting_account_id IS NULL
+"""
+
+FUNDED_APPLICATION_LINKS = """
+SELECT COUNT(*)
+FROM application a
+JOIN account ac ON ac.account_id = a.resulting_account_id
+WHERE a.status = 'FUNDED'
+  AND a.application_type <> 'CREDIT_LIMIT_INCREASE'
+  AND (ac.opened_by_application_id IS NULL OR ac.opened_by_application_id <> a.application_id)
+"""
+
+HARDSHIP_ARRANGEMENT_LINKS = """
+SELECT COUNT(*)
+FROM hardship_arrangement a
+LEFT JOIN hardship_account ha
+  ON ha.case_id = a.case_id AND ha.account_id = a.account_id
+WHERE ha.case_id IS NULL
+"""
+
+INSURANCE_POLICY_DOMAIN = """
+SELECT COUNT(*)
+FROM insurance_policy p
+JOIN product pr ON pr.product_id = p.product_id
+WHERE pr.domain <> 'INSURANCE'
+"""
+
 CHECKS: tuple[tuple[str, str], ...] = (
     ("ledger_daily_reconciliation", LEDGER_DAILY_RECONCILIATION),
     ("daily_continuity", DAILY_CONTINUITY),
@@ -78,6 +108,10 @@ CHECKS: tuple[tuple[str, str], ...] = (
     ("payment_destinations", PAYMENT_DESTINATIONS),
     ("paid_schedule_allocations", PAID_SCHEDULE_ALLOCATIONS),
     ("allocation_totals", ALLOCATION_TOTALS),
+    ("funded_applications", FUNDED_APPLICATIONS),
+    ("funded_application_links", FUNDED_APPLICATION_LINKS),
+    ("hardship_arrangement_links", HARDSHIP_ARRANGEMENT_LINKS),
+    ("insurance_policy_domain", INSURANCE_POLICY_DOMAIN),
 )
 
 

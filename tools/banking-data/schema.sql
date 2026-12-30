@@ -516,3 +516,253 @@ CREATE TABLE dataset_metadata (
     key VARCHAR PRIMARY KEY,
     value VARCHAR NOT NULL
 );
+
+-- Phase 2: origination, security, hardship, and insurance.
+
+CREATE TABLE application (
+    application_id VARCHAR PRIMARY KEY,
+    application_type VARCHAR NOT NULL,
+    product_id VARCHAR NOT NULL REFERENCES product(product_id),
+    requested_amount_cents BIGINT,
+    requested_term_months INTEGER,
+    channel VARCHAR,
+    submitted_at TIMESTAMP NOT NULL,
+    status VARCHAR NOT NULL,
+    decision_at TIMESTAMP,
+    approved_amount_cents BIGINT,
+    approved_term_months INTEGER,
+    approved_rate_bps INTEGER,
+    resulting_account_id VARCHAR REFERENCES account(account_id),
+    replaces_account_id VARCHAR REFERENCES account(account_id),
+    source_campaign VARCHAR
+);
+
+CREATE TABLE application_party (
+    application_id VARCHAR NOT NULL REFERENCES application(application_id),
+    party_id VARCHAR NOT NULL REFERENCES party(party_id),
+    role VARCHAR NOT NULL,
+    annual_income_cents BIGINT,
+    other_income_cents BIGINT,
+    assets_cents BIGINT,
+    liabilities_cents BIGINT,
+    dependents_count INTEGER,
+    credit_score INTEGER,
+    is_primary BOOLEAN NOT NULL,
+    PRIMARY KEY (application_id, party_id, role)
+);
+
+CREATE TABLE application_assessment (
+    assessment_id VARCHAR PRIMARY KEY,
+    application_id VARCHAR NOT NULL REFERENCES application(application_id),
+    assessed_at TIMESTAMP NOT NULL,
+    assessment_type VARCHAR NOT NULL,
+    total_income_cents BIGINT NOT NULL,
+    total_expenses_cents BIGINT NOT NULL,
+    existing_debt_cents BIGINT NOT NULL,
+    net_assets_cents BIGINT NOT NULL,
+    serviceability_rate_bps INTEGER,
+    assessed_repayment_cents BIGINT,
+    max_borrowing_cents BIGINT,
+    assessed_lvr_bps INTEGER,
+    dti_bps INTEGER,
+    risk_grade VARCHAR,
+    assessment_outcome VARCHAR NOT NULL,
+    conditions VARCHAR
+);
+
+CREATE TABLE home_loan_application (
+    application_id VARCHAR PRIMARY KEY REFERENCES application(application_id),
+    property_purchase_price_cents BIGINT,
+    deposit_cents BIGINT,
+    loan_purpose VARCHAR,
+    repayment_type VARCHAR,
+    fixed_rate_term_months INTEGER,
+    offset_requested BOOLEAN,
+    stated_lvr_bps INTEGER
+);
+
+CREATE TABLE personal_loan_application (
+    application_id VARCHAR PRIMARY KEY REFERENCES application(application_id),
+    loan_purpose VARCHAR,
+    is_secured BOOLEAN,
+    vehicle_purchase_price_cents BIGINT
+);
+
+CREATE TABLE credit_card_application (
+    application_id VARCHAR PRIMARY KEY REFERENCES application(application_id),
+    requested_limit_cents BIGINT,
+    card_type VARCHAR,
+    rewards_program VARCHAR
+);
+
+CREATE TABLE business_loan_application (
+    application_id VARCHAR PRIMARY KEY REFERENCES application(application_id),
+    business_turnover_cents BIGINT,
+    employee_count INTEGER,
+    loan_purpose VARCHAR,
+    is_secured BOOLEAN
+);
+
+CREATE TABLE application_offer (
+    offer_id VARCHAR PRIMARY KEY,
+    application_id VARCHAR NOT NULL REFERENCES application(application_id),
+    offered_amount_cents BIGINT,
+    offered_term_months INTEGER,
+    interest_rate_bps INTEGER,
+    comparison_rate_bps INTEGER,
+    fees_cents BIGINT,
+    expires_at DATE,
+    accepted_at DATE,
+    status VARCHAR NOT NULL
+);
+
+CREATE TABLE application_event (
+    event_id VARCHAR PRIMARY KEY,
+    application_id VARCHAR NOT NULL REFERENCES application(application_id),
+    event_at TIMESTAMP NOT NULL,
+    event_type VARCHAR NOT NULL,
+    actor_type VARCHAR NOT NULL,
+    notes VARCHAR
+);
+
+CREATE TABLE collateral (
+    collateral_id VARCHAR PRIMARY KEY,
+    collateral_type VARCHAR NOT NULL,
+    property_type VARCHAR,
+    address_id VARCHAR REFERENCES address(address_id),
+    description VARCHAR,
+    purchase_date DATE,
+    purchase_price_cents BIGINT
+);
+
+CREATE TABLE collateral_valuation (
+    valuation_id VARCHAR PRIMARY KEY,
+    collateral_id VARCHAR NOT NULL REFERENCES collateral(collateral_id),
+    valued_at DATE NOT NULL,
+    value_cents BIGINT NOT NULL,
+    valuation_type VARCHAR NOT NULL
+);
+
+CREATE TABLE security_interest (
+    security_id VARCHAR PRIMARY KEY,
+    collateral_id VARCHAR NOT NULL REFERENCES collateral(collateral_id),
+    application_id VARCHAR REFERENCES application(application_id),
+    account_id VARCHAR REFERENCES account(account_id),
+    valuation_id VARCHAR REFERENCES collateral_valuation(valuation_id),
+    security_position VARCHAR NOT NULL,
+    status VARCHAR NOT NULL,
+    created_at DATE NOT NULL,
+    released_at DATE,
+    CHECK (application_id IS NOT NULL OR account_id IS NOT NULL)
+);
+
+CREATE TABLE guarantee (
+    guarantee_id VARCHAR PRIMARY KEY,
+    account_id VARCHAR REFERENCES account(account_id),
+    application_id VARCHAR REFERENCES application(application_id),
+    guarantor_party_id VARCHAR NOT NULL REFERENCES party(party_id),
+    guaranteed_amount_cents BIGINT NOT NULL,
+    guarantee_type VARCHAR NOT NULL,
+    status VARCHAR NOT NULL,
+    created_at DATE NOT NULL,
+    released_at DATE,
+    CHECK (account_id IS NOT NULL OR application_id IS NOT NULL)
+);
+
+CREATE TABLE hardship_case (
+    case_id VARCHAR PRIMARY KEY,
+    customer_id VARCHAR NOT NULL REFERENCES customer(customer_id),
+    opened_at TIMESTAMP NOT NULL,
+    closed_at TIMESTAMP,
+    status VARCHAR NOT NULL,
+    trigger_reason VARCHAR NOT NULL,
+    channel VARCHAR,
+    outcome VARCHAR,
+    assessment_due_at DATE
+);
+
+CREATE TABLE hardship_account (
+    case_id VARCHAR NOT NULL REFERENCES hardship_case(case_id),
+    account_id VARCHAR NOT NULL REFERENCES account(account_id),
+    arrears_at_open_cents BIGINT NOT NULL,
+    outstanding_at_open_cents BIGINT NOT NULL,
+    is_primary BOOLEAN NOT NULL,
+    outcome VARCHAR,
+    PRIMARY KEY (case_id, account_id)
+);
+
+CREATE TABLE hardship_assessment (
+    assessment_id VARCHAR PRIMARY KEY,
+    case_id VARCHAR NOT NULL REFERENCES hardship_case(case_id),
+    assessed_at TIMESTAMP NOT NULL,
+    verified_income_cents BIGINT NOT NULL,
+    verified_expenses_cents BIGINT NOT NULL,
+    available_surplus_cents BIGINT NOT NULL,
+    recommended_action VARCHAR,
+    outcome VARCHAR,
+    reason VARCHAR
+);
+
+CREATE TABLE hardship_arrangement (
+    arrangement_id VARCHAR PRIMARY KEY,
+    case_id VARCHAR NOT NULL REFERENCES hardship_case(case_id),
+    account_id VARCHAR NOT NULL REFERENCES account(account_id),
+    arrangement_type VARCHAR NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE,
+    reduced_payment_cents BIGINT,
+    deferred_amount_cents BIGINT,
+    waived_amount_cents BIGINT,
+    new_term_months INTEGER,
+    override_rate_bps INTEGER,
+    status VARCHAR NOT NULL,
+    created_at TIMESTAMP NOT NULL,
+    ended_at TIMESTAMP,
+    broken_reason VARCHAR
+);
+
+CREATE TABLE hardship_event (
+    event_id VARCHAR PRIMARY KEY,
+    case_id VARCHAR NOT NULL REFERENCES hardship_case(case_id),
+    event_at TIMESTAMP NOT NULL,
+    event_type VARCHAR NOT NULL,
+    notes VARCHAR
+);
+
+CREATE TABLE insurance_policy (
+    policy_id VARCHAR PRIMARY KEY,
+    policy_number VARCHAR NOT NULL,
+    policyholder_party_id VARCHAR NOT NULL REFERENCES party(party_id),
+    product_id VARCHAR NOT NULL REFERENCES product(product_id),
+    policy_type VARCHAR NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    premium_cents BIGINT NOT NULL,
+    premium_frequency VARCHAR NOT NULL,
+    sum_insured_cents BIGINT NOT NULL,
+    excess_cents BIGINT NOT NULL,
+    status VARCHAR NOT NULL,
+    premium_account_id VARCHAR REFERENCES account(account_id),
+    premium_schedule_id VARCHAR REFERENCES scheduled_payment(schedule_id)
+);
+
+CREATE TABLE policy_covered_party (
+    policy_id VARCHAR NOT NULL REFERENCES insurance_policy(policy_id),
+    party_id VARCHAR NOT NULL REFERENCES party(party_id),
+    role VARCHAR NOT NULL,
+    cover_amount_cents BIGINT,
+    PRIMARY KEY (policy_id, party_id, role)
+);
+
+CREATE TABLE insurance_claim (
+    claim_id VARCHAR PRIMARY KEY,
+    policy_id VARCHAR NOT NULL REFERENCES insurance_policy(policy_id),
+    claim_type VARCHAR NOT NULL,
+    event_date DATE NOT NULL,
+    lodged_at DATE NOT NULL,
+    settled_at DATE,
+    status VARCHAR NOT NULL,
+    claimed_amount_cents BIGINT NOT NULL,
+    approved_amount_cents BIGINT,
+    excess_cents BIGINT
+);

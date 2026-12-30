@@ -213,6 +213,7 @@ class DatasetGenerator:
         self.scheduled_payment_legs: list[tuple[Any, ...]] = []
         self.balance_daily: list[tuple[Any, ...]] = []
         self.balance_monthly: list[tuple[Any, ...]] = []
+        self.phase2_rows: dict[str, list[tuple[Any, ...]]] = defaultdict(list)
         self._load_reference_data()
 
     def next_id(self, prefix: str, width: int = 6) -> str:
@@ -271,6 +272,7 @@ class DatasetGenerator:
         self._generate_customers()
         self._generate_accounts()
         self._generate_activity()
+        self._generate_phase2()
         self._insert_all()
         return {
             "profile": self.profile.name,
@@ -280,7 +282,8 @@ class DatasetGenerator:
             "daily_balances": len(self.balance_daily),
             "monthly_balances": len(self.balance_monthly),
             "logical_counts": {
-                key: len(value) for key, value in self.personal_rows.items() if value
+                **{key: len(value) for key, value in self.personal_rows.items() if value},
+                **{key: len(value) for key, value in self.phase2_rows.items() if value},
             },
         }
 
@@ -1506,6 +1509,906 @@ class DatasetGenerator:
                 )
             )
 
+    # ------------------------------------------------------------------ phase 2
+    def _generate_phase2(self) -> None:
+        self._generate_applications()
+        self._generate_hardship()
+        self._generate_insurance()
+
+    def _set_account_opened_by(self, account_id: str, application_id: str) -> None:
+        for index, row in enumerate(self.personal_rows["account"]):
+            if row[0] == account_id:
+                self.personal_rows["account"][index] = (*row[:13], application_id)
+                return
+
+    def _find_account_for_application(
+        self, owner: dict[str, Any], kinds: set[str]
+    ) -> GeneratedAccount | None:
+        candidates = [account for account in owner["accounts"] if account.kind in kinds]
+        return candidates[0] if candidates else None
+
+    def _generate_applications(self) -> None:
+        rng = stream(self.seed, "phase2-applications")
+        count = rng.randint(*self.profile.application_range)
+        type_mix = (
+            ("home_loan", 0.14, {"home_loan"}, "PROD-HL-01", True),
+            ("personal_loan", 0.24, {"personal_loan"}, "PROD-PL-01", True),
+            ("credit_card", 0.30, {"credit_card"}, "PROD-CC-01", True),
+            ("business_loan", 0.10, {"business_loan"}, "PROD-BL-01", False),
+            ("term_deposit", 0.08, {"term_deposit"}, "PROD-TD-12", True),
+            ("overdraft", 0.07, {"overdraft"}, "PROD-OD-01", False),
+            ("credit_limit_increase", 0.07, {"credit_card"}, "PROD-CC-01", True),
+        )
+        choices, weights = zip(*((item[0], item[1]) for item in type_mix), strict=True)
+        mix_by_name = {item[0]: item for item in type_mix}
+        personal_pool = [c for c in self.personal_customers if c["accounts"]]
+        org_pool = [c for c in self.org_customers if c["accounts"]]
+        for index in range(1, count + 1):
+            app_rng = stream(self.seed, "application", index)
+            type_name = app_rng.weighted_choice(choices, weights)
+            _kind, _share, account_kinds, default_product, personal_app = mix_by_name[type_name]
+            pool = personal_pool if personal_app else org_pool
+            if not pool:
+                continue
+            owner = app_rng.choice(pool)
+            candidate = self._find_account_for_application(owner, account_kinds)
+            product_id = candidate.product_id if candidate is not None else default_product
+            status = app_rng.weighted_choice(
+                ["FUNDED", "APPROVED", "DECLINED", "WITHDRAWN", "ASSESSING", "EXPIRED"],
+                [0.32, 0.18, 0.22, 0.10, 0.12, 0.06],
+            )
+            if status == "FUNDED" and candidate is not None:
+                submitted_date = candidate.open_date - timedelta(days=app_rng.randint(5, 35))
+            elif status == "FUNDED":
+                status = "DECLINED"
+                submitted_date = rng_date_between(
+                    app_rng,
+                    self.profile.history_start,
+                    self.profile.as_of_date - timedelta(days=30),
+                )
+            else:
+                submitted_date = rng_date_between(
+                    app_rng,
+                    self.profile.history_start,
+                    self.profile.as_of_date - timedelta(days=30),
+                )
+            submitted_at = datetime.combine(submitted_date, time(app_rng.randint(8, 17), 0))
+            decision_at = None
+            if status not in {"ASSESSING"}:
+                decision_at = submitted_at + timedelta(days=app_rng.randint(1, 20), hours=2)
+            application_id = self.next_id("APP")
+            requested_amount, requested_term, rate_bps, extra = self._application_terms(
+                type_name, app_rng
+            )
+            approved = status in {"FUNDED", "APPROVED"}
+            approved_amount = requested_amount if approved else None
+            approved_term = requested_term if approved else None
+            approved_rate = rate_bps if approved else None
+            resulting_account = candidate.account_id if status == "FUNDED" and candidate else None
+            self.phase2_rows["application"].append(
+                (
+                    application_id,
+                    type_name.upper(),
+                    product_id,
+                    requested_amount,
+                    requested_term,
+                    app_rng.choice(["ONLINE", "BRANCH", "BROKER", "MOBILE", "PHONE"]),
+                    submitted_at,
+                    status,
+                    decision_at,
+                    approved_amount,
+                    approved_term,
+                    approved_rate,
+                    resulting_account,
+                    None,
+                    app_rng.choice(["ORGANIC", "RATE_COMPARE", "REFERRAL", "CAMPAIGN_A"]),
+                )
+            )
+            self._add_application_party(application_id, owner, app_rng, type_name)
+            self._add_application_detail(application_id, type_name, app_rng, extra)
+            self._add_application_assessment(application_id, status, app_rng, extra)
+            if approved:
+                self.phase2_rows["application_offer"].append(
+                    (
+                        self.next_id("OFFER"),
+                        application_id,
+                        requested_amount,
+                        requested_term,
+                        rate_bps,
+                        rate_bps,
+                        app_rng.randint(0, 800),
+                        (decision_at or submitted_at).date() + timedelta(days=14),
+                        (decision_at or submitted_at).date(),
+                        "ACCEPTED" if status == "FUNDED" else "OFFERED",
+                    )
+                )
+            self._add_application_events(application_id, status, submitted_at, decision_at, app_rng)
+            if (
+                status == "FUNDED"
+                and candidate is not None
+                and type_name != "credit_limit_increase"
+            ):
+                self._set_account_opened_by(candidate.account_id, application_id)
+            if status in {"FUNDED", "APPROVED"} and type_name in {
+                "home_loan",
+                "business_loan",
+                "personal_loan",
+            }:
+                self._add_security(
+                    application_id,
+                    owner,
+                    candidate if status == "FUNDED" else None,
+                    app_rng,
+                    type_name,
+                )
+
+    def _application_terms(
+        self, type_name: str, rng: DeterministicRandom
+    ) -> tuple[int, int | None, int, dict[str, Any]]:
+        extra: dict[str, Any] = {}
+        rate = self.product_rate.get(
+            {
+                "home_loan": "PROD-HL-01",
+                "personal_loan": "PROD-PL-01",
+                "credit_card": "PROD-CC-01",
+                "business_loan": "PROD-BL-01",
+                "term_deposit": "PROD-TD-12",
+                "overdraft": "PROD-OD-01",
+                "credit_limit_increase": "PROD-CC-01",
+            }[type_name],
+            ("STANDARD_VARIABLE", 0),
+        )[1]
+        if type_name == "home_loan":
+            price = rng.randint(50_000_000, 180_000_000)
+            deposit = round(price * rng.uniform(0.1, 0.35))
+            extra = {
+                "property_purchase_price_cents": price,
+                "deposit_cents": deposit,
+                "loan_purpose": rng.choice(["OWNER_OCCUPIED", "INVESTMENT"]),
+                "repayment_type": "PRINCIPAL_AND_INTEREST",
+                "fixed_rate_term_months": rng.choice([0, 0, 12, 24]),
+                "offset_requested": rng.random() < 0.5,
+                "stated_lvr_bps": round((price - deposit) / price * 10_000),
+            }
+            return price - deposit, rng.randint(240, 360), rate, extra
+        if type_name == "personal_loan":
+            extra = {
+                "loan_purpose": rng.choice(
+                    ["DEBT_CONSOLIDATION", "VEHICLE", "HOME_IMPROVEMENT", "OTHER"]
+                ),
+                "is_secured": rng.random() < 0.35,
+                "vehicle_purchase_price_cents": rng.randint(1_000_000, 8_000_000),
+            }
+            return rng.randint(500_000, 6_000_000), rng.randint(12, 84), rate, extra
+        if type_name in {"credit_card", "credit_limit_increase"}:
+            extra = {
+                "requested_limit_cents": rng.randint(100_000, 3_000_000),
+                "card_type": rng.choice(["STANDARD", "REWARDS"]),
+                "rewards_program": rng.choice(["NONE", "REWARDS"]),
+            }
+            return extra["requested_limit_cents"], None, rate, extra
+        if type_name == "business_loan":
+            extra = {
+                "business_turnover_cents": rng.randint(50_000_000, 1_000_000_000),
+                "employee_count": rng.randint(1, 120),
+                "loan_purpose": rng.choice(["WORKING_CAPITAL", "EXPANSION", "EQUIPMENT"]),
+                "is_secured": rng.random() < 0.6,
+            }
+            return rng.randint(5_000_000, 50_000_000), rng.randint(12, 120), rate, extra
+        if type_name == "term_deposit":
+            return rng.randint(500_000, 20_000_000), 12, rate, {}
+        extra = {"requested_limit_cents": rng.randint(100_000, 5_000_000)}
+        return extra["requested_limit_cents"], None, rate, extra
+
+    def _add_application_party(
+        self,
+        application_id: str,
+        owner: dict[str, Any],
+        rng: DeterministicRandom,
+        type_name: str,
+    ) -> None:
+        annual_income = rng.randint(5_000_000, 30_000_000)
+        other_income = rng.randint(0, 5_000_000)
+        assets = rng.randint(0, 150_000_000)
+        liabilities = rng.randint(0, 80_000_000)
+        self.phase2_rows["application_party"].append(
+            (
+                application_id,
+                owner["party_id"],
+                "PRIMARY_APPLICANT",
+                annual_income,
+                other_income,
+                assets,
+                liabilities,
+                rng.randint(0, 4),
+                rng.randint(350, 850),
+                True,
+            )
+        )
+        if owner["party_type"] == "ORGANISATION":
+            self.phase2_rows["application_party"].append(
+                (
+                    application_id,
+                    owner["signatory_party_id"],
+                    "DIRECTOR",
+                    None,
+                    None,
+                    None,
+                    None,
+                    0,
+                    None,
+                    False,
+                )
+            )
+        elif (
+            type_name in {"home_loan", "personal_loan"}
+            and rng.random() < 0.3
+            and self.personal_customers
+        ):
+            co_applicant = rng.choice(
+                [c for c in self.personal_customers if c["party_id"] != owner["party_id"]]
+            )
+            self.phase2_rows["application_party"].append(
+                (
+                    application_id,
+                    co_applicant["party_id"],
+                    "CO_APPLICANT",
+                    rng.randint(3_000_000, 20_000_000),
+                    rng.randint(0, 3_000_000),
+                    rng.randint(0, 80_000_000),
+                    rng.randint(0, 40_000_000),
+                    rng.randint(0, 3),
+                    rng.randint(350, 850),
+                    False,
+                )
+            )
+
+    def _add_application_detail(
+        self, application_id: str, type_name: str, rng: DeterministicRandom, extra: dict[str, Any]
+    ) -> None:
+        if type_name == "home_loan":
+            self.phase2_rows["home_loan_application"].append(
+                (
+                    application_id,
+                    extra["property_purchase_price_cents"],
+                    extra["deposit_cents"],
+                    extra["loan_purpose"],
+                    extra["repayment_type"],
+                    extra["fixed_rate_term_months"],
+                    extra["offset_requested"],
+                    extra["stated_lvr_bps"],
+                )
+            )
+        elif type_name == "personal_loan":
+            self.phase2_rows["personal_loan_application"].append(
+                (
+                    application_id,
+                    extra["loan_purpose"],
+                    extra["is_secured"],
+                    extra["vehicle_purchase_price_cents"],
+                )
+            )
+        elif type_name == "credit_card":
+            self.phase2_rows["credit_card_application"].append(
+                (
+                    application_id,
+                    extra["requested_limit_cents"],
+                    extra["card_type"],
+                    extra["rewards_program"],
+                )
+            )
+        elif type_name == "business_loan":
+            self.phase2_rows["business_loan_application"].append(
+                (
+                    application_id,
+                    extra["business_turnover_cents"],
+                    extra["employee_count"],
+                    extra["loan_purpose"],
+                    extra["is_secured"],
+                )
+            )
+
+    def _add_application_assessment(
+        self, application_id: str, status: str, rng: DeterministicRandom, extra: dict[str, Any]
+    ) -> None:
+        if rng.random() < 0.1:
+            return
+        income = rng.randint(6_000_000, 35_000_000)
+        expenses = rng.randint(3_000_000, 22_000_000)
+        debt = rng.randint(0, 80_000_000)
+        outcome = (
+            "APPROVE"
+            if status in {"APPROVED", "FUNDED"}
+            else "DECLINE"
+            if status == "DECLINED"
+            else "REFER"
+        )
+        self.phase2_rows["application_assessment"].append(
+            (
+                self.next_id("ASSESS"),
+                application_id,
+                datetime.combine(
+                    rng_date_between(rng, self.profile.history_start, self.profile.as_of_date),
+                    time(10, 0),
+                ),
+                "AUTO" if rng.random() < 0.8 else "MANUAL",
+                income,
+                expenses,
+                debt,
+                rng.randint(0, 120_000_000),
+                rng.randint(600, 900),
+                round((income - expenses) / 12),
+                rng.randint(20_000_000, 150_000_000),
+                extra.get("stated_lvr_bps", rng.randint(2000, 9500)),
+                round(debt / max(income, 1) * 10_000),
+                rng.choice(["A", "B", "C", "D"]),
+                outcome,
+                rng.choice([None, "PROOF_OF_INCOME", "VALUATION", "ID_VERIFICATION"]),
+            )
+        )
+
+    def _add_application_events(
+        self,
+        application_id: str,
+        status: str,
+        submitted_at: datetime,
+        decision_at: datetime | None,
+        rng: DeterministicRandom,
+    ) -> None:
+        events = [("SUBMITTED", "CUSTOMER", submitted_at)]
+        if decision_at is not None:
+            events.append(("DECISION", "SYSTEM", decision_at))
+        if status == "FUNDED" and decision_at is not None:
+            events.append(("FUNDED", "SYSTEM", decision_at + timedelta(days=1)))
+        for event_type, actor_type, event_at in events:
+            self.phase2_rows["application_event"].append(
+                (
+                    self.next_id("APPEVT"),
+                    application_id,
+                    event_at,
+                    event_type,
+                    actor_type,
+                    None,
+                )
+            )
+
+    def _add_security(
+        self,
+        application_id: str,
+        owner: dict[str, Any],
+        account: GeneratedAccount | None,
+        rng: DeterministicRandom,
+        type_name: str,
+    ) -> None:
+        collateral_type = "RESIDENTIAL_PROPERTY" if type_name == "home_loan" else "OTHER"
+        address_id = None
+        if collateral_type == "RESIDENTIAL_PROPERTY":
+            address_id = self._new_address(rng, owner["geo"], "PROPERTY")
+        collateral_id = self.next_id("COLL")
+        purchase_price = rng.randint(30_000_000, 150_000_000)
+        self.phase2_rows["collateral"].append(
+            (
+                collateral_id,
+                collateral_type,
+                rng.choice(["HOUSE", "UNIT", "APARTMENT"]) if type_name == "home_loan" else None,
+                address_id,
+                "Synthetic security asset",
+                self.profile.history_start - timedelta(days=rng.randint(0, 300)),
+                purchase_price,
+            )
+        )
+        valuation_id = self.next_id("VAL")
+        valuation_amount = round(purchase_price * rng.uniform(0.9, 1.25))
+        self.phase2_rows["collateral_valuation"].append(
+            (
+                valuation_id,
+                collateral_id,
+                self.profile.history_start + timedelta(days=rng.randint(0, 60)),
+                valuation_amount,
+                rng.choice(["DESKTOP", "FULL"]),
+            )
+        )
+        self.phase2_rows["security_interest"].append(
+            (
+                self.next_id("SEC"),
+                collateral_id,
+                application_id,
+                account.account_id if account else None,
+                valuation_id,
+                "FIRST",
+                "ACTIVE",
+                self.profile.history_start,
+                None,
+            )
+        )
+        if rng.random() < 0.3:
+            guarantor = (
+                owner["signatory_party_id"]
+                if owner["party_type"] == "ORGANISATION"
+                else rng.choice(self.personal_customers)["party_id"]
+            )
+            self.phase2_rows["guarantee"].append(
+                (
+                    self.next_id("GUAR"),
+                    account.account_id if account else None,
+                    application_id,
+                    guarantor,
+                    min(valuation_amount, rng.randint(10_000_000, 100_000_000)),
+                    rng.choice(["LIMITED", "UNLIMITED"]),
+                    "ACTIVE",
+                    self.profile.history_start,
+                    None,
+                )
+            )
+
+    def _generate_hardship(self) -> None:
+        rng = stream(self.seed, "phase2-hardship")
+        count = rng.randint(*self.profile.hardship_range)
+        candidates = [customer for customer in self.customers if customer["accounts"]]
+        if not candidates:
+            return
+        for index in range(1, count + 1):
+            case_rng = stream(self.seed, "hardship", index)
+            customer = case_rng.choice(candidates)
+            accounts = case_rng.sample(
+                customer["accounts"], min(len(customer["accounts"]), case_rng.randint(1, 2))
+            )
+            opened_date = rng_date_between(
+                case_rng,
+                self.profile.history_start + timedelta(days=30),
+                self.profile.as_of_date - timedelta(days=10),
+            )
+            status = case_rng.weighted_choice(
+                ["APPROVED", "CLOSED", "DECLINED", "OPEN", "WITHDRAWN"],
+                [0.35, 0.2, 0.2, 0.15, 0.1],
+            )
+            case_id = self.next_id("HARD")
+            outcome = case_rng.choice(["ARRANGEMENT", "DECLINED", "REFERRED", "CLOSED"])
+            self.phase2_rows["hardship_case"].append(
+                (
+                    case_id,
+                    customer["customer_id"],
+                    datetime.combine(opened_date, time(9, 30)),
+                    datetime.combine(
+                        opened_date + timedelta(days=case_rng.randint(5, 60)), time(16, 0)
+                    )
+                    if status in {"CLOSED", "DECLINED", "WITHDRAWN"}
+                    else None,
+                    status,
+                    case_rng.choice(
+                        ["INCOME_LOSS", "MEDICAL", "EXPENSE_SHOCK", "NATURAL_DISASTER", "OTHER"]
+                    ),
+                    case_rng.choice(["PHONE", "ONLINE", "BRANCH"]),
+                    outcome,
+                    opened_date + timedelta(days=5),
+                )
+            )
+            for account_index, account in enumerate(accounts):
+                outstanding = (
+                    -account.principal_cents
+                    if account.kind in {"personal_loan", "home_loan", "business_loan"}
+                    else -account.credit_limit_cents // 2
+                )
+                self.phase2_rows["hardship_account"].append(
+                    (
+                        case_id,
+                        account.account_id,
+                        case_rng.randint(0, 500_000),
+                        outstanding,
+                        account_index == 0,
+                        outcome,
+                    )
+                )
+            income = case_rng.randint(3_000_000, 15_000_000)
+            expenses = case_rng.randint(2_000_000, 14_000_000)
+            self.phase2_rows["hardship_assessment"].append(
+                (
+                    self.next_id("HASSESS"),
+                    case_id,
+                    datetime.combine(opened_date + timedelta(days=2), time(11, 0)),
+                    income,
+                    expenses,
+                    max(0, income - expenses),
+                    case_rng.choice(["REDUCE_PAYMENT", "DEFER_PAYMENT", "REFER", "DECLINE"]),
+                    outcome,
+                    case_rng.choice([None, "INSUFFICIENT_INFORMATION", "SUPPORTED"]),
+                )
+            )
+            if status in {"APPROVED", "CLOSED", "OPEN"}:
+                arrangement_account = accounts[0]
+                arrangement_id = self.next_id("ARR")
+                start_date = opened_date + timedelta(days=case_rng.randint(3, 15))
+                arrangement_status = (
+                    "BROKEN"
+                    if status == "CLOSED" and case_rng.random() < 0.25
+                    else "COMPLETED"
+                    if status == "CLOSED"
+                    else "ACTIVE"
+                )
+                end_date = start_date + timedelta(days=case_rng.randint(60, 180))
+                self.phase2_rows["hardship_arrangement"].append(
+                    (
+                        arrangement_id,
+                        case_id,
+                        arrangement_account.account_id,
+                        case_rng.choice(
+                            ["REDUCED_PAYMENT", "PAYMENT_DEFERRAL", "TERM_EXTENSION", "COMBINATION"]
+                        ),
+                        start_date,
+                        end_date,
+                        case_rng.randint(200, 2_000) * 100,
+                        case_rng.randint(0, 2_000_000),
+                        case_rng.randint(0, 200_000),
+                        case_rng.choice([0, 6, 12]),
+                        None,
+                        arrangement_status,
+                        datetime.combine(start_date, time(12, 0)),
+                        datetime.combine(end_date, time(12, 0))
+                        if arrangement_status != "ACTIVE"
+                        else None,
+                        "Missed reduced payment" if arrangement_status == "BROKEN" else None,
+                    )
+                )
+                if arrangement_account.kind in {"personal_loan", "home_loan", "business_loan"}:
+                    for schedule_row in self.loan_schedules.get(arrangement_account.account_id, []):
+                        if start_date <= schedule_row["due_date"] <= end_date:
+                            schedule_row["hardship_arrangement_id"] = arrangement_id
+            self.phase2_rows["hardship_event"].append(
+                (
+                    self.next_id("HEVT"),
+                    case_id,
+                    datetime.combine(opened_date, time(9, 45)),
+                    "OPENED",
+                    None,
+                )
+            )
+
+    def _generate_insurance(self) -> None:
+        count = max(1, round(len(self.customers) * 0.15))
+        customer_pool = [customer for customer in self.customers if customer["accounts"]]
+        if not customer_pool:
+            return
+        policy_products = (
+            ("HOME", "PROD-INS-HOME"),
+            ("CONTENTS", "PROD-INS-CONTENTS"),
+            ("CAR", "PROD-INS-CAR"),
+            ("LIFE", "PROD-INS-LIFE"),
+        )
+        for index in range(1, count + 1):
+            policy_rng = stream(self.seed, "insurance", index)
+            customer = policy_rng.choice(customer_pool)
+            policy_type, product_id = policy_rng.choice(policy_products)
+            start_date = rng_date_between(
+                policy_rng,
+                self.profile.history_start - timedelta(days=90),
+                self.profile.as_of_date - timedelta(days=60),
+            )
+            end_date = add_months(start_date, 12)
+            status = "EXPIRED" if end_date < self.profile.as_of_date else "ACTIVE"
+            account_pool = [
+                account
+                for account in customer["accounts"]
+                if account.kind in {"transaction", "business_transaction", "savings"}
+            ]
+            premium_account = policy_rng.choice(account_pool).account_id if account_pool else None
+            policy_id = self.next_id("POL")
+            self.phase2_rows["insurance_policy"].append(
+                (
+                    policy_id,
+                    f"POL-{index:06d}",
+                    customer["party_id"],
+                    product_id,
+                    policy_type,
+                    start_date,
+                    end_date,
+                    policy_rng.randint(20_000, 150_000),
+                    "MONTHLY",
+                    policy_rng.randint(20_000_000, 150_000_000),
+                    policy_rng.randint(20_000, 150_000),
+                    status,
+                    premium_account,
+                    None,
+                )
+            )
+            self.phase2_rows["policy_covered_party"].append(
+                (policy_id, customer["party_id"], "INSURED", None)
+            )
+            if policy_rng.random() < 0.2:
+                event_date = rng_date_between(
+                    policy_rng, start_date, min(end_date, self.profile.as_of_date)
+                )
+                lodged_at = event_date + timedelta(days=policy_rng.randint(0, 10))
+                settled_at = lodged_at + timedelta(days=policy_rng.randint(3, 30))
+                claimed = policy_rng.randint(50_000, 2_000_000)
+                self.phase2_rows["insurance_claim"].append(
+                    (
+                        self.next_id("CLAIM"),
+                        policy_id,
+                        policy_rng.choice(["ACCIDENT", "THEFT", "WEATHER", "ILLNESS", "OTHER"]),
+                        event_date,
+                        lodged_at,
+                        settled_at if settled_at <= self.profile.as_of_date else None,
+                        "SETTLED" if settled_at <= self.profile.as_of_date else "OPEN",
+                        claimed,
+                        round(claimed * policy_rng.uniform(0.4, 1.0)),
+                        policy_rng.randint(5_000, 50_000),
+                    )
+                )
+
+    def _insert_phase2_rows(self) -> None:
+        self._insert_rows(
+            "application",
+            (
+                "application_id",
+                "application_type",
+                "product_id",
+                "requested_amount_cents",
+                "requested_term_months",
+                "channel",
+                "submitted_at",
+                "status",
+                "decision_at",
+                "approved_amount_cents",
+                "approved_term_months",
+                "approved_rate_bps",
+                "resulting_account_id",
+                "replaces_account_id",
+                "source_campaign",
+            ),
+            self.phase2_rows["application"],
+        )
+        self._insert_rows(
+            "application_party",
+            (
+                "application_id",
+                "party_id",
+                "role",
+                "annual_income_cents",
+                "other_income_cents",
+                "assets_cents",
+                "liabilities_cents",
+                "dependents_count",
+                "credit_score",
+                "is_primary",
+            ),
+            self.phase2_rows["application_party"],
+        )
+        self._insert_rows(
+            "application_assessment",
+            (
+                "assessment_id",
+                "application_id",
+                "assessed_at",
+                "assessment_type",
+                "total_income_cents",
+                "total_expenses_cents",
+                "existing_debt_cents",
+                "net_assets_cents",
+                "serviceability_rate_bps",
+                "assessed_repayment_cents",
+                "max_borrowing_cents",
+                "assessed_lvr_bps",
+                "dti_bps",
+                "risk_grade",
+                "assessment_outcome",
+                "conditions",
+            ),
+            self.phase2_rows["application_assessment"],
+        )
+        self._insert_rows(
+            "home_loan_application",
+            (
+                "application_id",
+                "property_purchase_price_cents",
+                "deposit_cents",
+                "loan_purpose",
+                "repayment_type",
+                "fixed_rate_term_months",
+                "offset_requested",
+                "stated_lvr_bps",
+            ),
+            self.phase2_rows["home_loan_application"],
+        )
+        self._insert_rows(
+            "personal_loan_application",
+            ("application_id", "loan_purpose", "is_secured", "vehicle_purchase_price_cents"),
+            self.phase2_rows["personal_loan_application"],
+        )
+        self._insert_rows(
+            "credit_card_application",
+            ("application_id", "requested_limit_cents", "card_type", "rewards_program"),
+            self.phase2_rows["credit_card_application"],
+        )
+        self._insert_rows(
+            "business_loan_application",
+            (
+                "application_id",
+                "business_turnover_cents",
+                "employee_count",
+                "loan_purpose",
+                "is_secured",
+            ),
+            self.phase2_rows["business_loan_application"],
+        )
+        self._insert_rows(
+            "application_offer",
+            (
+                "offer_id",
+                "application_id",
+                "offered_amount_cents",
+                "offered_term_months",
+                "interest_rate_bps",
+                "comparison_rate_bps",
+                "fees_cents",
+                "expires_at",
+                "accepted_at",
+                "status",
+            ),
+            self.phase2_rows["application_offer"],
+        )
+        self._insert_rows(
+            "application_event",
+            ("event_id", "application_id", "event_at", "event_type", "actor_type", "notes"),
+            self.phase2_rows["application_event"],
+        )
+        self._insert_rows(
+            "collateral",
+            (
+                "collateral_id",
+                "collateral_type",
+                "property_type",
+                "address_id",
+                "description",
+                "purchase_date",
+                "purchase_price_cents",
+            ),
+            self.phase2_rows["collateral"],
+        )
+        self._insert_rows(
+            "collateral_valuation",
+            ("valuation_id", "collateral_id", "valued_at", "value_cents", "valuation_type"),
+            self.phase2_rows["collateral_valuation"],
+        )
+        self._insert_rows(
+            "security_interest",
+            (
+                "security_id",
+                "collateral_id",
+                "application_id",
+                "account_id",
+                "valuation_id",
+                "security_position",
+                "status",
+                "created_at",
+                "released_at",
+            ),
+            self.phase2_rows["security_interest"],
+        )
+        self._insert_rows(
+            "guarantee",
+            (
+                "guarantee_id",
+                "account_id",
+                "application_id",
+                "guarantor_party_id",
+                "guaranteed_amount_cents",
+                "guarantee_type",
+                "status",
+                "created_at",
+                "released_at",
+            ),
+            self.phase2_rows["guarantee"],
+        )
+        self._insert_rows(
+            "hardship_case",
+            (
+                "case_id",
+                "customer_id",
+                "opened_at",
+                "closed_at",
+                "status",
+                "trigger_reason",
+                "channel",
+                "outcome",
+                "assessment_due_at",
+            ),
+            self.phase2_rows["hardship_case"],
+        )
+        self._insert_rows(
+            "hardship_account",
+            (
+                "case_id",
+                "account_id",
+                "arrears_at_open_cents",
+                "outstanding_at_open_cents",
+                "is_primary",
+                "outcome",
+            ),
+            self.phase2_rows["hardship_account"],
+        )
+        self._insert_rows(
+            "hardship_assessment",
+            (
+                "assessment_id",
+                "case_id",
+                "assessed_at",
+                "verified_income_cents",
+                "verified_expenses_cents",
+                "available_surplus_cents",
+                "recommended_action",
+                "outcome",
+                "reason",
+            ),
+            self.phase2_rows["hardship_assessment"],
+        )
+        self._insert_rows(
+            "hardship_arrangement",
+            (
+                "arrangement_id",
+                "case_id",
+                "account_id",
+                "arrangement_type",
+                "start_date",
+                "end_date",
+                "reduced_payment_cents",
+                "deferred_amount_cents",
+                "waived_amount_cents",
+                "new_term_months",
+                "override_rate_bps",
+                "status",
+                "created_at",
+                "ended_at",
+                "broken_reason",
+            ),
+            self.phase2_rows["hardship_arrangement"],
+        )
+        self._insert_rows(
+            "hardship_event",
+            ("event_id", "case_id", "event_at", "event_type", "notes"),
+            self.phase2_rows["hardship_event"],
+        )
+        self._insert_rows(
+            "insurance_policy",
+            (
+                "policy_id",
+                "policy_number",
+                "policyholder_party_id",
+                "product_id",
+                "policy_type",
+                "start_date",
+                "end_date",
+                "premium_cents",
+                "premium_frequency",
+                "sum_insured_cents",
+                "excess_cents",
+                "status",
+                "premium_account_id",
+                "premium_schedule_id",
+            ),
+            self.phase2_rows["insurance_policy"],
+        )
+        self._insert_rows(
+            "policy_covered_party",
+            ("policy_id", "party_id", "role", "cover_amount_cents"),
+            self.phase2_rows["policy_covered_party"],
+        )
+        self._insert_rows(
+            "insurance_claim",
+            (
+                "claim_id",
+                "policy_id",
+                "claim_type",
+                "event_date",
+                "lodged_at",
+                "settled_at",
+                "status",
+                "claimed_amount_cents",
+                "approved_amount_cents",
+                "excess_cents",
+            ),
+            self.phase2_rows["insurance_claim"],
+        )
+
     # ------------------------------------------------------------------ inserts
     def _insert_rows(
         self, table: str, columns: tuple[str, ...], rows: list[tuple[Any, ...]]
@@ -1766,7 +2669,7 @@ class DatasetGenerator:
                 row["scheduled_instalment_cents"],
                 row["fees_due_cents"],
                 row["total_due_cents"],
-                None,
+                row.get("hardship_arrangement_id"),
                 row["status"],
             )
             for rows in self.loan_schedules.values()
@@ -2037,6 +2940,7 @@ class DatasetGenerator:
             ),
             self.balance_monthly,
         )
+        self._insert_phase2_rows()
         metadata = (
             ("schema_version", "1.0.0"),
             ("profile", self.profile.name),
