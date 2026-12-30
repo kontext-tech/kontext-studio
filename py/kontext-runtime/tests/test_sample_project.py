@@ -208,9 +208,42 @@ def test_download_dataset_rejects_version_and_schema_mismatches(tmp_path) -> Non
         download_dataset("smoke", base_url=release.as_uri(), destination=tmp_path / "out.duckdb")
 
 
+def test_download_dataset_rejects_chunk_path_traversal(tmp_path) -> None:
+    release = tmp_path / "release"
+    _, manifest = _write_release_bundle(release)
+    chunks = manifest["chunks"]
+    assert isinstance(chunks, list)
+    chunks[0]["name"] = "../outside.part"
+    (release / "synthetic-banking-test-smoke.manifest.json").write_text(
+        json.dumps(manifest), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="Invalid dataset chunk name"):
+        download_dataset("smoke", base_url=release.as_uri(), destination=tmp_path / "out.duckdb")
+
+
 def test_dataset_release_url_is_pinned() -> None:
     assert dataset_release_base_url().endswith(f"/releases/download/{DATASET_RELEASE_TAG}")
     assert dataset_release_base_url("2.0.0").endswith("/releases/download/banking-test-data-v2.0.0")
+
+
+def test_dataset_status_requires_existing_bundled_file(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        sample_project,
+        "dataset_storage_path",
+        lambda profile="smoke": tmp_path / "datasets" / profile / "banking.duckdb",
+    )
+    monkeypatch.setenv("KONTEXT_SAMPLE_DATASET_PATH", str(tmp_path / "missing.duckdb.gz"))
+    assert dataset_status("smoke")["bundled"] is False
+
+
+def test_start_dataset_download_rejects_manifest_phase(monkeypatch) -> None:
+    monkeypatch.setattr(
+        sample_project,
+        "_download_states",
+        {"standard": sample_project._DownloadState(state="manifest")},
+    )
+    with pytest.raises(ValueError, match="already in progress"):
+        start_dataset_download("standard")
 
 
 def test_background_download_updates_dataset_status(tmp_path, monkeypatch) -> None:

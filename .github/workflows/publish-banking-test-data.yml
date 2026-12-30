@@ -59,11 +59,16 @@ jobs:
           INPUT_VERSION: ${{ inputs.dataset_version }}
         run: |
           set -euo pipefail
+          CODE_VERSION="$(PYTHONPATH=tools/banking-test-data python3 -c 'from banking_test_data.artifact import DATASET_VERSION; print(DATASET_VERSION)')"
           if [ -n "$INPUT_VERSION" ]; then
             VERSION="${INPUT_VERSION#banking-test-data-v}"
             VERSION="${VERSION#v}"
+            if [ "$VERSION" != "$CODE_VERSION" ]; then
+              echo "::error::dataset_version '$VERSION' does not match tools/banking-test-data DATASET_VERSION '$CODE_VERSION'"
+              exit 1
+            fi
           else
-            VERSION="$(PYTHONPATH=tools/banking-test-data python3 -c 'from banking_test_data.artifact import DATASET_VERSION; print(DATASET_VERSION)')"
+            VERSION="$CODE_VERSION"
           fi
           SHA="$(git rev-parse HEAD)"
           echo "dataset_version=$VERSION" >> "$GITHUB_OUTPUT"

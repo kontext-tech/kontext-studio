@@ -87,6 +87,7 @@ DATASET_SCHEMA_VERSION = "1.0.0"
 DATASET_RELEASE_TAG_PREFIX = "banking-test-data-v"
 DATASET_RELEASE_TAG = f"{DATASET_RELEASE_TAG_PREFIX}{DATASET_VERSION}"
 SUPPORTED_DATASET_PROFILES = ("smoke", "standard")
+ACTIVE_DOWNLOAD_STATES = ("manifest", "downloading", "verifying")
 DEFAULT_RELEASE_BASE_URL = (
     f"https://github.com/kontext-tech/kontext-studio/releases/download/{DATASET_RELEASE_TAG}"
 )
@@ -542,11 +543,15 @@ def dataset_status(profile: str = "standard") -> dict[str, Any]:
             if manifest and manifest.get("dataset_version")
             else DATASET_VERSION
         )
+    bundled = False
+    if profile == "smoke":
+        source = _sample_dataset_source()
+        bundled = source is not None and source.is_file()
     return {
         "profile": profile,
         "state": state,
         "installed": installed,
-        "bundled": profile == "smoke" and _sample_dataset_source() is not None,
+        "bundled": bundled,
         "path": str(destination),
         "size_bytes": size_bytes,
         "downloaded_bytes": downloaded_bytes,
@@ -637,11 +642,17 @@ def download_dataset(
         _report_progress(progress, "downloading", 0, compressed_size_expected)
         with compressed_path.open("wb") as output:
             for chunk in manifest["chunks"]:
+                chunk_name = str(chunk["name"])
+                if (
+                    not chunk_name
+                    or chunk_name in (".", "..")
+                    or "/" in chunk_name
+                    or "\\" in chunk_name
+                ):
+                    raise ValueError(f"Invalid dataset chunk name: {chunk_name}")
                 chunk_digest = hashlib.sha256()
                 chunk_size = 0
-                with urllib.request.urlopen(
-                    urljoin(base, str(chunk["name"])), timeout=300
-                ) as response:
+                with urllib.request.urlopen(urljoin(base, chunk_name), timeout=300) as response:
                     for block in iter(lambda: response.read(1024 * 1024), b""):
                         output.write(block)
                         chunk_digest.update(block)
@@ -702,7 +713,7 @@ def start_dataset_download(
         raise ValueError(f"Unsupported dataset profile: {profile}")
     with _download_lock:
         current = _download_states.get(profile)
-        if current is not None and current.state in ("downloading", "verifying"):
+        if current is not None and current.state in ACTIVE_DOWNLOAD_STATES:
             raise ValueError(f"A {profile} dataset download is already in progress")
         state = _DownloadState()
         _download_states[profile] = state
