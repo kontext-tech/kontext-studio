@@ -98,7 +98,7 @@
       "category",
       "closing_balance_cents"
     ],
-    "result_hash": "edec03ae4c7b4eebf1d503da5cde13072f2b53de87fc69a4d244f4414ad0b19a",
+    "result_hash": "9ea01cab2b275e54e6990c4759e2c7a7c1c02dba41df11b938666611cd01c3eb",
     "row_count": 7,
     "rows": [
       [
@@ -107,7 +107,7 @@
       ],
       [
         "CRED_AND_CHRG_CARDS",
-        "-82271"
+        "-75804"
       ],
       [
         "OVERDRAFTS",
@@ -127,7 +127,7 @@
       ],
       [
         "TRANS_AND_SAVINGS_ACCOUNTS",
-        "4692141046"
+        "4483713725"
       ]
     ]
   },
@@ -136,7 +136,7 @@
       "type_code",
       "transaction_count"
     ],
-    "result_hash": "93633d45c2bb677e1407ea9450a7ad3781cef71f3f0844dbc25a80fc9c598b38",
+    "result_hash": "22c1675c6e653787ba26da0c69bc4a5b2566b849fcce43cd3ffdaa13a2c24929",
     "row_count": 14,
     "rows": [
       [
@@ -145,15 +145,15 @@
       ],
       [
         "CARD_PAYMENT_IN",
-        "540"
+        "275"
       ],
       [
         "CARD_PAYMENT_OUT",
-        "540"
+        "275"
       ],
       [
         "CARD_PURCHASE",
-        "19352"
+        "18075"
       ],
       [
         "DIRECT_DEBIT",
@@ -161,19 +161,19 @@
       ],
       [
         "INTEREST_CHARGED",
-        "884"
+        "658"
       ],
       [
         "INTEREST_PAID",
-        "612"
+        "285"
       ],
       [
         "INTERNAL_TRANSFER_IN",
-        "370"
+        "156"
       ],
       [
         "INTERNAL_TRANSFER_OUT",
-        "370"
+        "156"
       ],
       [
         "LOAN_DRAWDOWN_IN",
@@ -202,7 +202,7 @@
       "type_code",
       "total_amount_cents"
     ],
-    "result_hash": "8574ba44cf4276a61c08f698f3b1de6a6aee720cdcb7faa95fe744132d94e04c",
+    "result_hash": "f4fa5e0df1798dd03f4bcb7ccc9798f4392eb8dd7c4620828c6e297873d80db7",
     "row_count": 14,
     "rows": [
       [
@@ -211,15 +211,15 @@
       ],
       [
         "CARD_PAYMENT_IN",
-        "3682330"
+        "1772767"
       ],
       [
         "CARD_PAYMENT_OUT",
-        "-3682330"
+        "-1772767"
       ],
       [
         "CARD_PURCHASE",
-        "-34045620"
+        "-31572152"
       ],
       [
         "DIRECT_DEBIT",
@@ -227,19 +227,19 @@
       ],
       [
         "INTEREST_CHARGED",
-        "-68041690"
+        "-68032078"
       ],
       [
         "INTEREST_PAID",
-        "8756892"
+        "3898483"
       ],
       [
         "INTERNAL_TRANSFER_IN",
-        "84411341"
+        "73423122"
       ],
       [
         "INTERNAL_TRANSFER_OUT",
-        "-84411341"
+        "-73423122"
       ],
       [
         "LOAN_DRAWDOWN_IN",
@@ -269,68 +269,68 @@
       "transaction_count",
       "net_amount_cents"
     ],
-    "result_hash": "787f3935f94aa1ab9f92f7629265ff72bb6755adca822f1aa60a66749e93e067",
+    "result_hash": "14d044b27f3d9316cb2c338cfa5f3387c75824d4eea642d30371486d01e57b19",
     "row_count": 12,
     "rows": [
       [
         "2025-12-01 00:00:00",
-        "2523",
-        "253837338"
+        "2089",
+        "253498074"
       ],
       [
         "2026-01-01 00:00:00",
-        "2565",
-        "241156726"
+        "2102",
+        "240879161"
       ],
       [
         "2026-02-01 00:00:00",
-        "2577",
-        "231706551"
+        "2148",
+        "231391452"
       ],
       [
         "2026-03-01 00:00:00",
-        "2530",
-        "248256374"
+        "2157",
+        "247917744"
       ],
       [
         "2026-04-01 00:00:00",
-        "2564",
-        "241632833"
+        "2227",
+        "241280215"
       ],
       [
         "2026-05-01 00:00:00",
-        "2533",
-        "241026415"
+        "2299",
+        "240718054"
       ],
       [
         "2026-06-01 00:00:00",
-        "2580",
-        "233316065"
+        "2403",
+        "233169513"
       ],
       [
         "2026-07-01 00:00:00",
-        "2545",
-        "257400718"
+        "2417",
+        "257143918"
       ],
       [
         "2026-08-01 00:00:00",
-        "2577",
-        "233111487"
+        "2463",
+        "233050943"
       ],
       [
         "2026-09-01 00:00:00",
-        "2588",
-        "239707657"
+        "2507",
+        "239626663"
       ],
       [
         "2026-10-01 00:00:00",
-        "2583",
-        "247855467"
+        "2564",
+        "247897048"
       ],
       [
         "2026-11-01 00:00:00",
-        "2540",
-        "244204571"
+        "2541",
+        "244264088"
       ]
     ]
   },
@@ -340,13 +340,13 @@
       "status",
       "payment_count"
     ],
-    "result_hash": "d74229c12fd97189c4198e3bbdaeaa06f4b61e2106565a80076c1cbe74300abd",
+    "result_hash": "ce18ab984be347358f4bfb2ce261b0a9a494c41c62971a8041803199bed062f2",
     "row_count": 7,
     "rows": [
       [
         "CARD_PAYMENT",
         "COMPLETED",
-        "540"
+        "275"
       ],
       [
         "DIRECT_DEBIT",
@@ -356,7 +356,7 @@
       [
         "INTERNAL_TRANSFER",
         "COMPLETED",
-        "370"
+        "156"
       ],
       [
         "LOAN_DRAWDOWN",
@@ -385,12 +385,12 @@
       "payment_type",
       "total_amount_cents"
     ],
-    "result_hash": "94196e894ad67d6249200847380bb1594aab15d795f28743a2d21a295f1c92e6",
+    "result_hash": "b5a8b2651e9890e0969bf0d93898a29db543ea8bc7f2f9265376a5539bfacdeb",
     "row_count": 7,
     "rows": [
       [
         "CARD_PAYMENT",
-        "3682330"
+        "1772767"
       ],
       [
         "DIRECT_DEBIT",
@@ -398,7 +398,7 @@
       ],
       [
         "INTERNAL_TRANSFER",
-        "84411341"
+        "73423122"
       ],
       [
         "LOAN_DRAWDOWN",
@@ -1950,7 +1950,7 @@
       "ownership_type",
       "closing_balance_cents"
     ],
-    "result_hash": "b8744607127ebdb0eabf78552374f3c00a35cde66b2d09f7670ccf4b90d5d921",
+    "result_hash": "12c015e1d1a8e5cc2c524dc7cbada677f463e3c0d1a00946cea37a62cf8317ca",
     "row_count": 3,
     "rows": [
       [
@@ -1959,11 +1959,11 @@
       ],
       [
         "INDIVIDUAL",
-        "1335092899"
+        "1158411951"
       ],
       [
         "JOINT",
-        "368830174"
+        "337090268"
       ]
     ]
   },
@@ -1972,64 +1972,64 @@
       "category_name",
       "spend_cents"
     ],
-    "result_hash": "d168cb48e21f76433344a2e86726870f2ee04c7354df1a223383f5e721586b41",
+    "result_hash": "c3f16cc17fa26524fb6fdab0ec6f973b8dbb4aaf9975cfaa92c6ca6952e0b785",
     "row_count": 14,
     "rows": [
       [
         "Transport",
-        "4197877"
+        "3883406"
       ],
       [
         "Utilities",
-        "4042633"
+        "3788829"
       ],
       [
         "Retail",
-        "4000234"
+        "3644599"
       ],
       [
         "Subscriptions",
-        "2793477"
+        "2616853"
       ],
       [
         "Groceries",
-        "2767515"
+        "2598566"
       ],
       [
         "Health",
-        "2723737"
+        "2542400"
       ],
       [
         "Dining",
-        "2715626"
+        "2508004"
       ],
       [
         "Entertainment",
-        "2640395"
+        "2436129"
       ],
       [
         "Travel",
-        "1426664"
+        "1312733"
       ],
       [
         "Housing",
-        "1385245"
+        "1285277"
       ],
       [
         "Insurance",
-        "1385227"
+        "1267009"
       ],
       [
         "Home",
-        "1347031"
-      ],
-      [
-        "Professional",
-        "1313621"
+        "1261507"
       ],
       [
         "Education",
-        "1306338"
+        "1216777"
+      ],
+      [
+        "Professional",
+        "1210063"
       ]
     ]
   },
@@ -2038,48 +2038,48 @@
       "merchant_name",
       "spend_cents"
     ],
-    "result_hash": "405325354251aac1888b2195534213046742e4c5b446ddd92b3cec70e8f172ce",
+    "result_hash": "4e2ee257e57fb31b8f140a09c1706d3566096f92cde48388bca59d08b53872b6",
     "row_count": 10,
     "rows": [
       [
         "Clearwater Utility",
-        "1509886"
+        "1419559"
       ],
       [
         "Streamly",
-        "1494951"
+        "1382537"
       ],
       [
         "Harbour Fresh Grocers",
-        "1483652"
-      ],
-      [
-        "Blue Gum Cafe",
-        "1460367"
+        "1377871"
       ],
       [
         "City Fuel",
-        "1451317"
+        "1354562"
+      ],
+      [
+        "Blue Gum Cafe",
+        "1334918"
       ],
       [
         "Sunny Travel",
-        "1426664"
+        "1312733"
       ],
       [
-        "Metro Rail",
-        "1398619"
+        "Northside Medical",
+        "1297878"
       ],
       [
         "Riverside Rentals",
-        "1385245"
+        "1285277"
+      ],
+      [
+        "Metro Rail",
+        "1280227"
       ],
       [
         "Coastal Insurance",
-        "1385227"
-      ],
-      [
-        "Everyday Electronics",
-        "1375737"
+        "1267009"
       ]
     ]
   },
@@ -2088,7 +2088,7 @@
       "type_code",
       "average_amount_cents"
     ],
-    "result_hash": "6eda8cd1d09acc42512ef12fce7b0ef8d3cf86a5e438c42368dc863cce71634a",
+    "result_hash": "619e175230062de7de775cf0c0293f89cab16a57ee52afcf4693c21af9eab04e",
     "row_count": 14,
     "rows": [
       [
@@ -2097,15 +2097,15 @@
       ],
       [
         "CARD_PAYMENT_IN",
-        "6819.12962962963"
+        "6446.425454545454"
       ],
       [
         "CARD_PAYMENT_OUT",
-        "6819.12962962963"
+        "6446.425454545454"
       ],
       [
         "CARD_PURCHASE",
-        "1759.2817279867713"
+        "1746.7304011065007"
       ],
       [
         "DIRECT_DEBIT",
@@ -2113,19 +2113,19 @@
       ],
       [
         "INTEREST_CHARGED",
-        "76970.23755656109"
+        "103392.21580547112"
       ],
       [
         "INTEREST_PAID",
-        "14308.64705882353"
+        "13678.887719298245"
       ],
       [
         "INTERNAL_TRANSFER_IN",
-        "228138.75945945946"
+        "470661.03846153844"
       ],
       [
         "INTERNAL_TRANSFER_OUT",
-        "228138.75945945946"
+        "470661.03846153844"
       ],
       [
         "LOAN_DRAWDOWN_IN",
@@ -2344,12 +2344,12 @@
       "channel",
       "transaction_count"
     ],
-    "result_hash": "975e119cb28b90f76f4cb93bc4d63d15260cc3965b2c7b6f5e6bd8b01c65e018",
+    "result_hash": "7026de9230508f45ab6384a72b3621dd3e50ab8a304259408c8f0de56a12b2a9",
     "row_count": 4,
     "rows": [
       [
         "CARD",
-        "19352"
+        "18075"
       ],
       [
         "DIRECT_DEBIT",
@@ -2357,7 +2357,7 @@
       ],
       [
         "INTERNAL",
-        "4276"
+        "2765"
       ],
       [
         "NPP",
@@ -2645,11 +2645,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "80f5105e495b5fdde7c2a68606125a9e5b4407182f0dc6ce7c2ef8e82a6b343b",
+    "result_hash": "45b4d850b5aeffe8963584413fe96aeba41d40337a293c1601c47d472519400a",
     "row_count": 1,
     "rows": [
       [
-        "19352"
+        "18075"
       ]
     ]
   },
@@ -2669,11 +2669,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "4e9c1830fdd7b2468e2a98dc5b2c344bedf95921aa0dd47939179e272c511aa6",
+    "result_hash": "6b3ccee1d7241f6c765cd7c5135389edd2ea4b89a09f24c2f0fbe43bb87c9cbf",
     "row_count": 1,
     "rows": [
       [
-        "370"
+        "156"
       ]
     ]
   },
@@ -2681,11 +2681,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "4e9c1830fdd7b2468e2a98dc5b2c344bedf95921aa0dd47939179e272c511aa6",
+    "result_hash": "6b3ccee1d7241f6c765cd7c5135389edd2ea4b89a09f24c2f0fbe43bb87c9cbf",
     "row_count": 1,
     "rows": [
       [
-        "370"
+        "156"
       ]
     ]
   },
@@ -2693,11 +2693,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "dad43864faa1ad7cfd4eb123539c70097f98aa994bba269d42d595508a663df1",
+    "result_hash": "2d84657a3a4a9a46c91fa33c14ef5aa158890b10320372f41e36ae289f37c286",
     "row_count": 1,
     "rows": [
       [
-        "540"
+        "275"
       ]
     ]
   },
@@ -2705,11 +2705,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "dad43864faa1ad7cfd4eb123539c70097f98aa994bba269d42d595508a663df1",
+    "result_hash": "2d84657a3a4a9a46c91fa33c14ef5aa158890b10320372f41e36ae289f37c286",
     "row_count": 1,
     "rows": [
       [
-        "540"
+        "275"
       ]
     ]
   },
@@ -2765,11 +2765,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "e46ec22e20124f18b05e46ad00282844938e1240c4b3a1c3f0c480dd76f8792a",
+    "result_hash": "f5b0ec6014112f23b0ee3931084735f832cd608630c2bafe48e34706bae38865",
     "row_count": 1,
     "rows": [
       [
-        "884"
+        "658"
       ]
     ]
   },
@@ -2777,11 +2777,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "7228a543c09de9aac845ca3c5474501519a5113944cebb72fa21e8e36aa1f892",
+    "result_hash": "c05be6667e71664dc2ba6d3d1404889f300bd5bb7126f87d9f23457b84060b7f",
     "row_count": 1,
     "rows": [
       [
-        "612"
+        "285"
       ]
     ]
   },
@@ -2813,11 +2813,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "e28ec327e9d021fb8ff4d83689b88a845c118e52ff5199d325c07b199f7c49ee",
+    "result_hash": "e190abb578b28a27830ccb9f75ad985f47dd71047c42014609108c5ebb964b41",
     "row_count": 1,
     "rows": [
       [
-        "1515"
+        "1426"
       ]
     ]
   },
@@ -2825,11 +2825,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "42a9e013c5102de680bc12b03dae979c4363a574e75d0657f120e7afdc10cb45",
+    "result_hash": "1469bd2f62c0684a6d4fcce620edc9c85811d311948e9aca46c40b39e1bbccc8",
     "row_count": 1,
     "rows": [
       [
-        "1510"
+        "1418"
       ]
     ]
   },
@@ -2837,11 +2837,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "b38f258a2d27632f262d645f719b57c69833e9c763466891666f4e4d61631b84",
+    "result_hash": "30e63efa83d7bec58ddee88ab9feead55883b3f5d8e395333a3138022651fd56",
     "row_count": 1,
     "rows": [
       [
-        "2351"
+        "2196"
       ]
     ]
   },
@@ -2849,11 +2849,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "ccc898508662ee700b9a0c66353f41e9231fb40d5c189beaad47b1ae47c4bef1",
+    "result_hash": "8faa27dc53ad86b488531ceb528e6eb26a7ccad8d91c9c72138685b6bb3cfe88",
     "row_count": 1,
     "rows": [
       [
-        "2278"
+        "2135"
       ]
     ]
   },
@@ -2861,11 +2861,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "91caaba40a1353e178d387d51d1c3120f30da8f524ded75540882a3ddbbd5c95",
+    "result_hash": "71592003f8bea7a120ebb1d77cb786cea4f5a1920eff2753f8ffda6aab0d54e8",
     "row_count": 1,
     "rows": [
       [
-        "1587"
+        "1491"
       ]
     ]
   },
@@ -2873,11 +2873,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "591f451dd287f06951d8bc16d13f21636298ccc5738d90f70b92281dac051e05",
+    "result_hash": "dbd8f42d2527aed4791393a3bc77f2858dc0f00ed3e04bed8c95b5baf5ab1090",
     "row_count": 1,
     "rows": [
       [
-        "1580"
+        "1482"
       ]
     ]
   },
@@ -2885,11 +2885,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "47b3b2cb3608dba415e7ef19cd0d3bcc1404416cef032cb4efed185b1f93ff4b",
+    "result_hash": "97cb77ca56f64dc83ae64a59f5a29ac64f227356907df4ff760708025180b76c",
     "row_count": 1,
     "rows": [
       [
-        "2297"
+        "2129"
       ]
     ]
   },
@@ -2897,11 +2897,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "dc92e0c22d9bd59eb38a4c54bb48d4a41597aeee599b165ba3ddee377d78e35d",
+    "result_hash": "5a7178d8bd7df0d6cddd02696da13ff00cac90e9a021c5998381fa513e058fa6",
     "row_count": 1,
     "rows": [
       [
-        "770"
+        "717"
       ]
     ]
   },
@@ -2909,11 +2909,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "daa5ecbd6ec4d3ae1774f7716e63854a62bf7a88e20a681abb9cf015e6ed77ca",
+    "result_hash": "b0116437ff7404ccd55044c683015048060ae0f049049899c7990f9d9f2bc0a5",
     "row_count": 1,
     "rows": [
       [
-        "814"
+        "759"
       ]
     ]
   },
@@ -2921,11 +2921,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "daa5ecbd6ec4d3ae1774f7716e63854a62bf7a88e20a681abb9cf015e6ed77ca",
+    "result_hash": "dcd5e6577e24119a71f3d428078bbaff970038b89f21a1b36223cf1c5c777092",
     "row_count": 1,
     "rows": [
       [
-        "814"
+        "753"
       ]
     ]
   },
@@ -2933,11 +2933,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "afba61b8d9bc4e0e3b12cf0618b72c6a4a71b0d4ea3aa0705b1e6317b88ca056",
+    "result_hash": "22de7341da184cc6cefb2f54c5b0fc3dbbc1531950722c42d05a4a8bd8957833",
     "row_count": 1,
     "rows": [
       [
-        "1509"
+        "1397"
       ]
     ]
   },
@@ -2945,11 +2945,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "383c4feda95334942660010dca97f0275be0d9d7312a54163d359879f50c2f91",
+    "result_hash": "743d8d7571027457ae5bed92aa70e480dd48260328567102a2e1b6139e92c73b",
     "row_count": 1,
     "rows": [
       [
-        "771"
+        "716"
       ]
     ]
   },
@@ -2957,11 +2957,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "0abe25b49165cb4f21876c87a4d55214ead4962ccf0e6b4ece87624d03b29f5c",
+    "result_hash": "bfed46dd129216bcf09bbe1cefba25965357fcf4569bb63bc222febbaac5fd79",
     "row_count": 1,
     "rows": [
       [
-        "798"
+        "745"
       ]
     ]
   },
@@ -2969,11 +2969,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "6a31b1a040097c177475b6e0b3b14166b479cc090b1a95eaf7f71e6223d749f0",
+    "result_hash": "1d957129a6a40bd2be1d05d933a73e95dbf082278778daa921e2113c8e3e0a97",
     "row_count": 1,
     "rows": [
       [
-        "758"
+        "711"
       ]
     ]
   },
@@ -2981,11 +2981,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "80f5105e495b5fdde7c2a68606125a9e5b4407182f0dc6ce7c2ef8e82a6b343b",
+    "result_hash": "45b4d850b5aeffe8963584413fe96aeba41d40337a293c1601c47d472519400a",
     "row_count": 1,
     "rows": [
       [
-        "19352"
+        "18075"
       ]
     ]
   },
@@ -2993,11 +2993,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "075733627a1646d0d9e21fe009dd29d41abcc734fbaea6260e1d1ff92ea934e7",
+    "result_hash": "3a8adc75f81b8ac084d10a6165852f559deedbeffcd940f264bdd1cafc76d44f",
     "row_count": 1,
     "rows": [
       [
-        "4276"
+        "2765"
       ]
     ]
   },
@@ -3137,11 +3137,11 @@
     "columns": [
       "payment_count"
     ],
-    "result_hash": "4e9c1830fdd7b2468e2a98dc5b2c344bedf95921aa0dd47939179e272c511aa6",
+    "result_hash": "6b3ccee1d7241f6c765cd7c5135389edd2ea4b89a09f24c2f0fbe43bb87c9cbf",
     "row_count": 1,
     "rows": [
       [
-        "370"
+        "156"
       ]
     ]
   },
@@ -3149,11 +3149,11 @@
     "columns": [
       "payment_count"
     ],
-    "result_hash": "dad43864faa1ad7cfd4eb123539c70097f98aa994bba269d42d595508a663df1",
+    "result_hash": "2d84657a3a4a9a46c91fa33c14ef5aa158890b10320372f41e36ae289f37c286",
     "row_count": 1,
     "rows": [
       [
-        "540"
+        "275"
       ]
     ]
   },

@@ -21,6 +21,7 @@ from .ids import make_id
 from .profiles import GEOGRAPHY_EDITION, Profile
 from .reference import REFERENCE_DIR, load_reference
 from .rng import DeterministicRandom, stream
+from .scale import generate_standard_activity
 
 GIVEN_NAMES = (
     "Alex",
@@ -270,6 +271,26 @@ class DatasetGenerator:
         )
 
     def run(self) -> dict[str, Any]:
+        if self.profile.name == "standard":
+            self._generate_customers()
+            self._generate_accounts()
+            self._generate_phase2()
+            self._generate_phase3()
+            self._insert_all()
+            counts = generate_standard_activity(self.connection, self.profile)
+            return {
+                "profile": self.profile.name,
+                "customers": len(self.customers),
+                "accounts": len(self.accounts),
+                "transactions": counts["transactions"],
+                "daily_balances": counts["daily_balances"],
+                "monthly_balances": counts["monthly_balances"],
+                "logical_counts": {
+                    **{key: len(value) for key, value in self.personal_rows.items() if value},
+                    **{key: len(value) for key, value in self.phase2_rows.items() if value},
+                    **{key: len(value) for key, value in self.phase3_rows.items() if value},
+                },
+            }
         self._generate_customers()
         self._generate_accounts()
         self._generate_activity()
@@ -550,10 +571,15 @@ class DatasetGenerator:
                 "credit_card": account_rng.choice(["PROD-CC-01", "PROD-CC-02"]),
             }[kind]
             is_loan = kind in {"personal_loan", "home_loan", "business_loan"}
+            history_days = (self.profile.as_of_date - history_start).days
             if is_loan:
                 open_date = history_start
             elif kind == "term_deposit":
                 open_date = self.profile.as_of_date - timedelta(days=account_rng.randint(40, 330))
+            elif kind in {"savings", "credit_card", "overdraft"}:
+                open_date = history_start + timedelta(
+                    days=account_rng.randint(max(0, history_days - 300), history_days - 30)
+                )
             else:
                 open_date = history_start - timedelta(days=account_rng.randint(30, 730))
             rate_type, rate_bps = self.product_rate.get(str(product_id), ("STANDARD_VARIABLE", 0))
@@ -750,7 +776,7 @@ class DatasetGenerator:
                         kind == "home_loan",
                     )
                 )
-                if kind == "home_loan":
+                if is_loan:
                     self._build_loan_schedule(
                         account_id, principal, rate_bps, term_months, open_date
                     )
@@ -1131,6 +1157,8 @@ class DatasetGenerator:
                     transfer_date = rng_date_between(
                         rng, month_start, month_start + timedelta(days=3)
                     )
+                    if transfer_date < scheduled_account.open_date:
+                        continue
                     payment_id = self._add_payment(
                         payment_type="INTERNAL_TRANSFER",
                         amount_cents=amount,
@@ -1525,9 +1553,16 @@ class DatasetGenerator:
                 return
 
     def _find_account_for_application(
-        self, owner: dict[str, Any], kinds: set[str]
+        self,
+        owner: dict[str, Any],
+        kinds: set[str],
+        excluded_account_ids: set[str],
     ) -> GeneratedAccount | None:
-        candidates = [account for account in owner["accounts"] if account.kind in kinds]
+        candidates = [
+            account
+            for account in owner["accounts"]
+            if account.kind in kinds and account.account_id not in excluded_account_ids
+        ]
         return candidates[0] if candidates else None
 
     def _generate_applications(self) -> None:
@@ -1546,6 +1581,7 @@ class DatasetGenerator:
         mix_by_name = {item[0]: item for item in type_mix}
         personal_pool = [c for c in self.personal_customers if c["accounts"]]
         org_pool = [c for c in self.org_customers if c["accounts"]]
+        funded_account_ids: set[str] = set()
         for index in range(1, count + 1):
             app_rng = stream(self.seed, "application", index)
             type_name = app_rng.weighted_choice(choices, weights)
@@ -1554,7 +1590,7 @@ class DatasetGenerator:
             if not pool:
                 continue
             owner = app_rng.choice(pool)
-            candidate = self._find_account_for_application(owner, account_kinds)
+            candidate = self._find_account_for_application(owner, account_kinds, funded_account_ids)
             product_id = candidate.product_id if candidate is not None else default_product
             status = app_rng.weighted_choice(
                 ["FUNDED", "APPROVED", "DECLINED", "WITHDRAWN", "ASSESSING", "EXPIRED"],
@@ -1626,12 +1662,10 @@ class DatasetGenerator:
                     )
                 )
             self._add_application_events(application_id, status, submitted_at, decision_at, app_rng)
-            if (
-                status == "FUNDED"
-                and candidate is not None
-                and type_name != "credit_limit_increase"
-            ):
-                self._set_account_opened_by(candidate.account_id, application_id)
+            if status == "FUNDED" and candidate is not None:
+                funded_account_ids.add(candidate.account_id)
+                if type_name != "credit_limit_increase":
+                    self._set_account_opened_by(candidate.account_id, application_id)
             if status in {"FUNDED", "APPROVED"} and type_name in {
                 "home_loan",
                 "business_loan",

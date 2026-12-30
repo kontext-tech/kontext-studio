@@ -11,7 +11,7 @@ uv run pytest tools/banking-data/tests
 uv run python -m banking_data validate-reference
 ```
 
-Generate the Phase 1 smoke dataset (DuckDB + manifest + optional CSV exports):
+Generate the smoke dataset (DuckDB + manifest + optional CSV exports):
 
 ```bash
 uv run python -m banking_data generate \
@@ -20,17 +20,26 @@ uv run python -m banking_data generate \
   --export-dir /tmp/banking-smoke-export
 ```
 
+Generate the 25,000-customer standard dataset:
+
+```bash
+uv run python -m banking_data generate \
+  --profile standard --seed 20261130 \
+  --out /tmp/banking-standard.duckdb
+```
+
 Run the CLI from `tools/banking-data` (or set `PYTHONPATH=tools/banking-data`) so the
-`banking_data` package is importable. Phase 1 currently validates the `smoke`
-profile end to end; the `standard` scale path is present but not yet benchmarked
-for large-profile generation.
+`banking_data` package is importable. Both profiles validate end to end; see
+[`docs/reference/banking-dataset/generation.md`](../../docs/reference/banking-dataset/generation.md)
+for the measured standard build size and runtime.
 
 ## Layout
 
-- `schema.sql` — canonical P0 DuckDB schema.
+- `schema.sql` — canonical core-banking DuckDB schema.
 - `banking_data/` — schema loader, deterministic RNG/ID helpers, reference and
-  calibration loaders, CLI.
+  calibration loaders, generators, validation, evaluation, CLI.
 - `reference/` — committed ASGS Edition 4 reference extracts, synthetic product/
   merchant/branch seeds, and provenance notes.
 - `calibration/` — frozen calibration targets and source register.
-- `tests/` — Phase 0 tests.
+- `eval/` — SQL, Python, and predictive-modeling evaluation packs.
+- `tests/` — generator, schema, reference, calibration, and eval-pack tests.

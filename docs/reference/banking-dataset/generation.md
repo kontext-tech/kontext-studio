@@ -25,6 +25,17 @@ checks, writes a deterministic manifest, and optionally exports CSV tables.
 - SQLite file bytes are not the determinism target; DuckDB files are compared through
   canonical sorted row encoding and schema DDL.
 
+## Measured standard build
+
+A full `standard` build on 2026-12-30 (seed `20261130`, as-of `2026-11-30`) produced:
+
+- 25,000 customers and 40,000 accounts.
+- 12,146,305 transactions, 54,881,931 daily balance rows, and 1,808,567 monthly
+  balance rows.
+- All 13 invariant checks at zero.
+- About 2 minutes 40 seconds of wall time on a local Apple Silicon machine, with a
+  2.4 GB DuckDB artifact.
+
 ## Validation
 
 The generator checks ledger daily reconciliation, daily balance continuity,

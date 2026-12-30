@@ -48,6 +48,28 @@ export const catalogFixture = {
    sqlFile: "chinook/Chinook_Sqlite.sql"
 };
 
+export const bankingCatalogFixture = {
+   displayName: "Banking reference dataset",
+   description:
+      "Synthetic Australian banking reference dataset generated as a DuckDB database.",
+   providerKind: "duckdb_external",
+   connectionKind: "external",
+   sourceCategory: "sql",
+   authType: "none",
+   executionMode: "duckdb_federated",
+   defaultNamespace: "main",
+   databaseFile: "banking.duckdb"
+};
+
+export const bankingCatalogEntities = [
+   "customer",
+   "account",
+   "transaction",
+   "payment",
+   "account_balance_daily",
+   "account_balance_monthly"
+];
+
 
 const CONCEPT_VERIFIED_AT = "2026-02-16T09:00:00Z";
 

@@ -40,11 +40,12 @@ uv run python -m banking_data generate \
 ```
 
 The CLI must be run from `tools/banking-data`, or with
-`PYTHONPATH=tools/banking-data`.
+`PYTHONPATH=tools/banking-data`. The main `standard` profile is generated with
+`--profile standard`; see the [generation guide](generation.md) for its measured
+row counts, runtime, and artifact size.
 
 ## Limitations
 
 The dataset is synthetic. Calibration targets are ranges derived from public
 aggregates and synthetic seed catalogs, not a claim of exact real-bank replication.
-The postcode crosswalk is currently a documented synthetic fixture, and the
-`standard` profile scale path has not yet been benchmarked for full generation.
+The postcode crosswalk is currently a documented synthetic fixture.
