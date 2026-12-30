@@ -14,7 +14,6 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
-import pyarrow as pa
 from duckdb import DuckDBPyConnection
 
 from .ids import make_id
@@ -2823,17 +2822,9 @@ class DatasetGenerator:
     ) -> None:
         if not rows:
             return
-        arrow_table = pa.table(
-            {column: [row[index] for row in rows] for index, column in enumerate(columns)}
-        )
-        self.connection.register("_insert_batch", arrow_table)
-        try:
-            column_sql = ", ".join(columns)
-            self.connection.execute(
-                f"INSERT INTO {table} ({column_sql}) SELECT {column_sql} FROM _insert_batch"
-            )
-        finally:
-            self.connection.unregister("_insert_batch")
+        with self.connection.appender(table, columns=list(columns)) as appender:
+            for row in rows:
+                appender.append_row(*row)
 
     def _insert_all(self) -> None:
         self._insert_rows(

@@ -28,7 +28,7 @@ STATIC_TABLES = (
     "dataset_metadata",
 )
 
-APPLICATION_PREDICATE = "submitted_at <= {c} AND (decision_at IS NULL OR decision_at <= {c})"
+APPLICATION_PREDICATE = "submitted_at <= {c}"
 
 SNAPSHOT_FILTERS: dict[str, str] = {
     "party": "WHERE created_at <= {c}",
@@ -85,8 +85,9 @@ SNAPSHOT_FILTERS: dict[str, str] = {
         f"SELECT application_id FROM src.application WHERE {APPLICATION_PREDICATE})"
     ),
     "application_offer": (
-        "WHERE (accepted_at IS NULL OR accepted_at <= {c}) AND application_id IN ("
-        f"SELECT application_id FROM src.application WHERE {APPLICATION_PREDICATE})"
+        "WHERE application_id IN ("
+        "SELECT application_id FROM src.application "
+        "WHERE submitted_at <= {c} AND decision_at IS NOT NULL AND decision_at <= {c})"
     ),
     "application_event": (
         "WHERE event_at <= {c} AND application_id IN ("
@@ -117,15 +118,12 @@ SNAPSHOT_FILTERS: dict[str, str] = {
         "WHERE policy_id IN (SELECT policy_id FROM src.insurance_policy WHERE start_date <= {c})"
     ),
     "insurance_claim": "WHERE lodged_at <= {c} AND event_date <= {c}",
-    "complaint": ("WHERE received_at <= {c} AND (closed_at IS NULL OR closed_at <= {c})"),
-    "transaction_dispute": (
-        "WHERE raised_at <= {c} AND (resolved_at IS NULL OR resolved_at <= {c})"
-    ),
-    "consent": "WHERE granted_at <= {c} AND (revoked_at IS NULL OR revoked_at <= {c})",
+    "complaint": "WHERE received_at <= {c}",
+    "transaction_dispute": "WHERE raised_at <= {c}",
+    "consent": "WHERE granted_at <= {c}",
     "consent_account": (
         "WHERE shared_from <= {c} AND consent_id IN ("
-        "SELECT consent_id FROM src.consent "
-        "WHERE granted_at <= {c} AND (revoked_at IS NULL OR revoked_at <= {c}))"
+        "SELECT consent_id FROM src.consent WHERE granted_at <= {c})"
     ),
     "instalment_plan": "WHERE start_date <= {c}",
     "instalment_schedule": (
@@ -134,27 +132,128 @@ SNAPSHOT_FILTERS: dict[str, str] = {
     ),
 }
 
+SNAPSHOT_OVERRIDES: dict[str, str] = {
+    "application": (
+        "* REPLACE ("
+        "CASE WHEN decision_at IS NOT NULL AND decision_at <= {c} "
+        "THEN status ELSE 'ASSESSING' END AS status, "
+        "CASE WHEN decision_at <= {c} THEN decision_at ELSE NULL END AS decision_at, "
+        "CASE WHEN decision_at <= {c} THEN approved_amount_cents ELSE NULL END AS approved_amount_cents, "
+        "CASE WHEN decision_at <= {c} THEN approved_term_months ELSE NULL END AS approved_term_months, "
+        "CASE WHEN decision_at <= {c} THEN approved_rate_bps ELSE NULL END AS approved_rate_bps, "
+        "CASE WHEN decision_at <= {c} THEN resulting_account_id ELSE NULL END AS resulting_account_id, "
+        "CASE WHEN decision_at <= {c} THEN replaces_account_id ELSE NULL END AS replaces_account_id)"
+    ),
+    "application_offer": (
+        "* REPLACE ("
+        "CASE WHEN accepted_at <= {c} THEN accepted_at ELSE NULL END AS accepted_at, "
+        "CASE WHEN accepted_at <= {c} THEN status ELSE 'OFFERED' END AS status)"
+    ),
+    "account": (
+        "* REPLACE ("
+        "CASE WHEN close_date <= {c} THEN close_date ELSE NULL END AS close_date, "
+        "CASE WHEN close_date IS NOT NULL AND close_date <= {c} THEN status ELSE 'OPEN' END AS status)"
+    ),
+    "card": (
+        "* REPLACE ("
+        "CASE WHEN cancelled_at <= {c} THEN cancelled_at ELSE NULL END AS cancelled_at, "
+        "CASE WHEN cancelled_at IS NOT NULL AND cancelled_at <= {c} THEN status ELSE 'ACTIVE' END AS status)"
+    ),
+    "party_address": (
+        "* REPLACE (CASE WHEN valid_to <= {c} THEN valid_to ELSE NULL END AS valid_to)"
+    ),
+    "party_relationship": (
+        "* REPLACE (CASE WHEN valid_to <= {c} THEN valid_to ELSE NULL END AS valid_to)"
+    ),
+    "account_party_role": (
+        "* REPLACE (CASE WHEN valid_to <= {c} THEN valid_to ELSE NULL END AS valid_to)"
+    ),
+    "offset_link": (
+        "* REPLACE (CASE WHEN linked_to <= {c} THEN linked_to ELSE NULL END AS linked_to)"
+    ),
+    "direct_debit_mandate": (
+        "* REPLACE ("
+        "CASE WHEN CAST(last_debit_at AS DATE) <= {c} THEN last_debit_at ELSE NULL END AS last_debit_at, "
+        "CASE WHEN CAST(last_debit_at AS DATE) <= {c} THEN last_debit_amount_cents ELSE NULL END AS last_debit_amount_cents, "
+        "CASE WHEN cancelled_at <= {c} THEN cancelled_at ELSE NULL END AS cancelled_at, "
+        "CASE WHEN cancelled_at IS NOT NULL AND cancelled_at <= {c} THEN status ELSE 'ACTIVE' END AS status)"
+    ),
+    "payment": (
+        "* REPLACE ("
+        "CASE WHEN CAST(executed_at AS DATE) <= {c} THEN executed_at ELSE NULL END AS executed_at, "
+        "CASE WHEN CAST(completed_at AS DATE) <= {c} THEN completed_at ELSE NULL END AS completed_at, "
+        "CASE WHEN status = 'COMPLETED' AND CAST(completed_at AS DATE) > {c} THEN 'SCHEDULED' ELSE status END AS status, "
+        "CASE WHEN CAST(completed_at AS DATE) <= {c} THEN failure_code ELSE NULL END AS failure_code, "
+        "CASE WHEN CAST(completed_at AS DATE) <= {c} THEN failure_reason ELSE NULL END AS failure_reason)"
+    ),
+    "insurance_policy": (
+        "* REPLACE (CASE WHEN end_date <= {c} THEN 'EXPIRED' ELSE 'ACTIVE' END AS status)"
+    ),
+    "insurance_claim": (
+        "* REPLACE ("
+        "CASE WHEN settled_at <= {c} THEN settled_at ELSE NULL END AS settled_at, "
+        "CASE WHEN settled_at <= {c} THEN status ELSE 'OPEN' END AS status, "
+        "CASE WHEN settled_at <= {c} THEN approved_amount_cents ELSE NULL END AS approved_amount_cents)"
+    ),
+    "guarantee": (
+        "* REPLACE ("
+        "CASE WHEN released_at <= {c} THEN released_at ELSE NULL END AS released_at, "
+        "CASE WHEN released_at IS NOT NULL AND released_at <= {c} THEN status ELSE 'ACTIVE' END AS status)"
+    ),
+    "security_interest": (
+        "* REPLACE ("
+        "CASE WHEN released_at <= {c} THEN released_at ELSE NULL END AS released_at, "
+        "CASE WHEN released_at IS NOT NULL AND released_at <= {c} THEN status ELSE 'ACTIVE' END AS status)"
+    ),
+    "complaint": (
+        "* REPLACE ("
+        "CASE WHEN closed_at <= {c} THEN closed_at ELSE NULL END AS closed_at, "
+        "CASE WHEN closed_at <= {c} THEN status ELSE 'OPEN' END AS status, "
+        "CASE WHEN closed_at <= {c} THEN outcome_code ELSE NULL END AS outcome_code, "
+        "CASE WHEN closed_at <= {c} THEN compensation_cents ELSE 0 END AS compensation_cents)"
+    ),
+    "transaction_dispute": (
+        "* REPLACE ("
+        "CASE WHEN resolved_at <= {c} THEN resolved_at ELSE NULL END AS resolved_at, "
+        "CASE WHEN resolved_at <= {c} THEN status ELSE 'OPEN' END AS status, "
+        "CASE WHEN resolved_at <= {c} THEN outcome_code ELSE NULL END AS outcome_code, "
+        "CASE WHEN resolved_at <= {c} THEN provisional_credit_cents ELSE 0 END AS provisional_credit_cents)"
+    ),
+    "consent": (
+        "* REPLACE ("
+        "CASE WHEN revoked_at <= {c} THEN revoked_at ELSE NULL END AS revoked_at, "
+        "CASE WHEN revoked_at <= {c} THEN 'REVOKED' "
+        "WHEN expires_at <= {c} THEN 'EXPIRED' ELSE 'ACTIVE' END AS status)"
+    ),
+    "instalment_plan": (
+        "* REPLACE ("
+        "CASE WHEN start_date + CAST(instalment_count * instalment_interval_days AS INTEGER) < {c} "
+        "THEN 'COMPLETED' ELSE 'ACTIVE' END AS status)"
+    ),
+    "instalment_schedule": (
+        "* REPLACE ("
+        "CASE WHEN paid_at <= {c} THEN paid_at ELSE NULL END AS paid_at, "
+        "CASE WHEN paid_at <= {c} THEN status ELSE 'SCHEDULED' END AS status, "
+        "CASE WHEN paid_at <= {c} THEN transaction_id ELSE NULL END AS transaction_id)"
+    ),
+}
+
 LABEL_FILTERS: dict[str, str] = {
-    "hardship_case": ("WHERE opened_at <= {l} AND (closed_at IS NULL OR closed_at <= {l})"),
+    "hardship_case": "WHERE opened_at <= {l}",
     "hardship_account": (
-        "WHERE case_id IN ("
-        "SELECT case_id FROM src.hardship_case "
-        "WHERE opened_at <= {l} AND (closed_at IS NULL OR closed_at <= {l}))"
+        "WHERE case_id IN (SELECT case_id FROM src.hardship_case WHERE opened_at <= {l})"
     ),
     "hardship_assessment": (
         "WHERE assessed_at <= {l} AND case_id IN ("
-        "SELECT case_id FROM src.hardship_case "
-        "WHERE opened_at <= {l} AND (closed_at IS NULL OR closed_at <= {l}))"
+        "SELECT case_id FROM src.hardship_case WHERE opened_at <= {l})"
     ),
     "hardship_arrangement": (
         "WHERE created_at <= {l} AND case_id IN ("
-        "SELECT case_id FROM src.hardship_case "
-        "WHERE opened_at <= {l} AND (closed_at IS NULL OR closed_at <= {l}))"
+        "SELECT case_id FROM src.hardship_case WHERE opened_at <= {l})"
     ),
     "hardship_event": (
         "WHERE event_at <= {l} AND case_id IN ("
-        "SELECT case_id FROM src.hardship_case "
-        "WHERE opened_at <= {l} AND (closed_at IS NULL OR closed_at <= {l}))"
+        "SELECT case_id FROM src.hardship_case WHERE opened_at <= {l})"
     ),
 }
 
@@ -224,7 +323,8 @@ def build_snapshot(
     output_path = output_database.resolve()
     if source_path == output_path:
         raise ValueError("snapshot output must not overwrite the source database")
-    cutoff = _date_sql(cutoff_date)
+    cutoff_value = cutoff_date if isinstance(cutoff_date, date) else date.fromisoformat(cutoff_date)
+    cutoff = _date_sql(cutoff_value)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.unlink(missing_ok=True)
     connection = duckdb.connect(str(output_path))
@@ -233,18 +333,30 @@ def build_snapshot(
             f"ATTACH '{str(source_path).replace(chr(39), chr(39) * 2)}' AS src (READ_ONLY)"
         )
         counts: dict[str, int] = {}
-        statements: list[tuple[str, str]] = [(table, "") for table in STATIC_TABLES] + [
-            (table, where.format(c=cutoff)) for table, where in SNAPSHOT_FILTERS.items()
+        statements: list[tuple[str, str, str]] = [(table, "*", "") for table in STATIC_TABLES] + [
+            (
+                table,
+                SNAPSHOT_OVERRIDES.get(table, "*").format(c=cutoff),
+                where.format(c=cutoff),
+            )
+            for table, where in SNAPSHOT_FILTERS.items()
         ]
         if include_labels:
             if label_end is None:
                 raise ValueError("label_end is required when include_labels is true")
-            end = _date_sql(label_end)
-            statements.extend(
-                (table, where.format(l=end)) for table, where in LABEL_FILTERS.items()
+            label_value = (
+                label_end if isinstance(label_end, date) else date.fromisoformat(label_end)
             )
-        for table, where in statements:
-            connection.execute(f'CREATE TABLE "{table}" AS SELECT * FROM src."{table}" {where}')
+            if label_value <= cutoff_value:
+                raise ValueError("label_end must be after the feature cutoff")
+            end = _date_sql(label_value)
+            statements.extend(
+                (table, "*", where.format(l=end)) for table, where in LABEL_FILTERS.items()
+            )
+        for table, select_sql, where in statements:
+            connection.execute(
+                f'CREATE TABLE "{table}" AS SELECT {select_sql} FROM src."{table}" {where}'
+            )
             counts[table] = int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
         connection.execute("DETACH src")
         return counts
@@ -322,14 +434,16 @@ def evaluate_predictions(
     regression = {"mae", "mape", "rmse"}
     if metrics <= classification:
         binary_labels = [int(label) for label in labels]
-        return {
+        computed = {
             "auroc": auroc(binary_labels, predictions),
             "pr_auc": average_precision(binary_labels, predictions),
             "brier": brier_score(binary_labels, predictions),
         }
+        return {key: value for key, value in computed.items() if key in metrics}
     if metrics <= regression:
-        return regression_metrics(
+        computed = regression_metrics(
             [float(label) for label in labels],
             [float(prediction) for prediction in predictions],
         )
+        return {key: value for key, value in computed.items() if key in metrics}
     raise ValueError(f"unsupported metric mix: {sorted(metrics)}")

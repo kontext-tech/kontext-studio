@@ -62,8 +62,7 @@ function fixturePaths(server) {
       root,
       exports: path.join(root, "exports"),
       database: path.join(root, catalogFixture.databaseFile),
-      bankingDatabase: path.join(root, bankingCatalogFixture.databaseFile),
-      bankingManifest: path.join(root, bankingCatalogFixture.manifestFile)
+      bankingDatabase: path.join(root, bankingCatalogFixture.databaseFile)
    };
 }
 
@@ -76,7 +75,6 @@ function prepareFixtureData(server) {
    fs.mkdirSync(paths.exports, { recursive: true });
    fs.rmSync(paths.database, { force: true });
    fs.rmSync(paths.bankingDatabase, { force: true });
-   fs.rmSync(paths.bankingManifest, { force: true });
    for (const file of fs.readdirSync(paths.exports)) {
       fs.rmSync(path.join(paths.exports, file), { force: true });
    }

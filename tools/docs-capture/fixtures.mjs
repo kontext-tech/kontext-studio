@@ -59,8 +59,7 @@ export const bankingCatalogFixture = {
    authType: "none",
    executionMode: "duckdb_federated",
    defaultNamespace: "main",
-   databaseFile: "banking.duckdb",
-   manifestFile: "banking.manifest.json"
+   databaseFile: "banking.duckdb"
 };
 
 export const bankingCatalogEntities = [

@@ -13,13 +13,7 @@
       "tolerance": {"kind": "exact", "value": 0},
       "minimum_sample": 1,
       "source": {
-        "source_id": "abs_asgs_2026_banksia",
-        "publisher": "ABS / banksia mirror",
-        "dataset": "ASGS Edition 4 SA3",
-        "reference_period": "2026",
-        "url": "https://data.source.coop/mdsumner/banksia/sa3/README.md",
-        "license": "CC BY 4.0",
-        "version": "2026 harvest"
+        "source_id": "abs_asgs_2026_banksia"
       },
       "quality": "high",
       "test": "reference.geo_count",
@@ -36,13 +30,7 @@
       "tolerance": {"kind": "exact", "value": 0},
       "minimum_sample": 1,
       "source": {
-        "source_id": "abs_asgs_2026_banksia",
-        "publisher": "ABS / banksia mirror",
-        "dataset": "ASGS Edition 4 SA2",
-        "reference_period": "2026",
-        "url": "https://data.source.coop/mdsumner/banksia/sa2/README.md",
-        "license": "CC BY 4.0",
-        "version": "2026 harvest"
+        "source_id": "abs_asgs_2026_banksia"
       },
       "quality": "high",
       "test": "reference.geo_count",
@@ -59,13 +47,7 @@
       "tolerance": {"kind": "exact", "value": 0},
       "minimum_sample": 1,
       "source": {
-        "source_id": "abs_asgs_2026_banksia",
-        "publisher": "ABS / banksia mirror",
-        "dataset": "ASGS Edition 4 SA1",
-        "reference_period": "2026",
-        "url": "https://data.source.coop/mdsumner/banksia/sa1/README.md",
-        "license": "CC BY 4.0",
-        "version": "2026 harvest"
+        "source_id": "abs_asgs_2026_banksia"
       },
       "quality": "high",
       "test": "reference.geo_count",
@@ -82,13 +64,7 @@
       "tolerance": {"kind": "exact", "value": 0},
       "minimum_sample": 1,
       "source": {
-        "source_id": "kontext_synthetic_seed_catalog",
-        "publisher": "Kontext synthetic seed catalog",
-        "dataset": "products.csv",
-        "reference_period": "2026-12-30",
-        "url": "tools/banking-data/reference/README.md",
-        "license": "Synthetic seed data (repository-generated)",
-        "version": "1.0.0"
+        "source_id": "kontext_synthetic_seed_catalog"
       },
       "quality": "medium",
       "test": "reference.catalog_count",

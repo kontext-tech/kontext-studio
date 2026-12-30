@@ -87,7 +87,7 @@ def _validate_targets(targets: list[dict[str, object]], source_ids: set[str]) ->
         if target["role"] not in {"calibrating", "validation_only"}:
             raise ValueError(f"invalid target role: {target['role']}")
         source = target["source"]
-        if not isinstance(source, dict) or not REQUIRED_SOURCE_FIELDS.issubset(source):
+        if not isinstance(source, dict) or not {"source_id"}.issubset(source):
             raise ValueError(f"{target_id}: source provenance is incomplete")
         if str(source["source_id"]) not in source_ids:
             raise ValueError(f"{target_id}: unknown calibration source_id")

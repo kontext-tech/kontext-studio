@@ -73,6 +73,24 @@ def test_modeling_pack_and_snapshots(tmp_path) -> None:
             ).fetchone()[0]
             == 0
         )
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM account WHERE close_date > DATE '2026-06-30'"
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM card WHERE cancelled_at > DATE '2026-06-30'"
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM application WHERE decision_at > DATE '2026-06-30'"
+            ).fetchone()[0]
+            == 0
+        )
         assert all(
             connection.execute(
                 "SELECT COUNT(*) FROM information_schema.tables "
@@ -147,6 +165,7 @@ def test_modeling_metrics() -> None:
     tied = average_precision([1, 0], [0.5, 0.5])
     reversed_tied = average_precision([0, 1], [0.5, 0.5])
     assert tied == reversed_tied == pytest.approx(0.5)
-    assert evaluate_predictions({"metrics": ["mae"]}, [1.0], [2.0])["mae"] == 1.0
+    assert set(evaluate_predictions({"metrics": ["auroc"]}, [0, 1], [0.1, 0.9])) == {"auroc"}
+    assert evaluate_predictions({"metrics": ["mae"]}, [1.0], [2.0]) == {"mae": 1.0}
     with pytest.raises(ValueError):
         evaluate_predictions({"metrics": []}, [1], [1.0])
