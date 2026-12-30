@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0.0",
+  "sources": [
+    {
+      "source_id": "abs_asgs_2026_banksia",
+      "publisher": "Australian Bureau of Statistics via banksia mirror",
+      "dataset": "ASGS Edition 4 (2026) SA1/SA2/SA3",
+      "url": "https://data.source.coop/mdsumner/banksia/",
+      "license": "CC BY 4.0 (ABS data); MIT (banksia code)",
+      "reference_period": "2026",
+      "quality": "high",
+      "note": "Geometry is excluded from the committed extracts; only codes, names, hierarchy, and area are kept."
+    },
+    {
+      "source_id": "abs_sa3_erp_2025",
+      "publisher": "Australian Bureau of Statistics",
+      "dataset": "Regional population 2024-25, SA3 ERP",
+      "url": "https://www.abs.gov.au/statistics/people/population/regional-population/2024-25",
+      "license": "CC BY 4.0",
+      "reference_period": "30 June 2025",
+      "quality": "medium",
+      "note": "Matched by SA3 code; published on ASGS 2021 boundaries, so erp_source_edition records ASGS_2021_ED3."
+    },
+    {
+      "source_id": "kontext_synthetic_seed_catalog",
+      "publisher": "Kontext",
+      "dataset": "Synthetic product, merchant, and branch seed catalogs",
+      "url": "reference/README.md",
+      "license": "Synthetic seed data",
+      "reference_period": "1.0.0",
+      "quality": "medium",
+      "note": "Not real bank products, rates, or merchants; used as starting calibration inputs."
+    },
+    {
+      "source_id": "kontext_synthetic_postcode_fixture",
+      "publisher": "Kontext",
+      "dataset": "Synthetic SA1-to-postcode fixture",
+      "url": "reference/README.md",
+      "license": "Synthetic fixture",
+      "reference_period": "1.0.0",
+      "quality": "low",
+      "note": "Placeholder until an official ABS POA-to-SA1 correspondence is imported."
+    }
+  ]
+}

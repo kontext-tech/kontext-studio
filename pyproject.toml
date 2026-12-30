@@ -128,7 +128,7 @@ version_files = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["py/*/tests"]
+testpaths = ["py/*/tests", "tools/banking-data/tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
