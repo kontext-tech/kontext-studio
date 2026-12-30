@@ -10,8 +10,13 @@ from pathlib import Path
 import duckdb
 
 from .calibration import CALIBRATION_DIR, load_calibration
+from .exports import export_csv
+from .generator import generate_dataset
+from .manifest import build_manifest, write_manifest
+from .profiles import DEFAULT_AS_OF, DEFAULT_SEED, get_profile
 from .reference import REFERENCE_DIR, load_reference
 from .schema import SCHEMA_VERSION, apply_schema
+from .validation import validate_dataset
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -24,7 +29,88 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     validate.add_argument("--reference-dir", type=Path, default=REFERENCE_DIR)
     validate.add_argument("--calibration-dir", type=Path, default=CALIBRATION_DIR)
+
+    generate = subcommands.add_parser(
+        "generate",
+        help="Generate a deterministic banking DuckDB dataset.",
+    )
+    generate.add_argument("--profile", default="smoke", choices=("smoke", "standard"))
+    generate.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    generate.add_argument("--as-of-date", default=DEFAULT_AS_OF.isoformat())
+    generate.add_argument("--out", type=Path, required=True)
+    generate.add_argument("--manifest", type=Path, default=None)
+    generate.add_argument("--export-dir", type=Path, default=None)
+    generate.add_argument("--reference-dir", type=Path, default=REFERENCE_DIR)
+    generate.add_argument("--calibration-dir", type=Path, default=CALIBRATION_DIR)
     return parser
+
+
+def _row_counts(connection: duckdb.DuckDBPyConnection) -> dict[str, int]:
+    tables = [
+        str(row[0])
+        for row in connection.execute(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_schema = 'main' AND table_type = 'BASE TABLE' ORDER BY table_name"
+        ).fetchall()
+    ]
+    return {
+        table: int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
+        for table in tables
+    }
+
+
+def _run_generate(args: argparse.Namespace) -> int:
+    profile = get_profile(args.profile)
+    if args.as_of_date != DEFAULT_AS_OF.isoformat():
+        from dataclasses import replace
+        from datetime import date
+
+        profile = replace(profile, as_of_date=date.fromisoformat(args.as_of_date))
+    calibration = load_calibration(args.calibration_dir)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.unlink(missing_ok=True)
+    manifest_path = args.manifest or args.out.with_suffix(".manifest.json")
+    manifest_path.unlink(missing_ok=True)
+
+    connection = duckdb.connect(str(args.out))
+    try:
+        apply_schema(connection)
+        summary = generate_dataset(connection, profile, args.seed, args.reference_dir)
+        invariants = validate_dataset(connection)
+        exported: list[str] = []
+        if args.export_dir is not None:
+            exported = [str(path) for path in export_csv(connection, args.export_dir)]
+        connection.execute("CHECKPOINT")
+        row_counts = _row_counts(connection)
+        manifest = build_manifest(
+            connection,
+            profile=profile.name,
+            seed=args.seed,
+            as_of_date=profile.as_of_date.isoformat(),
+            history_start=profile.history_start.isoformat(),
+            duckdb_version=duckdb.__version__,
+            reference_counts=row_counts,
+            invariant_results=invariants,
+        )
+        manifest["calibration_targets"] = len(calibration.targets)
+        write_manifest(manifest_path, manifest)
+    finally:
+        connection.close()
+    print(
+        json.dumps(
+            {
+                "database": str(args.out),
+                "manifest": str(manifest_path),
+                "summary": summary,
+                "invariants": invariants,
+                "exported_files": exported,
+                "logical_hash": manifest["logical_hash"],
+            },
+            indent=2,
+            sort_keys=True,
+        )
+    )
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -47,6 +133,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         return 0
+    if args.command == "generate":
+        return _run_generate(args)
     raise AssertionError(f"unknown command: {args.command}")
 
 
