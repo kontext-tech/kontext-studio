@@ -24,6 +24,7 @@
       "aiModels": "AI Models",
       "pythonEnvironment": "Python Environment",
       "fileAccess": "File Access",
+      "sampleData": "Sample Data",
       "newChat": "New Chat",
       "dataSources": "Data Sources",
       "chats": "Chats",

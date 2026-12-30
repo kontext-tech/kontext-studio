@@ -115,6 +115,36 @@ in on later launches.
    ![Kontext opens your workspace with the Local Project already created.](assets/01-install-and-start/landing.png)
 <!-- /docs:capture -->
 
+## Explore the sample project
+
+After you create your local profile, Kontext adds a **Synthetic Banking Test
+Dataset sample** project. It contains the bundled `smoke` database as a read-only
+**Synthetic Banking Test Dataset** DuckDB source, a guided overview notebook, a
+README, and sample knowledge concepts. The data is synthetic and is not real
+customer data.
+
+The sample project is created once per installation and local profile. Its data
+is the same deterministic `smoke` profile used by CI and documentation.
+
+Manage the sample project and dataset downloads from **Settings → Sample Data**.
+It shows whether the sample project and each dataset profile are available, lets
+you restore the sample project, and can download the larger `standard` profile
+with progress and checksum verification. Deleting the sample project does not
+recreate it on later starts.
+
+From the terminal, the same actions are available as:
+
+```bash
+kontext sample restore
+kontext dataset download --profile standard
+```
+
+The downloader uses the dataset release pinned to your installed Kontext
+Studio version. Pass `--version <dataset-version>` to select another dataset
+release explicitly.
+
+See [Open or create a project](02-create-a-project.md) and [Connect a data source](03-connect-a-data-source.md) for where the sample appears in the workspace.
+
 ## Connect an AI model
 
 Kontext Studio does not bundle a model. After signing in, open
@@ -136,6 +166,8 @@ workspace from the terminal:
 | `kontext project import <files…>` | Import data files into a project |
 | `kontext job list` | List available job types |
 | `kontext job run <type>` | Run a job synchronously |
+| `kontext dataset download [--profile smoke\|standard]` | Download and verify a published dataset artifact |
+| `kontext sample restore` | Restore the Synthetic Banking Test Dataset sample project |
 
 `project import` accepts CSV, Parquet, JSON, and other data files. Pass
 `--project` to target a project other than the first one, and `--subdir` to

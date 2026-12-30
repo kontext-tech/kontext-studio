@@ -3,6 +3,7 @@ import AppearanceSettingsSection from "@/features/account/components/settings/Ap
 import FileAccessSection from "@/features/account/components/settings/FileAccessSection";
 import ModelProvidersSection from "@/features/account/components/settings/ModelProvidersSection";
 import PythonEnvironmentSection from "@/features/account/components/settings/PythonEnvironmentSection";
+import SampleDataSection from "@/features/account/components/settings/SampleDataSection";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { useSiteConfigStore } from "@kontext-tech/common";
@@ -13,7 +14,11 @@ import { useMemo, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 type SettingsSectionKey =
-   "appearance" | "ai-models" | "python-environment" | "file-access";
+   | "appearance"
+   | "ai-models"
+   | "python-environment"
+   | "file-access"
+   | "sample-data";
 
 interface SettingsSectionDefinition {
    key: SettingsSectionKey;
@@ -27,7 +32,8 @@ const ROUTE_TO_SECTION: Partial<Record<RouteNames, SettingsSectionKey>> = {
    [RouteNames.USER_SETTINGS_APPEARANCE]: "appearance",
    [RouteNames.USER_MODEL_CONNECTIONS]: "ai-models",
    [RouteNames.USER_PYTHON_ENVIRONMENT]: "python-environment",
-   [RouteNames.USER_SETTINGS_FILE_ACCESS]: "file-access"
+   [RouteNames.USER_SETTINGS_FILE_ACCESS]: "file-access",
+   [RouteNames.USER_SETTINGS_SAMPLE_DATA]: "sample-data"
 };
 
 const SettingsPage = () => {
@@ -68,6 +74,12 @@ const SettingsPage = () => {
             route: RouteNames.USER_SETTINGS_FILE_ACCESS,
             label: t("tabs.fileAccess"),
             content: () => <FileAccessSection />
+         });
+         items.push({
+            key: "sample-data",
+            route: RouteNames.USER_SETTINGS_SAMPLE_DATA,
+            label: t("tabs.sampleData"),
+            content: () => <SampleDataSection />
          });
       }
       return items;

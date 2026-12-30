@@ -1,9 +1,10 @@
 /**
  * Seed and assert the fixture workspace.
  *
- * Runs after `POST /host/setup` and before any `configured` story. The dataset is
- * Chinook: a real SQLite database plus CSV exports of the same tables, so every
- * screen in the guide tells one coherent story.
+ * Runs after `POST /host/setup` and before any `configured` story. The primary
+ * dataset is Chinook: a real SQLite database plus CSV exports of its tables. A
+ * generated synthetic banking test dataset DuckDB is also registered as a
+ * second catalog data source.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -11,6 +12,8 @@ import path from "node:path";
 
 import {
    absSa3Table,
+   bankingCatalogEntities,
+   bankingCatalogFixture,
    catalogEntities,
    catalogFixture,
    FIXTURE_EPOCH,
@@ -58,7 +61,8 @@ function fixturePaths(server) {
    return {
       root,
       exports: path.join(root, "exports"),
-      database: path.join(root, catalogFixture.databaseFile)
+      database: path.join(root, catalogFixture.databaseFile),
+      bankingDatabase: path.join(root, bankingCatalogFixture.databaseFile)
    };
 }
 
@@ -70,6 +74,7 @@ function prepareFixtureData(server) {
    const paths = fixturePaths(server);
    fs.mkdirSync(paths.exports, { recursive: true });
    fs.rmSync(paths.database, { force: true });
+   fs.rmSync(paths.bankingDatabase, { force: true });
    for (const file of fs.readdirSync(paths.exports)) {
       fs.rmSync(path.join(paths.exports, file), { force: true });
    }
@@ -130,6 +135,31 @@ function prepareFixtureData(server) {
       },
       stdio: ["pipe", "ignore", "inherit"]
    });
+
+   execFileSync(
+      "uv",
+      [
+         "run",
+         "python",
+         "-m",
+         "banking_test_data",
+         "generate",
+         "--profile",
+         "smoke",
+         "--seed",
+         "20261130",
+         "--out",
+         paths.bankingDatabase
+      ],
+      {
+         cwd: repoRoot,
+         env: {
+            ...process.env,
+            PYTHONPATH: path.join(repoRoot, "tools", "banking-test-data")
+         },
+         stdio: "inherit"
+      }
+   );
 
    return paths;
 }
@@ -259,28 +289,28 @@ async function uploadMissingFiles(server, token, projectId, paths, omit) {
    }
 }
 
-async function ensureCatalog(server, token, projectId, paths) {
+async function ensureCatalog(server, token, projectId, fixture, databasePath) {
    const query = qs({ projectId });
    const connections = await api(server, token, `/catalog/connections?${query}`);
    let connection = connections.find(
-      (candidate) => candidate.displayName === catalogFixture.displayName
+      (candidate) => candidate.displayName === fixture.displayName
    );
 
    if (!connection) {
       connection = await api(server, token, `/catalog/connections?${query}`, {
          method: "POST",
          body: JSON.stringify({
-            providerKind: catalogFixture.providerKind,
-            connectionKind: catalogFixture.connectionKind,
-            displayName: catalogFixture.displayName,
-            description: catalogFixture.description,
+            providerKind: fixture.providerKind,
+            connectionKind: fixture.connectionKind,
+            displayName: fixture.displayName,
+            description: fixture.description,
             enabled: true,
-            sourceCategory: catalogFixture.sourceCategory,
-            authType: catalogFixture.authType,
-            executionMode: catalogFixture.executionMode,
+            sourceCategory: fixture.sourceCategory,
+            authType: fixture.authType,
+            executionMode: fixture.executionMode,
             config: {
-               databasePath: paths.database,
-               defaultNamespace: catalogFixture.defaultNamespace
+               databasePath,
+               defaultNamespace: fixture.defaultNamespace
             }
          })
       });
@@ -294,7 +324,7 @@ async function ensureCatalog(server, token, projectId, paths) {
    );
    if (sync.status !== "succeeded") {
       throw new Error(
-         `Catalog sync failed for "${catalogFixture.displayName}": ${sync.errorMessage ?? sync.status}`
+         `Catalog sync failed for "${fixture.displayName}": ${sync.errorMessage ?? sync.status}`
       );
    }
    return connection;
@@ -335,7 +365,9 @@ async function assertFixtures(server, token, projectId, omit) {
 
    const entities = await api(server, token, `/catalog/entities?${query}`);
    const entityNames = new Set(entities.map((entity) => entity.entityName));
-   const missingEntities = catalogEntities.filter((name) => !entityNames.has(name));
+   const missingEntities = [...catalogEntities, ...bankingCatalogEntities].filter(
+      (name) => !entityNames.has(name)
+   );
    if (missingEntities.length > 0) {
       throw new Error(
          `Fixture assertion failed: catalog is missing ${missingEntities.join(", ")}. ` +
@@ -360,7 +392,20 @@ export async function seedFixtures({ server, token, omit = [] }) {
    const paths = prepareFixtureData(server);
    const project = await findFixtureProject(server, token);
    await uploadMissingFiles(server, token, project.id, paths, omitted);
-   const connection = await ensureCatalog(server, token, project.id, paths);
+   const connection = await ensureCatalog(
+      server,
+      token,
+      project.id,
+      catalogFixture,
+      paths.database
+   );
+   const bankingConnection = await ensureCatalog(
+      server,
+      token,
+      project.id,
+      bankingCatalogFixture,
+      paths.bankingDatabase
+   );
    // Runs are queued by uploads and by the catalog sync, so stabilize after both.
    stabilizeTimestamps(server);
    await ensureConcepts(server, token, project.id);
@@ -371,5 +416,5 @@ export async function seedFixtures({ server, token, omit = [] }) {
          `${state.entities.length} catalog entities in project "${project.projectCode}".`
    );
 
-   return { project, connection, ...state };
+   return { project, connection, bankingConnection, ...state };
 }

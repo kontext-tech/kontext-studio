@@ -2,9 +2,11 @@ import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
 import type {
    CodeExecutionSettings,
+   DownloadDatasetRequest,
    FileAccessSettings,
    InstallPythonPackagesRequest,
    PythonEnvironmentInfo,
+   SampleDataSettings,
    UpdateCodeExecutionSettingsRequest,
    UpdateFileAccessSettingsRequest
 } from "@kontext-tech/schema";
@@ -94,6 +96,38 @@ export class AccountService extends HttpApiService {
             "/host/settings/file-access",
             {
                method: "PUT",
+               headers: { "Content-Type": "application/json" },
+               body: JSON.stringify(request)
+            }
+         );
+      });
+   }
+
+   async getSampleDataSettings(): Promise<ApiResult<SampleDataSettings>> {
+      return this.wrapInline(async () => {
+         return await this.requestJson<SampleDataSettings>(
+            "/host/settings/sample-data"
+         );
+      });
+   }
+
+   async restoreSampleProject(): Promise<ApiResult<SampleDataSettings>> {
+      return this.wrapInline(async () => {
+         return await this.requestJson<SampleDataSettings>(
+            "/host/settings/sample-data/restore",
+            { method: "POST" }
+         );
+      });
+   }
+
+   async downloadDataset(
+      request: DownloadDatasetRequest
+   ): Promise<ApiResult<SampleDataSettings>> {
+      return this.wrapInline(async () => {
+         return await this.requestJson<SampleDataSettings>(
+            "/host/settings/sample-data/datasets/download",
+            {
+               method: "POST",
                headers: { "Content-Type": "application/json" },
                body: JSON.stringify(request)
             }

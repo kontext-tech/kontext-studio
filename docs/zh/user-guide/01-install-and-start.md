@@ -109,6 +109,23 @@ kontext serve --open
    ![Kontext 会打开您的工作区，并已预先创建 Local Project。](assets/01-install-and-start/landing.png)
 <!-- /docs:capture -->
 
+## 探索示例项目
+
+创建本地个人资料后，Kontext 会添加一个 **Synthetic Banking Test Dataset sample** 项目。该项目包含作为只读 **Synthetic Banking Test Dataset** DuckDB 数据源的随附 `smoke` 数据库、引导式概览笔记本、README 和示例知识概念。这些数据是合成数据，不是真实客户数据。
+
+在 **设置 → 示例数据** 中可以管理示例项目和数据集下载：查看示例项目及各个数据集配置是否可用、恢复示例项目，以及带进度和校验和验证地下载较大的 `standard` 配置。删除示例项目后，后续启动不会自动重新创建它。
+
+也可以在终端执行同样的操作：
+
+```bash
+kontext sample restore
+kontext dataset download --profile standard
+```
+
+下载器默认使用与当前安装的 Kontext Studio 版本匹配的固定数据集发布；如需显式选择其他数据集版本，请添加 `--version <dataset-version>`。
+
+示例项目在界面中的位置请参阅 [打开或创建项目](02-create-a-project.md) 和 [连接数据源](03-connect-a-data-source.md)。
+
 ## 连接 AI 模型
 
 Kontext Studio 不内置模型。登录后，打开
@@ -128,6 +145,8 @@ Kontext Studio 不内置模型。登录后，打开
 | `kontext project import <files…>` | 将数据文件导入项目 |
 | `kontext job list` | 列出可用的任务类型 |
 | `kontext job run <type>` | 同步运行任务 |
+| `kontext dataset download [--profile smoke\|standard]` | 下载并验证已发布的数据集产物 |
+| `kontext sample restore` | 恢复 Synthetic Banking Test Dataset 示例项目 |
 
 `project import` 支持 CSV、Parquet、JSON 及其他数据文件。使用
 `--project` 可指定第一个项目之外的目标项目，使用 `--subdir`

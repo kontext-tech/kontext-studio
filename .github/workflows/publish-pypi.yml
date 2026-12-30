@@ -76,6 +76,12 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Sync workspace
+        run: uv sync --frozen
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -133,7 +139,7 @@ jobs:
           NODE_ENV: production
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          python scripts/uv/build-kontext-studio-wheel.py \
+          uv run python scripts/uv/build-kontext-studio-wheel.py \
             --build-app \
             --version "$VERSION" \
             --out-dir dist/python

@@ -1,0 +1,13 @@
+{
+  "split_id": "hardship_onset",
+  "task_id": "model-hardship-onset",
+  "temporal": {
+    "train_feature_cutoff": "2025-05-31",
+    "train_label_horizon": "2025-11-30",
+    "test_feature_cutoff": "2026-05-31",
+    "test_label_horizon": "2026-11-30"
+  },
+  "group_key": "customer_id",
+  "feature_policy": "Features must be observed at or before each feature cutoff; outcome-derived fields and raw IDs are excluded.",
+  "label_policy": "Training labels may be observed through the train label horizon; test labels through the test label horizon are withheld from the agent snapshot."
+}

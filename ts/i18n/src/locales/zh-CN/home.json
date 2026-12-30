@@ -53,6 +53,13 @@
       "askQuestion": "提问",
       "prepare": "准备"
    },
+   "sampleData": {
+      "missingTitle": "恢复合成银行示例项目？",
+      "missingDescription": "随附的 Synthetic Banking Test Dataset 示例项目已被删除。恢复后即可探索合成银行数据和示例知识概念。",
+      "restore": "恢复示例项目",
+      "restored": "示例项目已恢复。",
+      "restoreFailed": "恢复示例项目失败。"
+   },
    "setup": {
       "aria": "工作区设置",
       "badge": "准备工作",

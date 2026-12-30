@@ -14,6 +14,8 @@ Its sections are:
   [Python environment](12-python-environment.md).
 - **File Access** — the local files and folders outside Kontext's managed
   storage that Kontext may read and write (available in the local app).
+- **Sample Data** — the Synthetic Banking Test Dataset sample project and
+  optional dataset downloads (available in the local app).
 
 Project details such as the project name and description stay in
 [Project settings](13-project-settings.md).
@@ -49,6 +51,27 @@ database, and credentials.
 1. **Settings → File Access** lists the managed storage folder, the files and folders you have allowed, and any paths added through the environment. Use **Add Path** to allow a file or folder, and **Remove** to revoke it.
    ![Settings → File Access lists the managed storage folder, the files and folders you have allowed, and any paths added through the environment. Use Add Path to allow a file or folder, and Remove to revoke it.](assets/15-settings/file-access.png)
 <!-- /docs:capture -->
+
+## Sample Data
+
+**Settings → Sample Data** manages the synthetic banking sample project and
+dataset downloads in the local app. It shows whether the sample project exists
+and whether the `smoke` and `standard` dataset profiles are installed, with
+their local paths, versions, and sizes.
+
+- **Open Sample Project** opens the sample project when it exists.
+- **Restore Sample Project** (or **Create Sample Project** when it is missing)
+  restores the bundled `smoke` data and ensures the sample project's catalog,
+  files, and sample knowledge concepts are present without overwriting existing
+  project files.
+- **Download** fetches the larger `standard` profile from the dataset release
+  pinned to your Kontext Studio version. Progress and verification are shown in
+  place, and the download verifies its chunks and database hash before use.
+
+The CLI commands `kontext sample restore` and `kontext dataset download` remain
+available for automation. See the
+[Synthetic Banking Test Dataset](../reference/synthetic-banking-test-dataset/overview.md)
+reference for dataset details.
 
 ## Granting access while connecting a data source
 

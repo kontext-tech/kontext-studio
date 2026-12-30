@@ -1,10 +1,13 @@
 /**
  * Screen: project data sources.
  *
- * The fixture seeds one external SQLite connection and syncs it, so the page
- * shows a ready connection instead of an empty state. The dialog is opened and
- * captured but never submitted, so the screenshot cannot create a duplicate.
+ * The fixtures seed and sync Chinook SQLite and the synthetic banking test dataset DuckDB.
+ * The story scopes actions to the Chinook card so it stays independent of the
+ * catalog connection order. The dialog is opened and captured but never
+ * submitted, so the screenshot cannot create a duplicate.
  */
+const chinookCard = (page) =>
+   page.locator(".ant-card").filter({ hasText: "Chinook music store" }).first();
 export default {
    translations: {
       "zh-CN": {
@@ -60,7 +63,7 @@ export default {
             "**Edit** reopens the connection form with its saved values. Leave a stored secret blank to keep it.",
          before: async (page) => {
             await page.getByRole("button", { name: "Cancel" }).click();
-            await page.getByRole("button", { name: "Edit" }).first().click();
+            await chinookCard(page).getByRole("button", { name: "Edit" }).click();
             await page
                .getByRole("dialog")
                .getByText("Edit Data Source")
@@ -75,7 +78,7 @@ export default {
          caption:
             "**Delete** removes the saved connection and its synced metadata after a confirmation, without touching the database itself.",
          before: async (page) => {
-            await page.getByRole("button", { name: "Delete" }).first().click();
+            await chinookCard(page).getByRole("button", { name: "Delete" }).click();
             await page
                .getByText("Delete Chinook music store?", { exact: true })
                .last()

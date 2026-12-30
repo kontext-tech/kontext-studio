@@ -1,0 +1,26 @@
+merchant_id,merchant_name,mcc,category_code,category_name,country_code
+MER-0001,Harbour Fresh Grocers,5411,GROCERIES,Groceries,AU
+MER-0002,Southern Cross Supermarket,5411,GROCERIES,Groceries,AU
+MER-0003,Blue Gum Cafe,5812,DINING,Dining,AU
+MER-0004,Laneway Kitchen,5812,DINING,Dining,AU
+MER-0005,Metro Rail,4111,TRANSPORT,Transport,AU
+MER-0006,City Fuel,5541,TRANSPORT,Transport,AU
+MER-0007,Spark Energy,4900,UTILITIES,Utilities,AU
+MER-0008,Clearwater Utility,4900,UTILITIES,Utilities,AU
+MER-0009,Connect Mobile,4814,UTILITIES,Utilities,AU
+MER-0010,Streamly,4899,SUBSCRIPTIONS,Subscriptions,AU
+MER-0011,Cloud Music,5815,SUBSCRIPTIONS,Subscriptions,AU
+MER-0012,Garden Pharmacy,5912,HEALTH,Health,AU
+MER-0013,Northside Medical,8011,HEALTH,Health,AU
+MER-0014,PageTurner Books,5942,RETAIL,Retail,AU
+MER-0015,Harbour Department Store,5311,RETAIL,Retail,AU
+MER-0016,Everyday Electronics,5732,RETAIL,Retail,AU
+MER-0017,BuildRight Hardware,5200,HOME,Home,AU
+MER-0018,Riverside Rentals,6513,HOUSING,Housing,AU
+MER-0019,City Parking,7523,TRANSPORT,Transport,AU
+MER-0020,Sunny Travel,4722,TRAVEL,Travel,AU
+MER-0021,Harbour Cinema,7832,ENTERTAINMENT,Entertainment,AU
+MER-0022,Peak Fitness,7997,ENTERTAINMENT,Entertainment,AU
+MER-0023,Little Learners,8351,EDUCATION,Education,AU
+MER-0024,Coastal Insurance,6300,INSURANCE,Insurance,AU
+MER-0025,AusTax Services,8931,PROFESSIONAL,Professional,AU

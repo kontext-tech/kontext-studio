@@ -1,12 +1,13 @@
 {
    "title": "Settings",
-   "description": "Configure appearance, AI models, Python, and file access.",
+   "description": "Configure appearance, AI models, Python, file access, and sample data.",
    "scopeNote": "Appearance preferences apply to this browser. Other settings apply to this Kontext installation.",
    "empty": "No settings are available here.",
    "tabs": {
       "aiModels": "AI Models",
       "pythonEnvironment": "Python Environment",
       "fileAccess": "File Access",
+      "sampleData": "Sample Data",
       "appearance": "Appearance"
    },
    "models": {
@@ -60,6 +61,55 @@
       "installPlaceholder": "e.g. sympy==1.13.1 or beautifulsoup4",
       "install": "Install",
       "loadFailed": "Failed to load Python environment details."
+   },
+   "sampleData": {
+      "title": "Sample Data",
+      "description": "Manage the Synthetic Banking Test Dataset sample project and optional dataset downloads.",
+      "refresh": "Refresh",
+      "loadFailed": "Could not load sample data settings",
+      "actionFailed": "Failed to update sample data.",
+      "unavailable": "Sample data settings are unavailable.",
+      "version": "Dataset version {{version}}",
+      "restoreSuccess": "Sample project restored.",
+      "restoreFailed": "Failed to restore the sample project.",
+      "downloadStarted": "Dataset download started.",
+      "downloadFailed": "Failed to start the dataset download.",
+      "downloadConfirmTitle": "Download synthetic dataset?",
+      "downloadConfirmDescription": "This downloads the large standard Synthetic Banking Test Dataset (version {{version}}) from GitHub Releases and uses several gigabytes of disk space.",
+      "download": "Download",
+      "downloadAgain": "Download Again",
+      "preparing": "Preparing...",
+      "progress": "{{downloaded}} of {{total}}",
+      "size": "{{size}} on disk",
+      "notDownloaded": "Not downloaded",
+      "installedVersion": "Installed version {{version}}",
+      "state": {
+         "not_downloaded": "Not downloaded",
+         "manifest": "Preparing",
+         "downloading": "Downloading",
+         "verifying": "Verifying",
+         "ready": "Ready",
+         "error": "Download failed"
+      },
+      "sampleProject": {
+         "title": "Sample project",
+         "ready": "Available",
+         "missing": "Not created",
+         "description": "A synthetic sample project with a read-only DuckDB data source, guided notebook, README, and sample knowledge concepts. The data is not real customer data.",
+         "open": "Open Sample Project",
+         "restore": "Restore Sample Project",
+         "create": "Create Sample Project"
+      },
+      "profiles": {
+         "smoke": {
+            "title": "Smoke dataset",
+            "description": "Small bundled profile for exploration, tests, and documentation."
+         },
+         "standard": {
+            "title": "Standard dataset",
+            "description": "Larger profile for evaluation and modeling, downloaded explicitly from the pinned dataset release."
+         }
+      }
    },
    "fileAccess": {
       "title": "File Access",

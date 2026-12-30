@@ -101,6 +101,9 @@ a project, connect data, and start a notebook.
   sources, notebooks, charts, Python, agents, and settings.
 - [Developer guide](https://docs.kontext.tech/develop/) — architecture, package
   boundaries, and the generation and release workflows.
+- [Synthetic Banking Test Dataset](docs/reference/synthetic-banking-test-dataset/overview.md) —
+  deterministic synthetic Australian banking data for docs artifacts, testing, and
+  data-agent evaluation.
 - [docs/](docs/README.md) — the Markdown sources published as
   [docs.kontext.tech](https://docs.kontext.tech).
 

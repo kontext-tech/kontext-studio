@@ -10,6 +10,8 @@ installation.
 from __future__ import annotations
 
 import argparse
+import gzip
+import os
 import platform
 import re
 import shutil
@@ -182,6 +184,53 @@ def copy_namespace_packages(py_dir: Path, target_src_kontext: Path) -> None:
                 shutil.copy2(item, target_item)
 
 
+def stage_sample_dataset(staged_src_kontext: Path) -> None:
+    """Generate the bundled smoke dataset for first-run sample seeding."""
+    tools_dir = ROOT_DIR / "tools" / "banking-test-data"
+    if not tools_dir.is_dir():
+        raise SystemExit(f"Banking test dataset tooling not found at {tools_dir}")
+
+    target_dir = staged_src_kontext / "runtime" / "local" / "sample_data"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / "synthetic-banking-test-smoke.duckdb.gz"
+    with tempfile.TemporaryDirectory(prefix="kontext_sample_") as temp_dir:
+        database = Path(temp_dir) / "banking.duckdb"
+        env = {
+            **os.environ,
+            "PYTHONPATH": str(tools_dir),
+        }
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "banking_test_data",
+                "generate",
+                "--profile",
+                "smoke",
+                "--seed",
+                "20261130",
+                "--out",
+                str(database),
+            ],
+            cwd=ROOT_DIR,
+            env=env,
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        with (
+            database.open("rb") as source,
+            target.open("wb") as raw,
+            gzip.GzipFile(
+                filename="", mode="wb", fileobj=raw, mtime=0, compresslevel=9
+            ) as compressed,
+        ):
+            shutil.copyfileobj(source, compressed, length=1024 * 1024)
+    print(
+        f"🪶 Bundled synthetic banking test sample: "
+        f"{target.relative_to(staged_src_kontext.parents[1])}"
+    )
+
+
 def main() -> None:
     # Windows consoles default to a legacy code page (cp1252) that cannot
     # encode the emoji in this script's log lines.
@@ -283,6 +332,9 @@ def main() -> None:
 
         # 1. Copy all namespace packages
         copy_namespace_packages(py_dir, staged_src_kontext)
+
+        # 2. Bundle the small smoke database for first-run sample seeding.
+        stage_sample_dataset(staged_src_kontext)
 
         # 2. Copy README.md and the license/notice files the wheel distributes.
         labs_readme = py_dir / "kontext-studio" / "README.md"

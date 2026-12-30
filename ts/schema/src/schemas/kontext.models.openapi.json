@@ -2750,6 +2750,196 @@
     "additionalProperties": false,
     "description": "Request to replace the user-managed allowed paths"
    },
+   "DatasetProfile": {
+    "type": "string",
+    "enum": [
+     "smoke",
+     "standard"
+    ],
+    "x-enumValues": [
+     {
+      "name": "Smoke",
+      "pythonName": "SMOKE",
+      "value": 0,
+      "wireValue": "smoke"
+     },
+     {
+      "name": "Standard",
+      "pythonName": "STANDARD",
+      "value": 1,
+      "wireValue": "standard"
+     }
+    ],
+    "x-enum-varnames": [
+     "SMOKE",
+     "STANDARD"
+    ],
+    "description": "Synthetic Banking Test Dataset profile"
+   },
+   "DatasetDownloadState": {
+    "type": "string",
+    "enum": [
+     "not_downloaded",
+     "manifest",
+     "downloading",
+     "verifying",
+     "ready",
+     "error"
+    ],
+    "x-enumValues": [
+     {
+      "name": "NotDownloaded",
+      "pythonName": "NOTDOWNLOADED",
+      "value": 0,
+      "wireValue": "not_downloaded"
+     },
+     {
+      "name": "Manifest",
+      "pythonName": "MANIFEST",
+      "value": 1,
+      "wireValue": "manifest"
+     },
+     {
+      "name": "Downloading",
+      "pythonName": "DOWNLOADING",
+      "value": 2,
+      "wireValue": "downloading"
+     },
+     {
+      "name": "Verifying",
+      "pythonName": "VERIFYING",
+      "value": 3,
+      "wireValue": "verifying"
+     },
+     {
+      "name": "Ready",
+      "pythonName": "READY",
+      "value": 4,
+      "wireValue": "ready"
+     },
+     {
+      "name": "Error",
+      "pythonName": "ERROR",
+      "value": 5,
+      "wireValue": "error"
+     }
+    ],
+    "x-enum-varnames": [
+     "NOTDOWNLOADED",
+     "MANIFEST",
+     "DOWNLOADING",
+     "VERIFYING",
+     "READY",
+     "ERROR"
+    ],
+    "description": "Local dataset profile download state"
+   },
+   "SampleDatasetStatus": {
+    "type": "object",
+    "properties": {
+     "profile": {
+      "$ref": "#/components/schemas/DatasetProfile"
+     },
+     "state": {
+      "$ref": "#/components/schemas/DatasetDownloadState"
+     },
+     "installed": {
+      "type": "boolean"
+     },
+     "bundled": {
+      "type": "boolean"
+     },
+     "path": {
+      "type": "string"
+     },
+     "sizeBytes": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "downloadedBytes": {
+      "default": 0,
+      "type": "integer"
+     },
+     "totalBytes": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "error": {
+      "nullable": true,
+      "type": "string"
+     },
+     "installedVersion": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "profile",
+     "state",
+     "installed",
+     "bundled",
+     "path",
+     "downloadedBytes"
+    ],
+    "additionalProperties": false,
+    "description": "Local status of one synthetic banking dataset profile"
+   },
+   "SampleDataSettings": {
+    "type": "object",
+    "properties": {
+     "datasetVersion": {
+      "type": "string"
+     },
+     "releaseTag": {
+      "type": "string"
+     },
+     "sampleProjectCode": {
+      "type": "string"
+     },
+     "sampleProjectName": {
+      "type": "string"
+     },
+     "sampleProjectId": {
+      "nullable": true,
+      "type": "string"
+     },
+     "sampleProjectExists": {
+      "type": "boolean"
+     },
+     "profiles": {
+      "default": [],
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SampleDatasetStatus"
+      }
+     }
+    },
+    "required": [
+     "datasetVersion",
+     "releaseTag",
+     "sampleProjectCode",
+     "sampleProjectName",
+     "sampleProjectExists",
+     "profiles"
+    ],
+    "additionalProperties": false,
+    "description": "Local sample project and dataset status"
+   },
+   "DownloadDatasetRequest": {
+    "type": "object",
+    "properties": {
+     "profile": {
+      "default": "standard",
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/DatasetProfile"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "description": "Request to download a synthetic banking dataset profile"
+   },
    "ProblemTypes": {
     "type": "string",
     "enum": [

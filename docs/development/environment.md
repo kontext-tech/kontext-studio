@@ -100,6 +100,8 @@ example with copy-paste values; this page is the reference.
 | `KONTEXT_EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | Embedding model name. |
 | `KONTEXT_PROJECT_PERMISSION_MAP_PATH` | Empty | Override file for the project permission-to-role map; empty uses the bundled map. |
 | `PROJECT_PERMISSION_MAP_PATH` | Empty | Legacy alias for `KONTEXT_PROJECT_PERMISSION_MAP_PATH`. |
+| `KONTEXT_SAMPLE_DATASET_PATH` | Bundled sample | Override the `.duckdb` or `.duckdb.gz` file used to seed the first-run Synthetic Banking Test Dataset sample project. |
+| `KONTEXT_DATASET_BASE_URL` | Pinned dataset release tag | Base URL override for synthetic dataset release manifests and chunks. |
 
 ## Worker and execution
 

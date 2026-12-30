@@ -1,6 +1,7 @@
 import PageContainer from "@/components/layout/PageContainer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useRoute } from "@/hooks/useRoute";
+import { useSampleData } from "@/hooks/useSampleData";
 import { RouteNames } from "@/types";
 import { PAGE_SIZE_OPTIONS, formatTimeAgo } from "@kontext-tech/common";
 import {
@@ -24,6 +25,7 @@ import { useSiteConfigStore } from "@kontext-tech/common";
 import { useTheme } from "@kontext-tech/theme";
 import { DebouncedSearch, useUiApp } from "@kontext-tech/ui";
 import {
+   Alert,
    Button,
    Flex,
    Pagination,
@@ -84,6 +86,20 @@ const HomePage = () => {
          initialPageSize: 9
       },
       apiErrorHandler
+   );
+   const {
+      settings: sampleDataSettings,
+      restoreSampleProject,
+      isRestoring: isRestoringSampleProject
+   } = useSampleData({ enabled: isLocalMode });
+   const smokeProfile = sampleDataSettings?.profiles.find(
+      (profile) => profile.profile === "smoke"
+   );
+   const canRestoreSampleProject = Boolean(
+      isLocalMode &&
+      sampleDataSettings &&
+      !sampleDataSettings.sampleProjectExists &&
+      smokeProfile?.bundled
    );
 
    const { recentChats } = useRecentChats(projects);
@@ -163,6 +179,20 @@ const HomePage = () => {
       if (project) {
          setCurrentProject(project);
          navigate(getProjectChatPath(project));
+      }
+   };
+
+   const handleRestoreSampleProject = async () => {
+      try {
+         await restoreSampleProject();
+         await loadProjects();
+         message.success(t("sampleData.restored"));
+      } catch (error) {
+         message.error(
+            error instanceof Error
+               ? error.message
+               : t("sampleData.restoreFailed")
+         );
       }
    };
 
@@ -385,6 +415,25 @@ const HomePage = () => {
                )}
             </div>
          </div>
+
+         {canRestoreSampleProject && (
+            <Alert
+               type="info"
+               showIcon
+               style={{ marginBottom: 16 }}
+               message={t("sampleData.missingTitle")}
+               description={t("sampleData.missingDescription")}
+               action={
+                  <Button
+                     size="small"
+                     loading={isRestoringSampleProject}
+                     onClick={() => void handleRestoreSampleProject()}
+                  >
+                     {t("sampleData.restore")}
+                  </Button>
+               }
+            />
+         )}
 
          {isLoading ? (
             <div className="home-project-grid">

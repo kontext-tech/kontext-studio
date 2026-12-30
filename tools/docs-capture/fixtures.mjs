@@ -1,10 +1,11 @@
 /**
  * Fixture data for the user guide.
  *
- * The dataset is Chinook 1.4.5, vendored under `fixtures/chinook/` (MIT, see the
- * LICENSE there). Everything the guide shows comes from that one database:
- * CSV exports for the Files screen, the SQLite connection for Data Sources,
- * and notebooks built from real aggregates.
+ * The primary dataset is Chinook 1.4.5, vendored under `fixtures/chinook/`
+ * (MIT, see the LICENSE there): CSV exports for Files, the SQLite connection
+ * for Data Sources, and notebooks built from real aggregates. A second catalog
+ * connection exposes the generated synthetic banking test dataset DuckDB for
+ * data-source examples.
  *
  * Files whose content is generated at seed time declare an `sql` query; the
  * others carry `content` directly.
@@ -47,6 +48,28 @@ export const catalogFixture = {
    databaseFile: "chinook.db",
    sqlFile: "chinook/Chinook_Sqlite.sql"
 };
+
+export const bankingCatalogFixture = {
+   displayName: "Synthetic Banking Test Dataset",
+   description:
+      "Deterministic synthetic banking test dataset for documentation and evaluation, stored as DuckDB.",
+   providerKind: "duckdb_external",
+   connectionKind: "external",
+   sourceCategory: "sql",
+   authType: "none",
+   executionMode: "duckdb_federated",
+   defaultNamespace: "main",
+   databaseFile: "banking.duckdb"
+};
+
+export const bankingCatalogEntities = [
+   "customer",
+   "account",
+   "transaction",
+   "payment",
+   "account_balance_daily",
+   "account_balance_monthly"
+];
 
 
 const CONCEPT_VERIFIED_AT = "2026-02-16T09:00:00Z";

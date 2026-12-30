@@ -386,3 +386,25 @@ jobs:
             -f upload=true
 
           echo "Dispatched desktop.yml for $VERSION"
+
+  publish-banking-test-data:
+    name: Dispatch synthetic banking test dataset publish
+    needs: [prepare, release]
+    if: needs.prepare.outputs.pr_created != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch publish-banking-test-data.yml
+        env:
+          GH_TOKEN: ${{ secrets.PAT_FOR_TAG_PUSH }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh workflow run publish-banking-test-data.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref main \
+            -f "source_ref=v$VERSION" \
+            -f upload=true
+
+          echo "Dispatched publish-banking-test-data.yml for dataset source v$VERSION"

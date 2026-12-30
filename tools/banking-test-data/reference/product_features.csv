@@ -1,0 +1,10 @@
+product_id,feature_code,effective_from,name,is_included,effective_to
+PROD-TXN-01,NPP_PAYID,2020-01-01,NPP PayID,True,
+PROD-TXN-01,APPLE_PAY,2020-01-01,Apple Pay,True,
+PROD-SAV-01,BONUS_INTEREST,2020-01-01,Bonus interest,True,
+PROD-HL-01,OFFSET,2020-01-01,Offset account,True,
+PROD-HL-01,REDRAW,2020-01-01,Redraw,True,
+PROD-HL-02,OFFSET,2020-01-01,Offset account,True,
+PROD-CC-01,ADDITIONAL_CARDS,2020-01-01,Additional cards,True,
+PROD-CC-02,REWARDS,2020-01-01,Rewards program,True,
+PROD-INS-HOME,HOME_EMERGENCY,2020-01-01,Home emergency cover,True,

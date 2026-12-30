@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0.0",
+  "geo_edition": "ASGS_2026_ED4",
+  "targets": [
+    {
+      "target_id": "geo.sa3.count",
+      "metric": "Number of SA3 reference rows",
+      "grain": "reference",
+      "dimensions": [],
+      "profiles": ["smoke", "standard"],
+      "role": "calibrating",
+      "target": {"min": 366, "max": 366},
+      "tolerance": {"kind": "exact", "value": 0},
+      "minimum_sample": 1,
+      "source": {
+        "source_id": "abs_asgs_2026_banksia"
+      },
+      "quality": "high",
+      "test": "reference.geo_count",
+      "rationale": "The reference snapshot must cover the full ASGS Edition 4 SA3 hierarchy."
+    },
+    {
+      "target_id": "geo.sa2.count",
+      "metric": "Number of SA2 reference rows",
+      "grain": "reference",
+      "dimensions": [],
+      "profiles": ["smoke", "standard"],
+      "role": "calibrating",
+      "target": {"min": 2570, "max": 2570},
+      "tolerance": {"kind": "exact", "value": 0},
+      "minimum_sample": 1,
+      "source": {
+        "source_id": "abs_asgs_2026_banksia"
+      },
+      "quality": "high",
+      "test": "reference.geo_count",
+      "rationale": "SA2 parents must be complete before SA1 generation."
+    },
+    {
+      "target_id": "geo.sa1.count",
+      "metric": "Number of SA1 reference rows",
+      "grain": "reference",
+      "dimensions": [],
+      "profiles": ["smoke", "standard"],
+      "role": "calibrating",
+      "target": {"min": 63484, "max": 63484},
+      "tolerance": {"kind": "exact", "value": 0},
+      "minimum_sample": 1,
+      "source": {
+        "source_id": "abs_asgs_2026_banksia"
+      },
+      "quality": "high",
+      "test": "reference.geo_count",
+      "rationale": "SA1 is the address-resolution anchor for generated Australian addresses."
+    },
+    {
+      "target_id": "catalog.products.count",
+      "metric": "Number of seeded banking and insurance products",
+      "grain": "reference",
+      "dimensions": [],
+      "profiles": ["smoke", "standard"],
+      "role": "calibrating",
+      "target": {"min": 14, "max": 14},
+      "tolerance": {"kind": "exact", "value": 0},
+      "minimum_sample": 1,
+      "source": {
+        "source_id": "kontext_synthetic_seed_catalog"
+      },
+      "quality": "medium",
+      "test": "reference.catalog_count",
+      "rationale": "Every generated account must reference a seeded product."
+    }
+  ]
+}

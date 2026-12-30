@@ -24,6 +24,7 @@
       "aiModels": "AI 模型",
       "pythonEnvironment": "Python 环境",
       "fileAccess": "文件访问",
+      "sampleData": "示例数据",
       "newChat": "新建对话",
       "dataSources": "数据源",
       "chats": "对话",

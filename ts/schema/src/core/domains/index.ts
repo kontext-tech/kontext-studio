@@ -231,6 +231,14 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
       id: "UpdateFileAccessSettingsRequest",
       schema: Base.UpdateFileAccessSettingsRequestSchema
    },
+   { id: "DatasetProfile", schema: Base.DatasetProfileSchema },
+   { id: "DatasetDownloadState", schema: Base.DatasetDownloadStateSchema },
+   { id: "SampleDatasetStatus", schema: Base.SampleDatasetStatusSchema },
+   { id: "SampleDataSettings", schema: Base.SampleDataSettingsSchema },
+   {
+      id: "DownloadDatasetRequest",
+      schema: Base.DownloadDatasetRequestSchema
+   },
    { id: "ProblemTypes", schema: Base.ProblemTypesSchema },
    { id: "FileFormatType", schema: Base.FileFormatTypeSchema },
    { id: "IFormFile", schema: Base.IFormFileSchema },

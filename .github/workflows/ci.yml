@@ -442,7 +442,7 @@ jobs:
       - name: Build unified wheel
         env:
           NODE_ENV: production
-        run: python scripts/uv/build-kontext-studio-wheel.py --build-app --out-dir dist/python
+        run: uv run python scripts/uv/build-kontext-studio-wheel.py --build-app --out-dir dist/python
 
       - name: Verify wheel contents
         run: |

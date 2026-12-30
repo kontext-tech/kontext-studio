@@ -144,3 +144,64 @@ export const UpdateFileAccessSettingsRequestSchema = z
 export type UpdateFileAccessSettingsRequest = z.infer<
    typeof UpdateFileAccessSettingsRequestSchema
 >;
+
+export const DatasetProfileSchema = z
+   .enum(["smoke", "standard"])
+   .describe("Synthetic Banking Test Dataset profile");
+
+export type DatasetProfile = z.infer<typeof DatasetProfileSchema>;
+export const DatasetProfile = DatasetProfileSchema.enum;
+
+export const DatasetDownloadStateSchema = z
+   .enum([
+      "not_downloaded",
+      "manifest",
+      "downloading",
+      "verifying",
+      "ready",
+      "error"
+   ])
+   .describe("Local dataset profile download state");
+
+export type DatasetDownloadState = z.infer<typeof DatasetDownloadStateSchema>;
+
+export const SampleDatasetStatusSchema = z
+   .object({
+      profile: z.lazy(() => DatasetProfileSchema),
+      state: z.lazy(() => DatasetDownloadStateSchema),
+      installed: z.boolean(),
+      bundled: z.boolean(),
+      path: z.string(),
+      sizeBytes: z.number().int().nonnegative().nullable().optional(),
+      downloadedBytes: z.number().int().nonnegative().default(0),
+      totalBytes: z.number().int().nonnegative().nullable().optional(),
+      error: z.string().nullable().optional(),
+      installedVersion: z.string().nullable().optional()
+   })
+   .describe("Local status of one synthetic banking dataset profile");
+
+export type SampleDatasetStatus = z.infer<typeof SampleDatasetStatusSchema>;
+
+export const SampleDataSettingsSchema = z
+   .object({
+      datasetVersion: z.string(),
+      releaseTag: z.string(),
+      sampleProjectCode: z.string(),
+      sampleProjectName: z.string(),
+      sampleProjectId: z.string().nullable().optional(),
+      sampleProjectExists: z.boolean(),
+      profiles: z.array(SampleDatasetStatusSchema).default([])
+   })
+   .describe("Local sample project and dataset status");
+
+export type SampleDataSettings = z.infer<typeof SampleDataSettingsSchema>;
+
+export const DownloadDatasetRequestSchema = z
+   .object({
+      profile: z.lazy(() => DatasetProfileSchema).default("standard")
+   })
+   .describe("Request to download a synthetic banking dataset profile");
+
+export type DownloadDatasetRequest = z.infer<
+   typeof DownloadDatasetRequestSchema
+>;

@@ -1,0 +1,13 @@
+{
+  "split_id": "card_spend_forecast",
+  "task_id": "model-card-spend-forecast",
+  "temporal": {
+    "train_feature_cutoff": "2025-05-31",
+    "train_label_horizon": "2025-11-30",
+    "test_feature_cutoff": "2026-05-31",
+    "test_label_horizon": "2026-11-30"
+  },
+  "group_key": "account_id",
+  "feature_policy": "Features use account, card, merchant, and transaction history at or before each feature cutoff.",
+  "label_policy": "The label is card spend in the forward quarter; future transactions and test labels are withheld from the agent snapshot."
+}

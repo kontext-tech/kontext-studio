@@ -125,10 +125,13 @@ from .data_table import DataTable
 from .data_table_open_action import DataTableOpenAction
 from .data_table_open_action_payload import DataTableOpenActionPayload
 from .data_table_summary import DataTableSummary
+from .dataset_download_state import DatasetDownloadState
+from .dataset_profile import DatasetProfile
 from .delimiter_block import DelimiterBlock
 from .delimiter_block_data import DelimiterBlockData
 from .discovery_result import DiscoveryResult
 from .document_search_item import DocumentSearchItem
+from .download_dataset_request import DownloadDatasetRequest
 from .dual_axes_chart_config import DualAxesChartConfig
 from .dual_axes_chart_type import DualAxesChartType
 from .event_data import EventData
@@ -298,6 +301,8 @@ from .run_event import RunEvent
 from .run_paused_event_data import RunPausedEventData
 from .run_token_usage import RunTokenUsage
 from .run_usage_event_data import RunUsageEventData
+from .sample_data_settings import SampleDataSettings
+from .sample_dataset_status import SampleDatasetStatus
 from .scatter_chart_config import ScatterChartConfig
 from .schema_column_definition import SchemaColumnDefinition
 from .schema_consolidation_info_model import SchemaConsolidationInfoModel
@@ -487,10 +492,13 @@ __all__ = [
     "DataTableOpenAction",
     "DataTableOpenActionPayload",
     "DataTableSummary",
+    "DatasetDownloadState",
+    "DatasetProfile",
     "DelimiterBlock",
     "DelimiterBlockData",
     "DiscoveryResult",
     "DocumentSearchItem",
+    "DownloadDatasetRequest",
     "DualAxesChartConfig",
     "DualAxesChartType",
     "EventData",
@@ -654,6 +662,8 @@ __all__ = [
     "RunPausedEventData",
     "RunTokenUsage",
     "RunUsageEventData",
+    "SampleDataSettings",
+    "SampleDatasetStatus",
     "ScatterChartConfig",
     "SchemaColumnDefinition",
     "SchemaConsolidationInfoModel",

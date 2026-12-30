@@ -151,6 +151,18 @@ export const ROUTE_CONFIG: {
       isPublic: false,
       visible: ({ features }) => features.includes(SiteFeature.LOCAL_MODE)
    },
+   [RouteNames.USER_SETTINGS_SAMPLE_DATA]: {
+      path: "/settings/sample-data",
+      pathPattern: "/settings/sample-data",
+      name: RouteNames.USER_SETTINGS_SAMPLE_DATA,
+      key: "settings-sample-data",
+      label: "routes.sampleData",
+      parentKey: "settings",
+      layout: UserLayout,
+      element: () => withSuspense(SettingsPage),
+      isPublic: false,
+      visible: ({ features }) => features.includes(SiteFeature.LOCAL_MODE)
+   },
    [RouteNames.PROJECT]: {
       path: (context: RoutingContextInfo) =>
          `/project/${context.project?.projectCode}`,

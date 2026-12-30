@@ -127,6 +127,7 @@ export const developerGroups = [
    { id: "ai", label: "AI architecture" },
    { id: "notebook", label: "Notebook" },
    { id: "concepts", label: "Concepts" },
+   { id: "reference-datasets", label: "Reference datasets" },
    { id: "workflows", label: "Repository workflows" }
 ];
 
@@ -274,6 +275,60 @@ export const developerDocs = [
          "Claims, project roles, feature gates, and the permission map.",
       group: "concepts",
       order: 2
+   },
+   {
+      source: "reference/synthetic-banking-test-dataset/overview.md",
+      route: "develop/reference/synthetic-banking-test-dataset/overview",
+      title: "Synthetic Banking Test Dataset",
+      description:
+         "Synthetic banking test dataset for testing and evaluation, profiles, scope, and quick start.",
+      group: "reference-datasets",
+      order: 1
+   },
+   {
+      source: "reference/synthetic-banking-test-dataset/schema.md",
+      route: "develop/reference/synthetic-banking-test-dataset/schema",
+      title: "Synthetic banking test dataset schema",
+      description:
+         "DuckDB schema domains, core relationships, conventions, and inspection queries.",
+      group: "reference-datasets",
+      order: 2
+   },
+   {
+      source: "reference/synthetic-banking-test-dataset/reference-data.md",
+      route: "develop/reference/synthetic-banking-test-dataset/reference-data",
+      title: "Geography and reference data",
+      description:
+         "ASGS Edition 4 hierarchy, ERP and postcode caveats, synthetic seeds, and rebuilds.",
+      group: "reference-datasets",
+      order: 3
+   },
+   {
+      source: "reference/synthetic-banking-test-dataset/generation.md",
+      route: "develop/reference/synthetic-banking-test-dataset/generation",
+      title: "Generating the synthetic banking test dataset",
+      description:
+         "Deterministic generation, validation, release publishing, and the first-run sample project.",
+      group: "reference-datasets",
+      order: 4
+   },
+   {
+      source: "reference/synthetic-banking-test-dataset/calibration.md",
+      route: "develop/reference/synthetic-banking-test-dataset/calibration",
+      title: "Synthetic banking test dataset calibration and realism",
+      description:
+         "Calibration targets, provenance, tiers, and scope boundaries.",
+      group: "reference-datasets",
+      order: 5
+   },
+   {
+      source: "reference/synthetic-banking-test-dataset/evaluation.md",
+      route: "develop/reference/synthetic-banking-test-dataset/evaluation",
+      title: "Evaluating data agents on synthetic banking test data",
+      description:
+         "SQL, Python, and predictive-modeling evaluation tracks, runner commands, and metric scope.",
+      group: "reference-datasets",
+      order: 6
    }
 ];
 
