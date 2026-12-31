@@ -305,7 +305,7 @@ const ChatSessionDetailPageInternal = ({
             {/* Artifacts Sidebar - Only render when artifacts exist */}
             {artifacts.length > 0 && isSidebarOpen && (
                <Sider
-                  width="60%"
+                  width="65%"
                   style={{
                      backgroundColor: token.colorBgContainer,
                      borderRight: `1px solid ${token.colorBorder}`
