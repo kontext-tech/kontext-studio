@@ -10,7 +10,7 @@ export default {
    translations: {
       "zh-CN": {
          caption:
-            "对话会保留回答以及产生回答的工具调用。产物会在对话旁打开，因此只需点击一次即可查看图表及其数据。"
+            "对话会保留回答以及产生回答的工具调用。产物面板会在对话旁打开，因此只需点击一次即可查看图表及其数据。"
       }
    },
    id: "media:chat-chart",
@@ -22,7 +22,7 @@ export default {
    order: 90,
    slot: 4,
    caption:
-      "A session keeps the answer and the tool calls that produced it. Artifacts open beside the conversation, so the chart and its data are one click away.",
+      "A session keeps the answer and the tool calls that produced it. The artifact panel opens beside the conversation, so the chart and its data are one click away.",
    goto: `/project/local/chat/${CHAT_SESSION_ID}`,
    collapseSidebar: true,
    fps: 15,
@@ -62,7 +62,7 @@ export default {
          before: async (page, { click, pause }) => {
             await click(page.getByTitle("Show artifacts"));
             await page
-               .getByRole("tab", { name: "Revenue by country", exact: true })
+               .getByTestId("artifact-panel-active-title")
                .waitFor({ state: "visible" });
             // The chart renders asynchronously inside the selected tab; hold
             // long enough for the panel to finish laying out.

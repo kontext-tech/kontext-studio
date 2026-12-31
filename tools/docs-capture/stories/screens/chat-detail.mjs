@@ -12,11 +12,11 @@ export default {
          steps: {
             "chat-detail": {
                caption:
-                  "对话会保留问题、回答以及产生回答的工具调用。展开委派调用即可查看专家的回复。"
+                  "对话会保留问题、回答以及中间的步骤。工具调用以摘要行显示；展开委派调用即可查看专家的执行步骤。"
             },
             "chat-artifacts": {
                caption:
-                  "一次运行创建的产物（图表、数据表、笔记本和图像）会在对话旁打开，因此无需离开对话即可检查结果。"
+                  "产物面板会在对话旁按类型分组显示输出——笔记本、图表、数据表和图片——一次只打开一个查看器。"
             }
          }
       }
@@ -32,7 +32,7 @@ export default {
       {
          id: "chat-detail",
          caption:
-            "A session keeps the question, the answer, and the tool calls that produced it. Expand a delegation call to see the specialist's response.",
+            "A session keeps the question, the answer, and the steps in between. Tool calls appear as summary rows; expand a delegation to see the specialist's trace.",
          before: async (page) => {
             await page.getByText("Revenue by country").first().waitFor({
                timeout: 60_000
@@ -55,9 +55,12 @@ export default {
       {
          id: "chat-artifacts",
          caption:
-            "Artifacts the run created — charts, data tables, notebooks, and images — open beside the conversation, so you can inspect the result without leaving the chat.",
+            "The artifact panel groups outputs by type — notebooks, charts, data tables, and images — beside the conversation, with one viewer at a time.",
          before: async (page) => {
             await page.getByTitle("Show artifacts").click();
+            await page
+               .getByTestId("artifact-panel-active-title")
+               .waitFor({ state: "visible" });
             await page.waitForTimeout(1200);
          }
       }

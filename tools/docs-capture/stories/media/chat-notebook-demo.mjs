@@ -49,12 +49,9 @@ export default {
          pause: 1800,
          before: async (page, { click, pause }) => {
             await click(page.getByTitle("Show artifacts"));
-            const tab = page.getByRole("tab", {
-               name: "Revenue by country notebook",
-               exact: true
-            });
-            await tab.waitFor({ state: "visible" });
-            await click(tab);
+            const notebook = page.getByTitle("Revenue by country notebook");
+            await notebook.waitFor({ state: "visible" });
+            await click(notebook);
             await pause(1600);
          }
       },

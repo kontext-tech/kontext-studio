@@ -15,9 +15,10 @@ send the first message, check the three controls under the composer:
 - **Model** chooses which model answers. The list comes from the model
   providers you have connected.
 - **Ask first** is the Python approval mode. The agent pauses before running
-  Python so you can approve or reject the code. **Auto execution** runs Python
-  without pausing. New chats use the default from **Settings → Python
-  Environment**. Changing it here applies only to this chat.
+  Python and shows the code for review inline on the pending tool call.
+  **Auto execution** runs Python without pausing. New chats use the default
+  from **Settings → Python Environment**. Changing it here applies only to
+  this chat.
 
 **Attach files** stages a data file for the conversation. The agent can query the
 attachment alongside the selected data source, and the question is sent with the
@@ -55,22 +56,26 @@ search conversations, open one, or delete it.
 ## Inside a conversation
 
 A session keeps the question, the answer, and the steps in between. Tool calls
-appear inline — for example **Run Sub Agent: SQL Agent** when the coordinator
-delegates SQL, chart, notebook, or Python work. Expand a call to see the
-specialist's response. Answers render Markdown, tables, and links, and the
-composer stays pinned to the bottom so you can continue without scrolling back.
+appear inline as summary rows — for example **Delegated to SQL Agent** when the
+coordinator delegates SQL, chart, notebook, or Python work. Select a row to see
+its arguments, result preview, or nested steps; consecutive completed tool calls
+collapse into one group. Reasoning appears in a collapsible block, and answers
+render Markdown, tables, and links. The composer stays pinned to the bottom so
+you can continue without scrolling back.
 
-<!-- docs:capture 08-chat-with-an-agent#2 hash=50f1fc4725d2 -->
-1. A session keeps the question, the answer, and the tool calls that produced it. Expand a delegation call to see the specialist's response.
-   ![A session keeps the question, the answer, and the tool calls that produced it. Expand a delegation call to see the specialist's response.](assets/08-chat-with-an-agent/chat-detail.png)
-2. Artifacts the run created — charts, data tables, notebooks, and images — open beside the conversation, so you can inspect the result without leaving the chat.
-   ![Artifacts the run created — charts, data tables, notebooks, and images — open beside the conversation, so you can inspect the result without leaving the chat.](assets/08-chat-with-an-agent/chat-artifacts.png)
+<!-- docs:capture 08-chat-with-an-agent#2 hash=b515ac757ebb -->
+1. A session keeps the question, the answer, and the steps in between. Tool calls appear as summary rows; expand a delegation to see the specialist's trace.
+   ![A session keeps the question, the answer, and the steps in between. Tool calls appear as summary rows; expand a delegation to see the specialist's trace.](assets/08-chat-with-an-agent/chat-detail.png)
+2. The artifact panel groups outputs by type — notebooks, charts, data tables, and images — beside the conversation, with one viewer at a time.
+   ![The artifact panel groups outputs by type — notebooks, charts, data tables, and images — beside the conversation, with one viewer at a time.](assets/08-chat-with-an-agent/chat-artifacts.png)
 <!-- /docs:capture -->
 
-Delegation calls name the specialist they run (for example **Run Sub Agent:
-SQL Agent**), show the call's input and output token usage, and nest the
-specialist's own tool calls underneath. Delegated steps reload with the
-session, including sessions created before nested traces were stored.
+Delegation rows name the specialist they run (for example **Delegated to SQL
+Agent**) and nest the specialist's own steps underneath. While a delegation is
+running, its live steps stay in view; when it completes, the row collapses and
+shows the step count. Expanding a completed call shows the task prompt first,
+followed by the specialist's trace and token usage. Delegated steps reload with
+the session, including sessions created before nested traces were stored.
 
 ## Context window and token usage
 
@@ -103,13 +108,17 @@ rejects an oversized request.
 
 ## Artifacts
 
-<!-- docs:capture 08-chat-with-an-agent#4 hash=f7578720a98b -->
-1. A session keeps the answer and the tool calls that produced it. Artifacts open beside the conversation, so the chart and its data are one click away.
-   ![A session keeps the answer and the tool calls that produced it. Artifacts open beside the conversation, so the chart and its data are one click away.](assets/08-chat-with-an-agent/chat-chart.gif)
+<!-- docs:capture 08-chat-with-an-agent#4 hash=6bd07a3d49a2 -->
+1. A session keeps the answer and the tool calls that produced it. The artifact panel opens beside the conversation, so the chart and its data are one click away.
+   ![A session keeps the answer and the tool calls that produced it. The artifact panel opens beside the conversation, so the chart and its data are one click away.](assets/08-chat-with-an-agent/chat-chart.gif)
 <!-- /docs:capture -->
 
 When a run creates a chart, data table, notebook, or image, it becomes an artifact
-of the session. The artifact panel opens beside the conversation with a tab per
-artifact. A chart artifact shows **Chart**, **Data**, and **Metadata** tabs, and
-**Edit** opens the same chart editor used elsewhere. Removing an artifact only
-detaches it from the chat; the underlying file stays in the project.
+of the session. The artifact panel opens beside the conversation with a grouped
+list of notebooks, charts, data tables, and images, and a single viewer for the
+active artifact; the panel header names the active artifact. Selecting an item
+switches the viewer, and groups can be collapsed. Intermediate data tables are
+added without taking over the panel. A chart artifact shows **Chart**, **Data**,
+and **Metadata** tabs, and **Edit** opens the same chart editor used elsewhere.
+Removing an artifact only detaches it from the chat; the underlying file stays
+in the project.

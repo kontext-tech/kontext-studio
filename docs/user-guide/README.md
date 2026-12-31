@@ -1,15 +1,13 @@
 # Kontext Studio user guide
 
 Kontext Studio is an open-source, local-first AI analyst that keeps data under your control.
-Connect your files and databases, bring your own model, and ask questions.
-Every answer includes the SQL, charts, Python code, or notebooks behind it,
-ready to inspect and re-run.
+Connect your files and databases, bring your own model, and chat with your
+data — every answer comes with the SQL, charts, Python code, or notebooks
+behind it, ready to inspect and re-run on your machine.
 
-For product features and the local-first design, see the
-[Kontext Studio overview](https://kontext.tech/).
-
-Each page covers one workflow and the screens and controls you need. Start
-with installation if you are new, or jump to the task you need.
+This guide is task-oriented: each page covers one workflow, with the
+screens and controls you need. Start with installation if you are new, or
+jump to the page for the task you are doing.
 
 ## Get started
 
@@ -39,4 +37,4 @@ with installation if you are new, or jump to the task you need.
 - [Python environment](12-python-environment.md) — Inspect the runtime that executes notebook and chat Python blocks, and prepare it.
 - [Project settings](13-project-settings.md) — Edit the project name and description.
 - [Jobs and run details](14-jobs.md) — Inspect background run details, parameters, logs, and timing from notebooks and chat.
-- [Settings and file access](15-settings.md) — Manage AI models, the Python runtime, and the files and folders Kontext may read and write.
+- [Settings and file access](15-settings.md) — Choose the theme and language, manage AI models and the Python runtime, and control file access.
