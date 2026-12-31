@@ -1,6 +1,6 @@
 {
    "name": "@kontext-tech/file",
-   "version": "0.271.1",
+   "version": "0.271.2",
    "type": "module",
    "description": "Shared file domain services, hooks, types, and components for Kontext",
    "license": "MIT",
