@@ -138,15 +138,27 @@ const ResultTableView: React.FC<{ table: JsonRecord }> = ({ table }) => {
       return null;
    }
 
-   const rowsAsArrays = rows.map((row) =>
-      Array.isArray(row)
-         ? (row as unknown[])
-         : columns.map((column) => asRecord(row)?.[String(column.name ?? "")])
+   const arrayRows = rows.map((row) =>
+      Array.isArray(row) ? (row as unknown[]) : null
    );
+   const firstArrayRow = arrayRows.find(
+      (row): row is unknown[] => row !== null
+   );
+   const firstObjectRow = rows
+      .map(asRecord)
+      .find((row): row is JsonRecord => row !== null);
    const headers =
       columns.length > 0
          ? columns.map((column) => String(column.name ?? ""))
-         : rowsAsArrays[0].map((_value, index) => String(index + 1));
+         : firstArrayRow
+           ? firstArrayRow.map((_value, index) => String(index + 1))
+           : firstObjectRow
+             ? Object.keys(firstObjectRow)
+             : [];
+   const rowsAsArrays = rows.map(
+      (row, index) =>
+         arrayRows[index] ?? headers.map((header) => asRecord(row)?.[header])
+   );
    const visibleRows = rowsAsArrays.slice(0, MAX_TABLE_ROWS);
 
    return (

@@ -12,12 +12,12 @@ export interface ToolArgumentsViewProps {
 
 const { Text } = Typography;
 
-const CODE_KEY_PATTERN = /(^|_)(code|sql|query|script)$/i;
+const CODE_KEY_PATTERN = /(^|_)(code|sql|script|statements)$/i;
 const TEXT_KEY_PATTERN =
-   /(^|_)(task|prompt|content|text|instruction|instructions)$/i;
+   /(^|_)(task|prompt|content|text|instruction|instructions|query)$/i;
 
 const getCodeLanguage = (key: string, value: string): string | null => {
-   if (/sql|query/i.test(key)) {
+   if (/sql|statements/i.test(key)) {
       return "sql";
    }
    if (/(python|script|code)/i.test(key)) {
@@ -131,6 +131,24 @@ const ArgumentItem: React.FC<{ name: string; value: unknown }> = ({
    }
 
    if (typeof value === "object" && value !== null) {
+      if (
+         Array.isArray(value) &&
+         value.every((item) => typeof item === "string") &&
+         CODE_KEY_PATTERN.test(name)
+      ) {
+         const code = value.join("\n");
+         return (
+            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+               {label}
+               <CodeHighlighter
+                  lang={getCodeLanguage(name, code) ?? "text"}
+                  highlightProps={{ wrapLines: true }}
+               >
+                  {code}
+               </CodeHighlighter>
+            </div>
+         );
+      }
       const isPrimitiveList =
          Array.isArray(value) &&
          value.every(

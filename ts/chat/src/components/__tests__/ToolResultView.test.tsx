@@ -103,6 +103,27 @@ describe("ToolResultView", () => {
       expect(screen.getByText("main.customers")).toBeInTheDocument();
    });
 
+   it("renders object preview rows using their keys when columns are omitted", () => {
+      const result = {
+         type: "sql_execution",
+         success: true,
+         message: "Query completed",
+         preview: {
+            title: "Result",
+            table: {
+               rows: [{ region: "US", revenue: 523 }]
+            }
+         }
+      };
+
+      render(<ToolResultView result={result} />);
+
+      expect(screen.getByText("region")).toBeInTheDocument();
+      expect(screen.getByText("revenue")).toBeInTheDocument();
+      expect(screen.getByText("US")).toBeInTheDocument();
+      expect(screen.getByText("523")).toBeInTheDocument();
+   });
+
    it("shows failures as an alert with the raw payload behind a toggle", () => {
       render(
          <ToolResultView

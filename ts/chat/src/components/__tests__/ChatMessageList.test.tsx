@@ -189,6 +189,12 @@ describe("ChatMessageList", () => {
                },
                {
                   segmentType: "text",
+                  content: "Hidden specialist text",
+                  cid: null,
+                  parentId: "call-1"
+               },
+               {
+                  segmentType: "text",
                   content: "Second paragraph",
                   cid: null,
                   parentId: null

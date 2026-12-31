@@ -225,6 +225,7 @@ const MessageSegmentsDisplay: React.FC<MessageSegmentsDisplayProps> = ({
                         key={item.key}
                         content={item.content}
                         resolveImageBlob={resolveImageBlob}
+                        compact
                      />
                   );
                case "reasoning":

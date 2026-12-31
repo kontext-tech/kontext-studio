@@ -113,12 +113,22 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
    );
    const hasNested = nestedSegments.length > 0;
    const stepCount = nestedSegments.filter(isToolCallSegment).length;
+   const usage = toolCall.usage;
+   const hasUsage =
+      usage != null &&
+      ((usage.inputTokens ?? 0) > 0 || (usage.outputTokens ?? 0) > 0);
+   const usageLabel = hasUsage
+      ? formatTokenPair(usage.inputTokens ?? 0, usage.outputTokens ?? 0)
+      : null;
+   const usageTitle = hasUsage
+      ? formatExactTokenPair(usage.inputTokens ?? 0, usage.outputTokens ?? 0)
+      : undefined;
    const expandable =
       hasArguments ||
       toolCall.result != null ||
       Boolean(toolCall.toolCallError) ||
       hasNested ||
-      toolCall.usage != null;
+      hasUsage;
 
    const [expanded, setExpanded] = useState(
       failed || ((isDelegation || hasNested) && toolCall.status === "started")
@@ -153,17 +163,6 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
          secondaryLabel = t("toolCall.stepCount", { count: stepCount });
       }
    }
-
-   const usage = toolCall.usage;
-   const hasUsage =
-      usage != null &&
-      ((usage.inputTokens ?? 0) > 0 || (usage.outputTokens ?? 0) > 0);
-   const usageLabel = hasUsage
-      ? formatTokenPair(usage.inputTokens ?? 0, usage.outputTokens ?? 0)
-      : null;
-   const usageTitle = hasUsage
-      ? formatExactTokenPair(usage.inputTokens ?? 0, usage.outputTokens ?? 0)
-      : undefined;
 
    const renderStatusIcon = () => {
       if (visualStatus === "failed") {
@@ -428,6 +427,7 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
                         <MarkdownRenderer
                            content={String(toolCall.result)}
                            resolveImageBlob={resolveImageBlob}
+                           compact
                         />
                      </div>
                   )}

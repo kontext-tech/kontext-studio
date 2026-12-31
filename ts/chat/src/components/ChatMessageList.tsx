@@ -43,7 +43,11 @@ const ChatMessageList: React.FC<ChatMessageListProps> = ({
          message.segments.forEach((segment) => {
             if (typeof segment === "string") {
                parts.push(segment);
-            } else if (isTextSegment(segment) && segment.content) {
+            } else if (
+               isTextSegment(segment) &&
+               !segment.parentId &&
+               segment.content
+            ) {
                parts.push(segment.content);
             }
          });

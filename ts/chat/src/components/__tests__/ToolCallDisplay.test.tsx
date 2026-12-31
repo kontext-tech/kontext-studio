@@ -11,8 +11,13 @@ jest.mock("@ant-design/x", () => {
    const React = jest.requireActual<typeof import("react")>("react");
 
    return {
-      CodeHighlighter: ({ children }: { children: React.ReactNode }) =>
-         React.createElement("pre", null, children)
+      CodeHighlighter: ({
+         children,
+         lang
+      }: {
+         children: React.ReactNode;
+         lang?: string;
+      }) => React.createElement("pre", { "data-lang": lang }, children)
    };
 });
 
@@ -320,6 +325,50 @@ describe("ToolCallDisplay", () => {
       const usage = screen.getByTestId("tool-call-usage");
       expect(usage).toHaveTextContent("Tokens: 68.5K in · 6.9K out");
       expect(usage).toHaveAttribute("title", "68,478 in · 6,916 out");
+   });
+
+   it("renders search queries as text and SQL batch statements as a SQL block", () => {
+      const searchCall = makeToolCall({
+         toolName: "search_catalog",
+         toolArgs: { query: "customer orders tables" }
+      });
+      const { unmount } = render(
+         <ToolCallDisplay toolCall={searchCall} allSegments={[searchCall]} />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /search catalog/i }));
+      expect(screen.getByText("customer orders tables")).toBeInTheDocument();
+      expect(document.querySelector('pre[data-lang="sql"]')).toBeNull();
+      unmount();
+
+      const batchCall = makeToolCall({
+         toolName: "execute_sql_batch",
+         toolArgs: { statements: ["select 1", "select 2"] }
+      });
+      render(
+         <ToolCallDisplay toolCall={batchCall} allSegments={[batchCall]} />
+      );
+
+      fireEvent.click(
+         screen.getByRole("button", { name: /execute sql batch/i })
+      );
+      const sqlBlock = document.querySelector('pre[data-lang="sql"]');
+      expect(sqlBlock).not.toBeNull();
+      expect(sqlBlock?.textContent).toBe("select 1\nselect 2");
+   });
+
+   it("does not make a delegation expandable for zero-token usage alone", () => {
+      const toolCall = makeToolCall({
+         toolName: "delegate_task_to_member",
+         toolArgs: {},
+         usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 }
+      });
+
+      render(<ToolCallDisplay toolCall={toolCall} allSegments={[toolCall]} />);
+
+      expect(
+         screen.getByRole("button", { name: /delegated to sub-agent/i })
+      ).toBeDisabled();
    });
 
    it("shows a formatted duration when the store measured one", () => {

@@ -15,6 +15,7 @@ export interface MarkdownRendererProps {
    content: string;
    className?: string;
    resolveImageBlob?: MarkdownImageBlobResolver;
+   compact?: boolean;
 }
 
 const IMAGE_DOWNLOAD_REGEX =
@@ -108,7 +109,7 @@ const MarkdownImage: React.FC<
 };
 
 const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
-   ({ content, className, resolveImageBlob }) => {
+   ({ content, className, resolveImageBlob, compact = false }) => {
       const { token } = theme.useToken();
 
       return (
@@ -240,9 +241,11 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
                         <h1
                            style={{
                               color: token.colorTextHeading,
-                              fontSize: "16px",
+                              fontSize: compact ? "16px" : "20px",
                               fontWeight: "bold",
-                              margin: "16px 0 10px 0",
+                              margin: compact
+                                 ? "16px 0 10px 0"
+                                 : "24px 0 16px 0",
                               lineHeight: "1.4"
                            }}
                            {...props}
@@ -256,9 +259,11 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
                         <h2
                            style={{
                               color: token.colorTextHeading,
-                              fontSize: "15px",
+                              fontSize: compact ? "15px" : "18px",
                               fontWeight: "bold",
-                              margin: "14px 0 8px 0",
+                              margin: compact
+                                 ? "14px 0 8px 0"
+                                 : "20px 0 12px 0",
                               lineHeight: "1.4"
                            }}
                            {...props}
@@ -272,9 +277,9 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
                         <h3
                            style={{
                               color: token.colorTextHeading,
-                              fontSize: "14px",
+                              fontSize: compact ? "14px" : "16px",
                               fontWeight: "bold",
-                              margin: "12px 0 6px 0",
+                              margin: compact ? "12px 0 6px 0" : "16px 0 8px 0",
                               lineHeight: "1.4"
                            }}
                            {...props}
@@ -348,7 +353,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
                      return (
                         <p
                            style={{
-                              margin: "8px 0",
+                              margin: compact ? "8px 0" : "12px 0",
                               lineHeight: "1.6",
                               color: token.colorText,
                               fontSize: "14px"
