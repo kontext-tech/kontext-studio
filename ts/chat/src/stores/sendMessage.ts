@@ -208,13 +208,10 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                return;
             }
             toolCallStartedAt.delete(toolCallId);
-            const durationMs = Math.max(0, Date.now() - startedAt);
-            set((currentState) => ({
-               toolCallDurations: {
-                  ...currentState.toolCallDurations,
-                  [toolCallId]: durationMs
-               }
-            }));
+            get().recordToolCallDuration(
+               toolCallId,
+               Math.max(0, Date.now() - startedAt)
+            );
          };
 
          const attachSubAgentUsage = (
@@ -603,16 +600,6 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                                        toolCallId ||
                                        `tool-${Date.now()}-${iteration}-${index}`;
                                     toolCall.toolCallId = resolvedToolCallId;
-                                    if (
-                                       !toolCallStartedAt.has(
-                                          resolvedToolCallId
-                                       )
-                                    ) {
-                                       toolCallStartedAt.set(
-                                          resolvedToolCallId,
-                                          Date.now()
-                                       );
-                                    }
 
                                     const toolCallSegment: ChatToolCallSegment =
                                        {
@@ -635,6 +622,19 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                               }
                            }
 
+                           // Paused tools are executed by the HITL resolver,
+                           // which records execution-only duration after
+                           // approval. Drop the pre-pause start timestamps so
+                           // review time is never counted as tool runtime.
+                           for (const pauseToolCall of pauseData?.toolCalls ??
+                              []) {
+                              if (pauseToolCall.toolCallId) {
+                                 toolCallStartedAt.delete(
+                                    pauseToolCall.toolCallId
+                                 );
+                              }
+                           }
+
                            if (pauseData && options?.onRunPaused) {
                               // Capture run ID for resume
                               if (pauseData.runId) {
@@ -652,22 +652,6 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                                  const currentMessage = getAiMessage();
                                  if (currentMessage) {
                                     const outputs = nextToolOutputs;
-                                    for (const segment of currentMessage.segments) {
-                                       if (!isToolCallSegment(segment)) {
-                                          continue;
-                                       }
-                                       const match = outputs.find(
-                                          (output) =>
-                                             output.toolCallId &&
-                                             segment.toolCallId ===
-                                                output.toolCallId
-                                       );
-                                       if (match) {
-                                          recordToolCallDuration(
-                                             segment.toolCallId
-                                          );
-                                       }
-                                    }
                                     const updated = currentMessage.segments.map(
                                        (segment) => {
                                           if (!isToolCallSegment(segment)) {

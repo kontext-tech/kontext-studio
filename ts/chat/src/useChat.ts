@@ -191,6 +191,11 @@ export function useChat(
             onAutoApproveFutureRuns: (mode) => {
                void setPythonExecutionApprovalModeMethod(mode);
             },
+            recordToolDuration: (toolCallId, durationMs) => {
+               storeApi
+                  .getState()
+                  .recordToolCallDuration(toolCallId, durationMs);
+            },
             executeSessionPython: (code) => {
                const activeChatService = storeApi.getState().chatService;
                const activeSessionId =

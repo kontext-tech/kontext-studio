@@ -148,6 +148,39 @@ describe("createPythonHitlResolver", () => {
       expect(output.result?.error).toBe("user said not yet");
    });
 
+   it("records execution duration without approval wait time", async () => {
+      const hitlPorts = makePorts();
+      const recordToolDuration = jest.fn();
+      hitlPorts.recordToolDuration = recordToolDuration;
+      let now = 1000;
+      const nowSpy = jest.spyOn(Date, "now").mockImplementation(() => now);
+      hitlPorts.requestApproval = jest.fn(async () => {
+         now += 5000;
+         return { approved: true };
+      });
+      hitlPorts.executeSessionPython = jest.fn(async () => {
+         now += 200;
+         return {
+            succeed: true,
+            data: {
+               success: true,
+               message: "Executed",
+               targetType: "session",
+               outputs: []
+            },
+            error: {}
+         };
+      });
+
+      try {
+         const resolver = createPythonHitlResolver(hitlPorts);
+         await resolver(pauseEvent([scriptToolCall("print(1)")]));
+         expect(recordToolDuration).toHaveBeenCalledWith("call-1", 200);
+      } finally {
+         nowSpy.mockRestore();
+      }
+   });
+
    it("remembers auto-approve when the user opts in", async () => {
       const hitlPorts = makePorts({ autoApproveFutureRuns: true });
       const resolver = createPythonHitlResolver(hitlPorts);

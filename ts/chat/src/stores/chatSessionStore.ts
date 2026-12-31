@@ -78,6 +78,10 @@ export interface ChatSessionState {
    resolvePythonExecutionApproval: (
       decision: PythonExecutionApprovalDecision
    ) => void;
+   recordToolCallDuration: (
+      toolCallId: string | null | undefined,
+      durationMs: number
+   ) => void;
 
    // Chat service management
    /**
@@ -329,6 +333,17 @@ export function createChatSessionStore(): ChatSessionStoreApi {
                   }
                   set({ pendingPythonApproval: null });
                   pending.resolve(decision);
+               },
+               recordToolCallDuration: (toolCallId, durationMs) => {
+                  if (!toolCallId) {
+                     return;
+                  }
+                  set((currentState) => ({
+                     toolCallDurations: {
+                        ...currentState.toolCallDurations,
+                        [toolCallId]: Math.max(0, durationMs)
+                     }
+                  }));
                },
 
                // Chat service management

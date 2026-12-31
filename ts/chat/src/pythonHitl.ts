@@ -52,6 +52,11 @@ export interface PythonHitlPorts {
       autoApproveFutureRuns?: boolean;
    }>;
    onAutoApproveFutureRuns?: (mode: PythonExecutionApprovalMode) => void;
+   /** Measures execution only, excluding the time spent waiting for approval. */
+   recordToolDuration?: (
+      toolCallId: string | null | undefined,
+      durationMs: number
+   ) => void;
    executeSessionPython: (code: string) => Promise<PythonHitlExecutionOutcome>;
    executeNotebookPython: (
       notebookId: string,
@@ -153,6 +158,7 @@ export function createPythonHitlResolver(
       getCurrentApprovalMode,
       requestApproval,
       onAutoApproveFutureRuns,
+      recordToolDuration,
       executeSessionPython,
       executeNotebookPython,
       saveNotebook,
@@ -188,6 +194,18 @@ export function createPythonHitlResolver(
       return decision;
    };
 
+   const measureExecution = async <T>(
+      toolCallId: string | undefined,
+      execute: () => Promise<T>
+   ): Promise<T> => {
+      const startedAt = Date.now();
+      try {
+         return await execute();
+      } finally {
+         recordToolDuration?.(toolCallId, Math.max(0, Date.now() - startedAt));
+      }
+   };
+
    const resolveSessionExecution = async (
       toolCallId: string | undefined,
       toolName: string | undefined,
@@ -218,7 +236,9 @@ export function createPythonHitlResolver(
       }
 
       try {
-         const result = await executeSessionPython(code);
+         const result = await measureExecution(toolCallId, () =>
+            executeSessionPython(code)
+         );
          if (!result.succeed || !result.data) {
             return buildExecutionFailureToolOutput({
                toolCallId,
@@ -299,10 +319,12 @@ export function createPythonHitlResolver(
       try {
          notebook.markBlockExecuting(blockId, instanceId);
 
-         const result = await executeNotebookPython(
-            notebookId,
-            blockId,
-            hasOverride ? codeOverride : undefined
+         const result = await measureExecution(toolCallId, () =>
+            executeNotebookPython(
+               notebookId,
+               blockId,
+               hasOverride ? codeOverride : undefined
+            )
          );
 
          if (!result.succeed || !result.data) {
