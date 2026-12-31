@@ -1,3 +1,9 @@
+## ts-packages-v0.271.2 (2026-12-31)
+
+### Fix
+
+- **banking-data**: repair sample config and vary statuses (#167)
+
 ## ts-packages-v0.271.1 (2026-12-30)
 
 ### Fix
