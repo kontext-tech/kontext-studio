@@ -60,6 +60,43 @@ const renderHeader = (
       />
    );
 
+describe("ChatHeader artifact breadcrumb", () => {
+   it("shows the active artifact title only while the artifact panel is open", () => {
+      const { rerender } = render(
+         <ChatHeader
+            displaySessionName="Session"
+            chatSession={null}
+            messagesCount={1}
+            hasArtifacts={true}
+            isSidebarOpen={true}
+            activeArtifactTitle="Revenue by country"
+            setSidebarOpen={jest.fn()}
+         />
+      );
+
+      expect(
+         screen.getByTestId("chat-header-active-artifact")
+      ).toHaveTextContent("Revenue by country");
+      expect(screen.getByText("›")).toBeInTheDocument();
+
+      rerender(
+         <ChatHeader
+            displaySessionName="Session"
+            chatSession={null}
+            messagesCount={1}
+            hasArtifacts={true}
+            isSidebarOpen={false}
+            activeArtifactTitle="Revenue by country"
+            setSidebarOpen={jest.fn()}
+         />
+      );
+
+      expect(
+         screen.queryByTestId("chat-header-active-artifact")
+      ).not.toBeInTheDocument();
+   });
+});
+
 describe("ChatHeader context usage", () => {
    it("shows context percentage and full breakdown on hover", async () => {
       renderHeader(

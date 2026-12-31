@@ -62,6 +62,9 @@ const ChatSessionDetailPageInternal = ({
    const selectedStoreModelSelectionId = useChatSessionStore(
       (state) => state.modelSelectionId
    );
+   const activeArtifactId = useChatSessionStore(
+      (state) => state.activeArtifactId
+   );
 
    // State for model selection
    const [selectedModelSelectionId, setSelectedModelSelectionId] = useState<
@@ -107,6 +110,13 @@ const ChatSessionDetailPageInternal = ({
       selectedModelSelectionId ||
       chatSession?.modelSelectionId ||
       undefined;
+   const activeArtifactTitle = useMemo(() => {
+      const active =
+         artifacts.find(
+            (artifact) => artifact.artifactId === activeArtifactId
+         ) ?? artifacts[0];
+      return active?.title ?? null;
+   }, [activeArtifactId, artifacts]);
    const contextWindow = useMemo(() => {
       const entry = modelCatalog.find(
          (model) => model.selectionId === effectiveModelSelectionId
@@ -350,6 +360,7 @@ const ChatSessionDetailPageInternal = ({
                            messagesCount={messages.length}
                            messages={messages}
                            hasArtifacts={artifacts.length > 0}
+                           activeArtifactTitle={activeArtifactTitle}
                            isSidebarOpen={isSidebarOpen}
                            setSidebarOpen={setSidebarOpen}
                            onSaveSessionName={

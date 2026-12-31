@@ -463,19 +463,6 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
                      </Text>
                   </div>
                )}
-
-               {!isDelegation && toolCall.toolName && (
-                  <Text
-                     type="secondary"
-                     style={{
-                        fontSize: token.fontSizeSM,
-                        fontFamily: token.fontFamilyCode,
-                        opacity: 0.7
-                     }}
-                  >
-                     {toolCall.toolName}
-                  </Text>
-               )}
             </div>
          )}
       </div>

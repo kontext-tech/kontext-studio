@@ -11,7 +11,6 @@ import { CodeOutlined, RobotOutlined } from "@kontext-tech/icons";
 import { Button, Dropdown, Flex, theme, Typography } from "antd";
 import React, { useCallback, useState } from "react";
 import type { ChatNavigationAdapter } from "../types/chatHost";
-import { usePythonExecutionApprovalModal } from "../hooks/usePythonExecutionApprovalModal";
 import { useChat, type UseChatReturn } from "../useChat";
 import { useChatSessionStore } from "../stores/chatSessionStore";
 import { buildSeedSessionTitle } from "../utils/sessionTitle";
@@ -575,7 +574,9 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
  */
 export const ChatInputArea: React.FC<ChatInputAreaProps> = (props) => {
    const { project, sessionId, modelSelectionId, errorHandler } = props;
-   const requestPythonExecutionApproval = usePythonExecutionApprovalModal();
+   const requestPythonExecutionApproval = useChatSessionStore(
+      (state) => state.requestPythonExecutionApproval
+   );
    const chat = useChat(project, {
       sessionId: sessionId || undefined,
       modelSelectionId,

@@ -1,7 +1,6 @@
 import {
    CloseOutlined,
    DownOutlined,
-   PanelLeftCloseOutlined,
    RightOutlined
 } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
@@ -21,7 +20,6 @@ export interface ArtifactsSidebarRenderParams {
 
 export interface ArtifactsSidebarProps {
    artifacts: Artifact[];
-   onClose?: () => void;
    onRemoveArtifact?: (artifactId: string) => void;
    renderArtifactContent: (
       params: ArtifactsSidebarRenderParams
@@ -37,7 +35,6 @@ const GROUP_ORDER: ArtifactType[] = [
 
 const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
    artifacts,
-   onClose,
    onRemoveArtifact,
    renderArtifactContent
 }) => {
@@ -128,14 +125,6 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
                flexShrink: 0
             }}
          >
-            {onClose && (
-               <Button
-                  type="text"
-                  icon={<PanelLeftCloseOutlined />}
-                  onClick={onClose}
-                  size="small"
-               />
-            )}
             <Text strong style={{ fontSize: token.fontSize }}>
                {t("artifacts.panelTitle")}
             </Text>

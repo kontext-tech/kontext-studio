@@ -21,7 +21,7 @@ import {
 import React, { useState } from "react";
 import ContextUsageMeter from "./ContextUsageMeter";
 
-const { Title } = Typography;
+const { Title, Text } = Typography;
 const { useToken } = theme;
 
 export interface ChatHeaderProps {
@@ -32,6 +32,7 @@ export interface ChatHeaderProps {
    isSidebarOpen: boolean;
    setSidebarOpen: (open: boolean) => void;
    hasArtifacts: boolean;
+   activeArtifactTitle?: string | null;
    chatSession: ChatSessionModel | null;
    messagesCount: number;
    messages?: readonly ChatMessage[] | null;
@@ -46,6 +47,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
    isSidebarOpen,
    setSidebarOpen,
    hasArtifacts,
+   activeArtifactTitle,
    chatSession,
    messagesCount,
    messages,
@@ -201,6 +203,32 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                         onClick={startEdit}
                         size="small"
                      />
+                  )}
+                  {isSidebarOpen && activeArtifactTitle && (
+                     <Flex align="center" gap={6} style={{ minWidth: 0 }}>
+                        <Text
+                           type="secondary"
+                           aria-hidden="true"
+                           style={{ flexShrink: 0 }}
+                        >
+                           ›
+                        </Text>
+                        <Text
+                           type="secondary"
+                           data-testid="chat-header-active-artifact"
+                           title={activeArtifactTitle}
+                           style={{
+                              minWidth: 0,
+                              maxWidth: 240,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                              fontSize: token.fontSizeSM
+                           }}
+                        >
+                           {activeArtifactTitle}
+                        </Text>
+                     </Flex>
                   )}
                </Flex>
             )}
