@@ -17,7 +17,12 @@ from kontext.data import FileDataService
 from kontext.data.database import get_engine, get_session_factory, get_sync_db_session
 from kontext.data.models import Project, ProjectFile
 from kontext.okf import OkfConceptStore
-from kontext.project.local import delete_project_service, get_project_by_code_service
+from kontext.project.local import (
+    delete_project_service,
+    ensure_local_project_configuration,
+    get_project_by_code_service,
+    migrate_local_project_configurations_to_lake,
+)
 from kontext.runtime.local import sample_project
 from kontext.runtime.local.bootstrap import complete_local_setup, initialize_local_mode
 from kontext.runtime.local.sample_project import (
@@ -93,6 +98,11 @@ def test_first_run_seeds_one_sample_project(tmp_path, monkeypatch) -> None:
                 email="sample@example.com",
             )
             project = get_project_by_code_service(SAMPLE_PROJECT_CODE)
+            project_config_path = tmp_path / "lake" / "projects" / project.id / "project.json"
+            assert project_config_path.is_file()
+            project_config_path.unlink()
+            migrate_local_project_configurations_to_lake()
+            assert project_config_path.is_file()
             assert seed_sample_project() is None
 
             async def inspect() -> None:
@@ -147,6 +157,13 @@ def test_first_run_seeds_one_sample_project(tmp_path, monkeypatch) -> None:
             assert restored is not None
             assert restored["project_id"] != project.id
             assert get_project_by_code_service(SAMPLE_PROJECT_CODE).id == restored["project_id"]
+            restored_config_path = (
+                tmp_path / "lake" / "projects" / restored["project_id"] / "project.json"
+            )
+            assert restored_config_path.is_file()
+            restored_config_path.unlink()
+            ensure_local_project_configuration(restored["project_id"])
+            assert restored_config_path.is_file()
         finally:
             _clear_caches()
 

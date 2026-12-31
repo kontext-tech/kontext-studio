@@ -201,8 +201,8 @@ def test_sample_data_settings_report_pinned_dataset_and_profiles(tmp_path: Path)
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["datasetVersion"] == "1.0.0"
-    assert payload["releaseTag"] == "banking-test-data-v1.0.0"
+    assert payload["datasetVersion"] == "1.0.1"
+    assert payload["releaseTag"] == "banking-test-data-v1.0.1"
     assert payload["sampleProjectCode"] == "synthetic-banking-test"
     assert payload["sampleProjectName"] == "Synthetic Banking Test Dataset sample"
     profiles = {item["profile"]: item for item in payload["profiles"]}

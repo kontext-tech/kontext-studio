@@ -179,6 +179,8 @@ class GeneratedAccount:
     principal_cents: int = 0
     term_months: int = 0
     maturity_date: date | None = None
+    status: str = "OPEN"
+    close_date: date | None = None
 
 
 class DatasetGenerator:
@@ -380,7 +382,9 @@ class DatasetGenerator:
         )
         return address_id
 
-    def _make_party(self, party_type: str, legal_name: str, created_at: date) -> str:
+    def _make_party(
+        self, party_type: str, legal_name: str, created_at: date, status: str = "ACTIVE"
+    ) -> str:
         party_id = self.next_id("PARTY")
         self.personal_rows["party"].append(
             (
@@ -389,7 +393,7 @@ class DatasetGenerator:
                 legal_name,
                 legal_name,
                 datetime.combine(created_at, time(9, 0)),
-                "ACTIVE",
+                status,
             )
         )
         return party_id
@@ -402,6 +406,19 @@ class DatasetGenerator:
         kinds = rng.shuffle(kinds)
         for index, kind in enumerate(kinds, start=1):
             customer_rng = stream(self.seed, "customer", index)
+            customer_status = customer_rng.weighted_choice(
+                ["ACTIVE", "DORMANT", "SUSPENDED", "CLOSED"], [0.88, 0.08, 0.02, 0.02]
+            )
+            if kind == "PERSON":
+                party_status = customer_rng.weighted_choice(
+                    ["ACTIVE", "INACTIVE", "DECEASED"], [0.94, 0.04, 0.02]
+                )
+            else:
+                party_status = customer_rng.weighted_choice(
+                    ["ACTIVE", "INACTIVE", "DISSOLVED"], [0.95, 0.03, 0.02]
+                )
+            if customer_status == "CLOSED":
+                party_status = "INACTIVE" if kind == "PERSON" else "DISSOLVED"
             geo = self._sample_geography(customer_rng)
             address_id = self._new_address(customer_rng, geo)
             customer_since = self.profile.as_of_date - timedelta(
@@ -411,7 +428,9 @@ class DatasetGenerator:
                 given = customer_rng.choice(GIVEN_NAMES)
                 family = customer_rng.choice(FAMILY_NAMES)
                 legal_name = f"{given} {family}"
-                party_id = self._make_party("PERSON", legal_name, customer_since)
+                party_id = self._make_party(
+                    "PERSON", legal_name, customer_since, status=party_status
+                )
                 age = customer_rng.randint(18, 82)
                 dob = date(
                     self.profile.as_of_date.year - age,
@@ -440,6 +459,7 @@ class DatasetGenerator:
                     "family_name": family,
                     "geo": geo,
                     "customer_since": customer_since,
+                    "status": customer_status,
                     "accounts": [],
                 }
                 self.personal_customers.append(customer)
@@ -447,7 +467,9 @@ class DatasetGenerator:
                 org_name = (
                     f"{customer_rng.choice(ORG_PREFIXES)} {customer_rng.choice(ORG_SUFFIXES)}"
                 )
-                party_id = self._make_party("ORGANISATION", org_name, customer_since)
+                party_id = self._make_party(
+                    "ORGANISATION", org_name, customer_since, status=party_status
+                )
                 self.personal_rows["organisation"].append(
                     (
                         party_id,
@@ -498,6 +520,7 @@ class DatasetGenerator:
                     "signatory_party_id": signatory_party_id,
                     "geo": geo,
                     "customer_since": customer_since,
+                    "status": customer_status,
                     "accounts": [],
                 }
                 self.org_customers.append(customer)
@@ -514,7 +537,7 @@ class DatasetGenerator:
                     customer_number,
                     customer_since,
                     segment,
-                    "ACTIVE",
+                    customer_status,
                     customer_rng.choice(["ONLINE", "BRANCH", "MOBILE", "BROKER"]),
                 )
             )
@@ -529,15 +552,49 @@ class DatasetGenerator:
                     None,
                 )
             )
+            primary_contact_type = customer_rng.weighted_choice(
+                ["MOBILE", "PHONE", "EMAIL"], [0.82, 0.15, 0.03]
+            )
+            email_value = f"customer{len(self.customers) + 1}@example.com"
+            if primary_contact_type == "MOBILE":
+                primary_contact_value = (
+                    f"04{customer_rng.randint(10, 99)} "
+                    f"{customer_rng.randint(100, 999)} {customer_rng.randint(100, 999)}"
+                )
+            elif primary_contact_type == "PHONE":
+                primary_contact_value = (
+                    f"0{customer_rng.choice([2, 3, 7, 8])} "
+                    f"{customer_rng.randint(1000, 9999)} {customer_rng.randint(1000, 9999)}"
+                )
+            else:
+                primary_contact_value = email_value
             contact_id = self.next_id("CONTACT")
             self.personal_rows["party_contact"].append(
                 (
                     contact_id,
                     customer["party_id"],
-                    "MOBILE",
-                    f"04{customer_rng.randint(10, 99)} {customer_rng.randint(100, 999)} {customer_rng.randint(100, 999)}",
-                    "MOBILE",
+                    primary_contact_type,
+                    primary_contact_value,
+                    primary_contact_type,
                     True,
+                )
+            )
+            secondary_contact_type = "EMAIL" if primary_contact_type != "EMAIL" else "PHONE"
+            secondary_contact_value = (
+                email_value
+                if secondary_contact_type == "EMAIL"
+                else f"0{customer_rng.choice([2, 3, 7, 8])} "
+                f"{customer_rng.randint(1000, 9999)} {customer_rng.randint(1000, 9999)}"
+            )
+            email_contact_id = self.next_id("CONTACT")
+            self.personal_rows["party_contact"].append(
+                (
+                    email_contact_id,
+                    customer["party_id"],
+                    secondary_contact_type,
+                    secondary_contact_value,
+                    secondary_contact_type,
+                    False,
                 )
             )
             self.customers.append(customer)
@@ -545,8 +602,10 @@ class DatasetGenerator:
     # ------------------------------------------------------------------ accounts
     def _account_plan(self) -> list[tuple[str, dict[str, Any]]]:
         plan: list[tuple[str, dict[str, Any]]] = []
-        personal = list(self.personal_customers)
-        orgs = list(self.org_customers)
+        personal = [
+            customer for customer in self.personal_customers if customer.get("status") != "CLOSED"
+        ]
+        orgs = [customer for customer in self.org_customers if customer.get("status") != "CLOSED"]
         rng = stream(self.seed, "account-plan")
         personal = rng.shuffle(personal)
         orgs = rng.shuffle(orgs)
@@ -609,6 +668,21 @@ class DatasetGenerator:
                 )
             else:
                 open_date = history_start - timedelta(days=account_rng.randint(30, 730))
+            account_status = account_rng.weighted_choice(
+                ["OPEN", "CLOSED", "SUSPENDED", "PENDING"], [0.90, 0.055, 0.025, 0.02]
+            )
+            close_date = None
+            if kind == "term_deposit" or (is_loan and account_status in {"CLOSED", "PENDING"}):
+                account_status = "OPEN"
+            if account_status == "CLOSED":
+                earliest_close = open_date + timedelta(days=30)
+                latest_close = self.profile.as_of_date - timedelta(days=30)
+                if earliest_close <= latest_close:
+                    close_date = rng_date_between(account_rng, earliest_close, latest_close)
+                else:
+                    account_status = "OPEN"
+            if account_status == "PENDING":
+                open_date = self.profile.as_of_date - timedelta(days=account_rng.randint(1, 25))
             rate_type, rate_bps = self.product_rate.get(str(product_id), ("STANDARD_VARIABLE", 0))
             ownership_type = "BUSINESS" if owner["party_type"] == "ORGANISATION" else "INDIVIDUAL"
             if kind == "credit_card":
@@ -664,8 +738,8 @@ class DatasetGenerator:
                 display_name,
                 None,
                 open_date,
-                None,
-                "OPEN",
+                close_date,
+                account_status,
                 "AUD",
                 ownership_type,
                 branch_id,
@@ -682,7 +756,7 @@ class DatasetGenerator:
                     True,
                     10000 if joint_holder is None else 5000,
                     "FULL",
-                    None,
+                    close_date,
                 )
             )
             if joint_holder is not None:
@@ -695,7 +769,7 @@ class DatasetGenerator:
                         False,
                         5000,
                         "FULL",
-                        None,
+                        close_date,
                     )
                 )
             if owner["party_type"] == "ORGANISATION":
@@ -708,7 +782,7 @@ class DatasetGenerator:
                         False,
                         None,
                         "SIGNATORY",
-                        None,
+                        close_date,
                     )
                 )
             self.personal_rows["account_rate_history"].append(
@@ -716,7 +790,7 @@ class DatasetGenerator:
                     self.next_id("RATE"),
                     account_id,
                     open_date,
-                    None,
+                    close_date,
                     rate_type,
                     rate_bps,
                     0,
@@ -731,17 +805,28 @@ class DatasetGenerator:
                         None,
                         "CREDIT_LIMIT" if kind == "credit_card" else "OVERDRAFT_LIMIT",
                         open_date,
-                        None,
+                        close_date,
                         credit_limit,
                         "ORIGINAL",
                     )
                 )
             card_id = None
-            if kind == "credit_card" or (
-                kind in {"transaction", "business_transaction"} and account_rng.random() < 0.55
+            if account_status != "PENDING" and (
+                kind == "credit_card"
+                or (kind in {"transaction", "business_transaction"} and account_rng.random() < 0.55)
             ):
                 card_id = self.next_id("CARD")
                 card_type = "CREDIT" if kind == "credit_card" else "DEBIT"
+                expiry_date = add_months(open_date, 36)
+                if account_status == "CLOSED":
+                    card_status = "CANCELLED"
+                    card_cancelled_at = close_date
+                elif expiry_date < self.profile.as_of_date:
+                    card_status = "EXPIRED"
+                    card_cancelled_at = None
+                else:
+                    card_status = account_rng.weighted_choice(["ACTIVE", "BLOCKED"], [0.97, 0.03])
+                    card_cancelled_at = None
                 card = {
                     "card_id": card_id,
                     "account_id": account_id,
@@ -751,10 +836,10 @@ class DatasetGenerator:
                     if card_type == "DEBIT"
                     else account_rng.choice(["VISA", "MASTERCARD"]),
                     "masked_pan": f"****-****-****-{account_rng.randint(1000, 9999)}",
-                    "expiry_date": add_months(open_date, 36),
-                    "status": "ACTIVE",
+                    "expiry_date": expiry_date,
+                    "status": card_status,
                     "issued_at": open_date,
-                    "cancelled_at": None,
+                    "cancelled_at": card_cancelled_at,
                     "is_virtual": account_rng.random() < 0.1,
                 }
                 self.cards.append(card)
@@ -821,6 +906,8 @@ class DatasetGenerator:
                 principal_cents=principal,
                 term_months=term_months,
                 maturity_date=maturity_date,
+                status=account_status,
+                close_date=close_date,
             )
             self.accounts.append(generated)
             owner["accounts"].append(generated)
@@ -836,6 +923,7 @@ class DatasetGenerator:
                 for candidate in account.owner["accounts"]
                 if candidate.kind in {"transaction", "savings"}
                 and candidate.account_id != account.account_id
+                and candidate.status == "OPEN"
             ]
             if candidates and rng.random() < 0.5:
                 offset = rng.choice(candidates)
@@ -880,6 +968,8 @@ class DatasetGenerator:
     # ------------------------------------------------------------------ activity
     def _generate_activity(self) -> None:
         for account in self.accounts:
+            if account.status == "PENDING":
+                continue
             if account.kind in {"transaction", "savings", "business_transaction", "overdraft"}:
                 self._generate_deposit_activity(account)
             elif account.kind == "credit_card":
@@ -907,8 +997,11 @@ class DatasetGenerator:
         scheduled_date: date | None = None,
         channel: str = "INTERNAL",
         hardship_arrangement_id: str | None = None,
+        failure_code: str | None = None,
+        failure_reason: str | None = None,
     ) -> str:
         payment_id = self.next_id("PAY")
+        event_date = scheduled_date or self.profile.as_of_date
         payment = {
             "payment_id": payment_id,
             "initiator_party_id": initiator_party_id,
@@ -926,13 +1019,15 @@ class DatasetGenerator:
             "channel": channel,
             "status": status,
             "scheduled_date": scheduled_date,
-            "executed_at": datetime.combine(scheduled_date or self.profile.as_of_date, time(12, 0)),
-            "completed_at": datetime.combine(
-                scheduled_date or self.profile.as_of_date, time(12, 1)
-            ),
+            "executed_at": datetime.combine(event_date, time(12, 0))
+            if status in {"COMPLETED", "FAILED", "REVERSED"}
+            else None,
+            "completed_at": datetime.combine(event_date, time(12, 1))
+            if status == "COMPLETED"
+            else None,
             "reference": f"REF-{payment_id}",
-            "failure_code": None,
-            "failure_reason": None,
+            "failure_code": failure_code,
+            "failure_reason": failure_reason,
         }
         self.payments_by_id[payment_id] = payment
         return payment_id
@@ -952,6 +1047,7 @@ class DatasetGenerator:
         counterparty_account_id: str | None = None,
         channel: str | None = None,
         category_code: str | None = None,
+        status: str = "POSTED",
     ) -> str:
         transaction_id = self.next_id("TXN", width=9)
         self.events[account_id].append(
@@ -959,7 +1055,7 @@ class DatasetGenerator:
                 "transaction_id": transaction_id,
                 "account_id": account_id,
                 "type_code": type_code,
-                "status": "POSTED",
+                "status": status,
                 "amount_cents": amount_cents,
                 "currency": "AUD",
                 "description": description,
@@ -990,6 +1086,7 @@ class DatasetGenerator:
         self, owner: dict[str, Any], name: str, payee_type: str, rng: DeterministicRandom
     ) -> str:
         payee_id = self.next_id("PAYEE")
+        status = rng.weighted_choice(["ACTIVE", "INACTIVE"], [0.95, 0.05])
         self.payees.append(
             (
                 payee_id,
@@ -1001,14 +1098,21 @@ class DatasetGenerator:
                 f"****{rng.randint(1000, 9999)}",
                 f"{rng.randint(100000, 999999)}" if payee_type == "BILLER" else None,
                 None,
-                "ACTIVE",
+                status,
                 self.profile.history_start,
             )
         )
         return payee_id
 
-    def _make_mandate(self, account_id: str, name: str, rng: DeterministicRandom) -> str:
+    def _make_mandate(
+        self, account_id: str, name: str, rng: DeterministicRandom
+    ) -> tuple[str, date | None]:
         mandate_id = self.next_id("MAND")
+        status = rng.weighted_choice(["ACTIVE", "CANCELLED"], [0.92, 0.08])
+        cancelled_at = None
+        if status == "CANCELLED":
+            cancelled_at = self.profile.as_of_date - timedelta(days=rng.randint(0, 180))
+            cancelled_at = max(cancelled_at, self.profile.history_start)
         self.mandates.append(
             (
                 mandate_id,
@@ -1017,18 +1121,20 @@ class DatasetGenerator:
                 f"{rng.randint(10_000_000_000, 99_999_999_999)}",
                 None,
                 None,
-                "ACTIVE",
+                status,
                 self.profile.history_start,
-                None,
+                cancelled_at,
             )
         )
-        return mandate_id
+        return mandate_id, cancelled_at
 
     def _generate_deposit_activity(self, account: GeneratedAccount) -> None:
         rng = stream(self.seed, "deposit-activity", account.account_id)
         owner = account.owner
         start = max(self.profile.history_start, account.open_date)
-        end = self.profile.as_of_date
+        end = min(self.profile.as_of_date, account.close_date or self.profile.as_of_date)
+        if start > end:
+            return
         if account.kind == "overdraft":
             account.initial_balance_cents = 0
             return
@@ -1089,10 +1195,64 @@ class DatasetGenerator:
                     )
         payee_id: str | None = None
         mandate_id: str | None = None
+        mandate_cancelled_at: date | None = None
         if account.kind in {"transaction", "business_transaction"} and rng.random() < 0.7:
             payee_name = rng.choice(PAYEE_NAMES)
             payee_id = self._make_payee(owner, payee_name, "BILLER", rng)
-            mandate_id = self._make_mandate(account.account_id, payee_name, rng)
+            mandate_id, mandate_cancelled_at = self._make_mandate(
+                account.account_id, payee_name, rng
+            )
+            bill_schedule_id = self.next_id("SCHED")
+            bill_status = rng.weighted_choice(
+                ["ACTIVE", "SKIP", "INACTIVE", "CANCELLED", "COMPLETED"],
+                [0.62, 0.08, 0.08, 0.07, 0.15],
+            )
+            if account.status == "CLOSED" and bill_status not in {
+                "COMPLETED",
+                "CANCELLED",
+            }:
+                bill_status = rng.choice(["COMPLETED", "CANCELLED"])
+            bill_recurrence = rng.weighted_choice(
+                ["MONTHLY", "FORTNIGHTLY", "WEEKLY", "QUARTERLY", "ANNUALLY"],
+                [0.55, 0.15, 0.10, 0.15, 0.05],
+            )
+            bill_start = self.profile.history_start
+            bill_end = (
+                account.close_date or self.profile.as_of_date
+                if account.status == "CLOSED"
+                else self.profile.as_of_date
+                if bill_status in {"COMPLETED", "CANCELLED"}
+                else None
+            )
+            self.scheduled_payments.append(
+                (
+                    bill_schedule_id,
+                    owner["party_id"],
+                    account.account_id,
+                    "BPAY",
+                    bill_recurrence,
+                    1,
+                    rng.randint(1, 28),
+                    bill_start,
+                    bill_end,
+                    self.profile.as_of_date + timedelta(days=7)
+                    if bill_status in {"ACTIVE", "SKIP"}
+                    else None,
+                    rng.randint(1, 24) if bill_status in {"ACTIVE", "SKIP"} else None,
+                    "ON",
+                    bill_status,
+                )
+            )
+            self.scheduled_payment_legs.append(
+                (
+                    bill_schedule_id,
+                    1,
+                    payee_id,
+                    None,
+                    rng.randint(5_000, 80_000),
+                    False,
+                )
+            )
         purchase_range = {
             "transaction": (3, 6),
             "savings": (0, 2),
@@ -1116,6 +1276,8 @@ class DatasetGenerator:
                 )
             if payee_id is not None and mandate_id is not None and rng.random() < 0.9:
                 debit_date = rng_date_between(rng, month_start, month_end)
+                if mandate_cancelled_at is not None and debit_date > mandate_cancelled_at:
+                    continue
                 amount = rng.randint(5_000, 50_000)
                 payment_id = self._add_payment(
                     payment_type="DIRECT_DEBIT",
@@ -1138,6 +1300,44 @@ class DatasetGenerator:
                     channel="DIRECT_DEBIT",
                     category_code="UTILITIES",
                 )
+        if payee_id is not None and mandate_id is not None:
+            exception_rng = stream(self.seed, "payment-exception", account.account_id)
+            if exception_rng.random() < 0.35:
+                exception_status = exception_rng.weighted_choice(
+                    ["FAILED", "CANCELLED", "SCHEDULED", "PROCESSING", "REVERSED"],
+                    [0.45, 0.18, 0.15, 0.12, 0.10],
+                )
+                if exception_status in {"SCHEDULED", "PROCESSING"} and account.status != "OPEN":
+                    exception_status = "CANCELLED"
+                exception_date = max(start, end - timedelta(days=exception_rng.randint(0, 30)))
+                if exception_status in {"SCHEDULED", "PROCESSING"}:
+                    exception_date = self.profile.as_of_date + timedelta(
+                        days=exception_rng.randint(1, 14)
+                    )
+                failure_code = None
+                failure_reason = None
+                if exception_status == "FAILED":
+                    failure_code = "INSUFFICIENT_FUNDS"
+                    failure_reason = "Insufficient funds"
+                elif exception_status == "CANCELLED":
+                    failure_code = "CANCELLED_BY_CUSTOMER"
+                    failure_reason = "Cancelled by customer"
+                elif exception_status == "REVERSED":
+                    failure_code = "REVERSED"
+                    failure_reason = "Payment reversed"
+                self._add_payment(
+                    payment_type="DIRECT_DEBIT",
+                    amount_cents=exception_rng.randint(5_000, 50_000),
+                    from_account_id=account.account_id,
+                    to_account_id=None,
+                    payee_id=payee_id,
+                    mandate_id=mandate_id,
+                    scheduled_date=exception_date,
+                    channel="DIRECT_DEBIT",
+                    status=exception_status,
+                    failure_code=failure_code,
+                    failure_reason=failure_reason,
+                )
         if account.kind == "savings" and account.rate_bps > 0:
             for _month_start, month_end in windows:
                 interest = max(0, round(initial * (account.rate_bps / 10_000) / 12))
@@ -1155,7 +1355,9 @@ class DatasetGenerator:
             savings = [
                 candidate
                 for candidate in owner["accounts"]
-                if candidate.kind == "savings" and candidate.account_id != account.account_id
+                if candidate.kind == "savings"
+                and candidate.account_id != account.account_id
+                and candidate.status == "OPEN"
             ]
             if savings and rng.random() < 0.6:
                 scheduled_account = rng.choice(savings)
@@ -1224,13 +1426,15 @@ class DatasetGenerator:
         rng = stream(self.seed, "card-activity", account.account_id)
         owner = account.owner
         payment_accounts = [
-            a for a in owner["accounts"] if a.kind in {"transaction", "business_transaction"}
+            a
+            for a in owner["accounts"]
+            if a.kind in {"transaction", "business_transaction"}
+            and a.status in {"OPEN", "SUSPENDED"}
         ]
         payment_account = payment_accounts[0] if payment_accounts else None
         card_balance = 0
-        windows = month_windows(
-            max(self.profile.history_start, account.open_date), self.profile.as_of_date
-        )
+        end = min(self.profile.as_of_date, account.close_date or self.profile.as_of_date)
+        windows = month_windows(max(self.profile.history_start, account.open_date), end)
         for month_start, month_end in windows:
             for _ in range(rng.randint(2, 5)):
                 purchase_date = rng_date_between(rng, month_start, month_end)
@@ -1312,11 +1516,49 @@ class DatasetGenerator:
                     0,
                 )
             )
+        pending_rng = stream(self.seed, "card-pending", account.account_id)
+        if account.status in {"OPEN", "SUSPENDED"} and pending_rng.random() < 0.5:
+            for _ in range(pending_rng.randint(1, 2)):
+                pending_date = self.profile.as_of_date - timedelta(days=pending_rng.randint(0, 2))
+                if pending_date < account.open_date:
+                    continue
+                merchant = pending_rng.choice(self.merchants)
+                self._add_event(
+                    account.account_id,
+                    pending_date,
+                    "CARD_PURCHASE",
+                    -pending_rng.randint(1_000, 15_000),
+                    description=f"Pending card purchase - {merchant[1]}",
+                    merchant_id=merchant[0],
+                    card_id=account.card_id,
+                    channel="CARD",
+                    category_code=merchant[2],
+                    status="PENDING",
+                )
+        if account.status == "OPEN":
+            cancelled_rng = stream(self.seed, "card-cancelled", account.account_id)
+            if cancelled_rng.random() < 0.12:
+                cancelled_date = min(
+                    end, account.open_date + timedelta(days=cancelled_rng.randint(30, 300))
+                )
+                self._add_event(
+                    account.account_id,
+                    cancelled_date,
+                    "CARD_PURCHASE",
+                    -cancelled_rng.randint(1_000, 20_000),
+                    description="Cancelled card purchase",
+                    channel="CARD",
+                    category_code="CARD_PURCHASE",
+                    status="CANCELLED",
+                )
 
     def _generate_loan_activity(self, account: GeneratedAccount) -> None:
         owner = account.owner
         payment_accounts = [
-            a for a in owner["accounts"] if a.kind in {"transaction", "business_transaction"}
+            a
+            for a in owner["accounts"]
+            if a.kind in {"transaction", "business_transaction"}
+            and a.status in {"OPEN", "SUSPENDED"}
         ]
         payment_account = payment_accounts[0] if payment_accounts else None
         if payment_account is None:
@@ -1361,7 +1603,9 @@ class DatasetGenerator:
                 account.open_date,
             )
         for row in self.loan_schedules[account.account_id]:
-            if row["due_date"] > self.profile.as_of_date:
+            if row["due_date"] > min(
+                self.profile.as_of_date, account.close_date or self.profile.as_of_date
+            ):
                 continue
             paid_total = row["total_due_cents"]
             reduced_payment = row.get("hardship_reduced_payment_cents")
@@ -1429,7 +1673,10 @@ class DatasetGenerator:
     def _generate_term_deposit_activity(self, account: GeneratedAccount) -> None:
         owner = account.owner
         payment_accounts = [
-            a for a in owner["accounts"] if a.kind in {"transaction", "business_transaction"}
+            a
+            for a in owner["accounts"]
+            if a.kind in {"transaction", "business_transaction"}
+            and a.status in {"OPEN", "SUSPENDED"}
         ]
         payment_account = payment_accounts[0] if payment_accounts else None
         if payment_account is None:
@@ -1468,6 +1715,8 @@ class DatasetGenerator:
     # ------------------------------------------------------------------ balances
     def _derive_balances(self) -> None:
         for account in self.accounts:
+            if account.status == "PENDING":
+                continue
             events = sorted(
                 self.events.get(account.account_id, []),
                 key=lambda event: (event["posting_date"], event["transaction_id"]),
@@ -1478,29 +1727,35 @@ class DatasetGenerator:
             history_start = self.profile.history_start
             first_day = max(history_start, account.open_date)
             opening = account.initial_balance_cents if account.open_date < history_start else 0
-            last_day = self.profile.as_of_date
+            last_day = min(self.profile.as_of_date, account.close_date or self.profile.as_of_date)
+            if first_day > last_day:
+                continue
             cursor = first_day
             daily_rows: list[tuple[Any, ...]] = []
             monthly_events: dict[date, list[dict[str, Any]]] = defaultdict(list)
             while cursor <= last_day:
                 day_events = events_by_date.get(cursor, [])
-                for event in day_events:
+                posted_events = [event for event in day_events if event["status"] == "POSTED"]
+                pending_hold = sum(
+                    -event["amount_cents"] for event in day_events if event["status"] == "PENDING"
+                )
+                for event in posted_events:
                     monthly_events[date(cursor.year, cursor.month, 1)].append(event)
-                closing = opening + sum(event["amount_cents"] for event in day_events)
+                closing = opening + sum(event["amount_cents"] for event in posted_events)
                 if account.kind in {
                     "transaction",
                     "savings",
                     "business_transaction",
                     "term_deposit",
                 }:
-                    available = max(0, closing)
+                    available = max(0, closing - pending_hold)
                     overdrawn = closing < 0
                     over_limit = False
                     limit = 0
                 else:
                     limit = account.credit_limit_cents
                     available = (
-                        max(0, limit + closing)
+                        max(0, limit + closing - pending_hold)
                         if account.kind in {"credit_card", "overdraft"}
                         else 0
                     )
@@ -1515,7 +1770,7 @@ class DatasetGenerator:
                         available,
                         limit,
                         0,
-                        0,
+                        pending_hold,
                         0,
                         0,
                         0,
@@ -1561,7 +1816,7 @@ class DatasetGenerator:
             self.balance_monthly.append(
                 (
                     account.account_id,
-                    min(month_end, self.profile.as_of_date),
+                    min(month_end, self.profile.as_of_date, last_row[1]),
                     closing,
                     average,
                     credits,
@@ -1596,7 +1851,9 @@ class DatasetGenerator:
         candidates = [
             account
             for account in owner["accounts"]
-            if account.kind in kinds and account.account_id not in excluded_account_ids
+            if account.kind in kinds
+            and account.account_id not in excluded_account_ids
+            and account.status == "OPEN"
         ]
         return candidates[0] if candidates else None
 
@@ -1998,6 +2255,12 @@ class DatasetGenerator:
                 rng.choice(["DESKTOP", "FULL"]),
             )
         )
+        security_status = rng.weighted_choice(["ACTIVE", "RELEASED"], [0.94, 0.06])
+        security_released_at = (
+            self.profile.as_of_date - timedelta(days=rng.randint(0, 180))
+            if security_status == "RELEASED"
+            else None
+        )
         self.phase2_rows["security_interest"].append(
             (
                 self.next_id("SEC"),
@@ -2005,10 +2268,10 @@ class DatasetGenerator:
                 application_id,
                 account.account_id if account else None,
                 valuation_id,
-                "FIRST",
-                "ACTIVE",
+                rng.weighted_choice(["FIRST", "SECOND"], [0.92, 0.08]),
+                security_status,
                 self.profile.history_start,
-                None,
+                security_released_at,
             )
         )
         if rng.random() < 0.3:
@@ -2016,6 +2279,12 @@ class DatasetGenerator:
                 owner["signatory_party_id"]
                 if owner["party_type"] == "ORGANISATION"
                 else rng.choice(self.personal_customers)["party_id"]
+            )
+            guarantee_status = rng.weighted_choice(["ACTIVE", "RELEASED"], [0.93, 0.07])
+            guarantee_released_at = (
+                self.profile.as_of_date - timedelta(days=rng.randint(0, 180))
+                if guarantee_status == "RELEASED"
+                else None
             )
             self.phase2_rows["guarantee"].append(
                 (
@@ -2025,9 +2294,9 @@ class DatasetGenerator:
                     guarantor,
                     min(valuation_amount, rng.randint(10_000_000, 100_000_000)),
                     rng.choice(["LIMITED", "UNLIMITED"]),
-                    "ACTIVE",
+                    guarantee_status,
                     self.profile.history_start,
-                    None,
+                    guarantee_released_at,
                 )
             )
 
@@ -2037,12 +2306,45 @@ class DatasetGenerator:
         candidates = [customer for customer in self.customers if customer["accounts"]]
         if not candidates:
             return
+        loan_candidates = [
+            customer
+            for customer in candidates
+            if any(
+                account.kind in {"personal_loan", "home_loan", "business_loan"}
+                for account in customer["accounts"]
+            )
+        ]
         for index in range(1, count + 1):
             case_rng = stream(self.seed, "hardship", index)
-            customer = case_rng.choice(candidates)
-            accounts = case_rng.sample(
-                customer["accounts"], min(len(customer["accounts"]), case_rng.randint(1, 2))
-            )
+            if loan_candidates and case_rng.random() < 0.6:
+                customer = case_rng.choice(loan_candidates)
+            else:
+                customer = case_rng.choice(candidates)
+            eligible_accounts = [
+                account
+                for account in customer["accounts"]
+                if account.status in {"OPEN", "SUSPENDED"}
+            ] or customer["accounts"]
+            loan_accounts = [
+                account
+                for account in eligible_accounts
+                if account.kind in {"personal_loan", "home_loan", "business_loan"}
+            ]
+            if loan_accounts:
+                primary = case_rng.choice(loan_accounts)
+                others = [
+                    account
+                    for account in eligible_accounts
+                    if account.account_id != primary.account_id
+                ]
+                accounts = [primary]
+                if others and case_rng.random() < 0.3:
+                    accounts.append(case_rng.choice(others))
+            else:
+                accounts = case_rng.sample(
+                    eligible_accounts,
+                    min(len(eligible_accounts), case_rng.randint(1, 2)),
+                )
             opened_date = rng_date_between(
                 case_rng,
                 self.profile.history_start + timedelta(days=30),
@@ -2190,6 +2492,7 @@ class DatasetGenerator:
                 account
                 for account in customer["accounts"]
                 if account.kind in {"transaction", "business_transaction", "savings"}
+                and account.status in {"OPEN", "SUSPENDED"}
             ]
             premium_account = policy_rng.choice(account_pool).account_id if account_pool else None
             policy_id = self.next_id("POL")
@@ -2203,7 +2506,9 @@ class DatasetGenerator:
                     start_date,
                     end_date,
                     policy_rng.randint(20_000, 150_000),
-                    "MONTHLY",
+                    policy_rng.weighted_choice(
+                        ["MONTHLY", "QUARTERLY", "ANNUALLY"], [0.65, 0.20, 0.15]
+                    ),
                     policy_rng.randint(20_000_000, 150_000_000),
                     policy_rng.randint(20_000, 150_000),
                     status,
@@ -2659,8 +2964,13 @@ class DatasetGenerator:
                     datetime.combine(revoked_at, time(12, 0)) if revoked_at else None,
                 )
             )
+            shareable_accounts = [
+                account
+                for account in customer["accounts"]
+                if account.status in {"OPEN", "SUSPENDED"}
+            ]
             accounts = consent_rng.sample(
-                customer["accounts"], min(len(customer["accounts"]), consent_rng.randint(1, 2))
+                shareable_accounts, min(len(shareable_accounts), consent_rng.randint(1, 2))
             )
             for account_index, account in enumerate(accounts, start=1):
                 self.phase3_rows["consent_account"].append(
@@ -2674,7 +2984,11 @@ class DatasetGenerator:
                 )
 
     def _generate_instalment_plans(self) -> None:
-        card_accounts = [account for account in self.accounts if account.kind == "credit_card"]
+        card_accounts = [
+            account
+            for account in self.accounts
+            if account.kind == "credit_card" and account.status in {"OPEN", "SUSPENDED"}
+        ]
         if not card_accounts or not self.merchants:
             return
         count = max(1, round(len(card_accounts) * 0.2))

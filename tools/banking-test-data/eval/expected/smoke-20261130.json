@@ -34,24 +34,24 @@
       "segment",
       "customer_count"
     ],
-    "result_hash": "45a4d47ce814ca8bece9d3bd0a38afe8f8a4fa3c33d81da5b802b486cce9b387",
+    "result_hash": "061215934e1a62fe0f9cd861bf637e33cfec7bdba3573591493113335eb87bfc",
     "row_count": 4,
     "rows": [
       [
         "COMMERCIAL",
-        "7"
+        "12"
       ],
       [
         "PREMIER",
-        "65"
+        "69"
       ],
       [
         "RETAIL",
-        "205"
+        "201"
       ],
       [
         "SMALL_BUSINESS",
-        "23"
+        "18"
       ]
     ]
   },
@@ -60,7 +60,7 @@
       "category",
       "account_count"
     ],
-    "result_hash": "fbc578edfb1c76b39f3d92728aae302568994ef8770d5e1dde0370b490cc3382",
+    "result_hash": "623e3fc92737ffcba088723706954dc3b024f157a528535f703c12cc0c6a770d",
     "row_count": 7,
     "rows": [
       [
@@ -69,7 +69,7 @@
       ],
       [
         "CRED_AND_CHRG_CARDS",
-        "45"
+        "48"
       ],
       [
         "OVERDRAFTS",
@@ -77,19 +77,19 @@
       ],
       [
         "PERS_LOANS",
-        "19"
+        "20"
       ],
       [
         "RESIDENTIAL_MORTGAGES",
-        "15"
+        "16"
       ],
       [
         "TERM_DEPOSITS",
-        "10"
+        "11"
       ],
       [
         "TRANS_AND_SAVINGS_ACCOUNTS",
-        "351"
+        "345"
       ]
     ]
   },
@@ -98,16 +98,16 @@
       "category",
       "closing_balance_cents"
     ],
-    "result_hash": "2075a75a26ca8b198f28d39d6e21c0fdf58eeb19ca1c4b3477fc087fd4b3ab9c",
+    "result_hash": "559c95c19fd31856ae99ad6dfda72a01386c233e6908f60787dde4f75bdef3f6",
     "row_count": 7,
     "rows": [
       [
         "BUSINESS_LOANS",
-        "-123445950"
+        "-130179021"
       ],
       [
         "CRED_AND_CHRG_CARDS",
-        "-75804"
+        "-319540"
       ],
       [
         "OVERDRAFTS",
@@ -115,19 +115,19 @@
       ],
       [
         "PERS_LOANS",
-        "-40695654"
+        "-39414678"
       ],
       [
         "RESIDENTIAL_MORTGAGES",
-        "-936422022"
+        "-906340133"
       ],
       [
         "TERM_DEPOSITS",
-        "66283337"
+        "84364485"
       ],
       [
         "TRANS_AND_SAVINGS_ACCOUNTS",
-        "4486674269"
+        "4156664628"
       ]
     ]
   },
@@ -136,64 +136,64 @@
       "type_code",
       "transaction_count"
     ],
-    "result_hash": "1ebd5f9186663d40e9c6465d2adce56eb0824956d956b48723d33ecf92a93c51",
+    "result_hash": "9362c1e5bca23fc4a7eeb133143be5edc82b58a34399bd0eb7a37af9bb264154",
     "row_count": 14,
     "rows": [
       [
         "BUSINESS_RECEIPT",
-        "2154"
+        "2016"
       ],
       [
         "CARD_PAYMENT_IN",
-        "275"
+        "247"
       ],
       [
         "CARD_PAYMENT_OUT",
-        "275"
+        "247"
       ],
       [
         "CARD_PURCHASE",
-        "18075"
+        "16365"
       ],
       [
         "DIRECT_DEBIT",
-        "2355"
+        "2181"
       ],
       [
         "INTEREST_CHARGED",
-        "658"
+        "643"
       ],
       [
         "INTEREST_PAID",
-        "285"
+        "295"
       ],
       [
         "INTERNAL_TRANSFER_IN",
-        "156"
+        "127"
       ],
       [
         "INTERNAL_TRANSFER_OUT",
-        "156"
+        "127"
       ],
       [
         "LOAN_DRAWDOWN_IN",
-        "40"
+        "37"
       ],
       [
         "LOAN_DRAWDOWN_OUT",
-        "40"
+        "37"
       ],
       [
         "LOAN_REPAYMENT_IN",
-        "440"
+        "407"
       ],
       [
         "LOAN_REPAYMENT_OUT",
-        "440"
+        "407"
       ],
       [
         "SALARY",
-        "2568"
+        "2285"
       ]
     ]
   },
@@ -202,64 +202,64 @@
       "type_code",
       "total_amount_cents"
     ],
-    "result_hash": "19577e10cc26ab6aa34279393475bd3cc911d678274d74e6ecb56d40ed9d19f9",
+    "result_hash": "9f759caa3a9dcf2c9bbf50cd039d45f4b1f041271f9ac3c15b1c17d489f32227",
     "row_count": 14,
     "rows": [
       [
         "BUSINESS_RECEIPT",
-        "1661104808"
+        "1560902527"
       ],
       [
         "CARD_PAYMENT_IN",
-        "1772767"
+        "1555448"
       ],
       [
         "CARD_PAYMENT_OUT",
-        "-1772767"
+        "-1555448"
       ],
       [
         "CARD_PURCHASE",
-        "-31572152"
+        "-28663612"
       ],
       [
         "DIRECT_DEBIT",
-        "-65393888"
+        "-60120238"
       ],
       [
         "INTEREST_CHARGED",
-        "-66036850"
+        "-64966561"
       ],
       [
         "INTEREST_PAID",
-        "3898483"
+        "3860581"
       ],
       [
         "INTERNAL_TRANSFER_IN",
-        "73423122"
+        "90953357"
       ],
       [
         "INTERNAL_TRANSFER_OUT",
-        "-73423122"
+        "-90953357"
       ],
       [
         "LOAN_DRAWDOWN_IN",
-        "1144767333"
+        "1115054907"
       ],
       [
         "LOAN_DRAWDOWN_OUT",
-        "-1144767333"
+        "-1115054907"
       ],
       [
         "LOAN_REPAYMENT_IN",
-        "110232063"
+        "104061418"
       ],
       [
         "LOAN_REPAYMENT_OUT",
-        "-110232063"
+        "-104061418"
       ],
       [
         "SALARY",
-        "1410831700"
+        "1252069856"
       ]
     ]
   },
@@ -269,68 +269,68 @@
       "transaction_count",
       "net_amount_cents"
     ],
-    "result_hash": "745b7132d554f05aee69353282b732d1fd67bb91e28d900ee075f2bfabaeff56",
+    "result_hash": "ff1508b3407750c53342b06eed34c550df7f29456c8712502d41fea6832cf091",
     "row_count": 12,
     "rows": [
       [
         "2025-12-01 00:00:00",
-        "2089",
-        "253498074"
+        "1877",
+        "224685052"
       ],
       [
         "2026-01-01 00:00:00",
-        "2102",
-        "240879161"
+        "1925",
+        "222233960"
       ],
       [
         "2026-02-01 00:00:00",
-        "2148",
-        "231391452"
+        "1974",
+        "209474428"
       ],
       [
         "2026-03-01 00:00:00",
-        "2157",
-        "247917744"
+        "1945",
+        "224135805"
       ],
       [
         "2026-04-01 00:00:00",
-        "2227",
-        "241280215"
+        "2028",
+        "225440528"
       ],
       [
         "2026-05-01 00:00:00",
-        "2299",
-        "240718054"
+        "2132",
+        "228052863"
       ],
       [
         "2026-06-01 00:00:00",
-        "2403",
-        "233169513"
+        "2173",
+        "207663977"
       ],
       [
         "2026-07-01 00:00:00",
-        "2417",
-        "257143918"
+        "2228",
+        "232325762"
       ],
       [
         "2026-08-01 00:00:00",
-        "2463",
-        "233364319"
+        "2250",
+        "224910937"
       ],
       [
         "2026-09-01 00:00:00",
-        "2507",
-        "240292324"
+        "2247",
+        "222069091"
       ],
       [
         "2026-10-01 00:00:00",
-        "2564",
-        "248560825"
+        "2300",
+        "227614319"
       ],
       [
         "2026-11-01 00:00:00",
-        "2541",
-        "244616502"
+        "2342",
+        "214475831"
       ]
     ]
   },
@@ -340,43 +340,68 @@
       "status",
       "payment_count"
     ],
-    "result_hash": "3eb042f403f58400b4cfe37488d53e6f6e39462deee2fa11947f114075efed5e",
-    "row_count": 7,
+    "result_hash": "f0bb793f69e6c072c21570d1a2d2b1b027bb445394770354cbf85057a0b6e0a9",
+    "row_count": 12,
     "rows": [
       [
         "CARD_PAYMENT",
         "COMPLETED",
-        "275"
+        "247"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "CANCELLED",
+        "12"
       ],
       [
         "DIRECT_DEBIT",
         "COMPLETED",
-        "2355"
+        "2181"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "FAILED",
+        "31"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "PROCESSING",
+        "9"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "REVERSED",
+        "5"
+      ],
+      [
+        "DIRECT_DEBIT",
+        "SCHEDULED",
+        "17"
       ],
       [
         "INTERNAL_TRANSFER",
         "COMPLETED",
-        "156"
+        "127"
       ],
       [
         "LOAN_DRAWDOWN",
         "COMPLETED",
-        "40"
+        "37"
       ],
       [
         "LOAN_REPAYMENT",
         "COMPLETED",
-        "440"
+        "407"
       ],
       [
         "OTHER",
         "COMPLETED",
-        "2154"
+        "2016"
       ],
       [
         "SALARY",
         "COMPLETED",
-        "2568"
+        "2285"
       ]
     ]
   },
@@ -385,36 +410,36 @@
       "payment_type",
       "total_amount_cents"
     ],
-    "result_hash": "f57bb176e4e6d3eec09cc90c945797493cf9427f0cd170c18766abef5fac3904",
+    "result_hash": "9d983a2ebe6f0b76d9e1e398cc6a54dae53f1f1b480dc78e92393a712760ed6e",
     "row_count": 7,
     "rows": [
       [
         "CARD_PAYMENT",
-        "1772767"
+        "1555448"
       ],
       [
         "DIRECT_DEBIT",
-        "65393888"
+        "62290508"
       ],
       [
         "INTERNAL_TRANSFER",
-        "73423122"
+        "90953357"
       ],
       [
         "LOAN_DRAWDOWN",
-        "1144767333"
+        "1115054907"
       ],
       [
         "LOAN_REPAYMENT",
-        "110232063"
+        "104061418"
       ],
       [
         "OTHER",
-        "1661104808"
+        "1560902527"
       ],
       [
         "SALARY",
-        "1410831700"
+        "1252069856"
       ]
     ]
   },
@@ -424,13 +449,18 @@
       "status",
       "application_count"
     ],
-    "result_hash": "cc5bb4b657b94bdbd00197f833419c0730597bed6769d8b2c56cdb761afde4ad",
-    "row_count": 20,
+    "result_hash": "253f6df3339c504ff9a98635960cbd476a1c4658c5546999752f9d0cfe14edc1",
+    "row_count": 22,
     "rows": [
       [
         "BUSINESS_LOAN",
         "DECLINED",
-        "5"
+        "4"
+      ],
+      [
+        "BUSINESS_LOAN",
+        "FUNDED",
+        "1"
       ],
       [
         "BUSINESS_LOAN",
@@ -500,7 +530,12 @@
       [
         "PERSONAL_LOAN",
         "DECLINED",
-        "8"
+        "7"
+      ],
+      [
+        "PERSONAL_LOAN",
+        "FUNDED",
+        "1"
       ],
       [
         "PERSONAL_LOAN",
@@ -534,12 +569,12 @@
       "application_type",
       "approval_rate_pct"
     ],
-    "result_hash": "ec59432278ac9a40a07870c2916c2f5325a101e102dff2a7243690139a633859",
+    "result_hash": "062d74de2df0696796afd866e83b2f2b00272debf01a5654da346fa52d5b26ac",
     "row_count": 6,
     "rows": [
       [
         "BUSINESS_LOAN",
-        "0.0"
+        "16.67"
       ],
       [
         "CREDIT_CARD",
@@ -555,7 +590,7 @@
       ],
       [
         "PERSONAL_LOAN",
-        "26.32"
+        "31.58"
       ],
       [
         "TERM_DEPOSIT",
@@ -569,37 +604,27 @@
       "trigger_reason",
       "case_count"
     ],
-    "result_hash": "4a9c280dc010a1ed8690d756f5c0d392d90fa92f50c008b8d936d821bb7a9d41",
-    "row_count": 10,
+    "result_hash": "5838a22e1181fb3e09aefa909cbff952c765373eb4fc3f2a8dedc7d2ab3ca30f",
+    "row_count": 8,
     "rows": [
       [
         "APPROVED",
-        "EXPENSE_SHOCK",
-        "1"
-      ],
-      [
-        "APPROVED",
         "INCOME_LOSS",
-        "2"
-      ],
-      [
-        "APPROVED",
-        "NATURAL_DISASTER",
         "1"
       ],
       [
         "CLOSED",
         "EXPENSE_SHOCK",
         "1"
+      ],
+      [
+        "CLOSED",
+        "NATURAL_DISASTER",
+        "2"
       ],
       [
         "CLOSED",
         "OTHER",
-        "1"
-      ],
-      [
-        "DECLINED",
-        "EXPENSE_SHOCK",
         "1"
       ],
       [
@@ -614,13 +639,13 @@
       ],
       [
         "OPEN",
-        "INCOME_LOSS",
-        "1"
+        "OTHER",
+        "2"
       ],
       [
-        "OPEN",
+        "WITHDRAWN",
         "OTHER",
-        "1"
+        "2"
       ]
     ]
   },
@@ -630,32 +655,27 @@
       "status",
       "arrangement_count"
     ],
-    "result_hash": "5b5d3dc8c00a8efe9f6755fec957a8f210b4905f54a46b3b337303c3bb5008e6",
-    "row_count": 5,
+    "result_hash": "a5a295b40b3dee753d2975c7a910eab4d73029e2b6ad667d7369caed68b70160",
+    "row_count": 4,
     "rows": [
       [
         "COMBINATION",
-        "ACTIVE",
+        "COMPLETED",
         "1"
       ],
       [
         "PAYMENT_DEFERRAL",
         "ACTIVE",
-        "2"
+        "3"
       ],
       [
         "REDUCED_PAYMENT",
-        "ACTIVE",
-        "3"
+        "COMPLETED",
+        "2"
       ],
       [
         "TERM_EXTENSION",
         "BROKEN",
-        "1"
-      ],
-      [
-        "TERM_EXTENSION",
-        "COMPLETED",
         "1"
       ]
     ]
@@ -716,20 +736,24 @@
       "policy_type",
       "approved_amount_cents"
     ],
-    "result_hash": "2060f78ffa47ea8c3cb5b562f3afa68148994ee7acac903a36b6940c2512657d",
-    "row_count": 3,
+    "result_hash": "0769ec9e83a63982be7edc7399713d93ea5d24878315736b3a224817134fdc22",
+    "row_count": 4,
     "rows": [
       [
         "CAR",
-        "146997"
+        "663180"
       ],
       [
         "CONTENTS",
-        "1681832"
+        "164321"
+      ],
+      [
+        "HOME",
+        "2418970"
       ],
       [
         "LIFE",
-        "472079"
+        "573807"
       ]
     ]
   },
@@ -738,44 +762,40 @@
       "state_code",
       "customer_count"
     ],
-    "result_hash": "9e7e4945a239665058226b7034de9f0341d9546cd83d440ce1a75624d5b9f1c6",
-    "row_count": 9,
+    "result_hash": "dee357f568eb5620a3965d1002b4306c49f0d8ede936f8204c2a4dca3fbc6ad0",
+    "row_count": 8,
     "rows": [
       [
         "1",
-        "95"
+        "102"
       ],
       [
         "2",
-        "56"
+        "62"
       ],
       [
         "3",
-        "64"
+        "58"
       ],
       [
         "4",
-        "16"
+        "19"
       ],
       [
         "5",
-        "45"
+        "42"
       ],
       [
         "6",
-        "10"
+        "5"
       ],
       [
         "7",
-        "3"
+        "4"
       ],
       [
         "8",
-        "10"
-      ],
-      [
-        "9",
-        "1"
+        "8"
       ]
     ]
   },
@@ -785,8 +805,8 @@
       "sa3_name",
       "customer_count"
     ],
-    "result_hash": "e63024cbaaedd6514931c2532484c6a7a66af230237feb65919c5827d8b21f66",
-    "row_count": 172,
+    "result_hash": "f527a061aec0b02ebd877609f667d3dc9c94a890f5e91b7e5858f533ab3061e4",
+    "row_count": 181,
     "rows": [
       [
         "10102",
@@ -794,14 +814,9 @@
         "1"
       ],
       [
-        "10104",
-        "South Coast",
-        "1"
-      ],
-      [
         "10201",
         "Gosford",
-        "4"
+        "1"
       ],
       [
         "10202",
@@ -811,17 +826,17 @@
       [
         "10301",
         "Bathurst",
-        "4"
+        "1"
       ],
       [
-        "10304",
-        "Orange",
-        "4"
+        "10503",
+        "Dubbo",
+        "1"
       ],
       [
         "10601",
         "Lower Hunter",
-        "2"
+        "1"
       ],
       [
         "10602",
@@ -829,19 +844,24 @@
         "1"
       ],
       [
-        "10701",
-        "Dapto - Port Kembla",
+        "10604",
+        "Upper Hunter",
         "1"
       ],
       [
         "10703",
         "Kiama - Shellharbour",
-        "3"
+        "2"
       ],
       [
-        "10704",
-        "Wollongong",
-        "3"
+        "10801",
+        "Great Lakes",
+        "2"
+      ],
+      [
+        "10802",
+        "Kempsey - Nambucca",
+        "1"
       ],
       [
         "10804",
@@ -849,49 +869,54 @@
         "1"
       ],
       [
-        "10805",
-        "Taree - Gloucester",
+        "11002",
+        "Inverell - Tenterfield",
         "1"
-      ],
-      [
-        "10901",
-        "Albury",
-        "2"
-      ],
-      [
-        "10903",
-        "Upper Murray exc Albury",
-        "1"
-      ],
-      [
-        "11001",
-        "Armidale",
-        "2"
       ],
       [
         "11004",
         "Tamworth - Gunnedah",
-        "3"
+        "2"
       ],
       [
         "11101",
         "Lake Macquarie - East",
-        "1"
+        "3"
       ],
       [
         "11102",
         "Lake Macquarie - West",
+        "3"
+      ],
+      [
+        "11103",
+        "Newcastle",
         "2"
       ],
       [
-        "11301",
-        "Griffith - Murrumbidgee (West)",
+        "11202",
+        "Richmond Valley - Hinterland",
         "1"
+      ],
+      [
+        "11203",
+        "Tweed Valley",
+        "1"
+      ],
+      [
+        "11302",
+        "Tumut - Tumbarumba",
+        "2"
+      ],
+      [
+        "11303",
+        "Wagga Wagga",
+        "2"
       ],
       [
         "11401",
         "Shoalhaven",
-        "2"
+        "1"
       ],
       [
         "11402",
@@ -901,67 +926,82 @@
       [
         "11501",
         "Baulkham Hills",
-        "2"
+        "6"
+      ],
+      [
+        "11503",
+        "Hawkesbury",
+        "1"
       ],
       [
         "11504",
         "Rouse Hill - McGraths Hill",
-        "3"
+        "1"
       ],
       [
         "11601",
         "Blacktown",
-        "1"
+        "3"
       ],
       [
         "11602",
         "Blacktown - North",
-        "2"
+        "1"
       ],
       [
         "11603",
         "Mount Druitt",
-        "3"
+        "1"
       ],
       [
         "11703",
         "Sydney Inner City",
-        "2"
+        "3"
       ],
       [
         "11801",
         "Eastern Suburbs - North",
-        "1"
+        "2"
       ],
       [
         "11802",
         "Eastern Suburbs - South",
-        "3"
-      ],
-      [
-        "11901",
-        "Bankstown",
         "1"
       ],
       [
         "11902",
         "Canterbury",
-        "4"
+        "2"
       ],
       [
         "11903",
         "Hurstville",
-        "1"
+        "4"
       ],
       [
         "11904",
         "Kogarah - Rockdale",
+        "2"
+      ],
+      [
+        "12001",
+        "Canada Bay",
         "1"
+      ],
+      [
+        "12003",
+        "Strathfield - Burwood - Ashfield",
+        "4"
+      ],
+      [
+        "12101",
+        "Chatswood - Lane Cove",
+        "2"
       ],
       [
         "12102",
         "Hornsby",
-        "1"
+        "3"
       ],
       [
         "12103",
@@ -969,8 +1009,8 @@
         "2"
       ],
       [
-        "12201",
-        "Manly",
+        "12104",
+        "North Sydney - Mosman",
         "2"
       ],
       [
@@ -981,16 +1021,16 @@
       [
         "12203",
         "Warringah",
-        "2"
+        "1"
       ],
       [
         "12302",
         "Campbelltown (NSW)",
-        "1"
+        "2"
       ],
       [
-        "12303",
-        "Wollondilly",
+        "12401",
+        "Blue Mountains",
         "2"
       ],
       [
@@ -999,24 +1039,24 @@
         "2"
       ],
       [
-        "12405",
-        "St Marys",
+        "12404",
+        "Richmond - Windsor",
         "1"
       ],
       [
         "12501",
         "Auburn",
-        "4"
+        "2"
       ],
       [
-        "12502",
-        "Carlingford",
+        "12503",
+        "Merrylands - Guildford",
         "1"
       ],
       [
         "12504",
         "Parramatta",
-        "1"
+        "3"
       ],
       [
         "12601",
@@ -1029,9 +1069,19 @@
         "2"
       ],
       [
+        "12701",
+        "Bringelly - Green Valley",
+        "2"
+      ],
+      [
         "12702",
         "Fairfield",
-        "1"
+        "3"
+      ],
+      [
+        "12703",
+        "Liverpool",
+        "2"
       ],
       [
         "12801",
@@ -1039,23 +1089,33 @@
         "2"
       ],
       [
-        "12802",
-        "Sutherland - Menai - Heathcote",
+        "20103",
+        "Maryborough - Pyrenees",
         "2"
+      ],
+      [
+        "20201",
+        "Bendigo",
+        "1"
       ],
       [
         "20302",
         "Geelong",
-        "3"
+        "2"
       ],
       [
         "20303",
         "Surf Coast - Bellarine Peninsula",
-        "1"
+        "2"
       ],
       [
         "20401",
         "Upper Goulburn Valley",
+        "1"
+      ],
+      [
+        "20403",
+        "Wodonga - Alpine",
         "1"
       ],
       [
@@ -1067,6 +1127,11 @@
         "20502",
         "Gippsland - East",
         "1"
+      ],
+      [
+        "20503",
+        "Gippsland - South West",
+        "2"
       ],
       [
         "20504",
@@ -1081,17 +1146,12 @@
       [
         "20601",
         "Brunswick - Coburg",
-        "1"
-      ],
-      [
-        "20603",
-        "Essendon",
-        "1"
+        "2"
       ],
       [
         "20604",
         "Melbourne City",
-        "5"
+        "1"
       ],
       [
         "20605",
@@ -1101,7 +1161,12 @@
       [
         "20606",
         "Stonnington - West",
-        "1"
+        "2"
+      ],
+      [
+        "20607",
+        "Yarra",
+        "2"
       ],
       [
         "20701",
@@ -1109,19 +1174,39 @@
         "1"
       ],
       [
-        "20801",
-        "Bayside",
+        "20702",
+        "Manningham - West",
+        "1"
+      ],
+      [
+        "20703",
+        "Whitehorse - West",
         "1"
       ],
       [
         "20802",
         "Glen Eira",
-        "2"
+        "1"
       ],
       [
         "20803",
         "Kingston",
+        "3"
+      ],
+      [
+        "20901",
+        "Banyule",
         "2"
+      ],
+      [
+        "20902",
+        "Darebin - North",
+        "1"
+      ],
+      [
+        "20903",
+        "Nillumbik - Kinglake",
+        "1"
       ],
       [
         "21001",
@@ -1129,8 +1214,8 @@
         "1"
       ],
       [
-        "21003",
-        "Moreland - North",
+        "21004",
+        "Sunbury",
         "1"
       ],
       [
@@ -1146,37 +1231,32 @@
       [
         "21103",
         "Maroondah",
-        "3"
+        "2"
       ],
       [
         "21104",
         "Whitehorse - East",
-        "1"
+        "2"
       ],
       [
         "21105",
         "Yarra Ranges",
-        "2"
-      ],
-      [
-        "21201",
-        "Cardinia",
-        "3"
+        "1"
       ],
       [
         "21202",
         "Casey - North",
-        "1"
+        "2"
       ],
       [
         "21204",
         "Dandenong",
-        "6"
+        "2"
       ],
       [
         "21205",
         "Monash",
-        "2"
+        "1"
       ],
       [
         "21301",
@@ -1186,7 +1266,7 @@
       [
         "21302",
         "Hobsons Bay",
-        "1"
+        "3"
       ],
       [
         "21303",
@@ -1194,14 +1274,9 @@
         "1"
       ],
       [
-        "21401",
-        "Frankston",
-        "1"
-      ],
-      [
         "21402",
         "Mornington Peninsula",
-        "2"
+        "1"
       ],
       [
         "21502",
@@ -1209,29 +1284,39 @@
         "1"
       ],
       [
-        "21703",
-        "Colac - Corangamite",
+        "21601",
+        "Campaspe",
         "1"
       ],
       [
-        "30103",
-        "Wynnum - Manly",
-        "3"
+        "21602",
+        "Moira",
+        "1"
       ],
       [
-        "30201",
-        "Bald Hills - Everton Park",
+        "21603",
+        "Shepparton",
         "2"
       ],
       [
-        "30202",
-        "Chermside",
+        "21704",
+        "Warrnambool",
+        "1"
+      ],
+      [
+        "30102",
+        "Cleveland - Stradbroke",
+        "1"
+      ],
+      [
+        "30204",
+        "Sandgate",
         "2"
       ],
       [
         "30301",
         "Carindale",
-        "1"
+        "2"
       ],
       [
         "30302",
@@ -1241,107 +1326,117 @@
       [
         "30303",
         "Mt Gravatt",
+        "1"
+      ],
+      [
+        "30304",
+        "Nathan",
         "2"
       ],
       [
-        "30305",
-        "Rocklea - Acacia Ridge",
-        "2"
-      ],
-      [
-        "30306",
-        "Sunnybank",
-        "2"
-      ],
-      [
-        "30401",
-        "Centenary",
+        "30403",
+        "Sherwood - Indooroopilly",
         "1"
       ],
       [
         "30501",
         "Brisbane Inner",
-        "1"
-      ],
-      [
-        "30503",
-        "Brisbane Inner - North",
         "2"
-      ],
-      [
-        "30601",
-        "Cairns - North",
-        "1"
       ],
       [
         "30602",
         "Cairns - South",
-        "3"
+        "1"
       ],
       [
-        "30605",
-        "Tablelands (East) - Kuranda",
+        "30801",
+        "Central Highlands (Qld)",
         "1"
       ],
       [
         "30803",
         "Rockhampton",
-        "1"
-      ],
-      [
-        "30902",
-        "Coolangatta",
-        "1"
-      ],
-      [
-        "30904",
-        "Gold Coast Hinterland",
-        "1"
-      ],
-      [
-        "30909",
-        "Southport",
-        "3"
-      ],
-      [
-        "30910",
-        "Surfers Paradise",
         "2"
       ],
       [
-        "31001",
-        "Forest Lake - Oxley",
+        "30805",
+        "Gladstone",
+        "1"
+      ],
+      [
+        "30901",
+        "Broadbeach - Burleigh",
+        "2"
+      ],
+      [
+        "30903",
+        "Gold Coast - North",
+        "1"
+      ],
+      [
+        "30905",
+        "Mudgeeraba - Tallebudgera",
+        "1"
+      ],
+      [
+        "30907",
+        "Ormeau - Oxenford",
+        "1"
+      ],
+      [
+        "30908",
+        "Robina",
+        "2"
+      ],
+      [
+        "31002",
+        "Ipswich Hinterland",
         "1"
       ],
       [
         "31003",
         "Ipswich Inner",
+        "3"
+      ],
+      [
+        "31004",
+        "Springfield - Redbank",
+        "1"
+      ],
+      [
+        "31102",
+        "Beenleigh",
+        "1"
+      ],
+      [
+        "31103",
+        "Browns Plains",
+        "2"
+      ],
+      [
+        "31104",
+        "Jimboomba",
         "2"
       ],
       [
         "31105",
         "Loganlea - Carbrook",
-        "1"
+        "2"
       ],
       [
         "31106",
         "Springwood - Kingston",
-        "5"
-      ],
-      [
-        "31201",
-        "Bowen Basin - North",
         "1"
       ],
       [
         "31202",
         "Mackay",
-        "1"
+        "2"
       ],
       [
         "31302",
         "Caboolture",
-        "1"
+        "3"
       ],
       [
         "31304",
@@ -1349,14 +1444,9 @@
         "2"
       ],
       [
-        "31402",
-        "North Lakes",
-        "3"
-      ],
-      [
-        "31501",
-        "Far North",
-        "2"
+        "31401",
+        "The Hills District",
+        "1"
       ],
       [
         "31502",
@@ -1366,12 +1456,17 @@
       [
         "31601",
         "Buderim",
-        "1"
+        "2"
       ],
       [
         "31602",
         "Caloundra",
-        "4"
+        "3"
+      ],
+      [
+        "31605",
+        "Noosa",
+        "1"
       ],
       [
         "31607",
@@ -1379,24 +1474,19 @@
         "2"
       ],
       [
-        "31608",
-        "Noosa Hinterland",
+        "31802",
+        "Townsville",
         "3"
       ],
       [
-        "31802",
-        "Townsville",
-        "1"
-      ],
-      [
-        "31902",
-        "Burnett",
+        "31901",
+        "Bundaberg",
         "1"
       ],
       [
         "40102",
         "Adelaide Hills",
-        "1"
+        "2"
       ],
       [
         "40103",
@@ -1406,6 +1496,11 @@
       [
         "40104",
         "Campbelltown (SA)",
+        "1"
+      ],
+      [
+        "40201",
+        "Gawler - Two Wells",
         "1"
       ],
       [
@@ -1419,29 +1514,24 @@
         "2"
       ],
       [
-        "40205",
-        "Tea Tree Gully",
-        "1"
-      ],
-      [
-        "40301",
-        "Holdfast Bay",
+        "40204",
+        "Salisbury",
         "1"
       ],
       [
         "40302",
         "Marion",
-        "1"
+        "2"
       ],
       [
         "40304",
         "Onkaparinga",
-        "2"
+        "4"
       ],
       [
-        "40401",
-        "Charles Sturt",
-        "2"
+        "40402",
+        "Port Adelaide - West",
+        "1"
       ],
       [
         "40403",
@@ -1449,28 +1539,18 @@
         "1"
       ],
       [
-        "40504",
-        "Yorke Peninsula",
+        "40501",
+        "Barossa - Adelaide Plains",
         "1"
       ],
       [
-        "40703",
-        "Murray and Mallee",
+        "40701",
+        "Fleurieu - Kangaroo Island",
         "1"
-      ],
-      [
-        "50101",
-        "Augusta - Margaret River - Busselton",
-        "4"
       ],
       [
         "50102",
         "Bunbury",
-        "3"
-      ],
-      [
-        "50103",
-        "Manjimup",
         "2"
       ],
       [
@@ -1479,9 +1559,9 @@
         "1"
       ],
       [
-        "50301",
-        "Cottesloe - Claremont",
-        "2"
+        "50302",
+        "Perth City",
+        "3"
       ],
       [
         "50401",
@@ -1496,36 +1576,36 @@
       [
         "50501",
         "Joondalup",
-        "5"
+        "2"
       ],
       [
         "50502",
         "Stirling",
-        "2"
+        "4"
       ],
       [
         "50503",
         "Wanneroo",
-        "3"
+        "6"
       ],
       [
         "50601",
         "Armadale",
-        "1"
+        "3"
       ],
       [
         "50602",
         "Belmont - Victoria Park",
-        "4"
-      ],
-      [
-        "50603",
-        "Canning",
         "1"
       ],
       [
         "50604",
         "Gosnells",
+        "4"
+      ],
+      [
+        "50605",
+        "Kalamunda",
         "2"
       ],
       [
@@ -1536,7 +1616,7 @@
       [
         "50701",
         "Cockburn",
-        "2"
+        "1"
       ],
       [
         "50703",
@@ -1551,7 +1631,7 @@
       [
         "50705",
         "Rockingham",
-        "1"
+        "4"
       ],
       [
         "50901",
@@ -1564,28 +1644,23 @@
         "1"
       ],
       [
-        "50903",
-        "Wheat Belt - South",
+        "51103",
+        "Goldfields",
         "1"
       ],
       [
-        "51001",
-        "Kimberley",
-        "2"
-      ],
-      [
-        "51104",
-        "Mid West",
+        "60101",
+        "Brighton",
         "1"
-      ],
-      [
-        "60102",
-        "Hobart - North East",
-        "3"
       ],
       [
         "60105",
         "Hobart Inner",
+        "1"
+      ],
+      [
+        "60202",
+        "Meander Valley - West Tamar",
         "1"
       ],
       [
@@ -1594,28 +1669,33 @@
         "1"
       ],
       [
-        "60401",
-        "Burnie - Ulverstone",
-        "5"
+        "60402",
+        "Devonport",
+        "1"
+      ],
+      [
+        "70101",
+        "Darwin City",
+        "1"
       ],
       [
         "70102",
         "Darwin Suburbs",
-        "1"
+        "2"
       ],
       [
-        "70103",
-        "Litchfield",
-        "1"
-      ],
-      [
-        "70201",
-        "Alice Springs",
+        "70104",
+        "Palmerston",
         "1"
       ],
       [
         "80101",
         "Belconnen",
+        "2"
+      ],
+      [
+        "80103",
+        "Canberra East",
         "1"
       ],
       [
@@ -1624,28 +1704,13 @@
         "3"
       ],
       [
-        "80105",
-        "North Canberra",
-        "2"
-      ],
-      [
         "80106",
         "South Canberra",
         "1"
       ],
       [
-        "80107",
-        "Tuggeranong",
-        "2"
-      ],
-      [
         "80109",
         "Woden Valley",
-        "1"
-      ],
-      [
-        "90104",
-        "Norfolk Island",
         "1"
       ]
     ]
@@ -1666,11 +1731,11 @@
     "columns": [
       "pending_count"
     ],
-    "result_hash": "34bdc7c3b003eeb22afac8608639d2b2247a827ec3e283a2a7dea43473770807",
+    "result_hash": "2c34313b5ab4b324b53c46dd767f1ebe8436e8c3fedf4f25c0a094058b21c23a",
     "row_count": 1,
     "rows": [
       [
-        "0"
+        "34"
       ]
     ]
   },
@@ -1679,76 +1744,76 @@
       "account_id",
       "instalment_count"
     ],
-    "result_hash": "b43a4d7a0db925eb4490dc97f001dd95d0527055301e79fdbae149dc9f0454df",
+    "result_hash": "de1829bc301090f3b82fa5d6fd54bf63b79572bcff40b93a51fccd224b4c962b",
     "row_count": 17,
     "rows": [
       [
-        "ACCT-000416",
-        "341"
-      ],
-      [
-        "ACCT-000417",
-        "270"
-      ],
-      [
-        "ACCT-000418",
-        "253"
-      ],
-      [
-        "ACCT-000419",
-        "298"
-      ],
-      [
-        "ACCT-000420",
-        "259"
-      ],
-      [
-        "ACCT-000421",
-        "261"
-      ],
-      [
-        "ACCT-000422",
-        "300"
-      ],
-      [
-        "ACCT-000423",
-        "242"
-      ],
-      [
-        "ACCT-000424",
-        "330"
-      ],
-      [
-        "ACCT-000425",
-        "305"
-      ],
-      [
-        "ACCT-000428",
-        "249"
-      ],
-      [
-        "ACCT-000429",
-        "330"
-      ],
-      [
-        "ACCT-000430",
+        "ACCT-000414",
         "245"
       ],
       [
+        "ACCT-000415",
+        "302"
+      ],
+      [
+        "ACCT-000417",
+        "313"
+      ],
+      [
+        "ACCT-000419",
+        "244"
+      ],
+      [
+        "ACCT-000420",
+        "243"
+      ],
+      [
+        "ACCT-000422",
+        "280"
+      ],
+      [
+        "ACCT-000423",
+        "351"
+      ],
+      [
+        "ACCT-000424",
+        "357"
+      ],
+      [
+        "ACCT-000425",
+        "315"
+      ],
+      [
+        "ACCT-000426",
+        "295"
+      ],
+      [
+        "ACCT-000427",
+        "334"
+      ],
+      [
+        "ACCT-000428",
+        "360"
+      ],
+      [
+        "ACCT-000429",
+        "348"
+      ],
+      [
         "ACCT-000441",
-        "62"
+        "70"
       ],
       [
-        "ACCT-000442",
-        "87"
+        "ACCT-000443",
+        "114"
       ],
       [
-        "ACCT-000444",
-        "64"
+        "ACCT-000445",
+        "73"
       ],
       [
         "ACCT-000446",
-        "88"
+        "61"
       ]
     ]
   },
@@ -1758,7 +1823,7 @@
       "status",
       "complaint_count"
     ],
-    "result_hash": "a4e5eb90133e238f969331d68462df72a966cc6e849cd7d34923f98afb992f81",
+    "result_hash": "fd0def87d9e2c0aca581b3bacc76edb2346aacbe34c6e80727eb6d055225053d",
     "row_count": 11,
     "rows": [
       [
@@ -1774,7 +1839,7 @@
       [
         "FINANCIAL_DIFFICULTY",
         "CLOSED",
-        "4"
+        "3"
       ],
       [
         "FINANCIAL_DIFFICULTY",
@@ -1824,7 +1889,7 @@
       "recipient_type",
       "consent_count"
     ],
-    "result_hash": "6c668af7df57e237dea5e49103ad4af836e09c4ae8d2805c6d52f3aea7d3eda8",
+    "result_hash": "49ccfd5cc4638f5d7692c2f87e1d0bf39e1948cf95d4ef5e647c53b47bb78b35",
     "row_count": 9,
     "rows": [
       [
@@ -1850,7 +1915,7 @@
       [
         "EXPIRED",
         "BROKER",
-        "6"
+        "5"
       ],
       [
         "EXPIRED",
@@ -1879,43 +1944,35 @@
       "account_id",
       "active_consent_count"
     ],
-    "result_hash": "487f452e05fafe146751f2eff059ea2da8e426e7d35d2f5f74e17f8141c15dfc",
-    "row_count": 9,
+    "result_hash": "cc620b685410277b9113e6cbb110e57d27124e289724c2121f22f956aa4278f7",
+    "row_count": 7,
     "rows": [
       [
-        "ACCT-000002",
+        "ACCT-000037",
         "1"
       ],
       [
-        "ACCT-000042",
+        "ACCT-000046",
         "1"
       ],
       [
-        "ACCT-000071",
+        "ACCT-000118",
         "1"
       ],
       [
-        "ACCT-000122",
+        "ACCT-000180",
         "1"
       ],
       [
-        "ACCT-000198",
+        "ACCT-000182",
         "1"
       ],
       [
-        "ACCT-000276",
+        "ACCT-000211",
         "1"
       ],
       [
-        "ACCT-000277",
-        "1"
-      ],
-      [
-        "ACCT-000291",
-        "1"
-      ],
-      [
-        "ACCT-000352",
+        "ACCT-000341",
         "1"
       ]
     ]
@@ -1976,12 +2033,24 @@
       "status",
       "account_count"
     ],
-    "result_hash": "7d6becfd9f7132675806f8e26f0124c358b31e09ca81c60a6a79ffe52b55b0aa",
-    "row_count": 1,
+    "result_hash": "b84a434375f38e9b9ac2f45272b30561fd7dcd37836c4b2706ec412721cb8e34",
+    "row_count": 4,
     "rows": [
       [
+        "CLOSED",
+        "24"
+      ],
+      [
         "OPEN",
-        "450"
+        "409"
+      ],
+      [
+        "PENDING",
+        "7"
+      ],
+      [
+        "SUSPENDED",
+        "10"
       ]
     ]
   },
@@ -1989,11 +2058,11 @@
     "columns": [
       "multi_role_accounts"
     ],
-    "result_hash": "b888011796726213bf6609df3ae31a96cf077bef45b194465199f2170d06fae3",
+    "result_hash": "361ecc66d910f7d014a5e379685e14902c7e06eccbefe220a2b380cb04dbbb59",
     "row_count": 1,
     "rows": [
       [
-        "91"
+        "87"
       ]
     ]
   },
@@ -2002,20 +2071,20 @@
       "ownership_type",
       "closing_balance_cents"
     ],
-    "result_hash": "8ba48da6ba743be83454ea9699f8ccf00250058f05f6725f635074dc5c9fee0b",
+    "result_hash": "23d6443beb2da8ac8591667a6bc2bf31651402545db062b8d686eef174401797",
     "row_count": 3,
     "rows": [
       [
         "BUSINESS",
-        "1954827938"
+        "1835840951"
       ],
       [
         "INDIVIDUAL",
-        "1160399970"
+        "979420279"
       ],
       [
         "JOINT",
-        "337090268"
+        "349514511"
       ]
     ]
   },
@@ -2024,64 +2093,64 @@
       "category_name",
       "spend_cents"
     ],
-    "result_hash": "737bbb1941e5fd041d741c43957ca59f8f6b3b638343047df5ca29859bcb5151",
+    "result_hash": "221a4ca88ed5612c4d61608b335b04e39aa16be6c35733cf5d8f1db332cd54de",
     "row_count": 14,
     "rows": [
       [
         "Transport",
-        "3883406"
-      ],
-      [
-        "Utilities",
-        "3788829"
+        "3581958"
       ],
       [
         "Retail",
-        "3644599"
+        "3522885"
       ],
       [
-        "Subscriptions",
-        "2616853"
-      ],
-      [
-        "Groceries",
-        "2598566"
-      ],
-      [
-        "Health",
-        "2542400"
+        "Utilities",
+        "3215095"
       ],
       [
         "Dining",
-        "2508004"
+        "2404462"
+      ],
+      [
+        "Health",
+        "2349513"
+      ],
+      [
+        "Groceries",
+        "2292493"
+      ],
+      [
+        "Subscriptions",
+        "2277397"
       ],
       [
         "Entertainment",
-        "2436129"
-      ],
-      [
-        "Travel",
-        "1312733"
-      ],
-      [
-        "Housing",
-        "1285277"
-      ],
-      [
-        "Insurance",
-        "1267009"
-      ],
-      [
-        "Home",
-        "1261507"
+        "2254629"
       ],
       [
         "Education",
-        "1216777"
+        "1168929"
       ],
       [
         "Professional",
-        "1210063"
+        "1146463"
+      ],
+      [
+        "Home",
+        "1125473"
+      ],
+      [
+        "Insurance",
+        "1114258"
+      ],
+      [
+        "Travel",
+        "1099463"
+      ],
+      [
+        "Housing",
+        "1074604"
       ]
     ]
   },
@@ -2090,48 +2159,48 @@
       "merchant_name",
       "spend_cents"
     ],
-    "result_hash": "634f5315217095c4a769dce5e96c40ab84dab07bebd185c872b1184164800120",
+    "result_hash": "812cc1d29a579ca16376ec99b37ddbfb16b5b9ca5118c3938dc8246eb9befd1c",
     "row_count": 10,
     "rows": [
       [
-        "Clearwater Utility",
-        "1419559"
+        "Blue Gum Cafe",
+        "1290652"
       ],
       [
-        "Streamly",
-        "1382537"
-      ],
-      [
-        "Harbour Fresh Grocers",
-        "1377871"
+        "PageTurner Books",
+        "1224182"
       ],
       [
         "City Fuel",
-        "1354562"
-      ],
-      [
-        "Blue Gum Cafe",
-        "1334918"
-      ],
-      [
-        "Sunny Travel",
-        "1312733"
-      ],
-      [
-        "Northside Medical",
-        "1297878"
-      ],
-      [
-        "Riverside Rentals",
-        "1285277"
+        "1218221"
       ],
       [
         "Metro Rail",
-        "1280227"
+        "1211614"
       ],
       [
-        "Coastal Insurance",
-        "1267009"
+        "Harbour Fresh Grocers",
+        "1203747"
+      ],
+      [
+        "Garden Pharmacy",
+        "1176563"
+      ],
+      [
+        "Clearwater Utility",
+        "1173632"
+      ],
+      [
+        "Northside Medical",
+        "1172950"
+      ],
+      [
+        "Little Learners",
+        "1168929"
+      ],
+      [
+        "Harbour Department Store",
+        "1163407"
       ]
     ]
   },
@@ -2140,64 +2209,64 @@
       "type_code",
       "average_amount_cents"
     ],
-    "result_hash": "d8858857f4b7e6c96a90a505f17083e845bd8142cb06fc7638c8aefb8ce8abad",
+    "result_hash": "7e47671e0cf053f7f7a33178d17d7366fc3d97e07c33005ac9c5b731d44cb34a",
     "row_count": 14,
     "rows": [
       [
         "BUSINESS_RECEIPT",
-        "771172.1485608171"
+        "774257.2058531746"
       ],
       [
         "CARD_PAYMENT_IN",
-        "6446.425454545454"
+        "6297.36032388664"
       ],
       [
         "CARD_PAYMENT_OUT",
-        "6446.425454545454"
+        "6297.36032388664"
       ],
       [
         "CARD_PURCHASE",
-        "1746.7304011065007"
+        "1751.5192178429575"
       ],
       [
         "DIRECT_DEBIT",
-        "27768.105307855625"
+        "27565.446125630446"
       ],
       [
         "INTEREST_CHARGED",
-        "100359.95440729483"
+        "101036.64230171073"
       ],
       [
         "INTEREST_PAID",
-        "13678.887719298245"
+        "13086.715254237288"
       ],
       [
         "INTERNAL_TRANSFER_IN",
-        "470661.03846153844"
+        "716168.1653543307"
       ],
       [
         "INTERNAL_TRANSFER_OUT",
-        "470661.03846153844"
+        "716168.1653543307"
       ],
       [
         "LOAN_DRAWDOWN_IN",
-        "28619183.325"
+        "30136619.108108107"
       ],
       [
         "LOAN_DRAWDOWN_OUT",
-        "28619183.325"
+        "30136619.108108107"
       ],
       [
         "LOAN_REPAYMENT_IN",
-        "250527.41590909092"
+        "255679.1597051597"
       ],
       [
         "LOAN_REPAYMENT_OUT",
-        "250527.41590909092"
+        "255679.1597051597"
       ],
       [
         "SALARY",
-        "549389.2912772585"
+        "547951.7969365427"
       ]
     ]
   },
@@ -2206,7 +2275,7 @@
       "authorised_entity_name",
       "payment_count"
     ],
-    "result_hash": "08d851700247249265cf978f60cf43b25a3eed7909227b9832a374b8e0d94cdf",
+    "result_hash": "f22784e3c6e69757693477b235e1e7734098f18ef93722d0009e50f443405bd8",
     "row_count": 5,
     "rows": [
       [
@@ -2214,20 +2283,20 @@
         "542"
       ],
       [
+        "Clearwater Utility",
+        "457"
+      ],
+      [
         "Spark Energy",
-        "479"
+        "454"
       ],
       [
         "Coastal Insurance",
-        "469"
-      ],
-      [
-        "Clearwater Utility",
-        "463"
+        "408"
       ],
       [
         "Riverside Rentals",
-        "402"
+        "394"
       ]
     ]
   },
@@ -2296,24 +2365,24 @@
       "arrangement_type",
       "average_reduced_payment_cents"
     ],
-    "result_hash": "1f02b253036fcad5ca5a13c1bb69a9040113058e020392992d67e4cccc8d311a",
+    "result_hash": "443796e65c5ebe8e9e47ccae7838b97a6ab04cf3ae0eb821319a1ad98b2307b6",
     "row_count": 4,
     "rows": [
       [
         "COMBINATION",
-        "137700.0"
+        "83700.0"
       ],
       [
         "PAYMENT_DEFERRAL",
-        "49700.0"
+        "103100.0"
       ],
       [
         "REDUCED_PAYMENT",
-        "107833.33333333333"
+        "106700.0"
       ],
       [
         "TERM_EXTENSION",
-        "86150.0"
+        "119900.0"
       ]
     ]
   },
@@ -2322,20 +2391,24 @@
       "policy_type",
       "average_days"
     ],
-    "result_hash": "29d8b34f6a584ddf109c1a3d0937e832791b4ace50adeb81e92481c81e6772a5",
-    "row_count": 3,
+    "result_hash": "26c83a025342cb5427b192aa66ed050fd1ca80d1091bdda590a743e19ad413d0",
+    "row_count": 4,
     "rows": [
       [
         "CAR",
-        "13.0"
+        "17.0"
       ],
       [
         "CONTENTS",
-        "10.0"
+        "18.0"
+      ],
+      [
+        "HOME",
+        "18.5"
       ],
       [
         "LIFE",
-        "13.0"
+        "30.0"
       ]
     ]
   },
@@ -2356,11 +2429,11 @@
       "customer_id",
       "shared_account_count"
     ],
-    "result_hash": "9ae09ef3c7921e988222cd9081a9f9b8f7c2f55263333a69da5a0de93767ddd7",
+    "result_hash": "96f011e9830a8ca20120801edd4b872edb88149c55f5e07e6a16d118a828b1dc",
     "row_count": 1,
     "rows": [
       [
-        "CUST-000016",
+        "CUST-000083",
         "1"
       ]
     ]
@@ -2382,16 +2455,16 @@
       "status",
       "scheduled_amount_cents"
     ],
-    "result_hash": "e853bd411849c00c46d5332330642bce181dd3eae93e64571d7995b68e32d829",
+    "result_hash": "72fc0d17578befa547d28ddd624293257334092765863e5c5f724cfadc05519f",
     "row_count": 2,
     "rows": [
       [
         "PAID",
-        "113192607"
+        "105393013"
       ],
       [
         "SCHEDULED",
-        "1973203022"
+        "2214162238"
       ]
     ]
   },
@@ -2400,24 +2473,24 @@
       "channel",
       "transaction_count"
     ],
-    "result_hash": "4ecfc40adbccf964bfa448260b4ee0aa071a941d7c755a75afe3c2a510ae842f",
+    "result_hash": "8bbafd6cdab90352d2aae1ef3bb6b9ac113110a1f130abc24aa0aee0fb875327",
     "row_count": 4,
     "rows": [
       [
         "CARD",
-        "18075"
+        "16365"
       ],
       [
         "DIRECT_DEBIT",
-        "2355"
+        "2181"
       ],
       [
         "INTERNAL",
-        "2765"
+        "2574"
       ],
       [
         "NPP",
-        "4722"
+        "4301"
       ]
     ]
   },
@@ -2425,11 +2498,11 @@
     "columns": [
       "customer_count"
     ],
-    "result_hash": "1f3441589392abb0b28c12075eb6a84546fc6beb6bc9c1e98931d30ad7f2f6f0",
+    "result_hash": "b9e340b1963cd974f894505be5fd1f9f94c699da6d5edffbc0738b0fdb5fae31",
     "row_count": 1,
     "rows": [
       [
-        "300"
+        "291"
       ]
     ]
   },
@@ -2437,11 +2510,11 @@
     "columns": [
       "account_count"
     ],
-    "result_hash": "3ae9bc65ef432eb757e0afb4e9575cf9ec7c1e5dbb19f7931ad59d65402275a9",
+    "result_hash": "e8809227ea352e5abbe8f258607aafec7155fba6891e8ddc20533c8dd3b2c2f2",
     "row_count": 1,
     "rows": [
       [
-        "351"
+        "345"
       ]
     ]
   },
@@ -2449,11 +2522,11 @@
     "columns": [
       "account_count"
     ],
-    "result_hash": "e9aa720df492722123ea2b0eec97e9cb5249405820347389851b52a39f92f6d6",
+    "result_hash": "527e608815806708788a623c575eaf0431140e56cd6faf142eda7ef2eba9e28c",
     "row_count": 1,
     "rows": [
       [
-        "10"
+        "11"
       ]
     ]
   },
@@ -2461,11 +2534,11 @@
     "columns": [
       "account_count"
     ],
-    "result_hash": "2d4a7a2b75acd8010e8387a71268d63ff8b2f74175f5a1555df32bcc7726f4ae",
+    "result_hash": "d55e65183dbb4c10b5cc0e393c56d61e4f89511c0be57195cb2d6685873d7ea7",
     "row_count": 1,
     "rows": [
       [
-        "45"
+        "48"
       ]
     ]
   },
@@ -2473,11 +2546,11 @@
     "columns": [
       "account_count"
     ],
-    "result_hash": "b66687a14a88c7975693f233f218d8fa986918a9816ecc3b5e8edc1c31048db2",
+    "result_hash": "22c3da795551fca207582a6f54c83832786e902973af327cb790c749485ba2ea",
     "row_count": 1,
     "rows": [
       [
-        "19"
+        "20"
       ]
     ]
   },
@@ -2485,11 +2558,11 @@
     "columns": [
       "account_count"
     ],
-    "result_hash": "fc0b5f03cccaa4c9b33e49db1ad062addd8ac4f556bef31bb21486919dea609d",
+    "result_hash": "d6c6fdb6aec69dc27f47b930af9f3dfbc0c16cb37c6ed63aa7d6497dde3f5cfd",
     "row_count": 1,
     "rows": [
       [
-        "15"
+        "16"
       ]
     ]
   },
@@ -2521,11 +2594,11 @@
     "columns": [
       "customer_count"
     ],
-    "result_hash": "b0fc85a1f12674c477e4363f36462f2abf76a908eb0867354add09e0bd697f8a",
+    "result_hash": "f7c26abdfcf0b01ab219eadd3528f1e4dff9ccb0ddfb5a260a70129080bcb19f",
     "row_count": 1,
     "rows": [
       [
-        "205"
+        "201"
       ]
     ]
   },
@@ -2533,11 +2606,11 @@
     "columns": [
       "customer_count"
     ],
-    "result_hash": "0856aec3f656dbeafb2d62da6e022e6623677fb9a315d3e10ce3852002a857fb",
+    "result_hash": "33de9ebaf5fea6ad5dc2f245bbd19be9be4963b724d48a85a1308d5cc451494e",
     "row_count": 1,
     "rows": [
       [
-        "65"
+        "69"
       ]
     ]
   },
@@ -2545,11 +2618,11 @@
     "columns": [
       "customer_count"
     ],
-    "result_hash": "7a5b0ca886c505599dc4af4b43562f8391fc4970a7d9aa3fdd9213f051021dde",
+    "result_hash": "c9af47e285fc57d62b3d92589b23dde510fc668e7dc8752d94c60e52b783a960",
     "row_count": 1,
     "rows": [
       [
-        "23"
+        "18"
       ]
     ]
   },
@@ -2557,11 +2630,11 @@
     "columns": [
       "customer_count"
     ],
-    "result_hash": "fdadf5b4500a15fcfb4ae20fd37cd475eaee3ea73f8dec38d46ef1c948425d8b",
+    "result_hash": "69f88bdd50aacdc4f80db19b0a454b397b64818a1ca75d5fd66616743dfcaf2a",
     "row_count": 1,
     "rows": [
       [
-        "7"
+        "12"
       ]
     ]
   },
@@ -2569,11 +2642,11 @@
     "columns": [
       "address_count"
     ],
-    "result_hash": "c0a318c9128824263890a68435ef47dcae944f317568184b40a5d87ca6fa6536",
+    "result_hash": "d5a33cb0cf3a228663fec23e51e50745ffa716b4afe2c153e1ef29750c25855c",
     "row_count": 1,
     "rows": [
       [
-        "88"
+        "92"
       ]
     ]
   },
@@ -2581,11 +2654,11 @@
     "columns": [
       "address_count"
     ],
-    "result_hash": "509b6d409f87f7f7fe9e40f24c12b00ca6d7924acdf839946affcdc0f60be4fd",
+    "result_hash": "88e827c05451a16efbedd3743e328959f60862a6d3ee0a710527e98f779b2137",
     "row_count": 1,
     "rows": [
       [
-        "52"
+        "54"
       ]
     ]
   },
@@ -2593,11 +2666,11 @@
     "columns": [
       "address_count"
     ],
-    "result_hash": "6968d37f908aef12fd461e74dad5c0584869336759390f4b64dd0361556bdad0",
+    "result_hash": "69dbdc115c75b925fc42bb56dde04f76168fd296ad72a997ffd741da48b07367",
     "row_count": 1,
     "rows": [
       [
-        "56"
+        "53"
       ]
     ]
   },
@@ -2605,11 +2678,11 @@
     "columns": [
       "address_count"
     ],
-    "result_hash": "ac349bdcd9be44693e93ba3a86235fae5452ec32edd5fdb6111838646bf1787f",
+    "result_hash": "c90a40127309dff3b6424af293f78c4d99cfd9812b64b57456eb3a54511e0946",
     "row_count": 1,
     "rows": [
       [
-        "14"
+        "16"
       ]
     ]
   },
@@ -2629,6 +2702,30 @@
     "columns": [
       "address_count"
     ],
+    "result_hash": "6639ed0f958951b69b4ed0a65b094bb761c1f397a4f2059f0904bfc4c673fe09",
+    "row_count": 1,
+    "rows": [
+      [
+        "5"
+      ]
+    ]
+  },
+  "sql-060": {
+    "columns": [
+      "address_count"
+    ],
+    "result_hash": "da867e2a95be47d9cd95290a6c95e8058a37f6a3c4a4cf78c9f9be3f54c661bf",
+    "row_count": 1,
+    "rows": [
+      [
+        "4"
+      ]
+    ]
+  },
+  "sql-061": {
+    "columns": [
+      "address_count"
+    ],
     "result_hash": "1729385dd949821d8db6497445439fedda78c4b10036c01b7a10736f2578429a",
     "row_count": 1,
     "rows": [
@@ -2637,39 +2734,15 @@
       ]
     ]
   },
-  "sql-060": {
-    "columns": [
-      "address_count"
-    ],
-    "result_hash": "8349e454fbab4b4b730f1f174604103efcc775b9fd32543429e0e58ad8dc4423",
-    "row_count": 1,
-    "rows": [
-      [
-        "3"
-      ]
-    ]
-  },
-  "sql-061": {
-    "columns": [
-      "address_count"
-    ],
-    "result_hash": "955078e142b5824951c17cf162fcad10ab9eb1a2b7df245b69160827778237a7",
-    "row_count": 1,
-    "rows": [
-      [
-        "10"
-      ]
-    ]
-  },
   "sql-062": {
     "columns": [
       "address_count"
     ],
-    "result_hash": "ecd2723f04cb11be8050318c9d535d3af76fca2ed518e3fa685c779adf179785",
+    "result_hash": "cf649a0ca25dd0a1dc15fbca912e620de8585bab81409bd1047e419af6c58549",
     "row_count": 1,
     "rows": [
       [
-        "1"
+        "0"
       ]
     ]
   },
@@ -2677,11 +2750,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "b5c786c5629ab3d357e22da39297acfd8419a4b35b0cd59cbaed0de85c624b57",
+    "result_hash": "04d2d82f12e83982578bef53c5870249f36e85edf08f49d2eadb6aea6e59e8e3",
     "row_count": 1,
     "rows": [
       [
-        "2568"
+        "2285"
       ]
     ]
   },
@@ -2689,11 +2762,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "b8a9ae0b624cd569bfd867c979824af190028300d8519be5ac907a2cf4056d44",
+    "result_hash": "6c6e2ac08cecdd37634b3c7b13e64db41d824c62353a1f217921917b09ee2522",
     "row_count": 1,
     "rows": [
       [
-        "2154"
+        "2016"
       ]
     ]
   },
@@ -2701,11 +2774,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "9ce330067a790f1da275ad1fcdf4c8ca2657bd43e08c6e8d74841b153f7b276f",
+    "result_hash": "d31b2c5816e1fe2010dce750c6540fb433c7e5a76c777a23e3bb356650f74eb6",
     "row_count": 1,
     "rows": [
       [
-        "18075"
+        "16365"
       ]
     ]
   },
@@ -2713,11 +2786,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "5c259cf4dcb10c284c35239681f9b12fd5d5522ab3b253655edb44c58e851de8",
+    "result_hash": "0af8fbdb9350415534aaf7dcc1be0ce883b2c54836155591f30a37e87cdaebd4",
     "row_count": 1,
     "rows": [
       [
-        "2355"
+        "2181"
       ]
     ]
   },
@@ -2725,11 +2798,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "5e68d565efdeea9bf932ca4854ec26c401f5c7257b70148e7019dcb79d72956d",
+    "result_hash": "16eb15d63f77270b264ae95221139b7bcf040bba116dda7dda7d4cb489e03897",
     "row_count": 1,
     "rows": [
       [
-        "156"
+        "127"
       ]
     ]
   },
@@ -2737,11 +2810,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "5e68d565efdeea9bf932ca4854ec26c401f5c7257b70148e7019dcb79d72956d",
+    "result_hash": "16eb15d63f77270b264ae95221139b7bcf040bba116dda7dda7d4cb489e03897",
     "row_count": 1,
     "rows": [
       [
-        "156"
+        "127"
       ]
     ]
   },
@@ -2749,11 +2822,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "e2102741340fdbcd9f51252378025431b7c8232584255e65336c87d2ae23c494",
+    "result_hash": "4543ae48ac121e953879ce7ebe2ec9e030678b08df1f806748d9022f23cd2617",
     "row_count": 1,
     "rows": [
       [
-        "275"
+        "247"
       ]
     ]
   },
@@ -2761,11 +2834,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "e2102741340fdbcd9f51252378025431b7c8232584255e65336c87d2ae23c494",
+    "result_hash": "4543ae48ac121e953879ce7ebe2ec9e030678b08df1f806748d9022f23cd2617",
     "row_count": 1,
     "rows": [
       [
-        "275"
+        "247"
       ]
     ]
   },
@@ -2773,11 +2846,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "858ba6d1ac9c58cfc00c37f5997fe29eb48707d5e4bbdb11c66f1e4c9c1a68e7",
+    "result_hash": "964b0d41be22450de9449e0f74e714edc80cce08a30805256d1cb99a61c242db",
     "row_count": 1,
     "rows": [
       [
-        "440"
+        "407"
       ]
     ]
   },
@@ -2785,11 +2858,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "858ba6d1ac9c58cfc00c37f5997fe29eb48707d5e4bbdb11c66f1e4c9c1a68e7",
+    "result_hash": "964b0d41be22450de9449e0f74e714edc80cce08a30805256d1cb99a61c242db",
     "row_count": 1,
     "rows": [
       [
-        "440"
+        "407"
       ]
     ]
   },
@@ -2797,11 +2870,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "917055c6ef9c880885cf867c368547694cb1a9943624a84dbea1e858636099ef",
+    "result_hash": "86e9ea61bc041cbec5dbedb623fe0205f733645cafb29b6de92bf37772407827",
     "row_count": 1,
     "rows": [
       [
-        "40"
+        "37"
       ]
     ]
   },
@@ -2809,11 +2882,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "917055c6ef9c880885cf867c368547694cb1a9943624a84dbea1e858636099ef",
+    "result_hash": "86e9ea61bc041cbec5dbedb623fe0205f733645cafb29b6de92bf37772407827",
     "row_count": 1,
     "rows": [
       [
-        "40"
+        "37"
       ]
     ]
   },
@@ -2821,11 +2894,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "47f7bba0d224b0fba67c618104ddc94e933b6625c0f46dd2e560cf40f0194e9c",
+    "result_hash": "50ac3b970d2cd3db62935a4711f720e13d16a32df9c6d3cc28efb24fa4745f7c",
     "row_count": 1,
     "rows": [
       [
-        "658"
+        "643"
       ]
     ]
   },
@@ -2833,11 +2906,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "e50f5b76f4831ce9042846c9312894486f32005ca3e9f4c0ea36873a006dfbc0",
+    "result_hash": "9f11380afc672485270608cd329e74d36f2c6e00b0553d0f86f398ed99c0176a",
     "row_count": 1,
     "rows": [
       [
-        "285"
+        "295"
       ]
     ]
   },
@@ -2869,11 +2942,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "7f3d599ffcc41f900e0a92289326407459f015c6ed1d78a9938b5768398da678",
+    "result_hash": "4aafc619241eaaadc29ba37d37513e0da68a863d16beea5a38055ed3dd715b10",
     "row_count": 1,
     "rows": [
       [
-        "1426"
+        "1262"
       ]
     ]
   },
@@ -2881,11 +2954,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "01774cf75858d7c0ed90c052fa53f97a5bd16d45acccc76a0e5a12bfe7331e3c",
+    "result_hash": "9327a1b04578dec6c77498bb0933aa2d0b1162df2beb62ac6021b13feec410cc",
     "row_count": 1,
     "rows": [
       [
-        "1418"
+        "1306"
       ]
     ]
   },
@@ -2893,11 +2966,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "52e55b4ca1daf98d8a4d65668bf8b3365b373350fa4508ee7b80da65deab6619",
+    "result_hash": "b1bb0939e838aa3f7b9374bd9cbd7079f202f625b8edd2ad21fbbc801cd5ba23",
     "row_count": 1,
     "rows": [
       [
-        "2196"
+        "1998"
       ]
     ]
   },
@@ -2905,11 +2978,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "f1feccb69e2ad5889a8bce5a735d6a7d604d74edb65c5c55eeba6d6f5edf36de",
+    "result_hash": "d393d8c8d8dced0975909db322122661826a141b652594baf2dc4023336a933f",
     "row_count": 1,
     "rows": [
       [
-        "2135"
+        "1876"
       ]
     ]
   },
@@ -2917,11 +2990,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "067a01e33cc059d1ebcbc10f4011f3aacf762afdb6cc3e3d63fabe26990f5278",
+    "result_hash": "2a294e085e67066b3a15b0d540c5c84dd39f1869d4ca27058954d92cb345ef97",
     "row_count": 1,
     "rows": [
       [
-        "1491"
+        "1328"
       ]
     ]
   },
@@ -2929,11 +3002,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "4340e221e161ea0cda44bac698540933dcf69cb05159c25d4a44a7472adcc99c",
+    "result_hash": "f134a2514349f3a04466afb59adbc2d0c697bd1bc0d8b64536f04c3c1d43d476",
     "row_count": 1,
     "rows": [
       [
-        "1482"
+        "1345"
       ]
     ]
   },
@@ -2941,11 +3014,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "e82b412e62016a1d3f215bf8b129b045caa54a84d50fd65af14246fdf712d0bb",
+    "result_hash": "8a3f4a894c0403f00aadd220e14a8c20a46ebb44dfbc75de356969f2a353399b",
     "row_count": 1,
     "rows": [
       [
-        "2129"
+        "2025"
       ]
     ]
   },
@@ -2953,11 +3026,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "98f88bd85591ff91defb41380cf8fdf7290ea66831f6c493cecaa2890d3fb24b",
+    "result_hash": "f0f0f017f4bd7bb7be0c0d366cd9c28c9d8e6320986cd65d0bd74cc3149a2b0e",
     "row_count": 1,
     "rows": [
       [
-        "717"
+        "661"
       ]
     ]
   },
@@ -2965,11 +3038,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "46347e4f198421c386e0210be6875f2344f5401928b3d10abfbd1af22d9c25ee",
+    "result_hash": "d79708cd3c5160459ce378f7ec0b720be9cb82f2b10142493c6f04fbfb12bda3",
     "row_count": 1,
     "rows": [
       [
-        "759"
+        "629"
       ]
     ]
   },
@@ -2977,11 +3050,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "5a32fbb78dadc84d42fa310c1fbd40b1aafc0ae79c3cb877fb2aa41fec0a4f25",
+    "result_hash": "9b19aa82e739d5d0e4764a6d0d504374043c0340743b3117cc0cb879efe3fe00",
     "row_count": 1,
     "rows": [
       [
-        "753"
+        "639"
       ]
     ]
   },
@@ -2989,11 +3062,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "79fafd574edcf6860279ad5526c3541c27d3a05a8aa7198b571d026000ecfdf1",
+    "result_hash": "81a36a21e30da1ef8eef62e2fba7bb33af9eb0dc818ac09277523af5531b0bdf",
     "row_count": 1,
     "rows": [
       [
-        "1397"
+        "1329"
       ]
     ]
   },
@@ -3001,11 +3074,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "893d7402ab98202dee288e1e470d57c05185be024be5680080ccace38d464070",
+    "result_hash": "e70e07b2b9ec16943a1b443c292845a1726eb5f420312f99182043b8b3094c7b",
     "row_count": 1,
     "rows": [
       [
-        "716"
+        "664"
       ]
     ]
   },
@@ -3013,11 +3086,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "931665007fc8163e74531bc89824378f08496d5678b8114c5d80fccc6ade770d",
+    "result_hash": "e70e07b2b9ec16943a1b443c292845a1726eb5f420312f99182043b8b3094c7b",
     "row_count": 1,
     "rows": [
       [
-        "745"
+        "664"
       ]
     ]
   },
@@ -3025,11 +3098,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "d6ab9d951a112f81d4b1d7120f8106e20a39f11a10132ae3b90f94efd760ac9c",
+    "result_hash": "bf54b86e7614640c4e19b7927d32f0152671dc259fb95e663895de4bdea504e6",
     "row_count": 1,
     "rows": [
       [
-        "711"
+        "635"
       ]
     ]
   },
@@ -3037,11 +3110,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "9ce330067a790f1da275ad1fcdf4c8ca2657bd43e08c6e8d74841b153f7b276f",
+    "result_hash": "d31b2c5816e1fe2010dce750c6540fb433c7e5a76c777a23e3bb356650f74eb6",
     "row_count": 1,
     "rows": [
       [
-        "18075"
+        "16365"
       ]
     ]
   },
@@ -3049,11 +3122,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "4c499507ebd8cf9d732269a694f95bb992c0243e5beb94bb8f7f61ab19339c56",
+    "result_hash": "c51e184934e02fd3409c01206c04460002e1c203008baf196cb3acd8712b0ea4",
     "row_count": 1,
     "rows": [
       [
-        "2765"
+        "2574"
       ]
     ]
   },
@@ -3061,11 +3134,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "5c259cf4dcb10c284c35239681f9b12fd5d5522ab3b253655edb44c58e851de8",
+    "result_hash": "0af8fbdb9350415534aaf7dcc1be0ce883b2c54836155591f30a37e87cdaebd4",
     "row_count": 1,
     "rows": [
       [
-        "2355"
+        "2181"
       ]
     ]
   },
@@ -3073,11 +3146,11 @@
     "columns": [
       "transaction_count"
     ],
-    "result_hash": "e29c8de7b7af555b4fc245aa4c10b6989e9fd1a5823c8078fd18e8ecd80a9628",
+    "result_hash": "5d9df9c6cb80b5265d6bea384c97986abd27a77195d1a9c809877de518f57c30",
     "row_count": 1,
     "rows": [
       [
-        "4722"
+        "4301"
       ]
     ]
   },
@@ -3169,11 +3242,11 @@
     "columns": [
       "payment_count"
     ],
-    "result_hash": "2e217814dda9638f05582c552ddfb1f592612864b37d661ca3bbd025bc6721b6",
+    "result_hash": "fde7da2d492d1404c5d2df386b9b8bdf63d873ea3404799ed17035159e9973bf",
     "row_count": 1,
     "rows": [
       [
-        "2568"
+        "2285"
       ]
     ]
   },
@@ -3181,11 +3254,11 @@
     "columns": [
       "payment_count"
     ],
-    "result_hash": "315d78c42dfd5e5c299b4eccb25f7d319dc7fc7d5e1fbd4b8d0d9fd1265e6f6b",
+    "result_hash": "0824c0294a436f7f2fd49d8b74b259e81d1a62e28a9f528faa2695e51f044b7b",
     "row_count": 1,
     "rows": [
       [
-        "2355"
+        "2255"
       ]
     ]
   },
@@ -3193,11 +3266,11 @@
     "columns": [
       "payment_count"
     ],
-    "result_hash": "30b85220310039d583f275b5484967de6c494cd65af2972b51c565c3f771b219",
+    "result_hash": "4d63187e263cf2e468fca666c49f425eb9a2b13300cf7457032b5e3a99d8dd86",
     "row_count": 1,
     "rows": [
       [
-        "156"
+        "127"
       ]
     ]
   },
@@ -3205,11 +3278,11 @@
     "columns": [
       "payment_count"
     ],
-    "result_hash": "c11285876689a6d29e3a893b66c65762a8635497880b3cac3e015879d7ab3ac2",
+    "result_hash": "e239627fbf52d6dabfa8518ed442aa053d06941d1d8f57d38bdaf2c3dcf67fef",
     "row_count": 1,
     "rows": [
       [
-        "275"
+        "247"
       ]
     ]
   },
@@ -3217,11 +3290,11 @@
     "columns": [
       "payment_count"
     ],
-    "result_hash": "8be0a944429e0bba466bb71bb7e7aec6e9f11c12e70adf417b1c6b284e8eda0d",
+    "result_hash": "7c6a49ac43d9ce9243a56af67ca76f6d4cb836e74f54fdf33d899509a86f02ce",
     "row_count": 1,
     "rows": [
       [
-        "440"
+        "407"
       ]
     ]
   },
@@ -3229,11 +3302,11 @@
     "columns": [
       "payment_count"
     ],
-    "result_hash": "9179e5ace09c4443cd47afc37c1390a047c92c5d72f27a05f1c40ae283aef26c",
+    "result_hash": "72a575a9ef1393ccb20cf50dcc2a11dbd286515037e1364d8f33a1ff3155c632",
     "row_count": 1,
     "rows": [
       [
-        "40"
+        "37"
       ]
     ]
   },
@@ -3241,11 +3314,11 @@
     "columns": [
       "payment_count"
     ],
-    "result_hash": "bd21963e6e01ef5488004fd851107c70a27cc7f33360130d20cb648d3d1af4d0",
+    "result_hash": "b1495f63d20bb46724493e5ad5c87b65ecab8f4e254567dac9504f96d0edd843",
     "row_count": 1,
     "rows": [
       [
-        "2154"
+        "2016"
       ]
     ]
   },
@@ -3265,27 +3338,15 @@
     "columns": [
       "case_count"
     ],
-    "result_hash": "662ee1cbaffc79c3b8fe3505243dc3a8e04303de9a3bcc01f6aa28f668cbd032",
+    "result_hash": "39062e9d5538379635895240fcf9eb357f24e2c304fa76b6a4bbb7450c89c880",
     "row_count": 1,
     "rows": [
       [
-        "4"
+        "1"
       ]
     ]
   },
   "sql-113": {
-    "columns": [
-      "case_count"
-    ],
-    "result_hash": "b9c67d3ada31d03dd0d5f75dfc2db0001913b23bb49e07a0b845ef044e57265f",
-    "row_count": 1,
-    "rows": [
-      [
-        "3"
-      ]
-    ]
-  },
-  "sql-114": {
     "columns": [
       "case_count"
     ],
@@ -3297,15 +3358,27 @@
       ]
     ]
   },
+  "sql-114": {
+    "columns": [
+      "case_count"
+    ],
+    "result_hash": "662ee1cbaffc79c3b8fe3505243dc3a8e04303de9a3bcc01f6aa28f668cbd032",
+    "row_count": 1,
+    "rows": [
+      [
+        "4"
+      ]
+    ]
+  },
   "sql-115": {
     "columns": [
       "case_count"
     ],
-    "result_hash": "1ac8c1460440b2ee7a7c7e6aef3829baa7b3947bb26b2548d9e96c0b8aa265a8",
+    "result_hash": "bfa2d473df7f302d1a830867aff69473043ae26fa5e3dad6f0c5db98537ad16d",
     "row_count": 1,
     "rows": [
       [
-        "0"
+        "2"
       ]
     ]
   },

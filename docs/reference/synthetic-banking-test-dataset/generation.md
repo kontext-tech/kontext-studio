@@ -30,16 +30,37 @@ generated model and inputs.
 - DuckDB file bytes are not the determinism target; databases are compared through
   canonical sorted row encoding and schema DDL.
 
+## Status and enum coverage
+
+The generator models lifecycle states rather than leaving every row `ACTIVE` or
+`OPEN`:
+
+- Customers mix `ACTIVE`, `DORMANT`, `SUSPENDED`, and `CLOSED`; parties mirror
+  closure with `INACTIVE`, `DECEASED`, and `DISSOLVED`.
+- Accounts cover `OPEN`, `CLOSED`, `SUSPENDED`, and newly opened `PENDING` states.
+  Activity and balances stop at `close_date`, and pending accounts have no posted
+  activity or balances.
+- Cards cover `ACTIVE`, `BLOCKED`, `CANCELLED`, and `EXPIRED`; transactions cover
+  `POSTED`, `PENDING`, and `CANCELLED`.
+- Payments are mostly `COMPLETED`, with exception rows covering `FAILED`,
+  `CANCELLED`, `SCHEDULED`, `PROCESSING`, and `REVERSED`.
+- Scheduled payments and payees vary recurrence type (`WEEKLY` through `ANNUALLY`)
+  and status; direct debit mandates include `CANCELLED`; contact types cover
+  `MOBILE`, `PHONE`, and `EMAIL`; insurance premium frequency covers `MONTHLY`,
+  `QUARTERLY`, and `ANNUALLY`.
+- Security interests and guarantees include `RELEASED` rows, and security positions
+  include `SECOND`.
+
 ## Measured standard build
 
-A full `standard` build on 2026-12-30 (seed `20261130`, as-of `2026-11-30`) produced:
+A full `standard` build on 2026-12-31 (seed `20261130`, as-of `2026-11-30`) produced:
 
 - 25,000 customers and 40,000 accounts.
-- 12,893,094 transactions, 54,881,931 daily balance rows, and 1,808,567 monthly
+- 11,970,868 transactions, 51,789,405 daily balance rows, and 1,707,791 monthly
   balance rows.
 - All 15 invariant checks at zero and every schema table populated.
-- About 3 minutes 30 seconds of wall time on a local Apple Silicon machine, with a
-  4.0 GB DuckDB artifact.
+- About 4 minutes of wall time on a local Apple Silicon machine, with a 4.0 GB
+  DuckDB artifact.
 
 ## Validation
 
@@ -58,7 +79,7 @@ instalment schedule totals. Any failure aborts the build.
 ## Publishing and downloading
 
 The dataset is published on its own immutable GitHub Releases tag,
-`banking-test-data-v<dataset_version>` (currently `banking-test-data-v1.0.0`).
+`banking-test-data-v<dataset_version>` (currently `banking-test-data-v1.0.1`).
 `publish-banking-test-data.yml` reads the dataset version from the tooling,
 builds and validates the `smoke` and `standard` profiles from the source ref,
 packages each as deterministic gzip chunks with a verification manifest, and

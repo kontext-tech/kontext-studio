@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 ARTIFACT_PREFIX = "synthetic-banking-test"
-DATASET_VERSION = "1.0.0"
+DATASET_VERSION = "1.0.1"
 DATASET_RELEASE_TAG_PREFIX = "banking-test-data-v"
 DEFAULT_CHUNK_BYTES = 1_500_000_000
 

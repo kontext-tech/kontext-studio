@@ -44,6 +44,7 @@ from kontext.okf import (
 from kontext.project.local import (
     LOCAL_PROJECT_ACCESS_LEVEL,
     create_project_service,
+    ensure_local_project_configuration,
     get_project_by_code_service,
 )
 from kontext.runtime.local.config import get_local_data_dir
@@ -82,7 +83,7 @@ SAMPLE_DISPLAY_NAME = "Synthetic Banking Test Dataset"
 SAMPLE_DATASET_PREFIX = "synthetic-banking-test"
 SAMPLE_DATASET_ENV = "KONTEXT_SAMPLE_DATASET_PATH"
 DATASET_BASE_URL_ENV = "KONTEXT_DATASET_BASE_URL"
-DATASET_VERSION = "1.0.0"
+DATASET_VERSION = "1.0.1"
 DATASET_SCHEMA_VERSION = "1.0.0"
 DATASET_RELEASE_TAG_PREFIX = "banking-test-data-v"
 DATASET_RELEASE_TAG = f"{DATASET_RELEASE_TAG_PREFIX}{DATASET_VERSION}"
@@ -471,7 +472,7 @@ async def _seed_knowledge(project_id: str) -> None:
 
 def _ensure_sample_project(profile: UserProfile) -> str:
     try:
-        return get_project_by_code_service(SAMPLE_PROJECT_CODE).id
+        project_id = get_project_by_code_service(SAMPLE_PROJECT_CODE).id
     except NotFoundError:
         project = create_project_service(
             CreateProjectRequest(
@@ -482,7 +483,9 @@ def _ensure_sample_project(profile: UserProfile) -> str:
             ),
             profile,
         )
-        return project.id
+        project_id = project.id
+    ensure_local_project_configuration(project_id)
+    return project_id
 
 
 def seed_sample_project(
