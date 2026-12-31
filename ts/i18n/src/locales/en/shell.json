@@ -37,10 +37,9 @@
       "notFound": "Page Not Found"
    },
    "menu": {
-      "recentChats": "Recent Chats",
-      "all": "All...",
-      "untitledChat": "Untitled Chat",
-      "workspace": "Workspace"
+      "chats": "Chats",
+      "seeAllChats": "See all",
+      "untitledChat": "Untitled Chat"
    },
    "notFound": {
       "title": "Page Not Found",

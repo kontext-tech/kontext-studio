@@ -37,10 +37,9 @@
       "notFound": "页面未找到"
    },
    "menu": {
-      "recentChats": "最近对话",
-      "all": "全部…",
-      "untitledChat": "未命名对话",
-      "workspace": "工作区"
+      "chats": "对话",
+      "seeAllChats": "查看全部",
+      "untitledChat": "未命名对话"
    },
    "notFound": {
       "title": "页面未找到",

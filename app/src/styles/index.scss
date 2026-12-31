@@ -210,6 +210,23 @@ blockquote {
    font-weight: 600;
 }
 
+/* Selectable data source cards on the new-chat page */
+.chat-data-source-card {
+   box-sizing: border-box;
+   transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+}
+
+.chat-data-source-card:not(:disabled):hover {
+   box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.chat-data-source-card:focus-visible {
+   outline: 2px solid var(--primary);
+   outline-offset: 1px;
+}
+
 /* Page transitions */
 @keyframes fadeIn {
    from {

@@ -29,7 +29,7 @@ import {
    type CatalogConnection,
    type ProjectModel
 } from "@kontext-tech/schema";
-import { Alert, Button, Flex, Layout, theme } from "antd";
+import { Alert, Flex, Layout, Tooltip, theme } from "antd";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
@@ -257,10 +257,6 @@ const ChatSessionDetailPageInternal = ({
    ]
       .filter(Boolean)
       .join(" / ");
-   const catalogButtonLabel =
-      catalogScopeLabel ||
-      catalogConnection?.displayName ||
-      t("detail.dataSourceButtonFallback");
    const isExternalSourceUnavailable = Boolean(
       catalogConnection &&
       catalogConnection.connectionKind === "external" &&
@@ -475,35 +471,48 @@ const ChatSessionDetailPageInternal = ({
                                           />
                                        )}
                                        contextAccessory={
-                                          <Button
-                                             size="small"
-                                             type="text"
-                                             disabled
-                                             icon={<DatabaseOutlined />}
-                                             style={{
-                                                color: token.colorTextSecondary,
-                                                maxWidth: 260,
-                                                minWidth: 0,
-                                                flexShrink: 1,
-                                                display: "inline-flex",
-                                                alignItems: "center",
-                                                fontSize: token.fontSizeSM,
-                                                height: 24,
-                                                paddingInline: 4
-                                             }}
-                                          >
-                                             <span
-                                                style={{
-                                                   display: "block",
-                                                   minWidth: 0,
-                                                   overflow: "hidden",
-                                                   textOverflow: "ellipsis",
-                                                   whiteSpace: "nowrap"
-                                                }}
+                                          catalogConnection &&
+                                          catalogScopeLabel ? (
+                                             <Tooltip
+                                                title={t(
+                                                   "detail.sourceScopeHint",
+                                                   { scope: catalogScopeLabel }
+                                                )}
                                              >
-                                                {catalogButtonLabel}
-                                             </span>
-                                          </Button>
+                                                <span
+                                                   style={{
+                                                      display: "inline-flex",
+                                                      alignItems: "center",
+                                                      gap: 4,
+                                                      maxWidth: 260,
+                                                      minWidth: 0,
+                                                      flexShrink: 1,
+                                                      height: 24,
+                                                      paddingInline: 4,
+                                                      color: token.colorTextSecondary,
+                                                      fontSize: token.fontSizeSM
+                                                   }}
+                                                >
+                                                   <DatabaseOutlined
+                                                      style={{
+                                                         fontSize: 14,
+                                                         flexShrink: 0
+                                                      }}
+                                                   />
+                                                   <span
+                                                      style={{
+                                                         minWidth: 0,
+                                                         overflow: "hidden",
+                                                         textOverflow:
+                                                            "ellipsis",
+                                                         whiteSpace: "nowrap"
+                                                      }}
+                                                   >
+                                                      {catalogScopeLabel}
+                                                   </span>
+                                                </span>
+                                             </Tooltip>
+                                          ) : undefined
                                        }
                                     />
                                  )}

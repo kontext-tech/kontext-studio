@@ -1,4 +1,5 @@
 import PageContainer from "@/components/layout/PageContainer";
+import ChatDataSourcePicker from "@/features/chat/components/ChatDataSourcePicker";
 import ChatSessionComposerControls from "@/features/chat/components/ChatSessionComposerControls";
 import { ChatScopeCustomizationModal } from "@/features/chat/components/ChatScopeCustomizationModal";
 import ProjectChatInputArea from "@/features/chat/components/ProjectChatInputArea";
@@ -360,6 +361,14 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                            <div
                               style={{ maxWidth: 880, margin: "20px auto 0" }}
                            >
+                              {!areAttachmentsStaged && (
+                                 <ChatDataSourcePicker
+                                    scope={scope}
+                                    onOpenScopeModal={() =>
+                                       setIsScopeCustomizationOpen(true)
+                                    }
+                                 />
+                              )}
                               <input
                                  ref={fileInputRef}
                                  type="file"

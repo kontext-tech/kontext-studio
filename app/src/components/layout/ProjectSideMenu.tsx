@@ -5,7 +5,7 @@ import { useChatSessionStore } from "@kontext-tech/chat";
 import { useTranslation } from "@kontext-tech/i18n";
 import { useProject } from "@kontext-tech/project";
 import type { ProjectModel } from "@kontext-tech/schema";
-import { Flex } from "antd";
+import { Flex, theme } from "antd";
 import { useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import SideMenu from "./SideMenu";
@@ -27,6 +27,7 @@ const ProjectSideMenuContent = ({
    isProjectLoading: boolean;
 }) => {
    const navigate = useNavigate();
+   const { token } = theme.useToken();
    const { t } = useTranslation("shell");
    const { chatSessionId } = useParams();
    const { currentRoute } = useRoute();
@@ -46,7 +47,7 @@ const ProjectSideMenuContent = ({
       }
    }, [chatService, fetchRecentSessions]);
 
-   const { topItems, middleItems } = useMemo(() => {
+   const { topItems, historyItems } = useMemo(() => {
       // Create routing context for permission checks
       const routingContext = {
          project
@@ -86,9 +87,11 @@ const ProjectSideMenuContent = ({
       return [];
    }, [chatSessionId, currentRoute, project]);
 
+   const hasHistory = historyItems.length > 0;
+
    return (
       <Flex vertical style={{ height: "100%" }}>
-         {/* Top navigation item (New Chat) */}
+         {/* Pinned navigation: New Chat + workspace pages */}
          <div style={{ flex: "0 0 auto" }}>
             <SideMenu
                collapsed={collapsed}
@@ -99,21 +102,25 @@ const ProjectSideMenuContent = ({
             />
          </div>
 
-         {/* Middle scrollable items (Chats, recent chats, work surfaces, Settings) */}
+         {/* Scrollable chat history */}
          <div
             className="project-side-menu__chat-scroll"
             style={{
                flex: "1 1 auto",
                overflowY: "auto",
                overflowX: "hidden",
-               minHeight: 0
+               minHeight: 0,
+               borderTop: hasHistory
+                  ? `1px solid ${token.colorSplit}`
+                  : undefined,
+               marginTop: hasHistory ? 4 : undefined
             }}
          >
-            {middleItems.length > 0 && (
+            {hasHistory && (
                <SideMenu
                   collapsed={collapsed}
                   isDarkMode={isDarkMode}
-                  items={middleItems}
+                  items={historyItems}
                   isLoading={isProjectLoading && !project}
                   selectedKeys={selectedKeys}
                />

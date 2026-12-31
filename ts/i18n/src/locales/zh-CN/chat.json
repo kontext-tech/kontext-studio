@@ -242,7 +242,7 @@
    },
    "detail": {
       "sessionTitleFallback": "对话",
-      "dataSourceButtonFallback": "数据源",
+      "sourceScopeHint": "此对话的数据源范围：{{scope}}。如需切换数据源，请新建对话。",
       "sourceQueued": "此数据源已排队进行首次同步。",
       "sourceSyncing": "此数据源正在同步。",
       "sourceSyncFailed": "最近一次数据源同步失败。",
@@ -262,6 +262,8 @@
       "noDataDescription": "添加文件或连接数据库，然后提出第一个问题。",
       "addData": "添加数据",
       "loadingDataSources": "正在加载数据源…",
+      "dataSourceLabel": "数据源",
+      "changeDataSource": "更改",
       "attachFiles": "附加文件",
       "attachMoreFiles": "附加更多文件",
       "attachmentsUnavailable": "此项目不支持文件附件",

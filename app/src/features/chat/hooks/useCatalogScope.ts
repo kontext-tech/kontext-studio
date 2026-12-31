@@ -42,6 +42,37 @@ export interface UseCatalogScopeReturn {
    selectEntity: (entityId?: string) => void;
 }
 
+const LAST_SOURCE_STORAGE_PREFIX = "kontext.lastDataSource.";
+
+const readLastSourceId = (projectId: string): string | undefined => {
+   if (typeof window === "undefined") {
+      return undefined;
+   }
+   try {
+      return (
+         window.localStorage.getItem(
+            `${LAST_SOURCE_STORAGE_PREFIX}${projectId}`
+         ) || undefined
+      );
+   } catch {
+      return undefined;
+   }
+};
+
+const writeLastSourceId = (projectId: string, connectionId: string) => {
+   if (typeof window === "undefined") {
+      return;
+   }
+   try {
+      window.localStorage.setItem(
+         `${LAST_SOURCE_STORAGE_PREFIX}${projectId}`,
+         connectionId
+      );
+   } catch {
+      // Ignore storage failures (private mode, quota exceeded).
+   }
+};
+
 const getDefaultConnection = (
    connections: CatalogConnection[],
    preferredConnectionId?: string
@@ -235,10 +266,15 @@ export function useCatalogScope(
 
             const nextConnection = getDefaultConnection(
                nextConnections,
-               overrides.connectionId ?? selectedConnectionRef.current
+               overrides.connectionId ??
+                  selectedConnectionRef.current ??
+                  readLastSourceId(project.id)
             );
             const nextConnectionId = nextConnection?.id;
             setSelectedConnectionId(nextConnectionId);
+            if (nextConnection?.isQueryReady && nextConnectionId) {
+               writeLastSourceId(project.id, nextConnectionId);
+            }
 
             if (!nextConnectionId) {
                setNamespaces([]);

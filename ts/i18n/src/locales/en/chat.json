@@ -242,7 +242,7 @@
    },
    "detail": {
       "sessionTitleFallback": "Chat",
-      "dataSourceButtonFallback": "Data source",
+      "sourceScopeHint": "This chat is scoped to {{scope}}. Start a new chat to choose a different source.",
       "sourceQueued": "This data source is queued for its initial sync.",
       "sourceSyncing": "This data source is syncing.",
       "sourceSyncFailed": "The latest data source sync failed.",
@@ -262,6 +262,8 @@
       "noDataDescription": "Add a file or connect a database, then ask your first question.",
       "addData": "Add data",
       "loadingDataSources": "Loading data sources...",
+      "dataSourceLabel": "Data source",
+      "changeDataSource": "Change",
       "attachFiles": "Attach files",
       "attachMoreFiles": "Attach more files",
       "attachmentsUnavailable": "File attachments aren't available for this project",

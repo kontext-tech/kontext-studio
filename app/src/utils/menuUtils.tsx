@@ -8,6 +8,7 @@ import {
    type ProjectModel,
    type SiteConfigResponse
 } from "@kontext-tech/schema";
+import { Button, Flex } from "antd";
 import type { MenuProps } from "antd/es/menu";
 
 // Ant Design Menu types are highly recursive. To avoid "is excessively deep and possibly infinite"
@@ -20,12 +21,17 @@ export type MenuTranslator = (key: string) => string;
 
 const defaultMenuTranslator: MenuTranslator = (key) => translate("shell", key);
 
+/** Number of recent chats shown in the sidebar before linking to the full list. */
+export const RECENT_CHAT_LIMIT = 8;
+
 /**
  * Result structure for project menu items
  */
 export interface ProjectMenuResult {
+   /** Pinned actions and pages (New Chat, workspace surfaces). */
    topItems: MenuItem[];
-   middleItems: MenuItem[];
+   /** Scrollable chat history with a link to the full chats page. */
+   historyItems: MenuItem[];
 }
 
 const getMenuItem = (
@@ -66,13 +72,14 @@ const getMenuItem = (
 };
 
 /**
- * Generates menu items for the project sidebar
+ * Generates menu items for the project sidebar.
  *
- * The sidebar is organised into labelled groups so users can scan by intent
- * rather than reading every entry:
- *  - Pinned top action: New Chat
- *  - Workspace: Files, Data Sources, Knowledge
- *  - Settings: project configuration
+ * Stable navigation stays pinned at the top so a long chat history can never
+ * push it off-screen:
+ *  - Top (pinned): New Chat, divider, then pages (Files, Data Sources, Knowledge)
+ *    at the same level
+ *  - History (scrollable): capped recent chats with a "See all" link to the
+ *    chats page
  *
  * @param project project data
  * @param navigate Navigation function
@@ -80,7 +87,7 @@ const getMenuItem = (
  * @param context Full routing context for robust permission checking
  * @param recentChatSessions Recent chat sessions
  * @param collapsed Whether the sidebar is collapsed
- * @returns Structured menu items
+ * @returns Pinned top items and scrollable history items
  */
 export const getProjectMenuItems = (
    project: ProjectModel | null,
@@ -95,7 +102,7 @@ export const getProjectMenuItems = (
    t: MenuTranslator = defaultMenuTranslator
 ): ProjectMenuResult => {
    if (!project) {
-      return { topItems: [], middleItems: [] };
+      return { topItems: [], historyItems: [] };
    }
 
    // Create routing context for the project, merging with provided context
@@ -105,49 +112,11 @@ export const getProjectMenuItems = (
    };
 
    const topItems: MenuItem[] = [];
-   const middleItems: MenuItem[] = [];
+   const historyItems: MenuItem[] = [];
 
    const projectCode = project.projectCode;
 
-   // Workspace-first project navigation:
-   // Top: New Chat
-   // Middle: Recent Chats, Files, Data Sources, Knowledge, Settings
-
-   // Helper to build a labelled group from route names, skipping any that are
-   // not permitted so feature/role-gated entries never leave an empty group.
-   // When the sidebar is collapsed, antd still renders group titles, so we
-   // flatten the group into its children to keep only icons visible.
-   const buildGroup = (
-      keySuffix: string,
-      label: string,
-      routeNames: RouteNames[]
-   ): MenuItem[] => {
-      const children = routeNames
-         .filter((routeName) => hasRoutePermission(routeName, routingContext))
-         .map((routeName) =>
-            getMenuItem(routeName, routingContext, navigate, t)
-         )
-         .filter((item): item is MenuItem => Boolean(item));
-
-      if (children.length === 0) {
-         return [];
-      }
-
-      if (collapsed) {
-         return children;
-      }
-
-      return [
-         {
-            type: "group",
-            key: `project-${projectCode}-${keySuffix}`,
-            label,
-            children
-         } as MenuItem
-      ];
-   };
-
-   // 1. New Chat (Top)
+   // 1. New Chat (pinned top action)
    if (hasRoutePermission(RouteNames.PROJECT, routingContext)) {
       const newChat = getMenuItem(
          RouteNames.PROJECT,
@@ -160,71 +129,93 @@ export const getProjectMenuItems = (
       }
    }
 
-   // 3. Recent Chats (Middle, expanded only)
-   if (
-      hasRoutePermission(RouteNames.PROJECT_CHAT_SESSIONS, routingContext) &&
-      !collapsed
-   ) {
-      const recentChatItems: MenuItem[] = [];
-
-      recentChatSessions.forEach((session) => {
-         recentChatItems.push({
-            key: `project-${projectCode}-chat-${session.id}`,
-            label:
-               session.sessionName || translate("shell", "menu.untitledChat"),
-            onClick: () => {
-               const detailContext: RoutingContextInfo = {
-                  ...routingContext,
-                  additionalInfo: {
-                     sessionId: session.id,
-                     sessionName: session.sessionName
-                  }
-               };
-               const detailRoute = getRouteConfig(
-                  RouteNames.PROJECT_CHAT_SESSION_DETAIL,
-                  detailContext
-               );
-               if (detailRoute) {
-                  navigate(detailRoute.path as string);
-               }
-            }
-         } as MenuItem);
-      });
-
-      // Always allow finding all historical chats via "All..." at the bottom of the list
-      recentChatItems.push({
-         key: `project-${projectCode}-chats-all`,
-         label: t("menu.all"),
-         onClick: () => {
-            const chatSessionsRoute = getRouteConfig(
-               RouteNames.PROJECT_CHAT_SESSIONS,
-               routingContext
-            );
-            if (chatSessionsRoute) {
-               navigate(chatSessionsRoute.path as string);
-            }
-         }
-      } as MenuItem);
-
-      middleItems.push({
-         label: t("menu.recentChats"),
-         key: `project-${projectCode}-recent-chats`,
-         icon: createIconFromName("MessageOutlined"),
-         children: recentChatItems
-      } as MenuItem);
-   }
-
-   // 4. Workspace surfaces (Middle), grouped by intent.
+   // 2. Workspace pages (pinned), flat at the same level as New Chat.
    const workspaceRoutes = [
       RouteNames.PROJECT_FILES,
       RouteNames.PROJECT_CATALOGS,
       RouteNames.PROJECT_KNOWLEDGE
    ];
-   middleItems.push(
-      ...buildGroup("group-workspace", t("menu.workspace"), workspaceRoutes)
-   );
+   const workspaceItems = workspaceRoutes
+      .filter((routeName) => hasRoutePermission(routeName, routingContext))
+      .map((routeName) => getMenuItem(routeName, routingContext, navigate, t))
+      .filter((item): item is MenuItem => Boolean(item));
 
-   return { topItems, middleItems };
+   if (workspaceItems.length > 0) {
+      if (topItems.length > 0) {
+         topItems.push({
+            type: "divider",
+            key: `project-${projectCode}-nav-divider`
+         } as MenuItem);
+      }
+      topItems.push(...workspaceItems);
+   }
+
+   // 3. Chat history (scrollable). Cap the list; "See all" opens the chats
+   // page for full history and search.
+   if (
+      hasRoutePermission(RouteNames.PROJECT_CHAT_SESSIONS, routingContext) &&
+      !collapsed
+   ) {
+      const recentChatItems: MenuItem[] = recentChatSessions
+         .slice(0, RECENT_CHAT_LIMIT)
+         .map(
+            (session) =>
+               ({
+                  key: `project-${projectCode}-chat-${session.id}`,
+                  label:
+                     session.sessionName ||
+                     translate("shell", "menu.untitledChat"),
+                  onClick: () => {
+                     const detailContext: RoutingContextInfo = {
+                        ...routingContext,
+                        additionalInfo: {
+                           sessionId: session.id,
+                           sessionName: session.sessionName
+                        }
+                     };
+                     const detailRoute = getRouteConfig(
+                        RouteNames.PROJECT_CHAT_SESSION_DETAIL,
+                        detailContext
+                     );
+                     if (detailRoute) {
+                        navigate(detailRoute.path as string);
+                     }
+                  }
+               }) as MenuItem
+         );
+
+      if (recentChatItems.length > 0) {
+         historyItems.push({
+            type: "group",
+            key: `project-${projectCode}-chat-history`,
+            label: (
+               <Flex align="center" justify="space-between" gap={8}>
+                  <span>{t("menu.chats")}</span>
+                  <Button
+                     type="link"
+                     size="small"
+                     onClick={(event) => {
+                        event.stopPropagation();
+                        const chatSessionsRoute = getRouteConfig(
+                           RouteNames.PROJECT_CHAT_SESSIONS,
+                           routingContext
+                        );
+                        if (chatSessionsRoute) {
+                           navigate(chatSessionsRoute.path as string);
+                        }
+                     }}
+                     style={{ padding: 0, height: "auto", fontSize: 12 }}
+                  >
+                     {t("menu.seeAllChats")}
+                  </Button>
+               </Flex>
+            ),
+            children: recentChatItems
+         } as MenuItem);
+      }
+   }
+
+   return { topItems, historyItems };
 };
 
 /**
