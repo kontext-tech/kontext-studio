@@ -32,11 +32,12 @@ def generate_standard_activity(
     _create_support_tables(connection, seed, as_of, history_start)
     _insert_initial_transactions(connection)
     _create_monthly_events(connection, seed, as_of, history_start)
-    _insert_payment_setup(connection, seed)
+    _insert_payment_setup(connection, seed, as_of)
     _insert_salary_and_direct_debit_payments(connection, seed)
     _insert_monthly_transactions(connection)
     _link_account_transfers(connection)
     _insert_card_payments(connection, as_of, history_start)
+    _insert_exception_payments(connection, seed, as_of)
     delinquency_start, delinquency_span = _delinquency_window(profile)
     _insert_delinquency(
         connection,
@@ -47,6 +48,7 @@ def generate_standard_activity(
     )
     _insert_loan_repayments(connection, as_of)
     _insert_pending_transactions(connection, seed, as_of)
+    _insert_cancelled_transactions(connection, seed, as_of)
     _insert_balances(connection, as_of)
     _insert_monthly_balances(connection, as_of)
     _insert_card_statements(connection)
@@ -90,6 +92,7 @@ def _create_support_tables(
             WHERE r.role = 'PRIMARY_HOLDER'
               AND r.is_primary
               AND a.product_id = 'PROD-TXN-01'
+              AND a.status = 'OPEN'
         )
         WHERE rn = 1
         """
@@ -103,10 +106,13 @@ def _create_support_tables(
             a.product_id,
             p.category,
             a.open_date,
+            a.close_date,
+            a.status,
             a.ownership_type,
             r.party_id,
             fa.funding_account_id,
             GREATEST(a.open_date, {history_start}) AS first_day,
+            LEAST({as_of}, COALESCE(a.close_date, {as_of})) AS last_day,
             CASE
                 WHEN a.open_date < {history_start} AND p.product_id = 'PROD-TXN-01' THEN
                     CASE
@@ -130,6 +136,10 @@ def _create_support_tables(
            AND r.role = 'PRIMARY_HOLDER'
            AND r.is_primary
         LEFT JOIN std_funding_accounts fa ON fa.party_id = r.party_id
+        WHERE a.status <> 'PENDING'
+          AND GREATEST(a.open_date, {history_start}) <= LEAST(
+              {as_of}, COALESCE(a.close_date, {as_of})
+          )
         """
     )
 
@@ -202,7 +212,8 @@ def _create_monthly_events(
                 a.open_date,
                 a.product_id,
                 p.category,
-                GREATEST(a.open_date, {history_start}) AS start_date,
+                s.first_day AS start_date,
+                s.last_day AS end_date,
                 CASE a.product_id
                     WHEN 'PROD-TXN-01' THEN 8
                     WHEN 'PROD-SAV-01' THEN 2
@@ -213,6 +224,7 @@ def _create_monthly_events(
                 END AS events_per_month
             FROM account a
             JOIN product p ON p.product_id = a.product_id
+            JOIN std_account_state s ON s.account_id = a.account_id
             WHERE p.category IN ('TRANS_AND_SAVINGS_ACCOUNTS', 'CRED_AND_CHRG_CARDS', 'OVERDRAFTS')
         ),
         months AS (
@@ -225,7 +237,7 @@ def _create_monthly_events(
             FROM account_events ae
             CROSS JOIN generate_series(
                 1,
-                date_diff('month', date_trunc('month', start_date), {as_of}) + 1
+                date_diff('month', date_trunc('month', start_date), end_date) + 1
             ) AS m(month_no)
             WHERE ae.events_per_month > 0
         ),
@@ -282,7 +294,7 @@ def _create_monthly_events(
                 ELSE 0
             END AS amount_cents,
             LEAST(
-                {as_of},
+                end_date,
                 GREATEST(start_date, month_start + CAST(event_no * 3 AS INTEGER))
             ) AS posting_date,
             CASE
@@ -357,7 +369,7 @@ def _insert_monthly_transactions(connection: DuckDBPyConnection) -> None:
     )
 
 
-def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
+def _insert_payment_setup(connection: DuckDBPyConnection, seed: int, as_of: str) -> None:
     connection.execute(
         f"""
         CREATE OR REPLACE TEMP TABLE std_payee_seed AS
@@ -365,6 +377,8 @@ def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
             a.account_id,
             r.party_id,
             a.open_date,
+            a.close_date,
+            a.status AS account_status,
             CASE CAST(
                 {_seed_hash_sql(seed, "'payee'", "a.account_id")} % 5 AS INTEGER
             )
@@ -375,6 +389,7 @@ def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
                 ELSE 'Coastal Insurance'
             END AS payee_name
         FROM account a
+        JOIN std_account_state s ON s.account_id = a.account_id
         JOIN account_party_role r
             ON r.account_id = a.account_id
            AND r.role = 'PRIMARY_HOLDER'
@@ -410,7 +425,12 @@ def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
                 6, '0'
             ),
             NULL,
-            'ACTIVE',
+            CASE
+                WHEN account_status = 'CLOSED'
+                    OR {_seed_hash_sql(seed, "'payee-status'", "account_id")} % 50 = 0
+                    THEN 'INACTIVE'
+                ELSE 'ACTIVE'
+            END,
             open_date
         FROM std_payee_seed
         """
@@ -443,9 +463,20 @@ def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
                 FROM std_monthly_events e
                 WHERE e.account_id = p.account_id AND e.type_code = 'DIRECT_DEBIT'
             ),
-            'ACTIVE',
+            CASE
+                WHEN p.account_status = 'CLOSED'
+                    OR {_seed_hash_sql(seed, "'mandate-status'", "p.account_id")} % 25 = 0
+                    THEN 'CANCELLED'
+                ELSE 'ACTIVE'
+            END,
             p.open_date,
-            NULL
+            CASE
+                WHEN p.account_status = 'CLOSED'
+                    THEN COALESCE(p.close_date, {as_of})
+                WHEN {_seed_hash_sql(seed, "'mandate-status'", "p.account_id")} % 25 = 0
+                    THEN {as_of}
+                ELSE NULL
+            END
         FROM std_payee_seed p
         """
     )
@@ -458,6 +489,8 @@ def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
             s.party_id,
             s.funding_account_id,
             s.first_day,
+            s.last_day,
+            s.status AS account_status,
             'SCHED-' || a.account_id AS schedule_id,
             CAST(ROUND(COALESCE((
                 SELECT AVG(e.amount_cents)
@@ -487,11 +520,11 @@ def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
             1,
             1,
             first_day,
-            NULL,
+            CASE WHEN account_status = 'CLOSED' THEN last_day ELSE NULL END,
             NULL,
             NULL,
             'ON',
-            'ACTIVE'
+            CASE WHEN account_status = 'CLOSED' THEN 'COMPLETED' ELSE 'ACTIVE' END
         FROM std_savings_schedules
         """
     )
@@ -502,6 +535,96 @@ def _insert_payment_setup(connection: DuckDBPyConnection, seed: int) -> None:
         )
         SELECT schedule_id, 1, NULL, account_id, amount_cents, FALSE
         FROM std_savings_schedules
+        """
+    )
+    connection.execute(
+        f"""
+        CREATE OR REPLACE TEMP TABLE std_bill_schedules AS
+        WITH selected AS (
+            SELECT
+                p.*,
+                {_seed_hash_sql(seed, "'bill-schedule'", "p.account_id")} AS h
+            FROM std_payee_seed p
+            WHERE {_seed_hash_sql(seed, "'bill-schedule-select'", "p.account_id")} % 5 <> 0
+        )
+        SELECT
+            'BILLSCHED-' || account_id AS schedule_id,
+            party_id,
+            account_id,
+            'BPAY' AS payment_type,
+            CASE CAST(h % 5 AS INTEGER)
+                WHEN 0 THEN 'WEEKLY'
+                WHEN 1 THEN 'FORTNIGHTLY'
+                WHEN 2 THEN 'QUARTERLY'
+                WHEN 3 THEN 'ANNUALLY'
+                ELSE 'MONTHLY'
+            END AS recurrence_type,
+            1 AS interval_count,
+            CAST(1 + h % 28 AS INTEGER) AS day_of_month,
+            open_date AS start_date,
+            CASE
+                WHEN account_status = 'CLOSED'
+                    THEN COALESCE(close_date, {as_of})
+                WHEN CAST(h % 20 AS INTEGER) IN (0, 1, 2, 3)
+                    THEN LEAST({as_of}, COALESCE(close_date, {as_of}))
+                ELSE NULL
+            END AS end_date,
+            CASE
+                WHEN account_status <> 'CLOSED'
+                 AND CAST(h % 20 AS INTEGER) NOT IN (0, 1, 2, 3)
+                    THEN CAST(CAST({as_of} AS DATE) + INTERVAL 7 DAY AS DATE)
+                ELSE NULL
+            END AS next_payment_date,
+            CASE
+                WHEN account_status <> 'CLOSED'
+                 AND CAST(h % 20 AS INTEGER) NOT IN (0, 1, 2, 3)
+                    THEN 12
+                ELSE NULL
+            END AS remaining_payments,
+            'ON' AS non_business_day_treatment,
+            CASE
+                WHEN account_status = 'CLOSED'
+                    THEN CASE WHEN CAST(h % 20 AS INTEGER) % 2 = 0
+                        THEN 'COMPLETED' ELSE 'CANCELLED' END
+                ELSE CASE CAST(h % 20 AS INTEGER)
+                    WHEN 0 THEN 'CANCELLED'
+                    WHEN 1 THEN 'INACTIVE'
+                    WHEN 2 THEN 'SKIP'
+                    WHEN 3 THEN 'COMPLETED'
+                    ELSE 'ACTIVE'
+                END
+            END AS status,
+            h
+        FROM selected
+        """
+    )
+    connection.execute(
+        """
+        INSERT INTO scheduled_payment (
+            schedule_id, party_id, from_account_id, payment_type, recurrence_type,
+            interval_count, day_of_month, start_date, end_date, next_payment_date,
+            remaining_payments, non_business_day_treatment, status
+        )
+        SELECT
+            schedule_id, party_id, account_id, payment_type, recurrence_type,
+            interval_count, day_of_month, start_date, end_date, next_payment_date,
+            remaining_payments, non_business_day_treatment, status
+        FROM std_bill_schedules
+        """
+    )
+    connection.execute(
+        """
+        INSERT INTO scheduled_payment_leg (
+            schedule_id, leg_number, payee_id, to_account_id, amount_cents, is_amount_calculated
+        )
+        SELECT
+            schedule_id,
+            1,
+            'PAYEE-' || account_id,
+            NULL,
+            CAST(5000 + h % 40000 AS BIGINT),
+            FALSE
+        FROM std_bill_schedules
         """
     )
 
@@ -808,20 +931,21 @@ def _link_account_transfers(connection: DuckDBPyConnection) -> None:
 
 def _insert_card_payments(connection: DuckDBPyConnection, as_of: str, history_start: str) -> None:
     connection.execute(
-        f"""
+        """
         CREATE OR REPLACE TEMP TABLE std_card_months AS
         WITH months AS (
             SELECT
                 a.account_id,
                 s.funding_account_id,
-                a.open_date,
+                s.first_day,
+                s.last_day,
                 CAST(
-                    date_trunc('month', GREATEST(a.open_date, {history_start}))
+                    date_trunc('month', s.first_day)
                     + INTERVAL (m.month_no - 1) MONTH
                     AS DATE
                 ) AS month_start,
                 CAST(
-                    date_trunc('month', GREATEST(a.open_date, {history_start}))
+                    date_trunc('month', s.first_day)
                     + INTERVAL (m.month_no) MONTH - INTERVAL 1 DAY
                     AS DATE
                 ) AS month_end
@@ -831,8 +955,8 @@ def _insert_card_payments(connection: DuckDBPyConnection, as_of: str, history_st
                 1,
                 date_diff(
                     'month',
-                    date_trunc('month', GREATEST(a.open_date, {history_start})),
-                    date_trunc('month', {as_of})
+                    date_trunc('month', s.first_day),
+                    date_trunc('month', s.last_day)
                 ) + 1
             ) AS m(month_no)
             WHERE a.product_id IN ('PROD-CC-01', 'PROD-CC-02')
@@ -851,7 +975,7 @@ def _insert_card_payments(connection: DuckDBPyConnection, as_of: str, history_st
             m.account_id,
             m.funding_account_id,
             m.month_start,
-            LEAST({as_of}, m.month_end) AS payment_date,
+            LEAST(m.last_day, m.month_end) AS payment_date,
             s.limit_cents,
             COALESCE(p.purchase_total, 0) AS purchase_total,
             SUM(COALESCE(p.purchase_total, 0)) OVER (
@@ -966,6 +1090,89 @@ def _insert_card_payments(connection: DuckDBPyConnection, as_of: str, history_st
             NULL, 'INTERNAL', 'CARD_PAYMENT', NULL, NULL, NULL,
             'E2E-' || cp.payment_id, NULL, NULL, NULL
         FROM std_card_payments cp
+        """
+    )
+
+
+def _insert_exception_payments(connection: DuckDBPyConnection, seed: int, as_of: str) -> None:
+    connection.execute(
+        f"""
+        INSERT INTO payment (
+            payment_id, initiator_party_id, from_account_id, to_account_id, payee_id,
+            counterparty_name, mandate_id, schedule_id, schedule_leg_number,
+            hardship_arrangement_id, payment_type, amount_cents, currency, channel,
+            status, scheduled_date, executed_at, completed_at, reference,
+            failure_code, failure_reason
+        )
+        WITH selected AS (
+            SELECT
+                p.account_id,
+                p.party_id,
+                p.payee_name,
+                {_seed_hash_sql(seed, "'payment-exception'", "p.account_id")} AS h,
+                {_seed_hash_sql(seed, "'payment-exception-status'", "p.account_id")} AS e
+            FROM std_payee_seed p
+            JOIN std_account_state s ON s.account_id = p.account_id
+            WHERE s.status = 'OPEN'
+              AND {_seed_hash_sql(seed, "'payment-exception-select'", "p.account_id")} % 10 = 0
+        ),
+        resolved AS (
+            SELECT
+                *,
+                CASE
+                    WHEN CAST(e % 20 AS INTEGER) < 10 THEN 'FAILED'
+                    WHEN CAST(e % 20 AS INTEGER) < 14 THEN 'CANCELLED'
+                    WHEN CAST(e % 20 AS INTEGER) < 17 THEN 'SCHEDULED'
+                    WHEN CAST(e % 20 AS INTEGER) < 19 THEN 'PROCESSING'
+                    ELSE 'REVERSED'
+                END AS payment_status
+            FROM selected
+        ),
+        dated AS (
+            SELECT
+                *,
+                CASE
+                    WHEN payment_status IN ('SCHEDULED', 'PROCESSING')
+                        THEN {as_of} + CAST(1 + h % 14 AS INTEGER)
+                    ELSE {as_of} - CAST(h % 20 AS INTEGER)
+                END AS scheduled_date
+            FROM resolved
+        )
+        SELECT
+            'SPAY-EXC-' || account_id,
+            party_id,
+            account_id,
+            NULL,
+            'PAYEE-' || account_id,
+            NULL,
+            'MAND-' || account_id,
+            NULL, NULL, NULL,
+            CASE WHEN CAST(e % 4 AS INTEGER) = 0 THEN 'BPAY' ELSE 'DIRECT_DEBIT' END,
+            CAST(5000 + h % 45000 AS BIGINT),
+            'AUD',
+            CASE WHEN CAST(e % 4 AS INTEGER) = 0 THEN 'BPAY' ELSE 'DIRECT_DEBIT' END,
+            payment_status,
+            scheduled_date,
+            CASE
+                WHEN payment_status IN ('FAILED', 'REVERSED')
+                    THEN CAST(scheduled_date AS TIMESTAMP) + INTERVAL 12 HOUR
+                ELSE NULL
+            END,
+            NULL,
+            'PAYREF-EXC-' || account_id,
+            CASE
+                WHEN payment_status = 'FAILED' THEN 'INSUFFICIENT_FUNDS'
+                WHEN payment_status = 'CANCELLED' THEN 'CANCELLED_BY_CUSTOMER'
+                WHEN payment_status = 'REVERSED' THEN 'REVERSED'
+                ELSE NULL
+            END,
+            CASE
+                WHEN payment_status = 'FAILED' THEN 'Insufficient funds'
+                WHEN payment_status = 'CANCELLED' THEN 'Cancelled by customer'
+                WHEN payment_status = 'REVERSED' THEN 'Payment reversed'
+                ELSE NULL
+            END
+        FROM dated
         """
     )
 
@@ -1235,8 +1442,10 @@ def _insert_pending_transactions(connection: DuckDBPyConnection, seed: int, as_o
                     {as_of} - CAST({pending_day_hash} % 3 AS INTEGER) AS DATE
                 ) AS posting_date
             FROM account a
+            JOIN std_account_state s ON s.account_id = a.account_id
             CROSS JOIN generate_series(1, 2) AS n(n)
             WHERE a.product_id IN ('PROD-CC-01', 'PROD-CC-02')
+              AND s.status IN ('OPEN', 'SUSPENDED')
         )
         SELECT
             'STXN-' || p.account_id || '-PEND-' || CAST(p.n AS VARCHAR),
@@ -1264,9 +1473,49 @@ def _insert_pending_transactions(connection: DuckDBPyConnection, seed: int, as_o
     )
 
 
-def _insert_balances(connection: DuckDBPyConnection, as_of: str) -> None:
+def _insert_cancelled_transactions(connection: DuckDBPyConnection, seed: int, as_of: str) -> None:
+    cancelled_hash = _seed_hash_sql(seed, "'cancelled'", "a.account_id")
     connection.execute(
         f"""
+        INSERT INTO transaction (
+            transaction_id, account_id, type_code, status, amount_cents, currency,
+            description, reference, posting_date, value_date, execution_at,
+            merchant_id, payee_id, counterparty_account_id, card_id, payment_id,
+            instalment_plan_id, channel, category_code, fee_id, biller_code, crn,
+            end_to_end_id, purpose_code, npp_service, reversal_of_transaction_id
+        )
+        SELECT
+            'STXN-' || a.account_id || '-CANC',
+            a.account_id,
+            'CARD_PURCHASE',
+            'CANCELLED',
+            -(1000 + CAST({cancelled_hash} % 15000 AS BIGINT)),
+            'AUD',
+            'Cancelled card purchase',
+            'CANC-' || a.account_id,
+            LEAST(s.last_day, GREATEST(s.first_day, {as_of} - CAST({cancelled_hash} % 30 AS INTEGER))),
+            LEAST(s.last_day, GREATEST(s.first_day, {as_of} - CAST({cancelled_hash} % 30 AS INTEGER))),
+            NULL,
+            'MER-' || LPAD(
+                CAST(1 + CAST({_seed_hash_sql(seed, "'cancelled-merchant'", "a.account_id")} % 25 AS INTEGER)
+                    AS VARCHAR),
+                4, '0'
+            ),
+            NULL, NULL, c.card_id, NULL, NULL,
+            'CARD', 'CARD_PURCHASE', NULL, NULL, NULL, NULL, NULL, NULL, NULL
+        FROM account a
+        JOIN std_account_state s ON s.account_id = a.account_id
+        LEFT JOIN card c ON c.account_id = a.account_id AND c.card_type = 'CREDIT'
+        WHERE a.product_id IN ('PROD-CC-01', 'PROD-CC-02')
+          AND s.status IN ('OPEN', 'SUSPENDED')
+          AND {cancelled_hash} % 20 = 0
+        """
+    )
+
+
+def _insert_balances(connection: DuckDBPyConnection, as_of: str) -> None:
+    connection.execute(
+        """
         INSERT INTO account_balance_daily (
             account_id, balance_date, opening_balance_cents, closing_balance_cents,
             available_balance_cents, credit_limit_cents, redraw_available_cents,
@@ -1281,7 +1530,7 @@ def _insert_balances(connection: DuckDBPyConnection, as_of: str) -> None:
                 s.limit_cents,
                 CAST(gs AS DATE) AS balance_date
             FROM std_account_state s
-            CROSS JOIN generate_series(s.first_day, {as_of}, INTERVAL 1 DAY) AS t(gs)
+            CROSS JOIN generate_series(s.first_day, s.last_day, INTERVAL 1 DAY) AS t(gs)
         ),
         posted AS (
             SELECT account_id, posting_date, SUM(amount_cents) AS net
@@ -1383,7 +1632,11 @@ def _insert_monthly_balances(connection: DuckDBPyConnection, as_of: str) -> None
             SELECT
                 d.account_id,
                 CAST(date_trunc('month', d.balance_date) AS DATE) AS month_start,
-                LEAST({as_of}, CAST(last_day(MIN(d.balance_date)) AS DATE)) AS month_end_date,
+                LEAST(
+                    {as_of},
+                    CAST(last_day(MIN(d.balance_date)) AS DATE),
+                    MAX(d.balance_date)
+                ) AS month_end_date,
                 ARG_MAX(d.closing_balance_cents, d.balance_date) AS closing_balance_cents,
                 CAST(ROUND(AVG(d.closing_balance_cents)) AS BIGINT) AS average_daily_balance_cents,
                 ARG_MAX(d.days_past_due, d.balance_date) AS days_past_due,

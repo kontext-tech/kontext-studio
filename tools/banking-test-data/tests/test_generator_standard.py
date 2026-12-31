@@ -80,6 +80,109 @@ def test_standard_path_populates_core_activity_and_auxiliary_tables() -> None:
         for row in connection.execute("SELECT DISTINCT status FROM transaction_dispute").fetchall()
     }
     assert {"OPEN", "CLOSED"} <= dispute_statuses
+
+    def values(sql: str) -> set[str]:
+        return {str(row[0]) for row in connection.execute(sql).fetchall()}
+
+    assert values("SELECT DISTINCT status FROM party") >= {"ACTIVE", "INACTIVE"}
+    assert values("SELECT DISTINCT status FROM customer") >= {
+        "ACTIVE",
+        "DORMANT",
+        "CLOSED",
+    }
+    assert values("SELECT DISTINCT status FROM account") == {
+        "OPEN",
+        "CLOSED",
+        "SUSPENDED",
+        "PENDING",
+    }
+    assert len(values("SELECT DISTINCT status FROM card")) >= 2
+    assert values("SELECT DISTINCT status FROM payment") >= {
+        "COMPLETED",
+        "FAILED",
+        "SCHEDULED",
+    }
+    scheduled_statuses = values("SELECT DISTINCT status FROM scheduled_payment")
+    assert {"ACTIVE", "COMPLETED"} <= scheduled_statuses
+    assert len(scheduled_statuses) >= 3
+    assert values("SELECT DISTINCT recurrence_type FROM scheduled_payment") == {
+        "WEEKLY",
+        "FORTNIGHTLY",
+        "MONTHLY",
+        "QUARTERLY",
+        "ANNUALLY",
+    }
+    assert values("SELECT DISTINCT status FROM direct_debit_mandate") == {
+        "ACTIVE",
+        "CANCELLED",
+    }
+    assert values("SELECT DISTINCT status FROM payee") == {"ACTIVE", "INACTIVE"}
+    assert values("SELECT DISTINCT contact_type FROM party_contact") == {
+        "MOBILE",
+        "PHONE",
+        "EMAIL",
+    }
+    assert values("SELECT DISTINCT premium_frequency FROM insurance_policy") == {
+        "MONTHLY",
+        "QUARTERLY",
+        "ANNUALLY",
+    }
+    assert values("SELECT DISTINCT status FROM transaction") >= {"POSTED", "PENDING"}
+    assert (
+        connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM transaction t
+            JOIN account a USING (account_id)
+            WHERE a.status = 'CLOSED'
+              AND a.close_date IS NOT NULL
+              AND t.posting_date > a.close_date
+            """
+        ).fetchone()[0]
+        == 0
+    )
+    assert (
+        connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM account_balance_daily b
+            JOIN account a USING (account_id)
+            WHERE a.status = 'CLOSED'
+              AND a.close_date IS NOT NULL
+              AND b.balance_date > a.close_date
+            """
+        ).fetchone()[0]
+        == 0
+    )
+    assert (
+        connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM account_balance_monthly m
+            JOIN account a USING (account_id)
+            WHERE a.status = 'CLOSED'
+              AND a.close_date IS NOT NULL
+              AND m.month_end_date > a.close_date
+            """
+        ).fetchone()[0]
+        == 0
+    )
+    assert (
+        connection.execute(
+            """
+            SELECT (
+                SELECT COUNT(*)
+                FROM transaction t JOIN account a USING (account_id)
+                WHERE a.status = 'PENDING'
+            ) + (
+                SELECT COUNT(*)
+                FROM account_balance_daily b JOIN account a USING (account_id)
+                WHERE a.status = 'PENDING'
+            )
+            """
+        ).fetchone()[0]
+        == 0
+    )
     assert summary["profile"] == "standard"
 
 

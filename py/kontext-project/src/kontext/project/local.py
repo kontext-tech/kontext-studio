@@ -249,6 +249,29 @@ def write_local_project_configuration(project_id: str, configuration: ProjectCon
         return False
 
 
+def ensure_local_project_configuration(project_id: str) -> ProjectConfiguration:
+    """Ensure a local project has a persisted configuration file."""
+    ensure_lake_dirs(project_id)
+    file_payload = read_local_project_configuration_payload(project_id)
+    parsed_file_config = _parse_local_project_configuration(file_payload)
+    if parsed_file_config is not None:
+        return parsed_file_config
+    raw_db_configuration = None
+    try:
+        with get_sync_db_session() as session:
+            raw_db_configuration = session.execute(
+                select(Project.configuration).where(Project.id == UUID(project_id))
+            ).scalar_one_or_none()
+    except Exception as exc:
+        logger.warning("Could not read project configuration for %s: %s", project_id, exc)
+    configuration = (
+        _parse_local_project_configuration(raw_db_configuration)
+        or get_default_local_project_configuration()
+    )
+    write_local_project_configuration(project_id, configuration)
+    return configuration
+
+
 def resolve_local_project_configuration(
     project_id: str, raw_db_configuration: object = None
 ) -> ProjectConfiguration | None:
@@ -314,8 +337,11 @@ def migrate_local_project_configurations_to_lake() -> None:
                     continue
             parsed = _parse_local_project_configuration(row.configuration)
             if parsed is None:
-                continue
-            if write_local_project_configuration(project_id, parsed):
+                parsed = get_default_local_project_configuration()
+            if (
+                write_local_project_configuration(project_id, parsed)
+                and row.configuration is not None
+            ):
                 row.configuration = None
                 changed = True
         if changed:
