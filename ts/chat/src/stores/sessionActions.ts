@@ -204,6 +204,7 @@ export function createSessionActions(ctx: StoreContext): SessionActions {
                   messages,
                   artifacts,
                   artifactRuntimeById: {},
+                  toolCallDurations: {},
                   isMessagesLoading: false,
                   error: null
                });
@@ -250,6 +251,7 @@ export function createSessionActions(ctx: StoreContext): SessionActions {
                      messages: [],
                      artifacts: [],
                      artifactRuntimeById: {},
+                     toolCallDurations: {},
                      isMessagesLoading: false
                   });
                } else {

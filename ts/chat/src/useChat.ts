@@ -25,8 +25,10 @@ import {
    useChatSessionStore,
    useChatSessionStoreApi
 } from "./stores/chatSessionStore";
-import type { ChatMessage } from "./types/chat";
-import { type PythonExecutionApprovalDecision } from "./hooks/usePythonExecutionApprovalModal";
+import type {
+   ChatMessage,
+   PythonExecutionApprovalDecision
+} from "./types/chat";
 
 function isChatAvailable(project: ProjectModel): boolean {
    const featureEnabled =

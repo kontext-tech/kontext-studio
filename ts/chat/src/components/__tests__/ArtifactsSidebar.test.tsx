@@ -36,6 +36,8 @@ jest.mock("@kontext-tech/icons", () => {
 
    return {
       CloseOutlined: () => React.createElement(Icon, { name: "close-icon" }),
+      DownOutlined: () => React.createElement(Icon, { name: "down-icon" }),
+      RightOutlined: () => React.createElement(Icon, { name: "right-icon" }),
       PanelLeftCloseOutlined: () =>
          React.createElement(Icon, { name: "panel-close-icon" }),
       FileChartLineOutlined: () =>
@@ -80,65 +82,22 @@ jest.mock("antd", () => {
    const Flex = ({ children }: { children: React.ReactNode }) =>
       React.createElement("div", null, children);
 
-   const Tabs = ({
-      items,
-      activeKey,
-      onChange
-   }: {
-      items: Array<{
-         key: string;
-         label: React.ReactNode;
-         children: React.ReactNode;
-      }>;
-      activeKey?: string;
-      onChange?: (key: string) => void;
-   }) => {
-      const current =
-         items.find((item) => item.key === activeKey) ?? items[0] ?? null;
-
-      return React.createElement(
-         "div",
-         null,
-         React.createElement(
-            "div",
-            null,
-            items.map((item) =>
-               React.createElement(
-                  "div",
-                  { key: item.key },
-                  React.createElement(
-                     "button",
-                     {
-                        "type": "button",
-                        "data-testid": `tab-trigger-${item.key}`,
-                        "onClick": () => onChange?.(item.key)
-                     },
-                     `Open ${item.key}`
-                  ),
-                  item.label
-               )
-            )
-         ),
-         React.createElement(
-            "div",
-            { "data-testid": "active-tab-panel" },
-            current?.children
-         )
-      );
-   };
-
    return {
       Button,
       Card,
       Flex,
-      Tabs,
       theme: {
          useToken: () => ({
             token: {
+               colorText: "#000",
                colorTextSecondary: "#666",
                colorFillSecondary: "#f5f5f5",
                colorFillTertiary: "#fafafa",
-               colorBorderSecondary: "#d9d9d9"
+               colorBorderSecondary: "#d9d9d9",
+               borderRadiusSM: 4,
+               fontSize: 14,
+               fontSizeSM: 12,
+               paddingXS: 8
             }
          })
       },
@@ -203,7 +162,7 @@ describe("ArtifactsSidebar", () => {
 
       expect(screen.getByText("content-artifact-1")).toBeInTheDocument();
 
-      fireEvent.click(screen.getByTestId("tab-trigger-artifact-2"));
+      fireEvent.click(screen.getByTitle("Chart"));
 
       expect(useChatSessionStore.getState().activeArtifactId).toBe(
          "artifact-2"
@@ -211,7 +170,41 @@ describe("ArtifactsSidebar", () => {
       expect(screen.getByText("content-artifact-2")).toBeInTheDocument();
    });
 
-   it("updates the tab title without renaming the chat session", async () => {
+   it("groups artifacts by type and lets groups collapse", () => {
+      const artifacts = [
+         makeArtifact("chart-1", ArtifactType.Chart, "Revenue"),
+         makeArtifact("chart-2", ArtifactType.Chart, "Monthly revenue"),
+         makeArtifact("table-1", ArtifactType.DataTable, "Orders"),
+         makeArtifact("table-2", ArtifactType.DataTable, "Customers"),
+         makeArtifact("table-3", ArtifactType.DataTable, "Invoices")
+      ];
+
+      render(
+         <ArtifactsSidebar
+            artifacts={artifacts}
+            renderArtifactContent={() => <div>content</div>}
+         />
+      );
+
+      expect(
+         screen.getByRole("button", { name: /Chart 2/i })
+      ).toBeInTheDocument();
+      expect(
+         screen.getByRole("button", { name: /Data Table 3/i })
+      ).toBeInTheDocument();
+      expect(screen.getByTitle("Orders")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: /Data Table 3/i }));
+
+      expect(screen.queryByTitle("Orders")).toBeNull();
+      expect(screen.getByTitle("Revenue")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: /Data Table 3/i }));
+
+      expect(screen.getByTitle("Orders")).toBeInTheDocument();
+   });
+
+   it("updates the shown title without renaming the chat session", async () => {
       useChatSessionStore.setState({
          chatSession: {
             id: "session-1",
@@ -243,7 +236,7 @@ describe("ArtifactsSidebar", () => {
       );
    });
 
-   it("calls onRemoveArtifact for the matching tab", () => {
+   it("calls onRemoveArtifact for the matching artifact", () => {
       const onRemoveArtifact = jest.fn();
 
       render(
@@ -256,7 +249,7 @@ describe("ArtifactsSidebar", () => {
          />
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "icon-button" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove from chat" }));
 
       expect(onRemoveArtifact).toHaveBeenCalledWith("artifact-1");
    });

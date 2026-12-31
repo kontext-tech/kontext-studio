@@ -3,12 +3,9 @@ import { Checkbox, Flex, theme, Typography } from "antd";
 import { useTranslation } from "@kontext-tech/i18n";
 import { useUiApp } from "@kontext-tech/ui";
 import React from "react";
+import type { PythonExecutionApprovalDecision } from "../types/chat";
 
-export interface PythonExecutionApprovalDecision {
-   approved: boolean;
-   reason?: string;
-   autoApproveFutureRuns?: boolean;
-}
+export type { PythonExecutionApprovalDecision } from "../types/chat";
 
 const { useToken } = theme;
 

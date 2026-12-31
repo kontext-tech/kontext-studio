@@ -6,6 +6,7 @@ import type {
    ChatMessage,
    ChatSessionModel,
    PaginatedChatSessionResponse,
+   PendingPythonExecutionRequest,
    PythonExecutionApprovalMode,
    ProjectModel,
    SimpleRunEvent,
@@ -24,6 +25,12 @@ import { appendHistory, navigateHistory } from "./messageHistory";
 import type { StoreContext } from "./storeContextTypes";
 import { createSessionActions } from "./sessionActions";
 import { createSendMessage } from "./sendMessage";
+import {
+   isToolCallSegment,
+   type PendingPythonApproval,
+   type PythonExecutionApprovalDecision
+} from "../types/chat";
+import { isExternalExecutionTool } from "../utils/toolNameUtils";
 
 export interface ChatSessionState {
    // State
@@ -48,6 +55,10 @@ export interface ChatSessionState {
    isMessagesLoading: boolean;
    // Whether to show only current user's sessions
    mySessionsOnly: boolean;
+   // Inline approval request awaiting a decision on a pending tool call
+   pendingPythonApproval: PendingPythonApproval | null;
+   // Client-measured execution time per tool call id, for the live session
+   toolCallDurations: Record<string, number>;
 
    // Configured chat service instance
    chatService: ChatSessionService | null;
@@ -61,6 +72,12 @@ export interface ChatSessionState {
    setChatSession: (session: ChatSessionModel | null) => void;
    clearActiveSession: () => void;
    setModelSelectionId: (modelSelectionId: string | undefined) => void;
+   requestPythonExecutionApproval: (
+      request: PendingPythonExecutionRequest
+   ) => Promise<PythonExecutionApprovalDecision>;
+   resolvePythonExecutionApproval: (
+      decision: PythonExecutionApprovalDecision
+   ) => void;
 
    // Chat service management
    /**
@@ -153,6 +170,8 @@ const initialState = {
    mySessionsOnly: false,
    modelSelectionId: undefined,
    projectId: undefined,
+   pendingPythonApproval: null as PendingPythonApproval | null,
+   toolCallDurations: {} as Record<string, number>,
    chatService: null as ChatSessionService | null
 };
 
@@ -166,7 +185,8 @@ const clearedBlocks = () => ({
    messages: [],
    artifacts: [],
    artifactRuntimeById: {},
-   activeArtifactId: null
+   activeArtifactId: null,
+   toolCallDurations: {}
 });
 
 const clearedHistory = () => ({
@@ -188,6 +208,62 @@ export function createChatSessionStore(): ChatSessionStoreApi {
       devtools(
          (set, get) => {
             const chatServiceContainer = new ServiceContainer();
+
+            const cancelPendingPythonApproval = () => {
+               const pending = get().pendingPythonApproval;
+               if (!pending) {
+                  return;
+               }
+               set({ pendingPythonApproval: null });
+               pending.resolve({ approved: false });
+            };
+
+            const findApprovalSegmentToolCallId = (
+               request: PendingPythonExecutionRequest
+            ): string => {
+               const messages = get().messages;
+               if (request.toolCallId) {
+                  for (const message of messages) {
+                     for (const segment of message.segments) {
+                        if (
+                           isToolCallSegment(segment) &&
+                           segment.toolCallId === request.toolCallId
+                        ) {
+                           return segment.toolCallId;
+                        }
+                     }
+                  }
+               }
+
+               // Fallback for pause payloads that omit the tool call id: attach
+               // to the most recent started external-execution call.
+               for (
+                  let messageIndex = messages.length - 1;
+                  messageIndex >= 0;
+                  messageIndex -= 1
+               ) {
+                  const { segments } = messages[messageIndex];
+                  for (
+                     let segmentIndex = segments.length - 1;
+                     segmentIndex >= 0;
+                     segmentIndex -= 1
+                  ) {
+                     const segment = segments[segmentIndex];
+                     if (
+                        isToolCallSegment(segment) &&
+                        segment.status === "started" &&
+                        segment.toolCallId &&
+                        isExternalExecutionTool(segment.toolName) &&
+                        (!request.toolName ||
+                           segment.toolName === request.toolName)
+                     ) {
+                        return segment.toolCallId;
+                     }
+                  }
+               }
+
+               return request.toolCallId ?? "";
+            };
 
             // Shared store context handed to the extracted action factories.
             const ctx: StoreContext = {
@@ -217,7 +293,8 @@ export function createChatSessionStore(): ChatSessionStoreApi {
                         msg.id === messageId ? { ...msg, ...updates } : msg
                      )
                   })),
-               clearMessages: () =>
+               clearMessages: () => {
+                  cancelPendingPythonApproval();
                   set(() => ({
                      ...clearedBlocks(),
                      isLoading: false,
@@ -225,12 +302,34 @@ export function createChatSessionStore(): ChatSessionStoreApi {
                      error: null,
                      isSidebarOpen: false
                      // Keep chatSession and the typed-input history.
-                  })),
+                  }));
+               },
                setLoading: (loading) => set({ isLoading: loading }),
                setError: (error) => set({ error }),
                setChatSession: (chatSession) => set({ chatSession }),
                setModelSelectionId: (modelSelectionId) =>
                   set({ modelSelectionId }),
+
+               requestPythonExecutionApproval: (request) =>
+                  new Promise<PythonExecutionApprovalDecision>((resolve) => {
+                     cancelPendingPythonApproval();
+                     set({
+                        pendingPythonApproval: {
+                           request,
+                           segmentToolCallId:
+                              findApprovalSegmentToolCallId(request),
+                           resolve
+                        }
+                     });
+                  }),
+               resolvePythonExecutionApproval: (decision) => {
+                  const pending = get().pendingPythonApproval;
+                  if (!pending) {
+                     return;
+                  }
+                  set({ pendingPythonApproval: null });
+                  pending.resolve(decision);
+               },
 
                // Chat service management
                initializeChatService: (project, authContext, errorHandler) => {
@@ -290,15 +389,22 @@ export function createChatSessionStore(): ChatSessionStoreApi {
                // Session management (delegated to sessionActions factory)
                createChatSession: sessionActions.createChatSession,
                updateChatSession: sessionActions.updateChatSession,
-               loadChatSession: sessionActions.loadChatSession,
-               deleteChatSession: sessionActions.deleteChatSession,
+               loadChatSession: async (sessionId) => {
+                  cancelPendingPythonApproval();
+                  return sessionActions.loadChatSession(sessionId);
+               },
+               deleteChatSession: async (sessionId) => {
+                  cancelPendingPythonApproval();
+                  return sessionActions.deleteChatSession(sessionId);
+               },
                setPythonExecutionApprovalMode:
                   sessionActions.setPythonExecutionApprovalMode,
 
                // Message sending
                sendMessage,
 
-               reset: () =>
+               reset: () => {
+                  cancelPendingPythonApproval();
                   set(() => ({
                      ...initialState,
                      ...clearedBlocks(),
@@ -306,11 +412,13 @@ export function createChatSessionStore(): ChatSessionStoreApi {
                      recentSessions: []
                      // Always fresh instances so no later mutation can leak
                      // into the shared initial snapshot.
-                  })),
+                  }));
+               },
 
                fetchRecentSessions: sessionActions.fetchRecentSessions,
                getFilteredChatSessions: sessionActions.getFilteredChatSessions,
                clearActiveSession: () => {
+                  cancelPendingPythonApproval();
                   set((state) => ({
                      chatSession: null,
                      ...clearedBlocks(),

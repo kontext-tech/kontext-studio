@@ -1,11 +1,16 @@
-import { CloseOutlined, PanelLeftCloseOutlined } from "@kontext-tech/icons";
+import {
+   CloseOutlined,
+   DownOutlined,
+   PanelLeftCloseOutlined,
+   RightOutlined
+} from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
 import type { Artifact } from "@kontext-tech/schema";
 import { ArtifactType } from "@kontext-tech/schema";
-import { Button, Card, Flex, Tabs, Typography, theme } from "antd";
+import { Button, Card, Flex, Typography, theme } from "antd";
 import React from "react";
 import { useChatSessionStore } from "../stores/chatSessionStore";
-import ArtifactTypeIcon from "./ArtifactTypeIcon";
+import ArtifactTypeIcon, { getArtifactTypeLabelKey } from "./ArtifactTypeIcon";
 
 const { Text } = Typography;
 
@@ -23,6 +28,13 @@ export interface ArtifactsSidebarProps {
    ) => React.ReactNode;
 }
 
+const GROUP_ORDER: ArtifactType[] = [
+   ArtifactType.Notebook,
+   ArtifactType.Chart,
+   ArtifactType.DataTable,
+   ArtifactType.Image
+];
+
 const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
    artifacts,
    onClose,
@@ -31,24 +43,12 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
 }) => {
    const { token } = theme.useToken();
    const { t } = useTranslation("chat");
-   const [tabTitles, setTabTitles] = React.useState<Record<string, string>>({});
-   const getArtifactTypeLabel = React.useCallback(
-      (type: string) => {
-         switch (type) {
-            case ArtifactType.DataTable:
-               return t("artifacts.dataTable");
-            case ArtifactType.Notebook:
-               return t("artifacts.notebook");
-            case ArtifactType.Chart:
-               return t("artifacts.chart");
-            case ArtifactType.Image:
-               return t("artifacts.image");
-            default:
-               return t("artifacts.artifact");
-         }
-      },
-      [t]
-   );
+   const [titleOverrides, setTitleOverrides] = React.useState<
+      Record<string, string>
+   >({});
+   const [collapsedGroups, setCollapsedGroups] = React.useState<
+      Record<string, boolean>
+   >({});
    const activeArtifactId = useChatSessionStore(
       (state) => state.activeArtifactId
    );
@@ -57,104 +57,57 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
    );
    const chromeRowHeight = "var(--app-chrome-row-height, 56px)";
 
+   const activeArtifact =
+      artifacts.find((artifact) => artifact.artifactId === activeArtifactId) ??
+      artifacts[0] ??
+      null;
+   const effectiveActiveId = activeArtifact?.artifactId ?? null;
+
    React.useEffect(() => {
-      if (artifacts.length > 0 && !activeArtifactId) {
-         setActiveArtifact(artifacts[0].artifactId);
+      if (activeArtifact && activeArtifactId !== activeArtifact.artifactId) {
+         setActiveArtifact(activeArtifact.artifactId);
       }
-   }, [artifacts, activeArtifactId, setActiveArtifact]);
+   }, [activeArtifact, activeArtifactId, setActiveArtifact]);
 
-   const visibleTabTitles = React.useMemo(() => {
-      const currentArtifactIds = new Set(
-         artifacts.map((artifact) => artifact.artifactId)
-      );
+   const groups = React.useMemo(() => {
+      const byType = new Map<string, Artifact[]>();
+      for (const artifact of artifacts) {
+         const type = artifact.artifactType || "Artifact";
+         const items = byType.get(type);
+         if (items) {
+            items.push(artifact);
+         } else {
+            byType.set(type, [artifact]);
+         }
+      }
+      const ordered: Array<{ type: string; items: Artifact[] }> = [];
+      for (const type of GROUP_ORDER) {
+         const items = byType.get(type);
+         if (items) {
+            ordered.push({ type, items });
+            byType.delete(type);
+         }
+      }
+      for (const [type, items] of byType) {
+         ordered.push({ type, items });
+      }
+      return ordered;
+   }, [artifacts]);
 
-      return Object.fromEntries(
-         Object.entries(tabTitles).filter(([artifactId]) =>
-            currentArtifactIds.has(artifactId)
-         )
-      );
-   }, [artifacts, tabTitles]);
+   const getTitle = (artifact: Artifact): string =>
+      titleOverrides[artifact.artifactId] ||
+      artifact.title ||
+      t(getArtifactTypeLabelKey(artifact.artifactType));
 
-   const updateTabTitle = React.useCallback(
+   const updateTitle = React.useCallback(
       (artifactId: string, title: string) => {
-         setTabTitles((prev) => {
-            if (prev[artifactId] === title) {
-               return prev;
-            }
-
-            return { ...prev, [artifactId]: title };
-         });
+         setTitleOverrides((previous) =>
+            previous[artifactId] === title
+               ? previous
+               : { ...previous, [artifactId]: title }
+         );
       },
       []
-   );
-
-   const tabItems = React.useMemo(
-      () =>
-         artifacts.map((artifact) => ({
-            key: artifact.artifactId,
-            label: (
-               <Flex
-                  align="center"
-                  style={{
-                     paddingLeft: 8,
-                     minHeight: chromeRowHeight,
-                     gap: "var(--kontext-artifact-tab-gap, 0px)"
-                  }}
-               >
-                  <ArtifactTypeIcon
-                     type={artifact.artifactType as ArtifactType}
-                  />
-                  <span
-                     style={{
-                        maxWidth: "200px",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap"
-                     }}
-                  >
-                     {visibleTabTitles[artifact.artifactId] ||
-                        artifact.title ||
-                        getArtifactTypeLabel(artifact.artifactType)}
-                  </span>
-                  {onRemoveArtifact && (
-                     <Button
-                        type="text"
-                        size="small"
-                        icon={<CloseOutlined />}
-                        onClick={(event) => {
-                           event.stopPropagation();
-                           onRemoveArtifact(artifact.artifactId);
-                        }}
-                        style={{ marginLeft: "auto" }}
-                     />
-                  )}
-               </Flex>
-            ),
-            children: (
-               <div
-                  style={{
-                     height: "100%",
-                     overflow: "hidden",
-                     display: "flex",
-                     flexDirection: "column"
-                  }}
-               >
-                  {renderArtifactContent({
-                     artifact,
-                     onTitleChange: (title) =>
-                        updateTabTitle(artifact.artifactId, title)
-                  })}
-               </div>
-            )
-         })),
-      [
-         artifacts,
-         getArtifactTypeLabel,
-         onRemoveArtifact,
-         renderArtifactContent,
-         updateTabTitle,
-         visibleTabTitles
-      ]
    );
 
    return (
@@ -165,27 +118,34 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
             overflow: "hidden"
          }}
       >
-         {onClose && (
-            <Flex
-               align="center"
-               justify="flex-start"
-               style={{
-                  minHeight: chromeRowHeight,
-                  padding: "0 8px",
-                  flexShrink: 0
-               }}
-            >
+         <Flex
+            align="center"
+            gap={8}
+            style={{
+               minHeight: chromeRowHeight,
+               padding: `0 ${token.paddingXS}px`,
+               borderBottom: `1px solid ${token.colorBorderSecondary}`,
+               flexShrink: 0
+            }}
+         >
+            {onClose && (
                <Button
                   type="text"
                   icon={<PanelLeftCloseOutlined />}
                   onClick={onClose}
                   size="small"
                />
-            </Flex>
-         )}
+            )}
+            <Text strong style={{ fontSize: token.fontSize }}>
+               {t("artifacts.panelTitle")}
+            </Text>
+            <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+               {artifacts.length}
+            </Text>
+         </Flex>
 
          {artifacts.length === 0 ? (
-            <div style={{ padding: "8px", flexShrink: 0 }}>
+            <div style={{ padding: 12, flexShrink: 0 }}>
                <Card size="small">
                   <Text type="secondary" style={{ textAlign: "center" }}>
                      {t("artifacts.empty")}
@@ -193,56 +153,162 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
                </Card>
             </div>
          ) : (
-            <Tabs
-               type="line"
-               size="small"
-               items={tabItems}
-               activeKey={activeArtifactId || undefined}
-               onChange={setActiveArtifact}
-               destroyOnHidden={true}
-               more={{
-                  popupRender: (menu) => (
-                     <div
-                        style={
-                           {
-                              "--kontext-artifact-tab-gap": "6px"
-                           } as React.CSSProperties
-                        }
-                     >
-                        {menu}
-                     </div>
-                  )
-               }}
-               style={{
-                  flex: 1,
-                  display: "flex",
-                  flexDirection: "column",
-                  minHeight: 0,
-                  overflow: "hidden"
-               }}
-               tabBarStyle={{
-                  margin: 0,
-                  flexShrink: 0,
-                  minHeight: chromeRowHeight,
-                  paddingLeft: token.paddingXS,
-                  paddingRight: token.paddingXS
-               }}
-               styles={{
-                  header: {
-                     margin: 0,
-                     minHeight: chromeRowHeight
-                  },
-                  item: {
-                     paddingTop: 0,
-                     paddingBottom: 0,
-                     minHeight: chromeRowHeight,
+            <Flex style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+               <div
+                  style={{
+                     width: 240,
+                     flexShrink: 0,
+                     borderRight: `1px solid ${token.colorBorderSecondary}`,
+                     overflowY: "auto",
+                     padding: "6px 4px"
+                  }}
+               >
+                  {groups.map(({ type, items }) => {
+                     const collapsed = Boolean(collapsedGroups[type]);
+                     const typeLabel = t(getArtifactTypeLabelKey(type));
+                     return (
+                        <div key={type} style={{ marginBottom: 6 }}>
+                           <button
+                              type="button"
+                              aria-expanded={!collapsed}
+                              onClick={() =>
+                                 setCollapsedGroups((previous) => ({
+                                    ...previous,
+                                    [type]: !collapsed
+                                 }))
+                              }
+                              style={{
+                                 display: "flex",
+                                 alignItems: "center",
+                                 gap: 6,
+                                 width: "100%",
+                                 padding: "4px 6px",
+                                 border: "none",
+                                 background: "transparent",
+                                 cursor: "pointer",
+                                 color: token.colorTextSecondary,
+                                 fontSize: token.fontSizeSM
+                              }}
+                           >
+                              {collapsed ? (
+                                 <RightOutlined style={{ fontSize: "10px" }} />
+                              ) : (
+                                 <DownOutlined style={{ fontSize: "10px" }} />
+                              )}
+                              <span
+                                 style={{
+                                    flex: 1,
+                                    textAlign: "left",
+                                    fontWeight: 600
+                                 }}
+                              >
+                                 {typeLabel}
+                              </span>
+                              <span>{items.length}</span>
+                           </button>
+                           {!collapsed &&
+                              items.map((artifact) => {
+                                 const active =
+                                    artifact.artifactId === effectiveActiveId;
+                                 const title = getTitle(artifact);
+                                 return (
+                                    <div
+                                       key={artifact.artifactId}
+                                       style={{
+                                          display: "flex",
+                                          alignItems: "center",
+                                          borderRadius: token.borderRadiusSM,
+                                          backgroundColor: active
+                                             ? token.colorFillSecondary
+                                             : "transparent",
+                                          marginBottom: 2
+                                       }}
+                                    >
+                                       <button
+                                          type="button"
+                                          aria-current={
+                                             active ? "true" : undefined
+                                          }
+                                          onClick={() =>
+                                             setActiveArtifact(
+                                                artifact.artifactId
+                                             )
+                                          }
+                                          title={title}
+                                          style={{
+                                             display: "flex",
+                                             alignItems: "center",
+                                             gap: 8,
+                                             flex: 1,
+                                             minWidth: 0,
+                                             padding: "6px 8px",
+                                             border: "none",
+                                             background: "transparent",
+                                             cursor: "pointer",
+                                             textAlign: "left",
+                                             color: token.colorText,
+                                             fontSize: token.fontSizeSM
+                                          }}
+                                       >
+                                          <ArtifactTypeIcon
+                                             type={
+                                                artifact.artifactType as ArtifactType
+                                             }
+                                          />
+                                          <span
+                                             style={{
+                                                overflow: "hidden",
+                                                textOverflow: "ellipsis",
+                                                whiteSpace: "nowrap",
+                                                flex: 1
+                                             }}
+                                          >
+                                             {title}
+                                          </span>
+                                       </button>
+                                       {onRemoveArtifact && (
+                                          <Button
+                                             type="text"
+                                             size="small"
+                                             icon={<CloseOutlined />}
+                                             title={t("artifacts.remove")}
+                                             onClick={() =>
+                                                onRemoveArtifact(
+                                                   artifact.artifactId
+                                                )
+                                             }
+                                             style={{
+                                                marginRight: 2,
+                                                flexShrink: 0
+                                             }}
+                                          />
+                                       )}
+                                    </div>
+                                 );
+                              })}
+                        </div>
+                     );
+                  })}
+               </div>
+
+               <div
+                  style={{
+                     flex: 1,
+                     minWidth: 0,
+                     height: "100%",
+                     overflow: "hidden",
                      display: "flex",
-                     alignItems: "center"
-                  },
-                  body: { height: "100%" },
-                  content: { height: "100%" }
-               }}
-            />
+                     flexDirection: "column"
+                  }}
+               >
+                  {activeArtifact &&
+                     renderArtifactContent({
+                        artifact: activeArtifact,
+                        onTitleChange: (title) =>
+                           updateTitle(activeArtifact.artifactId, title)
+                     })}
+               </div>
+            </Flex>
          )}
       </Flex>
    );

@@ -2,7 +2,9 @@
 
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ChatToolCallSegment } from "../../types/chat";
+import type { Artifact } from "@kontext-tech/schema";
+import type { ChatMessageSegment, ChatToolCallSegment } from "../../types/chat";
+import type { PendingPythonApproval } from "../../types/chat";
 import ToolCallDisplay from "../ToolCallDisplay";
 
 jest.mock("@ant-design/x", () => {
@@ -28,7 +30,17 @@ jest.mock("@kontext-tech/icons", () => {
       LoadingOutlined: () =>
          React.createElement(StubIcon, { "data-testid": "loading-icon" }),
       RightOutlined: () =>
-         React.createElement(StubIcon, { "data-testid": "right-icon" })
+         React.createElement(StubIcon, { "data-testid": "right-icon" }),
+      FileChartLineOutlined: () =>
+         React.createElement(StubIcon, { "data-testid": "chart-icon" }),
+      FileImageOutlined: () =>
+         React.createElement(StubIcon, { "data-testid": "image-icon" }),
+      FileTextOutlined: () =>
+         React.createElement(StubIcon, { "data-testid": "file-icon" }),
+      NotebookOutlined: () =>
+         React.createElement(StubIcon, { "data-testid": "notebook-icon" }),
+      TableOutlined: () =>
+         React.createElement(StubIcon, { "data-testid": "table-icon" })
    };
 });
 
@@ -71,7 +83,7 @@ const makeToolCall = (
    }) as ChatToolCallSegment;
 
 describe("ToolCallDisplay", () => {
-   it("renders tool arguments with ellipsis-friendly rows", () => {
+   it("renders code arguments as a block and hides internal ids", () => {
       const toolCall = makeToolCall({
          toolArgs: {
             notebook_id: "nb-123",
@@ -86,31 +98,21 @@ describe("ToolCallDisplay", () => {
 
       render(<ToolCallDisplay toolCall={toolCall} allSegments={[toolCall]} />);
 
-      fireEvent.click(screen.getByRole("button"));
+      fireEvent.click(
+         screen.getByRole("button", { name: /execute python code/i })
+      );
 
       expect(screen.getByText("Arguments")).toBeInTheDocument();
-      expect(screen.getByText("notebook_id")).toHaveAttribute(
-         "title",
-         "notebook_id"
-      );
-      expect(screen.getByText("nb-123")).toHaveAttribute("title", "nb-123");
-      expect(screen.getByText("runtime.profile")).toBeInTheDocument();
-      expect(screen.getByText("managed")).toBeInTheDocument();
-      expect(screen.getByText("packages[0]")).toBeInTheDocument();
-      expect(screen.getByText("numpy")).toBeInTheDocument();
-      expect(screen.getByText("packages[1]")).toBeInTheDocument();
-      expect(screen.getByText("pandas")).toBeInTheDocument();
-      expect(screen.getByText("empty_value")).toBeInTheDocument();
+      expect(screen.getByText("print('hello')")).toBeInTheDocument();
+      expect(screen.getByText("numpy, pandas")).toBeInTheDocument();
       expect(screen.getByText('""')).toBeInTheDocument();
-      expect(screen.getByText("code")).toBeInTheDocument();
-      expect(screen.getByText("print('hello')")).toHaveStyle({
-         overflow: "hidden",
-         textOverflow: "ellipsis",
-         whiteSpace: "nowrap"
-      });
+      expect(screen.queryByText("notebook_id")).toBeNull();
+      expect(screen.queryByText("nb-123")).toBeNull();
+      expect(screen.queryByText("runtime")).toBeNull();
+      expect(screen.queryByText(/ids \(/i)).toBeNull();
    });
 
-   it("shows a plain-language summary and keeps the raw result collapsed", () => {
+   it("shows a plain-language summary and renders a typed SQL result with raw JSON behind a toggle", () => {
       const toolCall = makeToolCall({
          toolName: "execute_sql",
          result: JSON.stringify({
@@ -118,12 +120,23 @@ describe("ToolCallDisplay", () => {
             success: true,
             message: "Query completed",
             dataRef: {
+               dataId: "11111111-1111-1111-1111-111111111111",
                tableName: "orders",
                code: "select region from orders"
             },
             preview: {
                title: "Result",
-               table: { rowCount: 3, rows: [] }
+               table: {
+                  columns: [
+                     { name: "Country", type: "string" },
+                     { name: "Revenue", type: "number" }
+                  ],
+                  rowCount: 3,
+                  rows: [
+                     ["USA", 523],
+                     ["Canada", 303]
+                  ]
+               }
             }
          })
       });
@@ -132,8 +145,17 @@ describe("ToolCallDisplay", () => {
 
       expect(screen.getByText("Queried orders · 3 rows")).toBeInTheDocument();
       expect(screen.queryByText(/Query completed/)).toBeNull();
+      expect(screen.queryByText("USA")).toBeNull();
 
-      fireEvent.click(screen.getByRole("button"));
+      fireEvent.click(screen.getByRole("button", { name: /queried orders/i }));
+
+      expect(screen.getByText("Result")).toBeInTheDocument();
+      expect(screen.getByText("USA")).toBeInTheDocument();
+      expect(screen.getByText("523")).toBeInTheDocument();
+      expect(screen.getByText("orders")).toBeInTheDocument();
+      expect(screen.queryByText(/Query completed/)).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: /raw json/i }));
 
       expect(screen.getByText(/Query completed/)).toBeInTheDocument();
    });
@@ -173,12 +195,29 @@ describe("ToolCallDisplay", () => {
       expect(screen.queryByText(/optional package/)).toBeNull();
    });
 
-   it("auto-expands delegation calls and shows flattened delegation arguments", () => {
+   it("auto-expands failed tool calls and shows the error", () => {
+      const toolCall = makeToolCall({
+         toolName: "execute_sql",
+         status: "error",
+         toolCallError: "relation does not exist"
+      });
+
+      render(<ToolCallDisplay toolCall={toolCall} allSegments={[toolCall]} />);
+
+      expect(
+         screen.getByText("Failed: relation does not exist")
+      ).toBeInTheDocument();
+      expect(screen.getByText("Error")).toBeInTheDocument();
+      expect(screen.getByText("relation does not exist")).toBeInTheDocument();
+   });
+
+   it("auto-expands running delegation calls with live progress and hides the task prompt", () => {
       const toolCall = makeToolCall({
          toolName: "delegate_task_to_member",
          status: "started",
          toolArgs: {
             member_id: "notebook_agent",
+            task: "Analyze the notebook totals",
             transfer: {
                notebook_id: "nb-456",
                block_id: "block-789"
@@ -188,18 +227,76 @@ describe("ToolCallDisplay", () => {
 
       render(<ToolCallDisplay toolCall={toolCall} allSegments={[toolCall]} />);
 
-      expect(
-         screen.getByText("Run Sub Agent: notebook_agent")
-      ).toBeInTheDocument();
-      expect(screen.getByText("member_id")).toBeInTheDocument();
-      expect(screen.getByText("notebook_agent")).toBeInTheDocument();
-      expect(screen.getByText("transfer.notebook_id")).toBeInTheDocument();
-      expect(screen.getByText("nb-456")).toBeInTheDocument();
-      expect(screen.getByText("transfer.block_id")).toBeInTheDocument();
-      expect(screen.getByText("block-789")).toBeInTheDocument();
+      expect(screen.getByText("Delegated to sub-agent")).toBeInTheDocument();
+      expect(screen.getByText("Working...")).toBeInTheDocument();
+      expect(screen.queryByText("Analyze the notebook totals")).toBeNull();
+      expect(screen.queryByText("member_id")).toBeNull();
+      expect(screen.queryByText("transfer")).toBeNull();
    });
 
-   it("shows the sub-agent name and token usage on a delegation call", () => {
+   it("shows the task before the sub-agent trace once the delegation completes", () => {
+      const running = makeToolCall({
+         toolName: "delegate_task_to_member",
+         status: "started",
+         toolArgs: {
+            member_id: "sql",
+            task: "Find revenue by country"
+         }
+      });
+      const nested = [
+         {
+            segmentType: "tool_call",
+            cid: "nested-1",
+            parentId: "tool-call-1",
+            toolCallId: "child-1",
+            toolName: "execute_sql",
+            toolArgs: {},
+            status: "started"
+         }
+      ] as ChatMessageSegment[];
+      const renderNestedSegments = ({
+         nestedSegments
+      }: {
+         nestedSegments: ChatMessageSegment[];
+      }) => (
+         <div data-testid="nested-trace">
+            {`steps-${nestedSegments.length}`}
+         </div>
+      );
+
+      const { rerender } = render(
+         <ToolCallDisplay
+            toolCall={running}
+            allSegments={[running, ...nested]}
+            renderNestedSegments={renderNestedSegments}
+         />
+      );
+
+      expect(screen.getByTestId("nested-trace")).toHaveTextContent("steps-1");
+      expect(screen.queryByText("Find revenue by country")).toBeNull();
+
+      const completed = { ...running, status: "completed" as const };
+      rerender(
+         <ToolCallDisplay
+            toolCall={completed}
+            allSegments={[completed, ...nested]}
+            renderNestedSegments={renderNestedSegments}
+         />
+      );
+
+      fireEvent.click(
+         screen.getByRole("button", { name: /delegated to sub-agent/i })
+      );
+
+      const task = screen.getByText("Find revenue by country");
+      const trace = screen.getByTestId("nested-trace");
+      expect(
+         task.compareDocumentPosition(trace) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(screen.queryByText("member_id")).toBeNull();
+   });
+
+   it("shows the sub-agent name and token usage when expanded", () => {
       const toolCall = makeToolCall({
          toolName: "delegate_task_to_member",
          toolArgs: { member_id: "project-1-sql" },
@@ -213,9 +310,95 @@ describe("ToolCallDisplay", () => {
 
       render(<ToolCallDisplay toolCall={toolCall} allSegments={[toolCall]} />);
 
-      expect(screen.getByText("Run Sub Agent: SQL Agent")).toBeInTheDocument();
+      expect(screen.getByText("Delegated to SQL Agent")).toBeInTheDocument();
+      expect(screen.queryByTestId("tool-call-usage")).toBeNull();
+
+      fireEvent.click(
+         screen.getByRole("button", { name: /delegated to sql agent/i })
+      );
+
       const usage = screen.getByTestId("tool-call-usage");
-      expect(usage).toHaveTextContent("68.5K in · 6.9K out");
+      expect(usage).toHaveTextContent("Tokens: 68.5K in · 6.9K out");
       expect(usage).toHaveAttribute("title", "68,478 in · 6,916 out");
+   });
+
+   it("shows a formatted duration when the store measured one", () => {
+      const toolCall = makeToolCall({
+         toolName: "execute_sql",
+         result: JSON.stringify({
+            type: "sql_validation",
+            success: true,
+            message: "ok"
+         })
+      });
+
+      render(
+         <ToolCallDisplay
+            toolCall={toolCall}
+            allSegments={[toolCall]}
+            durationMs={1234}
+         />
+      );
+
+      expect(screen.getByTestId("tool-call-duration")).toHaveTextContent(
+         "1.2s"
+      );
+   });
+
+   it("renders an inline approval card with notebook title and resolves the decision", () => {
+      const onResolve = jest.fn();
+      const approval: PendingPythonApproval = {
+         request: {
+            toolCallId: "tool-call-1",
+            toolName: "execute_python_code",
+            targetType: "notebook",
+            code: "print('hello')",
+            notebookId: "nb-1",
+            blockId: "block-1"
+         },
+         segmentToolCallId: "tool-call-1",
+         resolve: jest.fn()
+      };
+      const artifacts = [
+         {
+            id: "artifact-record-1",
+            sessionId: "session-1",
+            artifactId: "nb-1",
+            artifactType: "Notebook",
+            title: "Sales Notebook"
+         }
+      ] as Artifact[];
+      const toolCall = makeToolCall({
+         status: "started",
+         toolArgs: {
+            notebook_id: "nb-1",
+            block_id: "block-1",
+            code: "print('hello')"
+         }
+      });
+
+      render(
+         <ToolCallDisplay
+            toolCall={toolCall}
+            allSegments={[toolCall]}
+            artifacts={artifacts}
+            pendingApproval={approval}
+            onResolveApproval={onResolve}
+         />
+      );
+
+      expect(screen.getByTestId("python-approval-card")).toBeInTheDocument();
+      expect(screen.getByText("Review Python execution")).toBeInTheDocument();
+      expect(screen.getByText("Notebook “Sales Notebook”")).toBeInTheDocument();
+      expect(screen.getByText("print('hello')")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("checkbox"));
+
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+
+      expect(onResolve).toHaveBeenCalledWith({
+         approved: true,
+         autoApproveFutureRuns: true
+      });
    });
 });

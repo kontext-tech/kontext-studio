@@ -240,9 +240,9 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
                         <h1
                            style={{
                               color: token.colorTextHeading,
-                              fontSize: "20px",
+                              fontSize: "16px",
                               fontWeight: "bold",
-                              margin: "24px 0 16px 0",
+                              margin: "16px 0 10px 0",
                               lineHeight: "1.4"
                            }}
                            {...props}
@@ -256,9 +256,9 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
                         <h2
                            style={{
                               color: token.colorTextHeading,
-                              fontSize: "18px",
+                              fontSize: "15px",
                               fontWeight: "bold",
-                              margin: "20px 0 12px 0",
+                              margin: "14px 0 8px 0",
                               lineHeight: "1.4"
                            }}
                            {...props}
@@ -272,9 +272,9 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
                         <h3
                            style={{
                               color: token.colorTextHeading,
-                              fontSize: "16px",
+                              fontSize: "14px",
                               fontWeight: "bold",
-                              margin: "16px 0 8px 0",
+                              margin: "12px 0 6px 0",
                               lineHeight: "1.4"
                            }}
                            {...props}
@@ -348,7 +348,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = React.memo(
                      return (
                         <p
                            style={{
-                              margin: "12px 0",
+                              margin: "8px 0",
                               lineHeight: "1.6",
                               color: token.colorText,
                               fontSize: "14px"

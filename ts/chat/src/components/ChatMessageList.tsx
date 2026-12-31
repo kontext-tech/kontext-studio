@@ -2,6 +2,7 @@ import { Bubble } from "@ant-design/x";
 import { UserAvatar, UserAvatarById, useUser } from "@kontext-tech/identity";
 import { CopyOutlined } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
+import type { Artifact } from "@kontext-tech/schema";
 import { RobotAvatar, useUiApp } from "@kontext-tech/ui";
 import { Button, Flex } from "antd";
 import React from "react";
@@ -14,6 +15,8 @@ export interface ChatMessageListProps {
    messages: ChatMessage[];
    ownerId?: string;
    resolveImageBlob?: MarkdownImageBlobResolver;
+   artifacts?: readonly Artifact[];
+   onOpenArtifact?: (artifactId: string) => void;
    renderAssistantFooterActions?: (
       message: ChatMessage,
       context: { isLast: boolean }
@@ -24,6 +27,8 @@ const ChatMessageList: React.FC<ChatMessageListProps> = ({
    messages,
    ownerId,
    resolveImageBlob,
+   artifacts,
+   onOpenArtifact,
    renderAssistantFooterActions
 }) => {
    const { user } = useUser();
@@ -33,15 +38,17 @@ const ChatMessageList: React.FC<ChatMessageListProps> = ({
 
    const handleCopy = async (message: ChatMessage) => {
       try {
-         let contentToCopy = "";
+         const parts: string[] = [];
 
          message.segments.forEach((segment) => {
             if (typeof segment === "string") {
-               contentToCopy += segment;
+               parts.push(segment);
+            } else if (isTextSegment(segment) && segment.content) {
+               parts.push(segment.content);
             }
          });
 
-         await navigator.clipboard.writeText(contentToCopy);
+         await navigator.clipboard.writeText(parts.join("\n\n"));
          messageApi.success(t("messageList.copied"));
       } catch {
          messageApi.error(t("messageList.copyFailed"));
@@ -66,7 +73,10 @@ const ChatMessageList: React.FC<ChatMessageListProps> = ({
       return {
          key: message.id,
          role: message.type,
-         variant: "filled" as const,
+         variant:
+            message.type === "assistant"
+               ? ("borderless" as const)
+               : ("filled" as const),
          content: (
             <MessageSegmentsDisplay
                segments={message.segments}
@@ -74,6 +84,8 @@ const ChatMessageList: React.FC<ChatMessageListProps> = ({
                status={message.status}
                isLast={isLast}
                resolveImageBlob={resolveImageBlob}
+               artifacts={artifacts}
+               onOpenArtifact={onOpenArtifact}
             />
          ),
          placement: "start" as const,

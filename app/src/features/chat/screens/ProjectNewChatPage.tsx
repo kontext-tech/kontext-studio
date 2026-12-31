@@ -17,8 +17,7 @@ import { useFoundationModels } from "@kontext-tech/account";
 import {
    buildSeedSessionTitle,
    useChat,
-   useChatSessionStore,
-   usePythonExecutionApprovalModal
+   useChatSessionStore
 } from "@kontext-tech/chat";
 import { DatabaseOutlined, PlusOutlined } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
@@ -77,7 +76,9 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
 
    const { data: modelCatalog = [] } = useFoundationModels(apiErrorHandler);
 
-   const requestPythonExecutionApproval = usePythonExecutionApprovalModal();
+   const requestPythonExecutionApproval = useChatSessionStore(
+      (state) => state.requestPythonExecutionApproval
+   );
    const chat = useChat(project, {
       requestPythonExecutionApproval,
       errorHandler: apiErrorHandler
