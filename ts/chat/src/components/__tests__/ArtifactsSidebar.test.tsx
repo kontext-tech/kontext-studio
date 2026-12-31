@@ -102,8 +102,12 @@ jest.mock("antd", () => {
          })
       },
       Typography: {
-         Text: ({ children }: { children: React.ReactNode }) =>
-            React.createElement("span", null, children)
+         Text: ({
+            children,
+            ...props
+         }: React.HTMLAttributes<HTMLSpanElement> & {
+            children: React.ReactNode;
+         }) => React.createElement("span", props, children)
       }
    };
 });
@@ -161,6 +165,9 @@ describe("ArtifactsSidebar", () => {
       });
 
       expect(screen.getByText("content-artifact-1")).toBeInTheDocument();
+      expect(
+         screen.getByTestId("artifact-panel-active-title")
+      ).toHaveTextContent("Notebook");
 
       fireEvent.click(screen.getByTitle("Chart"));
 
@@ -168,6 +175,9 @@ describe("ArtifactsSidebar", () => {
          "artifact-2"
       );
       expect(screen.getByText("content-artifact-2")).toBeInTheDocument();
+      expect(
+         screen.getByTestId("artifact-panel-active-title")
+      ).toHaveTextContent("Chart");
    });
 
    it("groups artifacts by type and lets groups collapse", () => {
@@ -197,7 +207,9 @@ describe("ArtifactsSidebar", () => {
       fireEvent.click(screen.getByRole("button", { name: /Data Table 3/i }));
 
       expect(screen.queryByTitle("Orders")).toBeNull();
-      expect(screen.getByTitle("Revenue")).toBeInTheDocument();
+      expect(
+         screen.getByRole("button", { name: /Revenue/ })
+      ).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: /Data Table 3/i }));
 
@@ -230,7 +242,10 @@ describe("ArtifactsSidebar", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Rename" }));
 
-      expect(await screen.findByText("Renamed Notebook")).toBeInTheDocument();
+      expect(
+         await screen.findByTestId("artifact-panel-active-title")
+      ).toHaveTextContent("Renamed Notebook");
+      expect(screen.getAllByTitle("Renamed Notebook")).toHaveLength(2);
       expect(useChatSessionStore.getState().chatSession?.sessionName).toBe(
          "Chat - Untitled"
       );

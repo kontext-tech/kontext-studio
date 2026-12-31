@@ -125,12 +125,31 @@ const ArtifactsSidebar: React.FC<ArtifactsSidebarProps> = ({
                flexShrink: 0
             }}
          >
-            <Text strong style={{ fontSize: token.fontSize }}>
-               {t("artifacts.panelTitle")}
-            </Text>
-            <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-               {artifacts.length}
-            </Text>
+            {activeArtifact ? (
+               <Flex align="center" gap={8} style={{ minWidth: 0, flex: 1 }}>
+                  <ArtifactTypeIcon
+                     type={activeArtifact.artifactType as ArtifactType}
+                  />
+                  <Text
+                     strong
+                     data-testid="artifact-panel-active-title"
+                     title={getTitle(activeArtifact)}
+                     style={{
+                        minWidth: 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        fontSize: token.fontSize
+                     }}
+                  >
+                     {getTitle(activeArtifact)}
+                  </Text>
+               </Flex>
+            ) : (
+               <Text strong style={{ fontSize: token.fontSize }}>
+                  {t("artifacts.panelTitle")}
+               </Text>
+            )}
          </Flex>
 
          {artifacts.length === 0 ? (
