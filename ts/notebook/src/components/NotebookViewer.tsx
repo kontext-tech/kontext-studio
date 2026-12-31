@@ -200,8 +200,7 @@ const NotebookViewer = ({
    useNotebookInstance({
       instanceId,
       document: notebook,
-      readonly,
-      sidebarMode: "popup"
+      readonly
    });
 
    const actionsLength = streamingActions.length;
