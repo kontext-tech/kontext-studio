@@ -24,13 +24,11 @@ const { Text } = Typography;
 
 interface ProjectChatArtifactsPanelProps {
    artifacts: Artifact[];
-   onClose?: () => void;
    onRemoveArtifact?: (artifactId: string) => void;
 }
 
 const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
    artifacts,
-   onClose,
    onRemoveArtifact
 }) => {
    const { currentProject } = useProject();
@@ -167,7 +165,6 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
          <ArtifactsSidebar
             artifacts={artifacts}
             renderArtifactContent={renderArtifactContent}
-            onClose={onClose}
             onRemoveArtifact={onRemoveArtifact}
          />
          {currentProject?.id ? (

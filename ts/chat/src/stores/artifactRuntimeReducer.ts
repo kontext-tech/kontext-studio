@@ -94,11 +94,14 @@ export function reduceArtifactEvent(
       pendingActions = mergedActions.slice(overflow);
    }
 
-   // Steal focus only when the artifact is brand new. Updates to already
-   // visible artifacts stay in their tabs; bounce-stealing focus would
-   // destroy hidden tabs (destroyOnHidden) and remount their viewers -
-   // charts visibly refresh even when unrelated artifacts are updated.
+   // New deliverables (notebooks, charts, images) take focus and open the
+   // panel. Intermediate data tables from SQL/Python runs are added to the
+   // artifact list quietly so long analysis sessions don't steal focus on
+   // every query; updates to existing artifacts never steal focus either,
+   // since remounting viewers would make charts visibly refresh.
    const isNewArtifact = existingArtifactIndex === -1;
+   const shouldFocus =
+      isNewArtifact && artifact.artifactType !== ArtifactType.DataTable;
 
    return {
       artifacts: nextArtifacts,
@@ -117,9 +120,9 @@ export function reduceArtifactEvent(
             seenActionKeys
          }
       },
-      activeArtifactId: isNewArtifact
+      activeArtifactId: shouldFocus
          ? artifact.artifactId
          : state.activeArtifactId,
-      isSidebarOpen: isNewArtifact ? true : state.isSidebarOpen
+      isSidebarOpen: shouldFocus ? true : state.isSidebarOpen
    };
 }

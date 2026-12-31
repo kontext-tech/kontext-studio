@@ -1,5 +1,5 @@
 {
-   "generatedAt": "2026-12-28T04:27:46.741Z",
+   "generatedAt": "2026-12-31T10:27:09.994Z",
    "items": [
       {
          "id": "media:chart-types",
@@ -32,8 +32,8 @@
          "width": 1200,
          "height": 750,
          "fps": 15,
-         "durationSeconds": 9.73,
-         "gifBytes": 958086,
+         "durationSeconds": 9.8,
+         "gifBytes": 982555,
          "mp4Bytes": 0,
          "encoder": "ffmpeg"
       },
@@ -50,8 +50,8 @@
          "width": 960,
          "height": 720,
          "fps": 12,
-         "durationSeconds": 13.42,
-         "gifBytes": 1521625,
+         "durationSeconds": 13.33,
+         "gifBytes": 1385311,
          "mp4Bytes": 0,
          "encoder": "ffmpeg"
       },

@@ -54,6 +54,37 @@ describe("reduceArtifactEvent", () => {
       ).toHaveLength(1);
    });
 
+   it("adds new data tables without stealing focus or opening the panel", () => {
+      const eventData: ArtifactChangedEventData = {
+         kind: ArtifactEventKind.created,
+         artifact: {
+            id: "record-table",
+            sessionId: "session-1",
+            artifactId: "table-1",
+            artifactType: ArtifactType.DataTable,
+            title: "Orders",
+            createdAt: "2026-01-01T00:00:00Z",
+            updatedAt: "2026-01-01T00:00:00Z",
+            meta: null
+         },
+         actions: [],
+         sourceToolCallId: "tool-table"
+      };
+
+      const reduced = reduceArtifactEvent(
+         {
+            ...baseState,
+            activeArtifactId: "chart-1",
+            isSidebarOpen: false
+         },
+         eventData
+      );
+
+      expect(reduced.artifacts).toHaveLength(1);
+      expect(reduced.activeArtifactId).toBe("chart-1");
+      expect(reduced.isSidebarOpen).toBe(false);
+   });
+
    it("bumps chart refresh tokens without duplicating actions", () => {
       const eventData: ArtifactChangedEventData = {
          kind: ArtifactEventKind.updated,

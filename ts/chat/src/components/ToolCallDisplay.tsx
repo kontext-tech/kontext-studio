@@ -1,4 +1,3 @@
-import { CodeHighlighter } from "@ant-design/x";
 import {
    CheckOutlined,
    CloseOutlined,
@@ -6,23 +5,43 @@ import {
    RightOutlined
 } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
-import type { DescriptionsProps } from "antd";
-import type { ChatMessageSegment, ChatToolCallSegment } from "../types/chat";
+import type { Artifact } from "@kontext-tech/schema";
+import { Alert, Button, Flex, Typography, theme } from "antd";
+import React, { useMemo, useState } from "react";
+import type {
+   ChatMessageSegment,
+   ChatToolCallSegment,
+   PendingPythonApproval,
+   PythonExecutionApprovalDecision
+} from "../types/chat";
+import { isToolCallSegment } from "../types/chat";
 import { useInstallMissingPythonPackage } from "../hooks/useInstallMissingPythonPackage";
 import { findMissingPythonModule } from "../utils/pythonMissingModule";
 import { getToolDisplayName, isDelegationTool } from "../utils/toolNameUtils";
+import {
+   getToolCallVisualStatus,
+   hasToolArguments,
+   parseToolResultRecord
+} from "../utils/toolResult";
 import { summarizeToolCall } from "../utils/toolResultSummary";
 import { formatExactTokenPair, formatTokenPair } from "../utils/tokenUsage";
 import MarkdownRenderer, {
    type MarkdownImageBlobResolver
 } from "./MarkdownRenderer";
-import { Alert, Button, Descriptions, Typography, theme } from "antd";
-import React, { useMemo, useState } from "react";
+import PythonApprovalCard from "./PythonApprovalCard";
+import ToolArgumentsView from "./ToolArgumentsView";
+import ToolResultView from "./ToolResultView";
 
 interface ToolCallDisplayProps {
    toolCall: ChatToolCallSegment;
    allSegments: ChatMessageSegment[];
    resolveImageBlob?: MarkdownImageBlobResolver;
+   artifacts?: readonly Artifact[];
+   onOpenArtifact?: (artifactId: string) => void;
+   nested?: boolean;
+   durationMs?: number;
+   pendingApproval?: PendingPythonApproval | null;
+   onResolveApproval?: (decision: PythonExecutionApprovalDecision) => void;
    renderNestedSegments?: (params: {
       nestedSegments: ChatMessageSegment[];
       allSegments: ChatMessageSegment[];
@@ -33,127 +52,46 @@ interface ToolCallDisplayProps {
 const { Text } = Typography;
 const { useToken } = theme;
 
-interface ToolArgumentRow {
-   key: string;
-   value: string;
-}
-
-const formatMemberId = (targetId: unknown): string | null => {
-   if (!targetId) return null;
-   const str = String(targetId);
-   if (!str.includes("-")) return str;
-
-   const parts = str.split("-");
-   const role = parts[parts.length - 1];
-   const guidPrefix = parts[0].substring(0, 8);
-   return `${role.toLowerCase()}(${guidPrefix.toLowerCase()})`;
-};
-
-const safeParseJson = (data: unknown) => {
-   if (typeof data !== "string") return data;
-   try {
-      return JSON.parse(data);
-   } catch {
-      return data;
+const formatDuration = (durationMs: number): string => {
+   if (!Number.isFinite(durationMs) || durationMs < 0) {
+      return "";
    }
-};
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-   typeof value === "object" && value !== null && !Array.isArray(value);
-
-const formatArgumentValue = (value: unknown): string => {
-   if (value === null) {
-      return "null";
+   if (durationMs < 1000) {
+      return `${Math.round(durationMs)}ms`;
    }
-
-   if (value === undefined) {
-      return "undefined";
+   if (durationMs < 60_000) {
+      const seconds = durationMs / 1000;
+      return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)}s`;
    }
-
-   if (typeof value === "string") {
-      return value === "" ? '""' : value;
-   }
-
-   if (
-      typeof value === "number" ||
-      typeof value === "boolean" ||
-      typeof value === "bigint"
-   ) {
-      return String(value);
-   }
-
-   return String(value);
-};
-
-const collectArgumentRows = (
-   value: unknown,
-   path: string | null = null
-): ToolArgumentRow[] => {
-   if (Array.isArray(value)) {
-      if (value.length === 0) {
-         return [
-            {
-               key: path ?? "value",
-               value: "[]"
-            }
-         ];
-      }
-
-      return value.flatMap((item, index) =>
-         collectArgumentRows(item, path ? `${path}[${index}]` : `[${index}]`)
-      );
-   }
-
-   if (isPlainObject(value)) {
-      const entries = Object.entries(value);
-
-      if (entries.length === 0) {
-         return [
-            {
-               key: path ?? "value",
-               value: "{}"
-            }
-         ];
-      }
-
-      return entries.flatMap(([key, item]) =>
-         collectArgumentRows(item, path ? `${path}.${key}` : key)
-      );
-   }
-
-   return [
-      {
-         key: path ?? "value",
-         value: formatArgumentValue(value)
-      }
-   ];
-};
-
-const getToolArgumentRows = (toolArgs: unknown): ToolArgumentRow[] => {
-   const parsedArgs = safeParseJson(toolArgs);
-
-   if (parsedArgs === null || parsedArgs === undefined) {
-      return [];
-   }
-
-   return collectArgumentRows(parsedArgs);
+   return `${Math.floor(durationMs / 60_000)}m ${Math.round(
+      (durationMs % 60_000) / 1000
+   )}s`;
 };
 
 const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
    toolCall,
    allSegments,
    renderNestedSegments,
-   resolveImageBlob
+   resolveImageBlob,
+   artifacts,
+   onOpenArtifact,
+   nested = false,
+   durationMs,
+   pendingApproval,
+   onResolveApproval
 }) => {
    const { token } = useToken();
    const { t } = useTranslation("chat");
    const { install, installingModule } = useInstallMissingPythonPackage();
    const isDelegation = isDelegationTool(toolCall.toolName);
-   const argumentRows = useMemo(
-      () => getToolArgumentRows(toolCall.toolArgs),
-      [toolCall.toolArgs]
+   const visualStatus = getToolCallVisualStatus(toolCall);
+   const failed = visualStatus === "failed";
+   const resultRecord = useMemo(
+      () => parseToolResultRecord(toolCall.result),
+      [toolCall.result]
    );
-   const hasArguments = argumentRows.length > 0;
+   const resultShowsFailure = resultRecord?.success === false;
+   const hasArguments = hasToolArguments(toolCall.toolArgs);
    const resultText =
       toolCall.result == null
          ? null
@@ -164,82 +102,17 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
       toolCall.status === "started"
          ? null
          : findMissingPythonModule(toolCall.toolCallError, resultText);
-   const nestedSegments = allSegments.filter(
-      (segment) => segment.parentId === toolCall.toolCallId
+   const nestedSegments = useMemo(
+      () =>
+         toolCall.toolCallId
+            ? allSegments.filter(
+                 (segment) => segment.parentId === toolCall.toolCallId
+              )
+            : [],
+      [allSegments, toolCall.toolCallId]
    );
    const hasNested = nestedSegments.length > 0;
-
-   const [expanded, setExpanded] = useState(
-      (isDelegation || hasNested) && toolCall.status !== "completed"
-   );
-   const [prevStatus, setPrevStatus] = useState(toolCall.status);
-
-   if (toolCall.status !== prevStatus) {
-      setPrevStatus(toolCall.status);
-      if (toolCall.status === "completed") {
-         setExpanded(false);
-      }
-   }
-
-   let displayTitle = getToolDisplayName(toolCall.toolName);
-
-   if (isDelegation) {
-      if (toolCall.agentName) {
-         displayTitle = `${displayTitle}: ${toolCall.agentName}`;
-      } else {
-         const toolArgs = safeParseJson(toolCall.toolArgs) as Record<
-            string,
-            unknown
-         >;
-         const targetId = (toolArgs?.member_id || toolArgs?.agent_id) as string;
-         const formatted = formatMemberId(targetId);
-         if (formatted) {
-            displayTitle = `${displayTitle}: ${formatted}`;
-         }
-      }
-   }
-
-   const getStatusIcon = (currentToolCall: ChatToolCallSegment) => {
-      const { status, toolCallError, result } = currentToolCall;
-
-      if (status === "error" || toolCallError) {
-         return <CloseOutlined style={{ color: token.colorError }} />;
-      }
-
-      if (status === "completed" && result) {
-         const parsedResult = safeParseJson(result);
-         if (
-            parsedResult &&
-            typeof parsedResult === "object" &&
-            parsedResult.success === false
-         ) {
-            return <CloseOutlined style={{ color: token.colorError }} />;
-         }
-      }
-
-      switch (status) {
-         case "started":
-            return (
-               <LoadingOutlined spin style={{ color: token.colorPrimary }} />
-            );
-         case "completed":
-            return <CheckOutlined style={{ color: token.colorSuccess }} />;
-         default:
-            return null;
-      }
-   };
-
-   const ellipsisStyle = {
-      minWidth: 0,
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap"
-   } as const;
-
-   // Plain-language outcome ("Queried orders · 1,234 rows") beside the raw tool
-   // name; the structured payload stays behind the expand toggle.
-   const summary = summarizeToolCall(toolCall);
-
+   const stepCount = nestedSegments.filter(isToolCallSegment).length;
    const usage = toolCall.usage;
    const hasUsage =
       usage != null &&
@@ -250,184 +123,176 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
    const usageTitle = hasUsage
       ? formatExactTokenPair(usage.inputTokens ?? 0, usage.outputTokens ?? 0)
       : undefined;
+   const expandable =
+      hasArguments ||
+      toolCall.result != null ||
+      Boolean(toolCall.toolCallError) ||
+      hasNested ||
+      hasUsage;
 
-   const buildDescriptionItems = (): DescriptionsProps["items"] =>
-      [
-         hasArguments && {
-            key: "args",
-            label: t("toolCall.arguments"),
-            children: (
-               <div
-                  style={{
-                     padding: "4px 0",
-                     display: "flex",
-                     flexDirection: "column",
-                     gap: token.paddingXXS
-                  }}
-               >
-                  {argumentRows.map(({ key, value }) => (
-                     <div
-                        key={`${key}:${value}`}
-                        style={{
-                           display: "grid",
-                           gridTemplateColumns:
-                              "minmax(120px, 32%) minmax(0, 1fr)",
-                           gap: token.paddingXS,
-                           alignItems: "center"
-                        }}
-                     >
-                        <div
-                           title={key}
-                           style={{
-                              ...ellipsisStyle,
-                              color: token.colorTextSecondary,
-                              fontFamily: token.fontFamilyCode
-                           }}
-                        >
-                           {key}
-                        </div>
-                        <div
-                           title={value}
-                           style={{
-                              ...ellipsisStyle,
-                              fontFamily: token.fontFamilyCode
-                           }}
-                        >
-                           {value}
-                        </div>
-                     </div>
-                  ))}
-               </div>
-            )
-         },
-         toolCall.result && {
-            key: "result",
-            label: t("toolCall.result"),
-            children: isDelegation ? (
-               <div style={{ padding: "4px 0" }}>
-                  <MarkdownRenderer
-                     content={String(toolCall.result)}
-                     resolveImageBlob={resolveImageBlob}
-                  />
-               </div>
-            ) : (
-               <CodeHighlighter lang="json">
-                  {JSON.stringify(safeParseJson(toolCall.result), null, 2)}
-               </CodeHighlighter>
-            )
-         },
-         toolCall.toolCallError && {
-            key: "error",
-            label: t("toolCall.error"),
-            children: (
-               <Typography.Text type="danger">
-                  {toolCall.toolCallError}
-               </Typography.Text>
-            )
-         }
-      ].filter(Boolean) as DescriptionsProps["items"];
+   const [expanded, setExpanded] = useState(
+      failed || ((isDelegation || hasNested) && toolCall.status === "started")
+   );
+   const [hovered, setHovered] = useState(false);
+   const [prevStatus, setPrevStatus] = useState(toolCall.status);
+   const [prevFailed, setPrevFailed] = useState(failed);
+
+   if (toolCall.status !== prevStatus || failed !== prevFailed) {
+      setPrevStatus(toolCall.status);
+      setPrevFailed(failed);
+      if (failed) {
+         setExpanded(true);
+      } else if (toolCall.status === "completed") {
+         setExpanded(false);
+      }
+   }
+
+   const displayName = getToolDisplayName(toolCall.toolName);
+   const summary = summarizeToolCall(toolCall);
+   const agentLabel = toolCall.agentName?.trim() || t("toolCall.subAgent");
+   const delegationTitle = t("toolCall.delegatedTo", { agent: agentLabel });
+   const primaryLabel = isDelegation
+      ? delegationTitle
+      : (summary ?? displayName);
+
+   let secondaryLabel: string | null = null;
+   if (isDelegation) {
+      if (failed && summary) {
+         secondaryLabel = summary;
+      } else if (toolCall.status !== "started" && stepCount > 0) {
+         secondaryLabel = t("toolCall.stepCount", { count: stepCount });
+      }
+   }
+
+   const renderStatusIcon = () => {
+      if (visualStatus === "failed") {
+         return <CloseOutlined style={{ color: token.colorError }} />;
+      }
+      if (visualStatus === "running") {
+         return <LoadingOutlined spin style={{ color: token.colorPrimary }} />;
+      }
+      return <CheckOutlined style={{ color: token.colorSuccess }} />;
+   };
+
+   const ellipsisStyle: React.CSSProperties = {
+      minWidth: 0,
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap"
+   };
+
+   const primaryTitle = isDelegation
+      ? primaryLabel
+      : (toolCall.toolName ?? primaryLabel);
 
    return (
       <div
          style={{
-            marginBottom: token.marginXS,
-            marginTop: token.marginXS
+            marginBottom: nested ? 4 : token.marginXS,
+            marginTop: nested ? 4 : token.marginXS
          }}
       >
-         <div
+         <button
+            type="button"
+            disabled={!expandable}
+            aria-expanded={expandable ? expanded : undefined}
+            onClick={() => {
+               if (expandable) {
+                  setExpanded((previous) => !previous);
+               }
+            }}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
             style={{
                display: "flex",
                alignItems: "center",
                justifyContent: "space-between",
-               gap: token.paddingXXS,
-               padding: `${token.paddingXXS}px ${token.paddingXS}px`,
-               backgroundColor: token.colorFillTertiary,
+               gap: token.paddingXS,
+               width: "100%",
+               padding: `${token.paddingXXS + 2}px ${token.paddingXS}px`,
+               border: "none",
+               textAlign: "left",
+               font: "inherit",
+               backgroundColor:
+                  hovered && expandable
+                     ? token.colorFillSecondary
+                     : token.colorFillTertiary,
                borderRadius: token.borderRadiusSM,
-               fontSize: token.fontSizeSM
+               cursor: expandable ? "pointer" : "default"
             }}
          >
-            <div
+            <span
                style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: token.paddingXXS,
+                  gap: token.paddingXS,
                   minWidth: 0,
                   flex: 1
                }}
             >
-               {getStatusIcon(toolCall)}
-               <div
+               {renderStatusIcon()}
+               <span
                   style={{
                      display: "flex",
                      flexDirection: "column",
-                     minWidth: 0
+                     minWidth: 0,
+                     flex: 1
                   }}
                >
                   <Text
                      strong
-                     title={displayTitle}
+                     title={primaryTitle}
                      style={{
-                        fontSize: token.fontSizeSM,
-                        minWidth: 0,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap"
+                        fontSize: token.fontSize,
+                        color: failed ? token.colorError : undefined,
+                        ...ellipsisStyle
                      }}
                   >
-                     {displayTitle}
+                     {primaryLabel}
                   </Text>
-                  {summary && summary !== displayTitle && (
+                  {secondaryLabel && (
                      <Text
                         type="secondary"
-                        title={summary}
+                        title={secondaryLabel}
                         style={{
-                           fontSize: token.fontSizeSM - 2,
-                           minWidth: 0,
-                           overflow: "hidden",
-                           textOverflow: "ellipsis",
-                           whiteSpace: "nowrap"
+                           fontSize: token.fontSizeSM,
+                           ...ellipsisStyle
                         }}
                      >
-                        {summary}
+                        {secondaryLabel}
                      </Text>
                   )}
-                  {usageLabel && (
-                     <Text
-                        type="secondary"
-                        data-testid="tool-call-usage"
-                        title={usageTitle}
-                        style={{
-                           fontSize: token.fontSizeSM - 2,
-                           minWidth: 0,
-                           overflow: "hidden",
-                           textOverflow: "ellipsis",
-                           whiteSpace: "nowrap"
-                        }}
-                     >
-                        {usageLabel}
-                     </Text>
-                  )}
-               </div>
-            </div>
-            {(hasArguments || toolCall.result || hasNested) && (
-               <Button
-                  type="text"
-                  size="small"
-                  icon={
-                     <RightOutlined
-                        rotate={expanded ? 90 : 0}
-                        style={{ fontSize: "10px" }}
-                     />
-                  }
-                  onClick={() => setExpanded(!expanded)}
-                  style={{
-                     height: "20px",
-                     padding: "0 4px",
-                     color: token.colorTextSecondary
-                  }}
-               />
-            )}
-         </div>
+               </span>
+            </span>
+            <span
+               style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: token.paddingXXS,
+                  flexShrink: 0
+               }}
+            >
+               {durationMs != null && (
+                  <Text
+                     type="secondary"
+                     data-testid="tool-call-duration"
+                     style={{ fontSize: token.fontSizeSM }}
+                  >
+                     {formatDuration(durationMs)}
+                  </Text>
+               )}
+               {expandable && (
+                  <RightOutlined
+                     rotate={expanded ? 90 : 0}
+                     style={{
+                        fontSize: "10px",
+                        color: token.colorTextSecondary,
+                        flexShrink: 0
+                     }}
+                  />
+               )}
+            </span>
+         </button>
          {missingModule && (
             <Alert
                type="warning"
@@ -449,34 +314,155 @@ const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({
                }
             />
          )}
+         {pendingApproval && onResolveApproval && (
+            <PythonApprovalCard
+               approval={pendingApproval}
+               artifacts={artifacts}
+               onResolve={onResolveApproval}
+            />
+         )}
          {expanded && (
             <div
                style={{
                   marginTop: 4,
-                  padding: "4px 8px",
+                  padding: `${token.paddingXS}px ${token.paddingSM}px`,
                   backgroundColor: token.colorFillQuaternary,
                   borderRadius: token.borderRadiusSM,
-                  fontSize: "12px",
+                  fontSize: token.fontSizeSM,
                   overflow: "auto",
-                  maxHeight: "max-content"
+                  maxHeight: "max-content",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: token.marginXS
                }}
             >
-               {hasNested && (
-                  <div style={{ marginBottom: token.marginXS }}>
-                     {renderNestedSegments?.({
-                        nestedSegments,
-                        allSegments,
-                        toolCall
-                     })}
+               {hasArguments &&
+                  (!isDelegation || toolCall.status !== "started") && (
+                     <div
+                        style={{
+                           display: "flex",
+                           flexDirection: "column",
+                           gap: 4
+                        }}
+                     >
+                        <Text
+                           type="secondary"
+                           strong
+                           style={{ fontSize: token.fontSizeSM }}
+                        >
+                           {t("toolCall.arguments")}
+                        </Text>
+                        <ToolArgumentsView args={toolCall.toolArgs} />
+                     </div>
+                  )}
+
+               {(hasNested ||
+                  (isDelegation && toolCall.status === "started")) && (
+                  <div
+                     style={{
+                        borderLeft: `2px solid ${token.colorBorderSecondary}`,
+                        marginLeft: 2,
+                        paddingLeft: token.paddingSM
+                     }}
+                  >
+                     {hasNested ? (
+                        renderNestedSegments?.({
+                           nestedSegments,
+                           allSegments,
+                           toolCall
+                        })
+                     ) : (
+                        <Flex align="center" gap="small">
+                           <LoadingOutlined
+                              spin
+                              style={{ color: token.colorPrimary }}
+                           />
+                           <span>{t("messageSegments.working")}</span>
+                        </Flex>
+                     )}
                   </div>
                )}
 
-               <Descriptions
-                  column={1}
-                  size="small"
-                  layout="vertical"
-                  items={buildDescriptionItems()}
-               />
+               {!isDelegation && toolCall.result != null && (
+                  <div
+                     style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 4
+                     }}
+                  >
+                     <Text
+                        type="secondary"
+                        strong
+                        style={{ fontSize: token.fontSizeSM }}
+                     >
+                        {t("toolCall.result")}
+                     </Text>
+                     <ToolResultView
+                        result={toolCall.result}
+                        artifacts={artifacts}
+                        onOpenArtifact={onOpenArtifact}
+                     />
+                  </div>
+               )}
+
+               {isDelegation &&
+                  !hasNested &&
+                  !failed &&
+                  toolCall.result != null && (
+                     <div
+                        style={{
+                           display: "flex",
+                           flexDirection: "column",
+                           gap: 4
+                        }}
+                     >
+                        <Text
+                           type="secondary"
+                           strong
+                           style={{ fontSize: token.fontSizeSM }}
+                        >
+                           {t("toolCall.result")}
+                        </Text>
+                        <MarkdownRenderer
+                           content={String(toolCall.result)}
+                           resolveImageBlob={resolveImageBlob}
+                           compact
+                        />
+                     </div>
+                  )}
+
+               {isDelegation && hasUsage && usageLabel && (
+                  <Text
+                     type="secondary"
+                     data-testid="tool-call-usage"
+                     title={usageTitle}
+                     style={{ fontSize: token.fontSizeSM }}
+                  >
+                     {t("toolCall.tokens")}: {usageLabel}
+                  </Text>
+               )}
+
+               {toolCall.toolCallError && !resultShowsFailure && (
+                  <div
+                     style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 4
+                     }}
+                  >
+                     <Text
+                        type="secondary"
+                        strong
+                        style={{ fontSize: token.fontSizeSM }}
+                     >
+                        {t("toolCall.error")}
+                     </Text>
+                     <Text type="danger" style={{ fontSize: token.fontSizeSM }}>
+                        {toolCall.toolCallError}
+                     </Text>
+                  </div>
+               )}
             </div>
          )}
       </div>

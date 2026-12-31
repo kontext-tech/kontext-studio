@@ -1,4 +1,5 @@
 import { LoadingSpinner } from "@kontext-tech/ui";
+import type { Artifact } from "@kontext-tech/schema";
 import React from "react";
 import type { ChatMessage } from "../types/chat";
 import ChatMessageList from "./ChatMessageList";
@@ -10,6 +11,8 @@ export interface ChatMessagesViewProps {
    isMessagesLoading?: boolean;
    ownerId?: string;
    resolveImageBlob?: MarkdownImageBlobResolver;
+   artifacts?: readonly Artifact[];
+   onOpenArtifact?: (artifactId: string) => void;
    renderAssistantFooterActions?: (
       message: ChatMessage,
       context: { isLast: boolean }
@@ -21,6 +24,8 @@ const ChatMessagesView: React.FC<ChatMessagesViewProps> = ({
    isMessagesLoading,
    ownerId,
    resolveImageBlob,
+   artifacts,
+   onOpenArtifact,
    renderAssistantFooterActions
 }) => {
    return (
@@ -53,6 +58,8 @@ const ChatMessagesView: React.FC<ChatMessagesViewProps> = ({
                   messages={messages}
                   ownerId={ownerId}
                   resolveImageBlob={resolveImageBlob}
+                  artifacts={artifacts}
+                  onOpenArtifact={onOpenArtifact}
                   renderAssistantFooterActions={renderAssistantFooterActions}
                />
                {messages.length <= 0 && (

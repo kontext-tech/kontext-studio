@@ -3,10 +3,11 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ModelCatalogEntry, ProjectModel } from "@kontext-tech/schema";
+import { useChat } from "../../useChat";
 import ChatInputArea from "../ChatInputArea";
 
-jest.mock("../../useChat", () => ({
-   useChat: () => ({
+jest.mock("../../useChat", () => {
+   const useChat = jest.fn(() => ({
       sendMessage: jest.fn(),
       createChatSession: jest.fn(),
       isLoading: false,
@@ -17,8 +18,9 @@ jest.mock("../../useChat", () => ({
       chatSession: null,
       setPythonExecutionApprovalMode: jest.fn(async () => true),
       setModelSelectionId: jest.fn()
-   })
-}));
+   }));
+   return { useChat };
+});
 
 jest.mock("../../stores/chatSessionStore", () => ({
    useChatSessionStore: (
@@ -26,16 +28,20 @@ jest.mock("../../stores/chatSessionStore", () => ({
    ) => selector({ modelSelectionId: undefined })
 }));
 
-jest.mock("@kontext-tech/ui", () => ({
-   useUiApp: () => ({
-      message: {
-         error: jest.fn()
-      },
-      modal: {
-         confirm: jest.fn()
-      }
-   })
-}));
+jest.mock("@kontext-tech/ui", () => {
+   const confirm = jest.fn();
+   return {
+      useUiApp: () => ({
+         message: {
+            error: jest.fn()
+         },
+         modal: {
+            confirm
+         }
+      }),
+      __mockConfirm: confirm
+   };
+});
 
 jest.mock("@kontext-tech/icons", () => {
    const React = jest.requireActual<typeof import("react")>("react");
@@ -339,6 +345,49 @@ describe("ChatInputArea", () => {
          expect(onSubmitMessage).toHaveBeenCalledWith("hello", {
             pythonExecutionApprovalMode: "auto_approve"
          });
+      });
+   });
+
+   it("uses a modal approval fallback in the standalone composer", async () => {
+      const useChatMock = useChat as unknown as jest.Mock;
+      const confirm = (
+         jest.requireMock("@kontext-tech/ui") as {
+            __mockConfirm: jest.Mock;
+         }
+      ).__mockConfirm;
+      useChatMock.mockClear();
+      confirm.mockClear();
+
+      render(
+         <ChatInputArea project={project} foundationModels={foundationModels} />
+      );
+
+      const options = useChatMock.mock.calls[
+         useChatMock.mock.calls.length - 1
+      ]?.[1] as {
+         requestPythonExecutionApproval?: (request: {
+            toolName: string;
+            targetType: "session";
+            code: string;
+         }) => Promise<{
+            approved: boolean;
+            autoApproveFutureRuns?: boolean;
+         }>;
+      };
+
+      const approvalPromise = options.requestPythonExecutionApproval!({
+         toolName: "execute_python_script",
+         targetType: "session",
+         code: "print(1)"
+      });
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      const config = confirm.mock.calls[0][0] as { onOk: () => void };
+      config.onOk();
+
+      await expect(approvalPromise).resolves.toEqual({
+         approved: true,
+         autoApproveFutureRuns: false
       });
    });
 });

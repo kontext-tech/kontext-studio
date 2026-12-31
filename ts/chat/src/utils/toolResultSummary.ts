@@ -1,5 +1,14 @@
 import { formatNumber, translate } from "@kontext-tech/i18n";
 import type { ChatToolCallSegment } from "../types/chat";
+import {
+   asRecord,
+   asRecords,
+   parseToolResultRecord,
+   read,
+   readNumber,
+   readString,
+   type JsonRecord
+} from "./toolResult";
 
 /**
  * Tool results carry the structured payload the agent used (SQL execution,
@@ -8,65 +17,7 @@ import type { ChatToolCallSegment } from "../types/chat";
  * on without expanding raw JSON.
  */
 
-type JsonRecord = Record<string, unknown>;
-
-const asRecord = (value: unknown): JsonRecord | null =>
-   typeof value === "object" && value !== null && !Array.isArray(value)
-      ? (value as JsonRecord)
-      : null;
-
-const asRecords = (value: unknown): JsonRecord[] =>
-   Array.isArray(value)
-      ? value.map(asRecord).filter((item): item is JsonRecord => item !== null)
-      : [];
-
-const read = (record: JsonRecord | null, ...keys: string[]): unknown => {
-   if (!record) {
-      return undefined;
-   }
-   for (const key of keys) {
-      const value = record[key];
-      if (value !== undefined && value !== null) {
-         return value;
-      }
-   }
-   return undefined;
-};
-
-const readString = (
-   record: JsonRecord | null,
-   ...keys: string[]
-): string | undefined => {
-   const value = read(record, ...keys);
-   return typeof value === "string" && value.trim() ? value : undefined;
-};
-
-const readNumber = (
-   record: JsonRecord | null,
-   ...keys: string[]
-): number | undefined => {
-   const value = read(record, ...keys);
-   return typeof value === "number" && Number.isFinite(value)
-      ? value
-      : undefined;
-};
-
-const parseToolResult = (result: unknown): JsonRecord | null => {
-   if (typeof result === "string") {
-      const trimmed = result.trim();
-      if (!trimmed || trimmed === "null") {
-         return null;
-      }
-      try {
-         return asRecord(JSON.parse(trimmed));
-      } catch {
-         return null;
-      }
-   }
-   return asRecord(result);
-};
-
-const formatRowCount = (count: number): string =>
+export const formatRowCount = (count: number): string =>
    translate("chat", "toolSummary.rowCount", {
       count,
       formatted: formatNumber(count)
@@ -170,7 +121,7 @@ export const summarizeToolCall = (
       return describeFailure(toolCall.toolCallError);
    }
 
-   const result = parseToolResult(toolCall.result);
+   const result = parseToolResultRecord(toolCall.result);
    if (!result) {
       return null;
    }

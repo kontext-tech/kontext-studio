@@ -3,15 +3,16 @@ import { getModelProcessingMeta } from "@kontext-tech/common";
 import { useTranslation } from "@kontext-tech/i18n";
 import type {
    ModelCatalogEntry,
+   PendingPythonExecutionRequest,
    PythonExecutionApprovalMode,
    ProjectModel
 } from "@kontext-tech/schema";
 import { useUiApp } from "@kontext-tech/ui";
 import { CodeOutlined, RobotOutlined } from "@kontext-tech/icons";
-import { Button, Dropdown, Flex, theme, Typography } from "antd";
+import { Button, Checkbox, Dropdown, Flex, theme, Typography } from "antd";
 import React, { useCallback, useState } from "react";
+import type { PythonExecutionApprovalDecision } from "../types/chat";
 import type { ChatNavigationAdapter } from "../types/chatHost";
-import { usePythonExecutionApprovalModal } from "../hooks/usePythonExecutionApprovalModal";
 import { useChat, type UseChatReturn } from "../useChat";
 import { useChatSessionStore } from "../stores/chatSessionStore";
 import { buildSeedSessionTitle } from "../utils/sessionTitle";
@@ -569,13 +570,79 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
 };
 
 /**
+ * Approval fallback for the standalone composer, which has no transcript host
+ * to render the inline approval card.
+ */
+function useStandalonePythonApproval(): (
+   request: PendingPythonExecutionRequest
+) => Promise<PythonExecutionApprovalDecision> {
+   const { modal } = useUiApp();
+   const { t } = useTranslation("chat");
+   const { token } = useToken();
+
+   return useCallback(
+      (request) =>
+         new Promise<PythonExecutionApprovalDecision>((resolve) => {
+            let autoApproveFutureRuns = false;
+            modal.confirm({
+               title: t("approval.title"),
+               okText: t("approval.approve"),
+               cancelText: t("approval.reject"),
+               width: 720,
+               content: (
+                  <Flex vertical gap="middle">
+                     <Typography.Text type="secondary">
+                        {request.targetType === "notebook"
+                           ? t("approval.notebookTargetFallback")
+                           : t("approval.sessionTarget")}
+                     </Typography.Text>
+                     {request.targetType === "session" && (
+                        <Typography.Text type="secondary">
+                           {t("approval.sessionDescription")}
+                        </Typography.Text>
+                     )}
+                     <pre
+                        style={{
+                           margin: 0,
+                           padding: 12,
+                           maxHeight: 320,
+                           overflow: "auto",
+                           whiteSpace: "pre-wrap",
+                           background: token.colorFillAlter,
+                           borderRadius: token.borderRadius
+                        }}
+                     >
+                        {request.code}
+                     </pre>
+                     <Checkbox
+                        onChange={(event) => {
+                           autoApproveFutureRuns = event.target.checked;
+                        }}
+                     >
+                        {t("approval.autoApprove")}
+                     </Checkbox>
+                  </Flex>
+               ),
+               onOk: () => resolve({ approved: true, autoApproveFutureRuns }),
+               onCancel: () =>
+                  resolve({
+                     approved: false,
+                     reason: t("approval.rejectedReason")
+                  })
+            });
+         }),
+      [modal, t, token.borderRadius, token.colorFillAlter]
+   );
+}
+
+/**
  * Standalone composer that owns its own chat hook. Screens that already own a
  * `useChat` instance should render {@link ChatInputAreaView} with that state
  * instead so only one chat hook instance exists per page.
  */
 export const ChatInputArea: React.FC<ChatInputAreaProps> = (props) => {
    const { project, sessionId, modelSelectionId, errorHandler } = props;
-   const requestPythonExecutionApproval = usePythonExecutionApprovalModal();
+   const requestPythonExecutionApproval = useStandalonePythonApproval();
    const chat = useChat(project, {
       sessionId: sessionId || undefined,
       modelSelectionId,

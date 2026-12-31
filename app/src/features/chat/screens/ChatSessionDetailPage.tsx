@@ -9,7 +9,8 @@ import {
    ChatHeader,
    ChatMessagesView,
    useChat,
-   usePythonExecutionApprovalModal,
+   useChatSessionStore,
+   useChatSessionStoreApi,
    type MarkdownImageBlobResolver
 } from "@kontext-tech/chat";
 import { CatalogService } from "@kontext-tech/project";
@@ -22,10 +23,6 @@ import { useRoute } from "@/hooks/useRoute";
 import { LoadingSpinner } from "@kontext-tech/ui";
 
 import { RouteNames } from "@/types";
-import {
-   useChatSessionStore,
-   useChatSessionStoreApi
-} from "@kontext-tech/chat";
 import { DatabaseOutlined } from "@kontext-tech/icons";
 
 import {
@@ -77,7 +74,9 @@ const ChatSessionDetailPageInternal = ({
    const { data: modelCatalog = [] } = useFoundationModels(apiErrorHandler);
 
    // Use the custom chat hook
-   const requestPythonExecutionApproval = usePythonExecutionApprovalModal();
+   const requestPythonExecutionApproval = useChatSessionStore(
+      (state) => state.requestPythonExecutionApproval
+   );
    const chat = useChat(project, {
       sessionId: chatSessionId,
       modelSelectionId: selectedModelSelectionId,
@@ -95,6 +94,7 @@ const ChatSessionDetailPageInternal = ({
       artifacts,
       isSidebarOpen,
       setSidebarOpen,
+      setActiveArtifact,
       removeArtifact,
       deleteChatSession,
       // Whether messages/session are being fetched
@@ -305,7 +305,7 @@ const ChatSessionDetailPageInternal = ({
             {/* Artifacts Sidebar - Only render when artifacts exist */}
             {artifacts.length > 0 && isSidebarOpen && (
                <Sider
-                  width="60%"
+                  width="65%"
                   style={{
                      backgroundColor: token.colorBgContainer,
                      borderRight: `1px solid ${token.colorBorder}`
@@ -416,6 +416,11 @@ const ChatSessionDetailPageInternal = ({
                               isLocalMode ? undefined : chatSession?.ownerId
                            }
                            resolveImageBlob={resolveImageBlob}
+                           artifacts={artifacts}
+                           onOpenArtifact={(artifactId) => {
+                              setActiveArtifact(artifactId);
+                              setSidebarOpen(true);
+                           }}
                         />
 
                         {/* Sticky Input Area */}

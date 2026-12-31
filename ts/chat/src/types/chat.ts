@@ -9,8 +9,22 @@ import type {
    ChatReasoningSegment,
    ChatTextSegment,
    ChatToolCallSegment,
+   PendingPythonExecutionRequest,
    ToolCallState
 } from "@kontext-tech/schema";
+
+export interface PythonExecutionApprovalDecision {
+   approved: boolean;
+   reason?: string;
+   autoApproveFutureRuns?: boolean;
+}
+
+export interface PendingPythonApproval {
+   request: PendingPythonExecutionRequest;
+   /** Tool call segment this approval card is attached to. */
+   segmentToolCallId: string;
+   resolve: (decision: PythonExecutionApprovalDecision) => void;
+}
 
 /**
  * Re-export chat message types from schemas for use in frontend

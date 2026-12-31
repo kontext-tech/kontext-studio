@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ChatMessage } from "../../types/chat";
 import ChatMessageList from "../ChatMessageList";
 
@@ -158,5 +158,59 @@ describe("ChatMessageList", () => {
          screen.getByRole("button", { name: "Implement plan" })
       ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /copy/i })).toBeInTheDocument();
+   });
+
+   it("copies only the text segments of the message", async () => {
+      const messages = [
+         {
+            id: "assistant-1",
+            type: "assistant",
+            status: "completed",
+            segments: [
+               {
+                  segmentType: "text",
+                  content: "First paragraph",
+                  cid: null,
+                  parentId: null
+               },
+               {
+                  segmentType: "reasoning",
+                  content: "Hidden reasoning",
+                  cid: null,
+                  parentId: null
+               },
+               {
+                  segmentType: "tool_call",
+                  toolCallId: "call-1",
+                  toolName: "execute_sql",
+                  status: "completed",
+                  cid: null,
+                  parentId: null
+               },
+               {
+                  segmentType: "text",
+                  content: "Hidden specialist text",
+                  cid: null,
+                  parentId: "call-1"
+               },
+               {
+                  segmentType: "text",
+                  content: "Second paragraph",
+                  cid: null,
+                  parentId: null
+               }
+            ]
+         }
+      ] as ChatMessage[];
+
+      render(<ChatMessageList messages={messages} />);
+
+      fireEvent.click(screen.getByRole("button", { name: /copy/i }));
+
+      await waitFor(() =>
+         expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+            "First paragraph\n\nSecond paragraph"
+         )
+      );
    });
 });

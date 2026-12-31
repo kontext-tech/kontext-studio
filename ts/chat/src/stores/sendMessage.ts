@@ -195,6 +195,25 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
          // Stack of tool call IDs that are currently "open" for delegation
          const delegationStack: string[] = [];
 
+         const toolCallStartedAt = new Map<string, number>();
+
+         const recordToolCallDuration = (
+            toolCallId: string | null | undefined
+         ) => {
+            if (!toolCallId) {
+               return;
+            }
+            const startedAt = toolCallStartedAt.get(toolCallId);
+            if (startedAt === undefined) {
+               return;
+            }
+            toolCallStartedAt.delete(toolCallId);
+            get().recordToolCallDuration(
+               toolCallId,
+               Math.max(0, Date.now() - startedAt)
+            );
+         };
+
          const attachSubAgentUsage = (
             usage: RunTokenUsage | null | undefined,
             agentName?: string | null,
@@ -381,6 +400,7 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                toolArgs: tool.toolArgs,
                status: "started"
             };
+            toolCallStartedAt.set(toolCallId, Date.now());
 
             // If it's a delegation tool, push to stack
             if (isDelegationTool(tool.toolName)) {
@@ -418,6 +438,18 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                   delegationStack.splice(idx, 1);
                }
             }
+
+            let durationToolCallId = completedId;
+            if (!durationToolCallId) {
+               const startedSegment = currentMessage.segments.find(
+                  (segment): segment is ChatToolCallSegment =>
+                     isToolCallSegment(segment) &&
+                     segment.status === "started" &&
+                     segment.toolName === completedName
+               );
+               durationToolCallId = startedSegment?.toolCallId;
+            }
+            recordToolCallDuration(durationToolCallId);
 
             const updated = currentMessage.segments.map((s) => {
                if (isToolCallSegment(s)) {
@@ -546,7 +578,12 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                                  const result = [...currentMessage.segments];
                                  const toolCalls = pauseData?.toolCalls || [];
 
-                                 for (const toolCall of toolCalls) {
+                                 for (
+                                    let index = 0;
+                                    index < toolCalls.length;
+                                    index += 1
+                                 ) {
+                                    const toolCall = toolCalls[index];
                                     const toolCallId = toolCall.toolCallId;
                                     if (
                                        toolCallId &&
@@ -555,13 +592,20 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                                        continue;
                                     }
 
+                                    // Keep the pause payload and the rendered
+                                    // segment in sync so inline approval cards
+                                    // can target the segment even when the
+                                    // backend omitted the tool call id.
+                                    const resolvedToolCallId =
+                                       toolCallId ||
+                                       `tool-${Date.now()}-${iteration}-${index}`;
+                                    toolCall.toolCallId = resolvedToolCallId;
+
                                     const toolCallSegment: ChatToolCallSegment =
                                        {
                                           segmentType: "tool_call",
                                           parentId,
-                                          toolCallId:
-                                             toolCallId ||
-                                             `tool-${Date.now()}-${iteration}`,
+                                          toolCallId: resolvedToolCallId,
                                           toolName:
                                              toolCall.toolName ||
                                              "unknown tool",
@@ -575,6 +619,19 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
                                  if (didAdd) {
                                     updateAiSegments(result);
                                  }
+                              }
+                           }
+
+                           // Paused tools are executed by the HITL resolver,
+                           // which records execution-only duration after
+                           // approval. Drop the pre-pause start timestamps so
+                           // review time is never counted as tool runtime.
+                           for (const pauseToolCall of pauseData?.toolCalls ??
+                              []) {
+                              if (pauseToolCall.toolCallId) {
+                                 toolCallStartedAt.delete(
+                                    pauseToolCall.toolCallId
+                                 );
                               }
                            }
 
