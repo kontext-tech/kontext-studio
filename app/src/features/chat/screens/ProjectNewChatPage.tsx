@@ -20,7 +20,7 @@ import {
    useChat,
    useChatSessionStore
 } from "@kontext-tech/chat";
-import { DatabaseOutlined, PlusOutlined } from "@kontext-tech/icons";
+import { PlusOutlined, TableOutlined } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
 import { useProject } from "@kontext-tech/project";
 import type { ProjectModel } from "@kontext-tech/schema";
@@ -58,10 +58,10 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
    const scope = useCatalogScope(project, apiErrorHandler);
    const {
       connections,
+      namespaces,
       selectedConnectionId,
       selectedNamespace,
       selectedEntityId,
-      selectedConnection,
       selectedEntity,
       isCatalogLoading,
       catalogError,
@@ -200,12 +200,9 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
    const dataSummary = useProjectDataSummary(project.id);
 
    const isInitialCatalogLoad = isCatalogLoading && connections.length === 0;
-   const scopeSummaryParts = [
-      selectedConnection?.displayName,
-      selectedNamespace,
-      selectedEntity?.displayName || selectedEntity?.entityName
-   ].filter(Boolean);
-   const scopeSummary = scopeSummaryParts.join(" / ");
+   const scopeNarrowLabel = selectedEntity
+      ? `${selectedNamespace ? `${selectedNamespace}.` : ""}${selectedEntity.displayName || selectedEntity.entityName}`
+      : selectedNamespace || t("newChat.allTables");
    const attachmentButtonLabel =
       stagedAttachmentCardItems.length > 0
          ? t("newChat.attachMoreFiles")
@@ -362,12 +359,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                               style={{ maxWidth: 880, margin: "20px auto 0" }}
                            >
                               {!areAttachmentsStaged && (
-                                 <ChatDataSourcePicker
-                                    scope={scope}
-                                    onOpenScopeModal={() =>
-                                       setIsScopeCustomizationOpen(true)
-                                    }
-                                 />
+                                 <ChatDataSourcePicker scope={scope} />
                               )}
                               <input
                                  ref={fileInputRef}
@@ -483,11 +475,12 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                     />
                                  )}
                                  contextAccessory={
-                                    areAttachmentsStaged ? null : (
+                                    areAttachmentsStaged ||
+                                    namespaces.length === 0 ? null : (
                                        <Button
                                           size="small"
                                           type="text"
-                                          icon={<DatabaseOutlined />}
+                                          icon={<TableOutlined />}
                                           onClick={() =>
                                              setIsScopeCustomizationOpen(true)
                                           }
@@ -512,11 +505,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                                 whiteSpace: "nowrap"
                                              }}
                                           >
-                                             {scopeSummary ||
-                                                selectedConnection?.displayName ||
-                                                t(
-                                                   "newChat.connectedSourceFallback"
-                                                )}
+                                             {scopeNarrowLabel}
                                           </span>
                                        </Button>
                                     )
@@ -533,7 +522,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
          <ChatScopeCustomizationModal
             open={isScopeCustomizationOpen && !areAttachmentsStaged}
             onClose={closeScopeCustomizationModal}
-            scopeSummary={scopeSummary}
             scope={scope}
          />
       </>
