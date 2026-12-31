@@ -9,32 +9,27 @@ import type {
    CatalogConnection,
    CatalogProviderDefinition
 } from "@kontext-tech/schema";
-import { Button, Flex, Tag, theme, Typography } from "antd";
+import { Flex, Select, Tag, theme, Typography } from "antd";
 import { useMemo } from "react";
 
 const MAX_CARD_SOURCES = 8;
 
 interface ChatDataSourcePickerProps {
    scope: UseCatalogScopeReturn;
-   onOpenScopeModal: () => void;
 }
 
 /**
- * Preselects a data source for a new chat. Shows selectable cards for a small
- * number of sources, a compact row for a single source, and falls back to the
- * scope modal when there are too many sources to scan.
+ * Picks the data source for a new chat. Shows selectable cards for a small
+ * number of sources, a compact row for a single source, and a searchable
+ * select when there are too many sources to scan.
  */
-const ChatDataSourcePicker = ({
-   scope,
-   onOpenScopeModal
-}: ChatDataSourcePickerProps) => {
+const ChatDataSourcePicker = ({ scope }: ChatDataSourcePickerProps) => {
    const { token } = theme.useToken();
    const { t } = useTranslation("chat");
    const {
       providers,
       connections,
       selectedConnectionId,
-      selectedConnection,
       selectConnection,
       isCatalogLoading
    } = scope;
@@ -111,23 +106,43 @@ const ChatDataSourcePicker = ({
             style={{ maxWidth: 720, margin: "0 auto 12px" }}
          >
             {heading}
-            <Flex align="center" gap={8} style={{ minWidth: 0 }}>
-               <DatabaseOutlined
-                  style={{ color: token.colorTextSecondary, flexShrink: 0 }}
-               />
-               <Typography.Text strong ellipsis style={{ minWidth: 0 }}>
-                  {selectedConnection?.displayName ||
-                     t("scope.dataSourceFallback")}
-               </Typography.Text>
-               <Button
-                  type="link"
-                  size="small"
-                  onClick={onOpenScopeModal}
-                  style={{ paddingInline: 0, height: "auto", flexShrink: 0 }}
-               >
-                  {t("newChat.changeDataSource")}
-               </Button>
-            </Flex>
+            <Select
+               showSearch
+               style={{ width: "100%", maxWidth: 360 }}
+               placeholder={t("newChat.chooseDataSource")}
+               value={selectedConnectionId}
+               optionFilterProp="label"
+               loading={isCatalogLoading}
+               options={connections
+                  .filter((connection) => connection.id)
+                  .map((connection) => ({
+                     value: connection.id as string,
+                     label: connection.displayName,
+                     disabled: !connection.isQueryReady,
+                     description: connection.isQueryReady
+                        ? connection.description || getProviderLabel(connection)
+                        : getReadinessDescription(connection)
+                  }))}
+               optionRender={(option) => (
+                  <div style={{ padding: "4px 0" }}>
+                     <div style={{ fontWeight: 500 }}>{option.data.label}</div>
+                     <div
+                        style={{
+                           fontSize: 12,
+                           lineHeight: 1.4,
+                           opacity: 0.7
+                        }}
+                     >
+                        {String(option.data.description)}
+                     </div>
+                  </div>
+               )}
+               onChange={(value) => {
+                  if (typeof value === "string") {
+                     void selectConnection(value);
+                  }
+               }}
+            />
          </Flex>
       );
    }
