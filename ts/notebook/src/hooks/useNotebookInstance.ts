@@ -6,7 +6,6 @@ export interface UseNotebookInstanceOptions {
    instanceId: string | undefined;
    document: NotebookDocument | null | undefined;
    readonly?: boolean;
-   sidebarMode?: "sidebar" | "popup";
 }
 
 /**
@@ -17,8 +16,7 @@ export interface UseNotebookInstanceOptions {
 export function useNotebookInstance({
    instanceId,
    document: notebook,
-   readonly = false,
-   sidebarMode = "sidebar"
+   readonly = false
 }: UseNotebookInstanceOptions): void {
    useEffect(() => {
       if (!notebook || !instanceId) return;
@@ -29,8 +27,7 @@ export function useNotebookInstance({
          store.createInstance(instanceId, {
             document: notebook,
             isDarkMode: false,
-            readonly,
-            sidebarMode
+            readonly
          });
          return;
       }
@@ -47,7 +44,7 @@ export function useNotebookInstance({
       if (existing.readonly !== readonly) {
          store.setReadonly(readonly, instanceId);
       }
-   }, [instanceId, notebook, readonly, sidebarMode]);
+   }, [instanceId, notebook, readonly]);
 
    useEffect(() => {
       if (!instanceId) return;

@@ -33,7 +33,6 @@ interface NotebookInstanceState {
    // Theme and config
    isDarkMode: boolean;
    readonly: boolean;
-   sidebarMode: "sidebar" | "popup";
 }
 
 // Main store state interface - manages multiple notebook instances
@@ -46,7 +45,7 @@ interface NotebookInstanceState {
  *       if (!notebook) return;
  *       const existing = useNotebookStore.getState().getInstanceState(instanceId);
  *       if (!existing) {
- *          createInstance(instanceId, { document: notebook, readonly, sidebarMode: 'popup' });
+ *          createInstance(instanceId, { document: notebook, readonly });
  *       }
  *    }, [notebook?.modified, readonly, instanceId]);
  *    ```
@@ -91,7 +90,6 @@ interface NotebookActions {
          document?: NotebookDocument;
          isDarkMode?: boolean;
          readonly?: boolean;
-         sidebarMode?: "sidebar" | "popup";
       }
    ) => void;
    removeInstance: (instanceId: string) => void;
@@ -153,7 +151,6 @@ interface NotebookActions {
    // Configuration (work on active instance or specified instance)
    setTheme: (isDarkMode: boolean, instanceId: string) => void;
    setReadonly: (readonly: boolean, instanceId: string) => void;
-   setSidebarMode: (mode: "sidebar" | "popup", instanceId: string) => void;
    /** Scroll target: focus a block so the editor scrolls it into view. */
    focusBlock: (blockId: string, instanceId: string) => void;
    clearFocus: (instanceId: string) => void;
@@ -190,7 +187,6 @@ const getOrCreateInstance = (
          isDirty: false,
          isDarkMode: false,
          readonly: false,
-         sidebarMode: "sidebar",
          lastAppliedSequence: 0,
          appliedSequences: new Set<string>(),
          pendingActions: [],
@@ -229,8 +225,7 @@ export const useNotebookStore = create<NotebookStore>()(
             const {
                document = null,
                isDarkMode = false,
-               readonly = false,
-               sidebarMode = "sidebar"
+               readonly = false
             } = config;
 
             set(
@@ -243,7 +238,6 @@ export const useNotebookStore = create<NotebookStore>()(
                            : null,
                         isDarkMode,
                         readonly,
-                        sidebarMode,
                         isDirty: false,
                         lastAppliedSequence: 0,
                         appliedSequences: new Set<string>(),
@@ -495,22 +489,6 @@ export const useNotebookStore = create<NotebookStore>()(
                },
                false,
                "setReadonly"
-            );
-         },
-
-         setSidebarMode: (sidebarMode, instanceId) => {
-            set(
-               (state) => {
-                  const instance = getOrCreateInstance(state, instanceId);
-                  return {
-                     instances: {
-                        ...state.instances,
-                        [instanceId]: { ...instance, sidebarMode }
-                     }
-                  };
-               },
-               false,
-               "setSidebarMode"
             );
          },
 

@@ -56,7 +56,7 @@ import "../styles/editorjs-theme.css";
 import NotebookPreview from "./NotebookPreview";
 import NotebookSidebar from "./NotebookSidebar";
 
-const { Content, Sider } = Layout;
+const { Content } = Layout;
 
 // Stable fallback: a Zustand selector must return the same reference for
 // unchanged state, otherwise useSyncExternalStore re-renders in an infinite
@@ -286,12 +286,6 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    const document = useNotebookStore(
       (state) => state.getInstanceState(instanceId || "default")?.document
    );
-   const sidebarMode = useNotebookStore(
-      (state) =>
-         state.getInstanceState(instanceId || "default")?.sidebarMode ||
-         "sidebar"
-   );
-   const setSidebarMode = useNotebookStore((state) => state.setSidebarMode);
    const focusedBlockId = useNotebookStore(
       (state) =>
          state.getInstanceState(instanceId || "default")?.focusedBlockId || null
@@ -310,14 +304,13 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    const clearPendingActions = useNotebookStore(
       (state) => state.clearPendingActions
    );
-   const [rightPanelOpen, setRightPanelOpen] = useState(true);
    const [isEditorLoading, setIsEditorLoading] = useState(true);
    const [isTitleHovered, setIsTitleHovered] = useState(false);
    const [internalPreviewMode, setInternalPreviewMode] = useState<
       boolean | null
    >(null);
    const [isDirty, setIsDirty] = useState(false);
-   const [showMetadataModal, setShowMetadataModal] = useState(false);
+   const [settingsOpen, setSettingsOpen] = useState(false);
 
    // Reference to track current document for dynamic access in callbacks
    const currentDocumentRef = useRef(document);
@@ -326,13 +319,6 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    // Use internal preview state if set, otherwise fall back to prop
    const effectivePreviewMode =
       internalPreviewMode !== null ? internalPreviewMode : previewMode;
-
-   // Collapse metadata panel in preview mode or when using popup mode
-   const effectiveRightPanelOpen = effectivePreviewMode
-      ? false
-      : sidebarMode === "sidebar"
-        ? rightPanelOpen
-        : false;
 
    const editorRef = useRef<EditorJS | null>(null);
    const containerRef = useRef<HTMLDivElement>(null);
@@ -1523,21 +1509,15 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                saveButtonText={resolvedSaveButtonText}
                showEditToggleButton={showEditToggleButton}
                isEditButtonDisabled={isEditButtonDisabled}
-               rightPanelOpen={rightPanelOpen}
-               sidebarMode={sidebarMode}
                onTitleChange={handleTitleChange}
                onTitleBlur={handleTitleBlur}
                onTitleHoverChange={setIsTitleHovered}
                onSave={handleSave}
                onPreviewToggle={handlePreviewToggle}
                onPrint={handlePrint}
-               onToggleRightPanel={() => setRightPanelOpen(!rightPanelOpen)}
-               onOpenMetadata={() => setShowMetadataModal(true)}
+               onOpenSettings={() => setSettingsOpen(true)}
                onImport={handleNotebookImport}
                onExport={handleExport}
-               onSidebarModeChange={(mode) =>
-                  setSidebarMode(mode, instanceId || "default")
-               }
             />
          )}
 
@@ -1580,72 +1560,32 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                   }}
                />
             </Content>
-            {effectiveRightPanelOpen && (
-               <Sider
-                  width="25%"
-                  style={{
-                     backgroundColor: token.colorBgLayout,
-                     borderLeft: `1px solid ${token.colorBorder}`,
-                     padding: "24px",
-                     overflowY: "hidden",
-                     height: "100%",
-                     display: "flex",
-                     flexDirection: "column",
-                     minHeight: 0
-                  }}
-               >
-                  <div
-                     style={{
-                        flex: 1,
-                        minHeight: 0,
-                        display: "flex",
-                        flexDirection: "column"
-                     }}
-                  >
-                     <NotebookSidebar
-                        metadata={document?.metadata || {}}
-                        onMetadataChange={
-                           effectivePreviewMode
-                              ? undefined
-                              : handleMetadataChange
-                        }
-                        showArticleFields={showArticleMetadata}
-                        showSaveAsDraft={showSaveAsDraft}
-                        sidebarExtensions={sidebarExtensions}
-                     />
-                  </div>
-               </Sider>
-            )}
          </Layout>
       </Layout>
    );
 
-   // Return notebook layout with optional metadata modal
    return (
       <>
          {notebookLayout}
-         {/* Metadata Drawer for popup mode */}
-         {sidebarMode === "popup" && (
-            <Drawer
-               title={t("editor.propertiesAndSettings")}
-               open={showMetadataModal}
-               onClose={() => setShowMetadataModal(false)}
-               size={600}
-               styles={{ body: { padding: 16, overflow: "hidden" } }}
-               destroyOnHidden
-               placement="right"
-            >
-               <NotebookSidebar
-                  metadata={document?.metadata || {}}
-                  onMetadataChange={
-                     effectivePreviewMode ? undefined : handleMetadataChange
-                  }
-                  showArticleFields={showArticleMetadata}
-                  showSaveAsDraft={showSaveAsDraft}
-                  sidebarExtensions={sidebarExtensions}
-               />
-            </Drawer>
-         )}
+         <Drawer
+            title={t("editor.notebookSettings")}
+            open={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            width="min(420px, 100vw)"
+            styles={{ body: { padding: 16, overflow: "hidden" } }}
+            destroyOnHidden
+            placement="right"
+         >
+            <NotebookSidebar
+               metadata={document?.metadata || {}}
+               onMetadataChange={
+                  effectivePreviewMode ? undefined : handleMetadataChange
+               }
+               showArticleFields={showArticleMetadata}
+               showSaveAsDraft={showSaveAsDraft}
+               sidebarExtensions={sidebarExtensions}
+            />
+         </Drawer>
       </>
    );
 };

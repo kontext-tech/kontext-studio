@@ -5,21 +5,10 @@ import {
    EyeOutlined,
    ImportOutlined,
    MoreOutlined,
-   PanelRightCloseOutlined,
-   PanelRightOpenOutlined,
    PrinterOutlined,
    SettingOutlined
 } from "@kontext-tech/icons";
-import {
-   Button,
-   Checkbox,
-   Dropdown,
-   Flex,
-   Input,
-   Space,
-   Tooltip,
-   theme
-} from "antd";
+import { Button, Dropdown, Flex, Input, Space, Tooltip, theme } from "antd";
 import type React from "react";
 
 export interface NotebookEditorHeaderProps {
@@ -35,19 +24,15 @@ export interface NotebookEditorHeaderProps {
    saveButtonText: string;
    showEditToggleButton: boolean;
    isEditButtonDisabled: boolean;
-   rightPanelOpen: boolean;
-   sidebarMode: "sidebar" | "popup";
    onTitleChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
    onTitleBlur: () => void;
    onTitleHoverChange: (hovered: boolean) => void;
    onSave: () => void;
    onPreviewToggle: () => void;
    onPrint: () => void;
-   onToggleRightPanel: () => void;
-   onOpenMetadata: () => void;
+   onOpenSettings: () => void;
    onImport: () => void;
    onExport: () => void;
-   onSidebarModeChange: (mode: "sidebar" | "popup") => void;
 }
 
 export const NotebookEditorHeader: React.FC<NotebookEditorHeaderProps> = ({
@@ -63,19 +48,15 @@ export const NotebookEditorHeader: React.FC<NotebookEditorHeaderProps> = ({
    saveButtonText,
    showEditToggleButton,
    isEditButtonDisabled,
-   rightPanelOpen,
-   sidebarMode,
    onTitleChange,
    onTitleBlur,
    onTitleHoverChange,
    onSave,
    onPreviewToggle,
    onPrint,
-   onToggleRightPanel,
-   onOpenMetadata,
+   onOpenSettings,
    onImport,
-   onExport,
-   onSidebarModeChange
+   onExport
 }) => {
    const { t } = useTranslation("notebook");
    const { token } = theme.useToken();
@@ -194,66 +175,26 @@ export const NotebookEditorHeader: React.FC<NotebookEditorHeaderProps> = ({
                      />
                   </Tooltip>
                )}
-               {!effectivePreviewMode && sidebarMode === "sidebar" && (
-                  <Tooltip
-                     title={
-                        rightPanelOpen
-                           ? t("editor.closeSidebar")
-                           : t("editor.openSidebar")
-                     }
-                  >
-                     <Button
-                        type="text"
-                        icon={
-                           rightPanelOpen ? (
-                              <PanelRightCloseOutlined />
-                           ) : (
-                              <PanelRightOpenOutlined />
-                           )
-                        }
-                        onClick={() => onToggleRightPanel()}
-                        style={{ border: "none" }}
-                     />
-                  </Tooltip>
-               )}
-               {!effectivePreviewMode && sidebarMode === "popup" && (
-                  <Tooltip title={t("editor.notebookSettings")}>
-                     <Button
-                        type="text"
-                        icon={<SettingOutlined />}
-                        onClick={() => onOpenMetadata()}
-                        style={{ border: "none" }}
-                     />
-                  </Tooltip>
-               )}
                {!effectivePreviewMode && (
                   <Dropdown
                      menu={{
                         items: [
+                           {
+                              key: "notebook-settings",
+                              label: t("editor.notebookSettings"),
+                              icon: <SettingOutlined />,
+                              onClick: onOpenSettings,
+                              disabled: isEditorLoading
+                           },
+                           {
+                              type: "divider"
+                           },
                            {
                               key: "import-notebook",
                               label: t("editor.importNotebook"),
                               icon: <ImportOutlined />,
                               onClick: onImport,
                               disabled: isEditorLoading || readonly
-                           },
-                           {
-                              key: "toggle-sidebar-mode",
-                              label: (
-                                 <Checkbox
-                                    checked={sidebarMode === "sidebar"}
-                                    onChange={(e) =>
-                                       onSidebarModeChange(
-                                          e.target.checked ? "sidebar" : "popup"
-                                       )
-                                    }
-                                 >
-                                    {t("editor.dockSidebar")}
-                                 </Checkbox>
-                              )
-                           },
-                           {
-                              type: "divider"
                            },
                            {
                               key: "export-notebook",
