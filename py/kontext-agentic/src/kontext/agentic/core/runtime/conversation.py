@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -35,14 +35,17 @@ from . import events
 from .compaction import build_summary_request, compaction_threshold, plan_compaction
 from .delegation import DelegationMember, build_delegation_binding, resolve_member
 from .history import build_model_messages, build_trace_record, last_user_message_index
+from .loop_detection import LoopDetector
 from .state import (
     RuntimeState,
     StateMessage,
+    UsageSnapshot,
     deserialize_messages,
     new_message_id,
     serialize_messages,
     state_message_from_parts,
 )
+from .tokens import estimate_request_tokens, is_silently_truncated
 from .tool_execution import (
     RuntimeToolContextImpl,
     ToolBinding,
@@ -95,6 +98,7 @@ class Conversation:
         attribution: dict[str, str] | None = None,
         run_id: str | None = None,
         is_member: bool = False,
+        checkpoint: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         self.spec = spec
         self.context = context
@@ -110,6 +114,9 @@ class Conversation:
         self.attribution = attribution
         self.run_id = run_id or uuid4().hex
         self.is_member = is_member
+        self._checkpoint_callback = checkpoint
+        self._loop_detector = LoopDetector()
+        self._loop_nudge: str | None = None
 
         self.members: list[DelegationMember] = []
         from .delegation import build_members
@@ -134,6 +141,13 @@ class Conversation:
         # member runs can compact too.
         self._local_compaction: dict[str, Any] | None = None
         self._local_rolling_summary: dict[str, Any] | None = None
+
+    def set_checkpoint(self, checkpoint: Callable[[], Awaitable[None]] | None) -> None:
+        self._checkpoint_callback = checkpoint
+
+    async def _checkpoint(self) -> None:
+        if self._checkpoint_callback is not None:
+            await self._checkpoint_callback()
 
     def repair_unanswered_tool_calls(self, message: str) -> None:
         """Append error tool results for any assistant tool calls without results."""
@@ -204,6 +218,38 @@ class Conversation:
                 return f"{instructions}\n\nCurrent session state (JSON):\n{session_state}"
             return f"Current session state (JSON):\n{session_state}"
         return instructions
+
+    def _build_model_request(self) -> ModelRequest:
+        system = self._system_prompt()
+        nudge = self._loop_nudge
+        self._loop_nudge = None
+        if nudge:
+            system = f"{system}\n\nRuntime guard notice:\n{nudge}" if system else nudge
+        return ModelRequest(
+            system=system,
+            messages=build_model_messages(
+                self.messages,
+                config=self.config,
+                compaction=self._compaction_state(),
+                rolling_summary=self._rolling_summary_state(),
+            ),
+            tools=self.model_tools,
+            reasoning_effort=self.config.reasoning_effort,
+        )
+
+    def _apply_state_usage(self, usage: ModelUsage) -> None:
+        if self.state is None or self.is_member:
+            return
+        context_tokens = (
+            usage.input_tokens + usage.output_tokens
+            if usage.input_tokens or usage.output_tokens
+            else None
+        )
+        self.state.usage = UsageSnapshot(
+            last_turn_input_tokens=usage.input_tokens or None,
+            last_turn_output_tokens=usage.output_tokens or None,
+            context_tokens=context_tokens,
+        )
 
     def _occupied_tokens(self) -> int | None:
         if self.usage.last_context_tokens is not None:
@@ -282,18 +328,21 @@ class Conversation:
         )
         return True
 
-    async def _maybe_compact_proactive(self) -> None:
+    async def _maybe_compact_proactive(self, estimated_prompt_tokens: int = 0) -> bool:
         settings = self.config.compaction
         if not settings.enabled:
-            return
+            return False
         threshold = compaction_threshold(
             context_window=self.context.context_window,
             trigger_ratio=settings.trigger_ratio,
         )
-        occupancy = self._occupied_tokens()
-        if threshold is None or occupancy is None or occupancy < threshold:
-            return
-        await self._fold_older_turns(retain_turns=settings.retain_turns)
+        if threshold is None:
+            return False
+        provider_occupancy = self._occupied_tokens() or 0
+        occupancy = max(provider_occupancy, estimated_prompt_tokens)
+        if occupancy < threshold:
+            return False
+        return await self._fold_older_turns(retain_turns=settings.retain_turns)
 
     async def _update_rolling_summary(self) -> None:
         if not self.config.summary or self.config.compaction.enabled:
@@ -356,25 +405,18 @@ class Conversation:
                 self.error_message = "Agent exceeded the maximum number of turns."
                 return
 
-            await self._maybe_compact_proactive()
-            context_messages = build_model_messages(
-                self.messages,
-                config=self.config,
-                compaction=self._compaction_state(),
-                rolling_summary=self._rolling_summary_state(),
-            )
-            request = ModelRequest(
-                system=self._system_prompt(),
-                messages=context_messages,
-                tools=self.model_tools,
-                reasoning_effort=self.config.reasoning_effort,
-            )
+            request = self._build_model_request()
+            estimated_prompt_tokens = estimate_request_tokens(request)
+            if await self._maybe_compact_proactive(estimated_prompt_tokens):
+                request = self._build_model_request()
+                estimated_prompt_tokens = estimate_request_tokens(request)
 
             text_parts: list[str] = []
             reasoning_parts: list[str] = []
             tool_call_events: list[ToolCallCompleted] = []
             provider_state: dict[str, Any] | None = None
             failure: ModelFailed | None = None
+            model_usage: ModelUsage | None = None
 
             async for model_event in self.model_client.stream(request):
                 if isinstance(model_event, TextDelta):
@@ -389,7 +431,9 @@ class Conversation:
                 elif isinstance(model_event, ToolCallCompleted):
                     tool_call_events.append(model_event)
                 elif isinstance(model_event, ModelUsage):
+                    model_usage = model_event
                     call_usage = self.usage.add(model_event)
+                    self._apply_state_usage(model_event)
                     yield events.run_usage_event(call_usage, attribution=self.attribution)
                 elif isinstance(model_event, ModelCompleted):
                     provider_state = model_event.provider_state
@@ -411,6 +455,35 @@ class Conversation:
                         continue
                 self.status = "error"
                 self.error_message = failure.message
+                return
+
+            if model_usage is not None and is_silently_truncated(
+                estimated_prompt_tokens=estimated_prompt_tokens,
+                reported_input_tokens=model_usage.input_tokens,
+            ):
+                if (
+                    not retried_overflow
+                    and self.config.compaction.enabled
+                    and self.config.compaction.recover_on_overflow
+                ):
+                    recovered = await self._fold_older_turns(
+                        retain_turns=self.config.compaction.retain_turns, force=True
+                    )
+                    if recovered:
+                        retried_overflow = True
+                        continue
+                window_hint = (
+                    f" Effective context window: {self.context.context_window} tokens."
+                    if self.context.context_window
+                    else ""
+                )
+                self.status = "error"
+                self.error_message = (
+                    f"Provider truncated the prompt: reported {model_usage.input_tokens} input "
+                    f"tokens for an estimated {estimated_prompt_tokens} token request."
+                    f"{window_hint} Set the model connection's context window to match the "
+                    "provider's loaded context length, or reduce history."
+                )
                 return
 
             text = "".join(text_parts)
@@ -438,6 +511,7 @@ class Conversation:
                         ),
                     )
                 )
+                await self._checkpoint()
             if not tool_call_parts:
                 self.status = "completed"
                 self.final_text = text
@@ -538,6 +612,7 @@ class Conversation:
             )
             return
         self.messages.append(state_message_from_parts("tool", tuple(matched_parts)))
+        await self._checkpoint()
         if remaining:
             pause_payload = {
                 "kind": "agent",
@@ -562,6 +637,7 @@ class Conversation:
         member: DelegationMember,
         *,
         messages: list[StateMessage],
+        delegation_call_id: str,
         member_run_id: str | None = None,
     ) -> Conversation:
         attribution = {
@@ -569,7 +645,7 @@ class Conversation:
             "agent_id": member.member_id,
             "agent_name": member.name,
         }
-        return Conversation(
+        member_conv = Conversation(
             spec=member.spec,
             context=self.context,
             model_client=self.model_client,
@@ -585,6 +661,30 @@ class Conversation:
             is_member=True,
         )
 
+        async def checkpoint_member() -> None:
+            self._store_member_trace(member, member_conv, delegation_call_id)
+            await self._checkpoint()
+
+        member_conv.set_checkpoint(checkpoint_member)
+        return member_conv
+
+    def _store_member_trace(
+        self,
+        member: DelegationMember,
+        member_conv: Conversation,
+        delegation_call_id: str,
+    ) -> None:
+        if self.state is None:
+            return
+        self.state.traces[delegation_call_id] = build_trace_record(
+            agent_name=member.name,
+            agent_id=member.member_id,
+            usage=member_conv.usage.aggregated(),
+            messages=member_conv.messages,
+            tool_parser=self.snapshot_parser,
+            parent_id=delegation_call_id,
+        )
+
     async def _finish_member(
         self,
         *,
@@ -593,20 +693,13 @@ class Conversation:
         delegation_call_id: str,
         call_arguments: dict[str, Any] | None,
     ) -> AsyncIterator[SimpleRunEvent]:
+        self._store_member_trace(member, member_conv, delegation_call_id)
         if member_conv.status == "error":
             self.status = "error"
             self.error_message = member_conv.error_message or "Delegated member run failed."
+            await self._checkpoint()
             return
         result_text = member_conv.final_text or "Member completed the task."
-        if self.state is not None:
-            self.state.traces[delegation_call_id] = build_trace_record(
-                agent_name=member.name,
-                agent_id=member.member_id,
-                usage=member_conv.usage.aggregated(),
-                messages=member_conv.messages,
-                tool_parser=self.snapshot_parser,
-                parent_id=delegation_call_id,
-            )
         self.messages.append(
             state_message_from_parts(
                 "tool",
@@ -622,6 +715,7 @@ class Conversation:
         )
         if self.state is not None:
             self.state.pause = None
+        await self._checkpoint()
         if self.emit_tool_call_events and events.should_emit_tool_name(
             DELEGATE_TASK_TO_MEMBER_TOOL_NAME
         ):
@@ -643,15 +737,7 @@ class Conversation:
         call_arguments: dict[str, Any] | None,
     ) -> dict[str, Any]:
         pending = list((member_conv.pause_payload or {}).get("pending_tool_calls") or [])
-        if self.state is not None:
-            self.state.traces[delegation_call_id] = build_trace_record(
-                agent_name=member.name,
-                agent_id=member.member_id,
-                usage=member_conv.usage.aggregated(),
-                messages=member_conv.messages,
-                tool_parser=self.snapshot_parser,
-                parent_id=delegation_call_id,
-            )
+        self._store_member_trace(member, member_conv, delegation_call_id)
         return {
             "kind": "delegation",
             "run_id": self.run_id,
@@ -690,6 +776,7 @@ class Conversation:
         member_conv = self._make_member_conversation(
             member,
             messages=deserialize_messages(delegation.get("messages")),
+            delegation_call_id=delegation_call_id,
             member_run_id=(str(delegation.get("member_run_id") or "") or None),
         )
         compaction = delegation.get("compaction")
@@ -792,6 +879,24 @@ class Conversation:
                 pending_external.append(part)
                 continue
 
+            loop_check = self._loop_detector.observe(part.tool_name, part.arguments)
+            if loop_check.verdict == "stop":
+                self.status = "error"
+                self.error_message = (
+                    f"Stopped: repeated identical tool call '{part.tool_name}' "
+                    f"{loop_check.count} times; the tool was not executed."
+                )
+                record = self._plain_record(part, self.error_message)
+                async for event in self._finish_internal_tool(part, record):
+                    yield event
+                return
+            if loop_check.verdict == "warn":
+                self._loop_nudge = (
+                    f"The tool '{part.tool_name}' has been called with the same arguments "
+                    f"{loop_check.count} times. Do not repeat that call; use the previous "
+                    "result or finish the task."
+                )
+
             executed += 1
 
             if is_delegation:
@@ -808,7 +913,9 @@ class Conversation:
                         yield event
                     continue
                 task = str(part.arguments.get("task") or "")
-                member_conv = self._make_member_conversation(member, messages=[])
+                member_conv = self._make_member_conversation(
+                    member, messages=[], delegation_call_id=part.tool_call_id
+                )
                 async for event in member_conv.run(message=task):
                     yield event
                 if member_conv.paused:
@@ -949,6 +1056,7 @@ class Conversation:
                 ),
             )
         )
+        await self._checkpoint()
         if self.emit_tool_call_events and events.should_emit_tool_name(part.tool_name):
             wire_tool = events.tool_call_for_wire(
                 tool_parser=self.tool_parser,

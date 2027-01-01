@@ -315,12 +315,12 @@ async def test_member_compaction_state_survives_pause_resume() -> None:
             ModelStep(
                 tool_name="conf_member_discover",
                 arguments={"query": "a"},
-                usage=ModelUsage(input_tokens=80, output_tokens=20, total_tokens=100),
+                usage=ModelUsage(input_tokens=700, output_tokens=100, total_tokens=800),
             ),
             ModelStep(
                 tool_name="conf_member_query",
                 arguments={"query": "b"},
-                usage=ModelUsage(input_tokens=80, output_tokens=20, total_tokens=100),
+                usage=ModelUsage(input_tokens=700, output_tokens=100, total_tokens=800),
             ),
             ModelStep(
                 tool_name="conf_member_python",
@@ -351,7 +351,7 @@ async def test_member_compaction_state_survives_pause_resume() -> None:
         scenario,
         store=store,
         config=config,
-        context_window=100,
+        context_window=1000,
         client=client,
     )
 
@@ -1058,3 +1058,187 @@ def test_serialized_usage_events_parse_to_shared_usage_payload() -> None:
         assert isinstance(parsed.event_data.root, RunUsageEventData)
         assert parsed.event_data.root.usage is not None
         assert parsed.event_data.root.usage.input_tokens == 3
+
+
+async def test_repeated_tool_call_nudges_then_stops_without_executing() -> None:
+    recorded: list[str] = []
+    tool = make_scenario_tool(recorded, "conf_repeat")
+    scenario = Scenario(
+        name="loop-guard",
+        session_id="loop-session",
+        tools=(tool,),
+        script=(
+            *(ModelStep.call("conf_repeat", query="same") for _ in range(5)),
+            ModelStep.done("never reached"),
+        ),
+        recorded_calls=recorded,
+    )
+    client = ScriptedModelClient(scripts_for(scenario))
+    runtime = build_runtime(scenario, client=client)
+
+    events = await collect_events(runtime, scenario)
+
+    assert events[-1].event_type is RunEvent.RUNERROR
+    assert events[-1].error_details is not None
+    assert "repeated identical tool call 'conf_repeat'" in events[-1].error_details
+    assert len(recorded) == 4
+    assert any(
+        "Runtime guard notice" in (request.system or "") and "conf_repeat" in (request.system or "")
+        for request in client.requests[3:]
+    )
+
+
+async def test_delegated_member_error_keeps_partial_trace() -> None:
+    store = InMemorySessionPersistence()
+    recorded: list[str] = []
+    member = ScenarioMember(
+        name="member-1",
+        tools=(make_scenario_tool(recorded, "conf_member_discover"),),
+        script=(
+            ModelStep.call("conf_member_discover", query="a"),
+            ModelStep(fail_kind="invalid_request", fail_message="member failed"),
+        ),
+    )
+    scenario = Scenario(
+        name="member-trace",
+        session_id="member-trace-session",
+        members=(member,),
+        script=(
+            ModelStep.delegate(member.name, "Do the delegated work."),
+            ModelStep.done("coordinator done"),
+        ),
+        recorded_calls=recorded,
+    )
+    runtime = build_runtime(scenario, store=store)
+
+    events = await collect_events(runtime, scenario)
+
+    assert events[-1].event_type is RunEvent.RUNERROR
+    state = json.loads(await store.load_runtime_state("member-trace-session") or "{}")
+    assert len(state["traces"]) == 1
+    trace = next(iter(state["traces"].values()))
+    assert "conf_member_discover" in json.dumps(trace)
+
+
+async def test_local_estimate_triggers_proactive_compaction_without_provider_usage() -> None:
+    store = InMemorySessionPersistence()
+    config = AgentConfig(
+        summary=False,
+        compaction=CompactionSettings(
+            enabled=True, trigger_ratio=0.5, retain_turns=0, recover_on_overflow=False
+        ),
+    )
+    scenario = _leaf_scenario(
+        (ModelStep.done("one"), ModelStep.done("two")),
+        session_id="estimate-compaction-session",
+    )
+    client = ScriptedModelClient(
+        scripts_for(scenario),
+        summary_text="Earlier turns summarized.",
+        default_usage=None,
+    )
+    runtime = build_runtime(
+        scenario,
+        store=store,
+        config=config,
+        context_window=400,
+        client=client,
+    )
+
+    first = await _events(runtime, scenario, message="first " + "alpha " * 400)
+    assert first[-1].event_type is RunEvent.RUNCOMPLETED
+    assert client.summary_requests == []
+
+    second = await _events(runtime, scenario, message="second")
+    assert second[-1].event_type is RunEvent.RUNCOMPLETED
+    assert len(client.summary_requests) == 1
+
+    state = json.loads(await store.load_runtime_state("estimate-compaction-session") or "{}")
+    assert state["compaction"]["summary"] == "Earlier turns summarized."
+
+
+async def test_silent_truncation_compacts_and_retries_once() -> None:
+    store = InMemorySessionPersistence()
+    config = AgentConfig(
+        summary=False,
+        compaction=CompactionSettings(
+            enabled=True, trigger_ratio=0.99, retain_turns=0, recover_on_overflow=True
+        ),
+    )
+    scenario = _leaf_scenario(
+        (
+            ModelStep.done("one"),
+            ModelStep(
+                final_text="truncated response",
+                usage=ModelUsage(input_tokens=40, output_tokens=5, total_tokens=45),
+            ),
+            ModelStep.done("good"),
+        ),
+        session_id="truncation-retry-session",
+    )
+    client = ScriptedModelClient(scripts_for(scenario), summary_text="Compacted.")
+    runtime = build_runtime(
+        scenario,
+        store=store,
+        config=config,
+        context_window=20000,
+        client=client,
+    )
+
+    first = await _events(runtime, scenario, message="first " + "alpha " * 700)
+    assert first[-1].event_type is RunEvent.RUNCOMPLETED
+
+    second = await _events(runtime, scenario, message="second")
+    assert second[-1].event_type is RunEvent.RUNCOMPLETED
+    assert second[-1].content == "good"
+    assert len(client.summary_requests) == 1
+
+
+async def test_silent_truncation_without_foldable_history_fails_clearly() -> None:
+    scenario = _leaf_scenario(
+        (
+            ModelStep(
+                final_text="truncated response",
+                usage=ModelUsage(input_tokens=40, output_tokens=5, total_tokens=45),
+            ),
+        ),
+        session_id="truncation-error-session",
+    )
+    client = ScriptedModelClient(scripts_for(scenario))
+    runtime = build_runtime(scenario, context_window=20000, client=client)
+
+    events = await _events(runtime, scenario, message="first " + "alpha " * 700)
+
+    assert events[-1].event_type is RunEvent.RUNERROR
+    assert events[-1].error_details is not None
+    assert "truncated the prompt" in events[-1].error_details
+    assert client.summary_requests == []
+
+
+async def test_error_run_persists_usage_snapshot() -> None:
+    store = InMemorySessionPersistence()
+    recorded: list[str] = []
+    scenario = _leaf_scenario(
+        (
+            ModelStep(
+                tool_name="conf_usage_tool",
+                arguments={"query": "x"},
+                usage=ModelUsage(input_tokens=120, output_tokens=30, total_tokens=150),
+            ),
+            ModelStep(fail_kind="invalid_request", fail_message="boom"),
+        ),
+        session_id="error-usage-session",
+        tools=(make_scenario_tool(recorded, "conf_usage_tool"),),
+    )
+    runtime = build_runtime(scenario, store=store)
+
+    events = await collect_events(runtime, scenario)
+
+    assert events[-1].event_type is RunEvent.RUNERROR
+    state = json.loads(await store.load_runtime_state("error-usage-session") or "{}")
+    assert state["usage"] == {
+        "last_turn_input_tokens": 120,
+        "last_turn_output_tokens": 30,
+        "context_tokens": 150,
+    }
+    assert state["messages"][-1]["role"] == "tool"

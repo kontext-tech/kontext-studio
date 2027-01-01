@@ -74,6 +74,15 @@ async def stream_agent_response(
     root_context_tokens: int | None = None
     saw_turn_usage = False
     saw_root_usage = False
+    call_usage_inbound = 0
+    call_usage_outbound = 0
+    call_usage_cache_read = 0
+    root_call_usage_inbound = 0
+    root_call_usage_outbound = 0
+    root_call_cache_read = 0
+    root_call_context_tokens: int | None = None
+    saw_call_usage = False
+    saw_root_call_usage = False
     saw_pause = False
     saw_error = False
     assistant_text_parts: list[str] = []
@@ -93,6 +102,25 @@ async def stream_agent_response(
                 saw_pause = True
             elif event.event_type == RunEvent.RUNERROR:
                 saw_error = True
+
+            if event.event_type == RunEvent.RUNUSAGE:
+                event_data = getattr(event, "event_data", None)
+                event_root = getattr(event_data, "root", None)
+                if isinstance(event_root, RunUsageEventData) and event_root.usage:
+                    usage = event_root.usage
+                    saw_call_usage = True
+                    call_usage_inbound += usage.input_tokens or 0
+                    call_usage_outbound += usage.output_tokens or 0
+                    call_usage_cache_read += usage.cache_read_tokens or 0
+                    if not event_root.parent_run_id:
+                        saw_root_call_usage = True
+                        root_call_usage_inbound += usage.input_tokens or 0
+                        root_call_usage_outbound += usage.output_tokens or 0
+                        root_call_cache_read += usage.cache_read_tokens or 0
+                        if usage.input_tokens or usage.output_tokens:
+                            root_call_context_tokens = (usage.input_tokens or 0) + (
+                                usage.output_tokens or 0
+                            )
 
             if event.event_type == RunEvent.RUNCOMPLETED:
                 event_data = getattr(event, "event_data", None)
@@ -198,23 +226,46 @@ async def stream_agent_response(
     title_outbound = title_usage.output_tokens if title_usage else 0
     title_cache_read = (title_usage.cache_read_tokens or 0) if title_usage else 0
 
-    if session_id and project_id and (saw_turn_usage or title_usage is not None):
+    if session_id and project_id and (saw_turn_usage or saw_call_usage or title_usage is not None):
+        if saw_turn_usage:
+            total_inbound = turn_usage_inbound
+            total_outbound = turn_usage_outbound
+            total_cache_read = turn_usage_cache_read
+        else:
+            total_inbound = call_usage_inbound
+            total_outbound = call_usage_outbound
+            total_cache_read = call_usage_cache_read
+        if saw_root_usage:
+            root_inbound: int | None = root_turn_usage_inbound
+            root_outbound: int | None = root_turn_usage_outbound
+            root_cache: int | None = root_turn_cache_read
+            context_tokens: int | None = root_context_tokens
+        elif saw_root_call_usage:
+            root_inbound = root_call_usage_inbound
+            root_outbound = root_call_usage_outbound
+            root_cache = root_call_cache_read
+            context_tokens = root_call_context_tokens
+        else:
+            root_inbound = None
+            root_outbound = None
+            root_cache = None
+            context_tokens = None
         try:
             await record_session_token_usage(
                 token_delta=(
-                    turn_usage_inbound + title_inbound,
-                    turn_usage_outbound + title_outbound,
+                    total_inbound + title_inbound,
+                    total_outbound + title_outbound,
                 ),
                 session_id=session_id,
                 project_id=project_id,
                 run_id=run_id,
                 chat_session_service=chat_session_service,
                 token_usage_service=token_usage_service,
-                last_turn_tokens_inbound=(root_turn_usage_inbound if saw_root_usage else None),
-                last_turn_tokens_outbound=(root_turn_usage_outbound if saw_root_usage else None),
-                last_turn_cache_read_tokens=(root_turn_cache_read if saw_root_usage else None),
-                cache_read_delta=turn_usage_cache_read + title_cache_read,
-                context_tokens=root_context_tokens,
+                last_turn_tokens_inbound=root_inbound,
+                last_turn_tokens_outbound=root_outbound,
+                last_turn_cache_read_tokens=root_cache,
+                cache_read_delta=total_cache_read + title_cache_read,
+                context_tokens=context_tokens,
                 logger_=logger,
             )
         except Exception as exc:

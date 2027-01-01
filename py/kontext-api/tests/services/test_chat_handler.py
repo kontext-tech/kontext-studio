@@ -283,6 +283,62 @@ class TestStreamAgentResponse:
         assert recorded["cache_read_tokens"] == 170
         assert recorded["last_turn_cache_read_tokens"] == 40
 
+    @pytest.mark.asyncio
+    async def test_records_call_usage_when_run_ends_in_error(self, chat_handler, mock_agent):
+        session_id = str(uuid.uuid4())
+        project_id = str(uuid.uuid4())
+        recorded: dict[str, object] = {}
+
+        async def mock_stream_response(*args, **kwargs):
+            yield SimpleRunEvent(
+                event_type=RunEvent.RUNUSAGE,
+                event_data=EventData(
+                    root=RunUsageEventData(
+                        usage=RunTokenUsage(
+                            input_tokens=100,
+                            output_tokens=20,
+                            total_tokens=120,
+                            cache_read_tokens=5,
+                        )
+                    )
+                ),
+            )
+            yield SimpleRunEvent(event_type=RunEvent.RUNERROR, error_details="boom")
+
+        mock_agent.stream_response = mock_stream_response
+
+        class _ChatSessionService:
+            async def get_session(self, session_id):
+                _ = session_id
+                return SimpleNamespace(
+                    tokens_inbound=0,
+                    tokens_outbound=0,
+                    cache_read_tokens=0,
+                    model_selection_id=None,
+                )
+
+            async def update_token_usage(self, *args, **kwargs):
+                _ = args
+                recorded.update(kwargs)
+
+        events = []
+        async for event_json in chat_handler.stream_agent_response(
+            mock_agent,
+            "Hello",
+            session_id=session_id,
+            project_id=project_id,
+            chat_session_service=_ChatSessionService(),
+        ):
+            events.append(json.loads(event_json.strip()))
+
+        assert recorded["tokens_inbound"] == 100
+        assert recorded["tokens_outbound"] == 20
+        assert recorded["last_turn_tokens_inbound"] == 100
+        assert recorded["last_turn_tokens_outbound"] == 20
+        assert recorded["context_tokens"] == 120
+        assert recorded["cache_read_tokens"] == 5
+        assert any(event.get("eventType") == "run_error" for event in events)
+
 
 class TestCreateAgent:
     """Test cases for create_agent method."""

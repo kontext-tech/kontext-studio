@@ -26,6 +26,7 @@ A connection is described by a small set of inputs:
 | **Project / location** | Google Vertex AI | `projectId` required; `location` optional |
 | **API version** | Azure OpenAI | Optional; defaults to a recent version |
 | **Thinking level** | only when the model supports reasoning | `low`/`medium`/`high` |
+| **Context window** | optional | Override in tokens for the effective context window; defaults to curated catalog metadata when empty |
 
 Everything else is **server-derived**: `adapterType`, `canonicalModelId`
 normalization, the runtime provider model name, secret references, validation
@@ -66,7 +67,7 @@ These were removed because they are internal tuning knobs, not user decisions:
 
 - `temperature`
 - `top_p`
-- `max_tokens` and `context_window` (derived from curated model metadata)
+- `max_tokens` (derived from curated model metadata)
 - `chainOfThought`, `planner`, `toolPlanning`, `maxSteps`, `extendedThinking`
 
 Only `reasoningEffort` survives as a user control, and only for models whose
@@ -96,9 +97,15 @@ It is **advisory**. Resolution rules:
   that is *in the catalog* but not supported by the chosen provider.
 - At runtime, curated models supply metadata (max tokens, context window,
   reasoning support); custom models get conservative defaults.
-- `contextWindow` drives the chat header's context meter and the runtime's
-  proactive compaction threshold. A model without a curated context window
-  shows session totals without a percentage and relies on overflow recovery.
+- The connection's optional `contextWindow` override wins over the curated
+  value. It is needed when a local server loads a model with a different
+  context length than the model's maximum (for example LM Studio Context
+  Length or Ollama `num_ctx`). Resolution precedence: connection override >
+  curated catalog > unknown.
+- The effective `contextWindow` drives the chat header's context meter and the
+  runtime's proactive compaction threshold. A model without either a curated
+  or overridden context window shows session totals without a percentage and
+  relies on local token estimation plus silent-truncation/overflow recovery.
 
 ## Resolution flow
 
@@ -151,8 +158,9 @@ Key modules:
 - `py/kontext-llm/src/kontext/llm/model_clients/` — one client per adapter
   type (OpenAI-compatible, Anthropic, Gemini, Bedrock), selected through the
   `adapterType` factory registry in `factory.py`.
-- `py/kontext-llm/src/kontext/llm/context_window.py` — curated context-window
-  lookup supplied to the runtime as `AgentCreationContext.context_window`.
+- `py/kontext-llm/src/kontext/llm/context_window.py` — effective context-window
+  resolution (connection override, then curated catalog) supplied to the
+  runtime as `AgentCreationContext.context_window`.
 
 ## Design rules
 

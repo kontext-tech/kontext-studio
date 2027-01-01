@@ -72,8 +72,9 @@ runtime type for leaves and coordinators. `kontext-agentic/composition.py` maps
 each `AgentKind` to a blueprint builder in a static dictionary, and
 `create_agentic_system` resolves blueprint -> `AgentSpec`, builds the provider
 client with `kontext.llm.create_model_client`, and returns an `AgentRuntime`.
-Composition also supplies `context_window` (curated catalog lookup) on
-`AgentCreationContext`; the runtime core never imports `kontext-llm`.
+Composition also supplies `context_window` (connection override, then curated
+catalog lookup) on `AgentCreationContext`; the runtime core never imports
+`kontext-llm`.
 
 ## Runtime loop
 
@@ -83,8 +84,13 @@ The async-native loop (`core/runtime/`) owns:
   `ReasoningDelta`, `ToolCallCompleted`, `ModelUsage`, `ModelCompleted`,
   `ModelFailed`);
 - tool argument validation (`Missing required arguments ...` becomes a
-  structured tool error result), invocation, result parsing, and the
-  `AgentConfig.tool_call_limit` budget;
+  structured tool error result), invocation, result parsing, the
+  `AgentConfig.tool_call_limit` budget, and repeated-call loop detection
+  (warn/nudge at 3 identical calls, stop with `run_error` at 5 before executing
+  the repeated call);
+- local token estimation for proactive compaction, plus silent-truncation
+  detection when a provider reports materially fewer prompt tokens than the
+  request estimate (LM Studio/Ollama clip prompts instead of erroring);
 - explicit delegation, HITL pauses/resumes, compaction, history windows, and the
   wire conversation snapshot;
 - a mutable per-run `session_state` mapping carried on the runtime state
@@ -131,10 +137,12 @@ implemented by `kontext-data`'s `AgentRunStateDataService`:
 The state document carries canonical messages (with opaque provider
 continuation), pause state (flat agent or delegation checkpoint), delegation
 traces, the shared session state (`SharedSessionStore`), usage snapshot, and
-compaction/summary state. Writes follow the persist-before-surface rule: the
-state document is durable before `run_paused` is yielded, and the snapshot plus
-state document are written after every terminal event (including paused partial
-conversations). History reads use the wire snapshot only.
+compaction/summary state. Writes follow the persist-before-surface rule: a
+checkpoint writes the state document and snapshot after the assistant message
+and after each tool result (including incrementally updated delegated member
+traces), the state document is durable before `run_paused` is yielded, and the
+snapshot plus state document are written after every terminal event. History
+reads use the wire snapshot only.
 
 Legacy session-state blobs (the retired `agent_harness_states` table) are not
 migrated; the local SQLite migration drops that table and `create_all` creates
@@ -183,15 +191,26 @@ for Gemini and Bedrock are optional extras on `kontext-llm` (forwarded by
 Per-model-call `run_usage` events update live totals; `run_completed` carries
 the run's aggregated `RunTokenUsage` with `context_tokens` from the last root
 model call (input + output). Missing provider usage is omitted. The platform
-records session token usage from these completion events.
+records session token usage from `run_completed`, falling back to `run_usage`
+totals when a run ends without a completion (for example after `run_error`).
 
 `AgentConfig.compaction` (`CompactionSettings` in `kontext-common`) controls
-proactive folding at `trigger_ratio` of the curated `contextWindow` (supplied
-as `AgentCreationContext.context_window`), keeping `retain_turns` verbatim and
-summarizing older turns with a one-shot model call; overflow failures fold and
-retry once when `recover_on_overflow` is enabled. When compaction is disabled,
-`AgentConfig.summary` enables rolling summaries. Stored messages are never
-mutated.
+proactive folding at `trigger_ratio` of the effective `contextWindow` (connection
+override, then curated catalog, supplied as `AgentCreationContext.context_window`),
+keeping `retain_turns` verbatim and summarizing older turns with a one-shot model
+call. Occupancy is the larger of provider-reported context tokens and a local
+char-based estimate of the full request (system prompt, messages, tool schemas),
+so compaction still fires when a local provider reports no usage. Prompt
+overflow failures and detected silent truncation (provider prompt tokens well
+below the local estimate) fold and retry once when `recover_on_overflow` is
+enabled; unrecoverable truncation fails with an explicit error instead of
+looping. When compaction is disabled, `AgentConfig.summary` enables rolling
+summaries. Stored messages are never mutated.
+
+Repeated identical tool calls are tracked per conversation in a sliding window
+of the last 10 calls: the 3rd occurrence injects a transient steering notice
+into the next request only, and the 5th stops the run with `run_error` without
+executing the call.
 
 ## Tests
 

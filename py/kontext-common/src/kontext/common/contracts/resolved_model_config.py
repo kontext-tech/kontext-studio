@@ -41,6 +41,7 @@ class ResolvedModelConfig(BaseModel):
     location: str | None = Field(default=None)
     api_version: str | None = Field(default=None)
     reasoning_effort: ModelReasoningEffort | None = Field(default=None)
+    context_window: int | None = Field(default=None)
 
     # `ignore` so persisted snapshots written before fields were flattened still
     # validate when read back from storage.

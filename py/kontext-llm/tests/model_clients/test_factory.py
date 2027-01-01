@@ -24,6 +24,7 @@ def make_binding(
     region: str | None = None,
     project_id: str | None = None,
     location: str | None = None,
+    context_window: int | None = None,
 ) -> ResolvedModelConfig:
     return ResolvedModelConfig(
         selection_id=None,
@@ -39,6 +40,7 @@ def make_binding(
         region=region,
         project_id=project_id,
         location=location,
+        context_window=context_window,
     )
 
 
@@ -196,6 +198,18 @@ def test_resolve_context_window_uses_curated_catalog() -> None:
     assert resolve_context_window(binding) == 1048576
 
 
+def test_resolve_context_window_uses_connection_override() -> None:
+    binding = make_binding(
+        connection_kind="gemini",
+        adapter_type="gemini_native",
+        canonical_model_id="gemini/gemini-2.5-flash",
+        provider_model_name="gemini-2.5-flash",
+        context_window=32768,
+    )
+
+    assert resolve_context_window(binding) == 32768
+
+
 def test_resolve_context_window_unknown_model_returns_none() -> None:
     binding = make_binding(
         connection_kind="openai_compatible",
@@ -206,6 +220,19 @@ def test_resolve_context_window_unknown_model_returns_none() -> None:
     )
 
     assert resolve_context_window(binding) is None
+
+
+def test_resolve_context_window_unknown_model_uses_override() -> None:
+    binding = make_binding(
+        connection_kind="lm_studio",
+        adapter_type="openai_compatible",
+        canonical_model_id="custom/local-model",
+        provider_model_name="local-model",
+        endpoint_base_url="http://localhost:1234/v1",
+        context_window=8192,
+    )
+
+    assert resolve_context_window(binding) == 8192
 
 
 def test_factory_covers_every_declared_adapter_type() -> None:

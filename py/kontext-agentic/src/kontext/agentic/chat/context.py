@@ -22,7 +22,7 @@ from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.datetime_utils import utc_now
 from kontext.common.utils.json_compat import model_validate_stored
 from kontext.data import AgentRunStateDataService, ChatSessionDataService
-from kontext.llm import resolve_context_window
+from kontext.llm import resolve_context_window, resolve_model_selection
 
 from ..utils import AgentConfigBuilder
 from .attachments import (
@@ -96,6 +96,31 @@ async def _load_session_model_config(
             exc,
         )
     return None
+
+
+async def _resolve_effective_context_window(
+    *,
+    binding: ResolvedModelConfig,
+    session: ChatSessionModel | None,
+    project_id: str | uuid.UUID,
+    log: logging.Logger,
+) -> int | None:
+    """Resolve the window from the live connection override, then the catalog."""
+    context_window = resolve_context_window(binding)
+    if session is not None and session.model_selection_id:
+        try:
+            live_binding = await resolve_model_selection(
+                selection_id=str(session.model_selection_id),
+                project_id=str(project_id),
+            )
+            context_window = resolve_context_window(live_binding)
+        except Exception as exc:
+            log.debug(
+                "Using stored context window for session %s: %s",
+                session.id,
+                exc,
+            )
+    return context_window
 
 
 async def _load_attached_data(
@@ -176,7 +201,12 @@ async def build_agent_creation_context(
         attached_data_sources=attached_data_sources,
         attached_data_summary=attached_data_summary,
         session_persistence=build_run_state_store(project.id),
-        context_window=resolve_context_window(model.binding),
+        context_window=await _resolve_effective_context_window(
+            binding=model.binding,
+            session=session,
+            project_id=project.id,
+            log=log,
+        ),
     )
 
 

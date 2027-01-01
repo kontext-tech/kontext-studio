@@ -208,6 +208,11 @@ def _read_connection_config(row: _LocalModelConnectionDB) -> dict[str, Any]:
     return _loads_json_blob(row.connection_config_json) or {}
 
 
+def _read_context_window(connection_config: dict[str, Any]) -> int | None:
+    value = connection_config.get("contextWindow")
+    return value if isinstance(value, int) and value > 0 else None
+
+
 def _read_secret_values(row: _LocalModelConnectionDB) -> dict[str, str]:
     secret_values = _loads_json_blob(row.secret_values_json) or {}
     if row.secret_value and "apiKey" not in secret_values:
@@ -480,6 +485,7 @@ def _build_connection_config(
     *,
     provider_config: ModelConnectionProviderConfig | None,
     credential_refs: ModelConnectionCredentialRefs | None,
+    context_window: int | None = None,
 ) -> dict[str, Any] | None:
     config: dict[str, Any] = {}
     if provider_config:
@@ -492,6 +498,8 @@ def _build_connection_config(
         config["credentialRefs"] = credential_refs.model_dump(by_alias=True, exclude_none=True)
         if credential_refs.api_key_ref:
             config["secretRef"] = credential_refs.api_key_ref
+    if context_window is not None and context_window > 0:
+        config["contextWindow"] = context_window
     return config or None
 
 
@@ -532,6 +540,7 @@ def _row_to_model_connection(row: _LocalModelConnectionDB) -> ModelConnection:
             row.secret_configured or _has_credential_refs(credential_refs) or secret_values
         ),
         reasoning_effort=_read_reasoning_effort(row),
+        context_window=_read_context_window(connection_config),
         is_default=bool(row.is_default),
         enabled=bool(row.enabled),
         validation_state=ModelValidationState(effective_validation_state),
@@ -599,6 +608,7 @@ def create_model_connection(data: ModelConnection) -> ModelConnection:
                 _build_connection_config(
                     provider_config=provider_config,
                     credential_refs=credential_refs,
+                    context_window=data.context_window,
                 )
             ),
             secret_value=secret_value,
@@ -679,6 +689,7 @@ def update_model_connection(connection_id: str, data: ModelConnection) -> ModelC
             _build_connection_config(
                 provider_config=provider_config,
                 credential_refs=credential_refs,
+                context_window=data.context_window,
             )
         )
         row.default_sampling_json = _serialize_reasoning_effort(data.reasoning_effort)

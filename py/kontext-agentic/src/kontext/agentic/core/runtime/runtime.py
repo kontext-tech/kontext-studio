@@ -18,7 +18,7 @@ from kontext.agentic.core.shared_session_store import (
     create_kontext_session_state,
 )
 from kontext.common.protocols import MessageRecord, ModelClient, SessionPersistence
-from kontext.schema import RunEvent, SimpleRunEvent
+from kontext.schema import RunEvent, RunTokenUsage, SimpleRunEvent
 
 from ..context import (
     AgentCreationContext,
@@ -40,6 +40,16 @@ logger = logging.getLogger(__name__)
 __all__ = ["AgentRuntime"]
 
 _UNSET = object()
+
+
+def _usage_snapshot(usage: RunTokenUsage | None) -> UsageSnapshot | None:
+    if usage is None:
+        return None
+    return UsageSnapshot(
+        last_turn_input_tokens=usage.input_tokens,
+        last_turn_output_tokens=usage.output_tokens,
+        context_tokens=usage.context_tokens,
+    )
 
 
 def _collect_spec_tools(spec: AgentSpec) -> list[AgentTool]:
@@ -160,6 +170,12 @@ class AgentRuntime:
             ),
         )
 
+        async def checkpoint() -> None:
+            await self._persist_state(effective_session, store, state)
+            await self._persist_snapshot(effective_session, store, state, conversation)
+
+        conversation.set_checkpoint(checkpoint)
+
         try:
             async for event in events.buffer_events(
                 conversation.run(
@@ -188,12 +204,9 @@ class AgentRuntime:
 
         if conversation.status == "completed":
             usage = conversation.usage.aggregated()
-            if usage is not None:
-                state.usage = UsageSnapshot(
-                    last_turn_input_tokens=usage.input_tokens,
-                    last_turn_output_tokens=usage.output_tokens,
-                    context_tokens=usage.context_tokens,
-                )
+            snapshot = _usage_snapshot(usage)
+            if snapshot is not None:
+                state.usage = snapshot
             state.pause = None
             await self._persist_state(effective_session, store, state)
             await self._persist_snapshot(effective_session, store, state, conversation)
@@ -206,6 +219,9 @@ class AgentRuntime:
 
         if conversation.status == "error":
             state.pause = None if resume_outputs is not None else state.pause
+            snapshot = _usage_snapshot(conversation.usage.aggregated())
+            if snapshot is not None:
+                state.usage = snapshot
             conversation.repair_unanswered_tool_calls(
                 conversation.error_message
                 or "The agent run failed before this tool returned a result."

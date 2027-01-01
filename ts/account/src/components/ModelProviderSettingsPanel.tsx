@@ -20,6 +20,7 @@ import {
    Collapse,
    Form,
    Input,
+   InputNumber,
    Modal,
    Row,
    Select,
@@ -83,6 +84,7 @@ type ConnectionFormValues = {
    providerConfig?: ModelConnectionProviderConfig;
    credentialInputs?: Partial<ModelConnectionCredentialRefs>;
    reasoningEffort?: ReasoningEffortValue;
+   contextWindow?: number | null;
    enabled?: boolean;
    isDefault?: boolean;
 };
@@ -326,6 +328,7 @@ export const ModelProviderSettingsPanel = forwardRef<
             },
             credentialInputs: {},
             reasoningEffort: connection?.reasoningEffort ?? undefined,
+            contextWindow: connection?.contextWindow ?? null,
             enabled: connection?.enabled ?? true,
             isDefault: connection?.isDefault ?? false
          });
@@ -547,6 +550,7 @@ export const ModelProviderSettingsPanel = forwardRef<
             secretRef: credentialRefs?.apiKeyRef,
             secretConfigured: hasConfiguredCredentials,
             reasoningEffort: values.reasoningEffort,
+            contextWindow: values.contextWindow ?? null,
             isDefault: Boolean(values.isDefault),
             enabled: values.enabled !== false,
             validationState: editingConnection?.validationState ?? "unknown",
@@ -623,12 +627,6 @@ export const ModelProviderSettingsPanel = forwardRef<
    const showApiVersionField =
       effectiveConfigFields.required.has("apiVersion") ||
       effectiveConfigFields.optional.has("apiVersion");
-   const showAdvancedSettings =
-      showEndpointField ||
-      showRegionField ||
-      showProjectIdField ||
-      showLocationField ||
-      showApiVersionField;
 
    const quickConnectDefinitions = useMemo(
       () =>
@@ -747,6 +745,27 @@ export const ModelProviderSettingsPanel = forwardRef<
                </Form.Item>
             </Col>
          )}
+
+         <Col span={12}>
+            <Form.Item
+               name="contextWindow"
+               label={t("fields.contextWindow")}
+               extra={t("fields.contextWindowHelp")}
+            >
+               <InputNumber
+                  min={1}
+                  precision={0}
+                  style={{ width: "100%" }}
+                  placeholder={
+                     selectedFoundationModel?.contextWindow
+                        ? t("fields.contextWindowPlaceholder", {
+                             value: selectedFoundationModel.contextWindow.toLocaleString()
+                          })
+                        : t("fields.contextWindowPlaceholderUnknown")
+                  }
+               />
+            </Form.Item>
+         </Col>
       </Row>
    );
 
@@ -925,36 +944,30 @@ export const ModelProviderSettingsPanel = forwardRef<
                            </Form.Item>
                         )}
 
-                        {showAdvancedSettings && (
-                           <Collapse
-                              ghost
-                              size="small"
-                              activeKey={
-                                 advancedOpen ? ["provider-settings"] : []
+                        <Collapse
+                           ghost
+                           size="small"
+                           activeKey={advancedOpen ? ["provider-settings"] : []}
+                           onChange={(keys) => setAdvancedOpen(keys.length > 0)}
+                           items={[
+                              {
+                                 key: "provider-settings",
+                                 label: (
+                                    <Text
+                                       type="secondary"
+                                       style={{ fontSize: 13 }}
+                                    >
+                                       {t("fields.advancedSettings")}
+                                    </Text>
+                                 ),
+                                 // Keep required fields mounted so
+                                 // form.validateFields() still checks
+                                 // them while the panel is collapsed.
+                                 forceRender: true,
+                                 children: providerSettingsFields
                               }
-                              onChange={(keys) =>
-                                 setAdvancedOpen(keys.length > 0)
-                              }
-                              items={[
-                                 {
-                                    key: "provider-settings",
-                                    label: (
-                                       <Text
-                                          type="secondary"
-                                          style={{ fontSize: 13 }}
-                                       >
-                                          {t("fields.advancedSettings")}
-                                       </Text>
-                                    ),
-                                    // Keep required fields mounted so
-                                    // form.validateFields() still checks
-                                    // them while the panel is collapsed.
-                                    forceRender: true,
-                                    children: providerSettingsFields
-                                 }
-                              ]}
-                           />
-                        )}
+                           ]}
+                        />
                      </Space>
                   </Col>
 

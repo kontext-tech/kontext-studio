@@ -29,7 +29,13 @@ def catalog_model_definition(
 
 
 def resolve_context_window(resolved_config: ResolvedModelConfig) -> int | None:
-    """Return the curated context window for the resolved model, when known."""
+    """Return the effective context window for the resolved model, when known.
+
+    An explicit connection override wins; otherwise the curated catalog value
+    supplies the default.
+    """
+    if resolved_config.context_window and resolved_config.context_window > 0:
+        return resolved_config.context_window
     definition = catalog_model_definition(resolved_config)
     return definition.context_window if definition else None
 

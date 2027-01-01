@@ -175,6 +175,15 @@ export const ModelConnectionSchema = z
          .lazy(() => ModelReasoningEffortSchema)
          .nullable()
          .optional(),
+      contextWindow: z
+         .number()
+         .int()
+         .min(1)
+         .nullable()
+         .optional()
+         .describe(
+            "User-provided context window override in tokens; the model catalog value applies when empty"
+         ),
       isDefault: z.boolean().default(false),
       enabled: z.boolean().default(true),
       validationState: z
@@ -223,7 +232,9 @@ export const ModelCatalogEntrySchema = z
          .int()
          .nullable()
          .optional()
-         .describe("Maximum input tokens the model's context window holds"),
+         .describe(
+            "Effective context window in tokens for this model selection"
+         ),
       availability: z.lazy(() => ModelAvailabilitySchema).default("available"),
       validationState: z
          .lazy(() => ModelValidationStateSchema)
