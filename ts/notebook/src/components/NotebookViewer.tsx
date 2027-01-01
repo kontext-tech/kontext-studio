@@ -430,12 +430,8 @@ const NotebookViewer = ({
             <NotebookEditor
                instanceId={instanceId}
                readonly={readonly}
-               previewMode={false}
                onSave={handleSave}
-               enableSqlBlock={true}
-               enableChartBlock={true}
                projectId={projectId}
-               showHeader={true}
             />
          </NotebookServiceProvider>
       </div>

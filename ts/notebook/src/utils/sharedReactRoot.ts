@@ -12,9 +12,7 @@ import {
 
 interface ProviderConfig {
    configProvider?: React.ComponentProps<typeof ConfigProvider>;
-   themeProvider?: React.ComponentType<{ children: React.ReactNode }>;
    themeContextValue?: ThemeContextProps;
-   queryClientProvider?: React.ComponentType<{ children: React.ReactNode }>;
    /**
     * Notebook service bindings provided to every block portal.
     *
@@ -301,23 +299,9 @@ class SharedReactRootManager {
          // Apply ThemeProvider if provided
          let wrappedContent: React.ReactElement = portalsDiv;
 
-         // Prefer passing the context value directly to ensure state sync with main app
          if (this.providers.themeContextValue) {
             wrappedContent = React.createElement(ThemeContext.Provider, {
                value: this.providers.themeContextValue,
-               children: wrappedContent
-            });
-         } else if (this.providers.themeProvider) {
-            const ThemeProvider = this.providers.themeProvider;
-            wrappedContent = React.createElement(ThemeProvider, {
-               children: wrappedContent
-            });
-         }
-
-         // Apply QueryClientProvider if provided (needed for React Query hooks)
-         if (this.providers.queryClientProvider) {
-            const QueryClientProvider = this.providers.queryClientProvider;
-            wrappedContent = React.createElement(QueryClientProvider, {
                children: wrappedContent
             });
          }

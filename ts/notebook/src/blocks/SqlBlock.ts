@@ -176,14 +176,6 @@ export class SqlBlock extends BaseReactBlock {
       this.componentRef.current?.syncPendingChanges();
    }
 
-   /**
-    * Force a re-render of the component (useful for external updates)
-    */
-   public forceUpdate(): void {
-      this.lastRenderedData = null;
-      this.renderMain();
-   }
-
    save(): SqlBlockData {
       // Sync any pending changes before saving
       this.syncPendingChanges();

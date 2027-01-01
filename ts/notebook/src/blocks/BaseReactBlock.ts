@@ -165,20 +165,6 @@ export abstract class BaseReactBlock implements BlockTool {
    static renderPreview?(props: BlockPreviewProps): React.ReactElement | null;
 
    /**
-    * Set the block ID from loaded data (called after constructor during block restoration)
-    */
-   public setBlockId(id: string): void {
-      this.blockId = id;
-   }
-
-   /**
-    * Get the block ID for serialization purposes
-    */
-   public getBlockId(): string {
-      return this.blockId;
-   }
-
-   /**
     * Default destroy implementation that cleans up portals
     * Subclasses can override but should call super.destroy()
     */

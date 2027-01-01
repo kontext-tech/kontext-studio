@@ -264,25 +264,6 @@ export class ChartBlock extends BaseReactBlock {
       this.notifyChange();
    };
 
-   /**
-    * Force a re-render of the component (useful for external updates)
-    */
-   public forceUpdate(): void {
-      this.lastRenderedData = null;
-      this.renderMain();
-   }
-
-   /**
-    * Update data and trigger re-render (safer than handleDataChange for internal use)
-    */
-   public updateData(newData: ChartBlockData): void {
-      const dataChanged = JSON.stringify(this.data) !== JSON.stringify(newData);
-      if (dataChanged) {
-         this.data = { ...newData };
-         this.forceUpdate();
-      }
-   }
-
    save(): ChartBlockData {
       // Return data WITHOUT logging every time unless it's a real save or debugging
       return this.data;

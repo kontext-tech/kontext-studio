@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from kontext.agentic.core.tools import get_declared_tool_meta
-from kontext.agentic.tools.python_tool import PythonTools
+from kontext.agentic.tools.python_tool import NotebookPythonTools, PythonTools
 from kontext.common.jobs.trigger_actor import agent_actor
 from kontext.common.protocols import IFileServiceProtocol
 from kontext.file.notebook.editor import NotebookEditor
@@ -34,7 +34,7 @@ from kontext.schema import (
 
 
 def test_execute_python_code_tool_meta_emits_result() -> None:
-    meta = get_declared_tool_meta(PythonTools.execute_python_code)
+    meta = get_declared_tool_meta(NotebookPythonTools.execute_python_code)
 
     assert meta is not None
     assert meta.emit_tool_call is True
@@ -51,9 +51,9 @@ def test_execute_python_script_tool_meta_emits_result() -> None:
     assert meta.external_execution is True
 
 
-def test_python_tools_can_exclude_notebook_execution(sample_project) -> None:
+def test_python_tools_exclude_notebook_execution(sample_project) -> None:
     """The standalone Python agent leaves notebook execution to Notebook Agent."""
-    tools = PythonTools(project=sample_project, include_notebook_execution=False)
+    tools = PythonTools(project=sample_project)
 
     names = [tool.__name__ for tool in tools.get_tool_callables()]
     assert "execute_python_code" not in names
@@ -97,7 +97,7 @@ async def test_execute_python_code_runs_persisted_execution(
     provider.get_file_service.return_value = file_service_mock
     provider.get_chat_session_service.return_value = None
 
-    tools = PythonTools(
+    tools = NotebookPythonTools(
         project=sample_project,
         runtime_provider=provider,
         chat_session_id="chat-session-id",
@@ -168,7 +168,7 @@ async def test_execute_python_code_runs_persisted_execution(
 
 
 def test_execute_python_code_schema_has_no_draft_code_override() -> None:
-    parameters = inspect.signature(PythonTools.execute_python_code).parameters
+    parameters = inspect.signature(NotebookPythonTools.execute_python_code).parameters
     assert "code" not in parameters
     assert list(parameters) == ["self", "notebook_id", "block_id", "run_context"]
 

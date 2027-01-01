@@ -1,12 +1,8 @@
-import { FileTextOutlined } from "@kontext-tech/icons";
-import { useTranslation } from "@kontext-tech/i18n";
-import type {
-   NotebookMetadata,
-   SidebarTabExtension
-} from "@notebook/types/notebook";
-import { Form, Space, Tabs, Typography } from "antd";
-import React, { useState } from "react";
-import { DetailsTab, PropertiesTab } from "./tabs";
+import { normalizeTag, validateTagFormat } from "@kontext-tech/common";
+import { translate, useTranslation } from "@kontext-tech/i18n";
+import type { NotebookMetadata } from "@notebook/types/notebook";
+import { Form, Input, Select, Space, Typography } from "antd";
+import React from "react";
 
 const { Text, Title } = Typography;
 
@@ -14,138 +10,105 @@ interface NotebookSidebarProps {
    metadata: NotebookMetadata;
    onMetadataChange?: (metadata: NotebookMetadata) => void;
    readonly?: boolean;
-   showArticleFields?: boolean;
-   /** Whether to show the "Save as draft" option in article fields - defaults to true */
-   showSaveAsDraft?: boolean;
-   sidebarExtensions?: SidebarTabExtension[];
 }
+
+const validateTags = (_: unknown, value: string[]) => {
+   if (!value) return Promise.resolve();
+
+   const invalidTags = value.filter((tag) => !validateTagFormat(tag));
+   if (invalidTags.length > 0) {
+      return Promise.reject(translate("notebook", "sidebar.tagsInvalid"));
+   }
+   return Promise.resolve();
+};
 
 const NotebookSidebar: React.FC<NotebookSidebarProps> = ({
    metadata,
    onMetadataChange,
-   readonly = false,
-   showArticleFields = false,
-   showSaveAsDraft = true,
-   sidebarExtensions = []
+   readonly = false
 }) => {
    const { t } = useTranslation("notebook");
    const [form] = Form.useForm();
-   const [activeTab, setActiveTab] = useState(
-      sidebarExtensions.length > 0 ? sidebarExtensions[0].key : "metadata"
-   );
 
-   // Sync form values with metadata prop whenever metadata changes
    React.useEffect(() => {
-      // Convert metadata to form values, including the isDraft conversion
-      const formValues = {
-         ...metadata,
-         isDraft: !metadata.isPublished // Convert isPublished to isDraft for the form
-      };
-      form.setFieldsValue(formValues);
+      form.setFieldsValue({
+         tags: metadata.tags,
+         description: metadata.description
+      });
    }, [form, metadata]);
 
-   const handleValuesChange = (
-      changedValues: Partial<NotebookMetadata & { isDraft: boolean }>
-   ) => {
-      // Handle the isDraft to isPublished conversion
-      const updatedMetadata = { ...metadata };
-
-      Object.keys(changedValues).forEach((key) => {
-         if (key === "isDraft") {
-            updatedMetadata.isPublished = !changedValues.isDraft;
-         } else {
-            (updatedMetadata as Record<string, unknown>)[key] = (
-               changedValues as Record<string, unknown>
-            )[key];
-         }
-      });
-
-      onMetadataChange?.(updatedMetadata);
+   const handleValuesChange = (changedValues: Partial<NotebookMetadata>) => {
+      onMetadataChange?.({ ...metadata, ...changedValues });
    };
-
-   const defaultTabs = [
-      {
-         key: "metadata",
-         label: t("sidebar.metadataTab"),
-         icon: <FileTextOutlined />,
-         children: (
-            <div style={{ padding: "8px 0" }}>
-               <Space
-                  orientation="vertical"
-                  style={{ width: "100%" }}
-                  size="middle"
-               >
-                  <div>
-                     <Title level={5} style={{ margin: "0 0 8px 0" }}>
-                        {t("sidebar.metadataTitle")}
-                     </Title>
-                     <Text type="secondary" style={{ fontSize: "12px" }}>
-                        {t("sidebar.metadataDescription")}
-                     </Text>
-                  </div>
-                  <div>
-                     <PropertiesTab
-                        readonly={readonly}
-                        showArticleFields={showArticleFields}
-                        showSaveAsDraft={showSaveAsDraft}
-                     />
-                     <DetailsTab
-                        readonly={readonly}
-                        showArticleFields={showArticleFields}
-                     />
-                  </div>
-               </Space>
-            </div>
-         )
-      }
-   ];
-
-   const tabItems = [...sidebarExtensions, ...defaultTabs];
-
-   // Create initial form values with proper isDraft conversion
-   const initialFormValues = React.useMemo(
-      () => ({
-         ...metadata,
-         isDraft: !metadata.isPublished
-      }),
-      [metadata]
-   );
 
    return (
       <Form
          form={form}
          layout="vertical"
-         initialValues={initialFormValues}
+         initialValues={{
+            tags: metadata.tags,
+            description: metadata.description
+         }}
          onValuesChange={handleValuesChange}
          style={{
             height: "100%",
-            display: "flex",
-            flexDirection: "column",
-            minHeight: 0
+            overflowY: "auto"
          }}
       >
-         <Tabs
-            activeKey={activeTab}
-            onChange={setActiveTab}
-            items={tabItems}
-            size="small"
-            tabBarGutter={12}
-            style={{
-               flex: 1,
-               display: "flex",
-               flexDirection: "column",
-               minHeight: 0,
-               overflow: "hidden"
-            }}
-            styles={{
-               content: {
-                  height: "100%",
-                  minHeight: 0,
-                  overflowY: "auto",
-                  paddingBottom: 20
-               }
-            }}
-         />
+         <Space orientation="vertical" style={{ width: "100%" }} size="middle">
+            <div>
+               <Title level={5} style={{ margin: "0 0 8px 0" }}>
+                  {t("sidebar.metadataTitle")}
+               </Title>
+               <Text type="secondary" style={{ fontSize: "12px" }}>
+                  {t("sidebar.metadataDescription")}
+               </Text>
+            </div>
+            <Form.Item
+               label={t("sidebar.tags")}
+               name="tags"
+               rules={[
+                  {
+                     validator: validateTags,
+                     validateTrigger: ["onChange", "onBlur"]
+                  }
+               ]}
+               normalize={(values: string[]) => values.map(normalizeTag)}
+            >
+               <Select
+                  mode="tags"
+                  placeholder={t("sidebar.tagsPlaceholder")}
+                  onKeyDown={(e: React.KeyboardEvent) => {
+                     if (
+                        e.key === "Space" &&
+                        (e.target as HTMLInputElement).value === ""
+                     ) {
+                        e.preventDefault();
+                     }
+                  }}
+                  tokenSeparators={[","]}
+                  disabled={readonly}
+               />
+            </Form.Item>
+            <Form.Item
+               label={t("sidebar.description")}
+               name="description"
+               rules={[
+                  {
+                     max: 1000,
+                     message: t("sidebar.descriptionMax")
+                  }
+               ]}
+            >
+               <Input.TextArea
+                  placeholder={t("sidebar.descriptionPlaceholder")}
+                  autoSize={{ minRows: 3, maxRows: 6 }}
+                  showCount
+                  maxLength={1000}
+                  disabled={readonly}
+               />
+            </Form.Item>
+         </Space>
       </Form>
    );
 };

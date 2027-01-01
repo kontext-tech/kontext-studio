@@ -6,6 +6,7 @@ import {
    ImportOutlined,
    MoreOutlined,
    PrinterOutlined,
+   SaveOutlined,
    SettingOutlined
 } from "@kontext-tech/icons";
 import { Button, Dropdown, Flex, Input, Space, Tooltip, theme } from "antd";
@@ -20,7 +21,6 @@ export interface NotebookEditorHeaderProps {
    isTitleHovered: boolean;
    showSaveButton: boolean;
    isDirty: boolean;
-   saveButtonIcon: React.ReactNode;
    saveButtonText: string;
    showEditToggleButton: boolean;
    isEditButtonDisabled: boolean;
@@ -44,7 +44,6 @@ export const NotebookEditorHeader: React.FC<NotebookEditorHeaderProps> = ({
    isTitleHovered,
    showSaveButton,
    isDirty,
-   saveButtonIcon,
    saveButtonText,
    showEditToggleButton,
    isEditButtonDisabled,
@@ -131,7 +130,7 @@ export const NotebookEditorHeader: React.FC<NotebookEditorHeaderProps> = ({
          <Space size="middle">
             {showSaveButton && (
                <Button
-                  icon={saveButtonIcon}
+                  icon={<SaveOutlined />}
                   type="primary"
                   onClick={onSave}
                   disabled={isEditorLoading || !isDirty}

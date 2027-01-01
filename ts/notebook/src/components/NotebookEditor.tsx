@@ -2,8 +2,7 @@ import { downloadBlob, logger } from "@kontext-tech/common";
 import { translate, useLocale, useTranslation } from "@kontext-tech/i18n";
 import type { ArtifactAction } from "@kontext-tech/schema";
 import { default as EditorJS, type OutputData } from "@editorjs/editorjs";
-import { SaveOutlined } from "@kontext-tech/icons";
-import { ThemeProvider, useTheme } from "@kontext-tech/theme";
+import { useTheme } from "@kontext-tech/theme";
 import {
    ChartBlock,
    CustomCode,
@@ -236,37 +235,22 @@ const findScrollContainer = (start: HTMLElement | null): HTMLElement | null => {
  * in the notebookDocumentStore and accessible to all SQL blocks in the document.
  *
  * @param instanceId - Required instance ID (must match parent's createInstance call)
- * @param defaultTitle - Default title for new documents (defaults to "Untitled Notebook")
  * @param onSave - Callback when document is saved
- * @param onExport - Callback when document is exported
- * @param onDirtyChange - Callback when document dirty state changes
  * @param readonly - Whether the document is read-only
- * @param sidebarExtensions - Optional host-owned sidebar tabs shown before metadata
  */
 const NotebookEditor: React.FC<NotebookEditorProps> = ({
    instanceId,
    onSave,
-   onExport,
-   onDirtyChange,
    readonly = false,
-   previewMode = false,
    saveButtonText,
-   saveButtonIcon = <SaveOutlined />,
-   enableSqlBlock: enableDataBlocks = false,
-   enableChartBlock: enableChartBlocks = false,
-   showArticleMetadata = false,
-   showSaveAsDraft = true,
-   defaultTitle,
    maxHeight = "100vh",
-   showHeader = true,
    projectId,
-   errorHandler,
-   sidebarExtensions = []
+   errorHandler
 }) => {
    const { t } = useTranslation("notebook");
    const { locale } = useLocale();
    const resolvedSaveButtonText = saveButtonText ?? t("editor.save");
-   const resolvedDefaultTitle = defaultTitle ?? t("editor.untitledNotebook");
+   const resolvedDefaultTitle = t("editor.untitledNotebook");
    const { message, modal } = App.useApp();
    const { useToken } = theme;
    const { token } = useToken();
@@ -306,9 +290,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    );
    const [isEditorLoading, setIsEditorLoading] = useState(true);
    const [isTitleHovered, setIsTitleHovered] = useState(false);
-   const [internalPreviewMode, setInternalPreviewMode] = useState<
-      boolean | null
-   >(null);
+   const [isPreviewMode, setIsPreviewMode] = useState(false);
    const [isDirty, setIsDirty] = useState(false);
    const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -316,9 +298,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
    const currentDocumentRef = useRef(document);
    const processingActionsRef = useRef(false);
 
-   // Use internal preview state if set, otherwise fall back to prop
-   const effectivePreviewMode =
-      internalPreviewMode !== null ? internalPreviewMode : previewMode;
+   const effectivePreviewMode = isPreviewMode;
 
    const editorRef = useRef<EditorJS | null>(null);
    const containerRef = useRef<HTMLDivElement>(null);
@@ -451,44 +431,26 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                fileSystem
             }
          },
-         ...(enableChartBlocks
-            ? {
-                 chart: {
-                    class: ChartBlock as unknown as EditorJS.BlockToolConstructable,
-                    config: {
-                       message,
-                       modal,
-                       instanceId
-                    }
-                 }
-              }
-            : {}),
-         ...(enableDataBlocks
-            ? {
-                 sql: {
-                    class: SqlBlock as unknown as EditorJS.BlockToolConstructable,
-                    config: {
-                       message,
-                       modal,
-                       projectId,
-                       errorHandler,
-                       instanceId
-                    }
-                 }
-              }
-            : {})
+         chart: {
+            class: ChartBlock as unknown as EditorJS.BlockToolConstructable,
+            config: {
+               message,
+               modal,
+               instanceId
+            }
+         },
+         sql: {
+            class: SqlBlock as unknown as EditorJS.BlockToolConstructable,
+            config: {
+               message,
+               modal,
+               projectId,
+               errorHandler,
+               instanceId
+            }
+         }
       }),
-      [
-         enableDataBlocks,
-         enableChartBlocks,
-         projectId,
-         fileSystem,
-         message,
-         modal,
-         errorHandler,
-         instanceId,
-         t
-      ]
+      [projectId, fileSystem, message, modal, errorHandler, instanceId, t]
    );
 
    // Compute derived values
@@ -539,16 +501,9 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       []
    );
 
-   const setDirty = useCallback(
-      (dirty: boolean) => {
-         setIsDirty((prev) => {
-            if (prev === dirty) return prev;
-            onDirtyChange?.(dirty);
-            return dirty;
-         });
-      },
-      [onDirtyChange]
-   );
+   const setDirty = useCallback((dirty: boolean) => {
+      setIsDirty((prev) => (prev === dirty ? prev : dirty));
+   }, []);
 
    const persistCurrentNotebook =
       useCallback(async (): Promise<NotebookPersistenceResult> => {
@@ -636,7 +591,6 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                globalThis.document?.documentElement ||
                undefined
          },
-         themeProvider: ThemeProvider,
          themeContextValue,
          // Pass the context value (not a provider component): the provider
          // element type must stay stable so binding updates re-render blocks
@@ -667,11 +621,6 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
    }, []); // Only initialize once
-
-   useEffect(() => {
-      const store = useNotebookStore.getState();
-      store.setTheme(isDarkMode, instanceId || "default");
-   }, [isDarkMode, instanceId]);
 
    // Update shared React root providers when theme or services change
    useEffect(() => {
@@ -1281,19 +1230,13 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                instanceId
             );
 
-            if (onExport) {
-               onExport(updatedDocument);
-            } else {
-               // Default export behavior - download as JSON (document is now serializable by default)
-               const blob = new Blob(
-                  [JSON.stringify(updatedDocument, null, 2)],
-                  { type: "application/json" }
-               );
-               downloadBlob(
-                  blob,
-                  `${updatedDocument.title || "notebook"}${NOTEBOOK_FILE_EXTENSION}`
-               );
-            }
+            const blob = new Blob([JSON.stringify(updatedDocument, null, 2)], {
+               type: "application/json"
+            });
+            downloadBlob(
+               blob,
+               `${updatedDocument.title || "notebook"}${NOTEBOOK_FILE_EXTENSION}`
+            );
             message.success(t("editor.exportSuccess"));
          } catch (error) {
             console.error("Error exporting notebook:", error);
@@ -1465,7 +1408,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
       }
 
       // Switch mode immediately - no delay needed since we're not destroying the editor
-      setInternalPreviewMode(newPreviewMode);
+      setIsPreviewMode(newPreviewMode);
    }, [
       effectivePreviewMode,
       readonly,
@@ -1495,31 +1438,28 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
          }}
          className={`kontext-notebook-editor ${isDarkMode ? "dark" : ""}`}
       >
-         {showHeader && (
-            <NotebookEditorHeader
-               titleValue={document?.title || ""}
-               fallbackTitle={resolvedDefaultTitle}
-               readonly={readonly}
-               effectivePreviewMode={effectivePreviewMode}
-               isEditorLoading={isEditorLoading}
-               isTitleHovered={isTitleHovered}
-               showSaveButton={showSaveButton}
-               isDirty={isDirty}
-               saveButtonIcon={saveButtonIcon}
-               saveButtonText={resolvedSaveButtonText}
-               showEditToggleButton={showEditToggleButton}
-               isEditButtonDisabled={isEditButtonDisabled}
-               onTitleChange={handleTitleChange}
-               onTitleBlur={handleTitleBlur}
-               onTitleHoverChange={setIsTitleHovered}
-               onSave={handleSave}
-               onPreviewToggle={handlePreviewToggle}
-               onPrint={handlePrint}
-               onOpenSettings={() => setSettingsOpen(true)}
-               onImport={handleNotebookImport}
-               onExport={handleExport}
-            />
-         )}
+         <NotebookEditorHeader
+            titleValue={document?.title || ""}
+            fallbackTitle={resolvedDefaultTitle}
+            readonly={readonly}
+            effectivePreviewMode={effectivePreviewMode}
+            isEditorLoading={isEditorLoading}
+            isTitleHovered={isTitleHovered}
+            showSaveButton={showSaveButton}
+            isDirty={isDirty}
+            saveButtonText={resolvedSaveButtonText}
+            showEditToggleButton={showEditToggleButton}
+            isEditButtonDisabled={isEditButtonDisabled}
+            onTitleChange={handleTitleChange}
+            onTitleBlur={handleTitleBlur}
+            onTitleHoverChange={setIsTitleHovered}
+            onSave={handleSave}
+            onPreviewToggle={handlePreviewToggle}
+            onPrint={handlePrint}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onImport={handleNotebookImport}
+            onExport={handleExport}
+         />
 
          <Layout
             style={{
@@ -1581,9 +1521,7 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({
                onMetadataChange={
                   effectivePreviewMode ? undefined : handleMetadataChange
                }
-               showArticleFields={showArticleMetadata}
-               showSaveAsDraft={showSaveAsDraft}
-               sidebarExtensions={sidebarExtensions}
+               readonly={readonly}
             />
          </Drawer>
       </>

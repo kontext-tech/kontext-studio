@@ -141,10 +141,6 @@ class NotebookEditor:
                 )
         self._update_modified()
 
-    def get_metadata(self) -> NotebookDocumentMetadata | None:
-        """Get the current metadata."""
-        return self.notebook.metadata
-
     # Block management
     def _commit_blocks_with_aliases(self, candidate_blocks: list[NotebookBlock]) -> None:
         """Validate alias bindings on a prospective blocks list before committing.
@@ -547,22 +543,6 @@ class NotebookEditor:
         self.add_block(notebook_block, position)
         # Return the created block so callers can access its ID
         return notebook_block
-
-    def edit_chart_block(
-        self, block_id: str, chart_config: ChartConfig, data_ref: DataRef | None = None
-    ) -> None:
-        """
-        Edit an existing chart block with new chart configuration.
-
-        Args:
-            block_id: ID of the chart block to edit
-            chart_config: New chart configuration object
-            data_ref: New data-table reference (optional)
-        """
-        # Create chart block data with config and dataRef as separate fields
-        chart_block_data = ChartSpec(config=chart_config, data_ref=data_ref)
-        # Wrap in BlockData for type safety
-        self.edit_block(block_id, BlockData(chart_block_data))
 
     def edit_code_block(
         self,

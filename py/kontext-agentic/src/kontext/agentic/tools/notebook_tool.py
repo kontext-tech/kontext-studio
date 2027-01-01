@@ -124,7 +124,8 @@ class NotebookTools(
             chat_session_id: Optional chat session ID for linking query sessions
             allow_python_blocks: Whether to allow python block mutation tools
             allow_python_execution_persistence: Whether to allow notebook-side persistence of Python execution state
-            allow_charts: Whether to allow chart-creation tools (`add_chart`, `import_chart`, `edit_chart_block`)
+            allow_charts: Whether to allow chart tools (`get_chart_config_schema`,
+                `add_chart`, `import_chart`, `edit_chart_block`)
             engine_type: Optional default engine type
             editor_lock: Optional lock shared with the notebook Python execution
                 toolkit so block mutation and execution cannot race.
@@ -169,6 +170,7 @@ class NotebookTools(
         if allow_charts:
             tools.extend(
                 [
+                    self.get_chart_config_schema,
                     self.import_chart,
                     self.edit_chart_block,
                     self.add_chart,

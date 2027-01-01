@@ -1,11 +1,9 @@
 import { logger } from "@kontext-tech/common";
 import type { ArtifactAction } from "@kontext-tech/schema";
 import type {
-   ChartBlock,
    CodeBlock,
    NotebookBlock,
    NotebookDocument,
-   NotebookMetadata,
    SqlBlock
 } from "@notebook/types/notebook";
 import {
@@ -13,7 +11,7 @@ import {
    normalizeNotebookDocument
 } from "@notebook/utils/codeBlock";
 import { create } from "zustand";
-import { devtools, subscribeWithSelector } from "zustand/middleware";
+import { devtools } from "zustand/middleware";
 
 // Individual notebook instance state
 interface NotebookInstanceState {
@@ -30,8 +28,6 @@ interface NotebookInstanceState {
    pendingActions: ArtifactAction[]; // Queue of actions waiting to be applied to the editor
    focusedBlockId: string | null;
 
-   // Theme and config
-   isDarkMode: boolean;
    readonly: boolean;
 }
 
@@ -88,7 +84,6 @@ interface NotebookActions {
       instanceId: string,
       config?: {
          document?: NotebookDocument;
-         isDarkMode?: boolean;
          readonly?: boolean;
       }
    ) => void;
@@ -101,10 +96,6 @@ interface NotebookActions {
       instanceId: string
    ) => void;
    setDirty: (isDirty: boolean, instanceId: string) => void;
-   updateMetadata: (
-      metadata: Partial<NotebookMetadata>,
-      instanceId: string
-   ) => void;
 
    // Block actions (work on active instance or specified instance)
    updateBlockData: <T extends NotebookBlock>(
@@ -133,33 +124,18 @@ interface NotebookActions {
    ) => void;
    clearSqlResult: (blockId: string, instanceId: string) => void;
 
-   // Chart block actions
-   updateChartConfig: (
-      blockId: string,
-      config: Partial<ChartBlock["data"]>,
-      instanceId: string
-   ) => void;
-
    // Block getters (work on active instance or specified instance)
    getSqlBlock: (blockId: string, instanceId: string) => SqlBlock | undefined;
    getCodeBlock: (blockId: string, instanceId: string) => CodeBlock | undefined;
 
-   // Configuration (work on active instance or specified instance)
-   setTheme: (isDarkMode: boolean, instanceId: string) => void;
+   // Configuration (works on specified instance)
    setReadonly: (readonly: boolean, instanceId: string) => void;
    /** Scroll target: focus a block so the editor scrolls it into view. */
    focusBlock: (blockId: string, instanceId: string) => void;
    clearFocus: (instanceId: string) => void;
 
    // Action replay for streaming updates
-   applyActions: (
-      actions: ArtifactAction[],
-      instanceId: string
-   ) => {
-      applied: number;
-      appliedActions: ArtifactAction[];
-      gaps: number;
-   };
+   applyActions: (actions: ArtifactAction[], instanceId: string) => void;
 
    /**
     * Clears actions from the pending queue after they've been successfully
@@ -180,7 +156,6 @@ const getOrCreateInstance = (
       return {
          document: null,
          isDirty: false,
-         isDarkMode: false,
          readonly: false,
          lastAppliedSequence: 0,
          appliedSequences: new Set<string>(),
@@ -212,16 +187,12 @@ const MAX_APPLIED_SEQUENCES = 2000;
 // Create the store
 export const useNotebookStore = create<NotebookStore>()(
    devtools(
-      subscribeWithSelector((set, get) => ({
+      (set, get) => ({
          // Initial state
          instances: {},
          // Instance management
          createInstance: (instanceId, config = {}) => {
-            const {
-               document = null,
-               isDarkMode = false,
-               readonly = false
-            } = config;
+            const { document = null, readonly = false } = config;
 
             set(
                (state) => ({
@@ -231,7 +202,6 @@ export const useNotebookStore = create<NotebookStore>()(
                         document: document
                            ? normalizeNotebookDocument(document)
                            : null,
-                        isDarkMode,
                         readonly,
                         isDirty: false,
                         lastAppliedSequence: 0,
@@ -330,33 +300,6 @@ export const useNotebookStore = create<NotebookStore>()(
             );
          },
 
-         updateMetadata: (metadata, instanceId) => {
-            set(
-               (state) => {
-                  const instance = state.instances[instanceId];
-                  if (!instance?.document) return {};
-                  return {
-                     instances: {
-                        ...state.instances,
-                        [instanceId]: {
-                           ...instance,
-                           document: {
-                              ...instance.document,
-                              metadata: {
-                                 ...instance.document.metadata,
-                                 ...metadata
-                              }
-                           },
-                           isDirty: true
-                        }
-                     }
-                  };
-               },
-               false,
-               "updateMetadata"
-            );
-         },
-
          // Block actions (work on active instance or specified instance)
          updateBlockData: (blockId, data, instanceId, options) => {
             set(
@@ -425,11 +368,6 @@ export const useNotebookStore = create<NotebookStore>()(
             );
          },
 
-         // Chart block actions
-         updateChartConfig: (blockId, config, instanceId) => {
-            get().updateBlockData<ChartBlock>(blockId, config, instanceId);
-         },
-
          // Block getters (work on active instance or specified instance)
          getSqlBlock: (blockId, instanceId) => {
             const instance = get().instances[instanceId];
@@ -446,23 +384,7 @@ export const useNotebookStore = create<NotebookStore>()(
             );
          },
 
-         // Configuration (work on active instance or specified instance)
-         setTheme: (isDarkMode, instanceId) => {
-            set(
-               (state) => {
-                  const instance = getOrCreateInstance(state, instanceId);
-                  return {
-                     instances: {
-                        ...state.instances,
-                        [instanceId]: { ...instance, isDarkMode }
-                     }
-                  };
-               },
-               false,
-               "setTheme"
-            );
-         },
-
+         // Configuration (works on specified instance)
          setReadonly: (readonly, instanceId) => {
             set(
                (state) => {
@@ -486,7 +408,7 @@ export const useNotebookStore = create<NotebookStore>()(
                console.warn(
                   `[NotebookStore] No instance or document for ${instanceId}`
                );
-               return { applied: 0, appliedActions: [], gaps: 0 };
+               return;
             }
 
             // Sort by sequence (expected to be high-precision high-precision unix timestamp)
@@ -734,12 +656,6 @@ export const useNotebookStore = create<NotebookStore>()(
                   lastAppliedActions.map((a) => a.actionType)
                );
             }
-
-            return {
-               applied: lastAppliedActions.length,
-               appliedActions: lastAppliedActions,
-               gaps: 0
-            };
          },
 
          clearPendingActions: (actions, instanceId) => {
@@ -804,7 +720,7 @@ export const useNotebookStore = create<NotebookStore>()(
                "focusBlock"
             );
          }
-      })),
+      }),
       {
          name: "notebook-store"
       }

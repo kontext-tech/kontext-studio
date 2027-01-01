@@ -186,8 +186,8 @@ jest.mock("@notebook/hooks/useExecuteCell", () => ({
    useExecuteCell: () => ({ execute: mockExecuteQuery })
 }));
 
-jest.mock("@notebook/hooks/useTheme", () => ({
-   useTheme: () => ({ isDarkMode: false, themeConfig: {} })
+jest.mock("@kontext-tech/theme", () => ({
+   useTheme: () => ({ isDarkMode: false })
 }));
 
 jest.mock("@notebook/hooks/useInlineData", () => ({

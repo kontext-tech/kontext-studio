@@ -20,11 +20,6 @@ from kontext.schema import NotebookDocument, SqlBlock
 
 logger = logging.getLogger(__name__)
 
-# Kept in sync with the pattern on SqlBlockData in the ts/schema contract
-# (zod `.regex` on the `alias` field). Pydantic enforces it on every parse,
-# so validation here is a belt-and-braces guard for alias *edits*.
-ALIAS_PATTERN = r"^[A-Za-z_][A-Za-z0-9_]{0,63}$"
-
 _NUMBERS_IN_AUTO_ALIAS = re.compile(r"^df_(\d+)$")
 
 
@@ -35,11 +30,6 @@ def _sql_block_roots(notebook: NotebookDocument) -> list[SqlBlock]:
         if isinstance(root, SqlBlock):
             roots.append(root)
     return roots
-
-
-def collect_existing_aliases(notebook: NotebookDocument) -> set[str]:
-    """Return every alias currently declared in the notebook."""
-    return {str(root.data.alias) for root in _sql_block_roots(notebook) if root.data.alias}
 
 
 def next_auto_alias(notebook: NotebookDocument) -> str:

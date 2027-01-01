@@ -306,7 +306,6 @@ class PythonTools(_PythonToolkitBase):
         default_entity_id: str | None = None,
         engine_type: str | None = None,
         scope: ToolkitScope | None = None,
-        include_notebook_execution: bool = True,
         editor_lock: asyncio.Lock | None = None,
     ) -> None:
         """
@@ -317,9 +316,6 @@ class PythonTools(_PythonToolkitBase):
             session_id: Optional ID of the query session
             chat_session_id: Optional ID of the chat session
             engine_type: Optional default engine type
-            include_notebook_execution: Expose notebook-block execution. Disable
-                for the standalone Python agent so the Notebook agent remains the
-                single owner of notebook Python execution.
             editor_lock: Optional lock shared with a notebook toolkit so block
                 mutation and execution cannot race.
         """
@@ -328,8 +324,6 @@ class PythonTools(_PythonToolkitBase):
             self.execute_python_script,
             self.get_allowed_libraries,
         ]
-        if include_notebook_execution:
-            tools.insert(1, self.execute_python_code)
 
         super().__init__(
             name="PythonTools",

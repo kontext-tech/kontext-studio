@@ -1,5 +1,4 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
-import type React from "react";
 import { z } from "zod";
 
 // Import Zod-inferred types from the centralized schema system
@@ -26,32 +25,14 @@ export type {
    TableBlock
 } from "@kontext-tech/schema";
 
-export interface SidebarTabExtension {
-   key: string;
-   label: string;
-   icon?: React.ReactNode;
-   children: React.ReactNode;
-}
-
 export interface NotebookEditorProps {
    instanceId?: string; // Optional instance ID for multi-instance stores
-   defaultTitle?: string;
    onSave?: (document: NotebookDocument) => Promise<void> | void;
-   onExport?: (document: NotebookDocument) => Promise<void> | void;
-   onDirtyChange?: (isDirty: boolean) => void;
    readonly?: boolean;
-   previewMode?: boolean;
    saveButtonText?: string;
-   saveButtonIcon?: React.ReactNode;
-   enableSqlBlock?: boolean;
-   enableChartBlock?: boolean;
-   showArticleMetadata?: boolean;
-   showSaveAsDraft?: boolean;
    maxHeight?: string;
-   showHeader?: boolean;
    projectId?: string; // Required for project-scoped query sessions and resource operations
    errorHandler?: (error: ApiErrorResult) => Promise<void>; // Error handler for API calls
-   sidebarExtensions?: SidebarTabExtension[];
 }
 
 // Data types are now imported directly from schemas above

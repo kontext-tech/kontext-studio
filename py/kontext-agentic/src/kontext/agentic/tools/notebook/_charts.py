@@ -1,38 +1,38 @@
-"""Chart-block tools for NotebookTools, backed by the shared `_add_chart_block` pipeline."""
+"""Chart-block tools for NotebookTools."""
 
-from collections.abc import Callable
+import json
 from contextlib import suppress
 from typing import Any
 from uuid import uuid4
 
 from kontext.agentic.core import RuntimeToolContext
 from kontext.agentic.core.tools import (
+    ToolAction,
+    tool_meta,
     updates_artifact,
 )
 from kontext.agentic.utils.guid_validation import validate_guids
-from kontext.file.charts import ChartService
 from kontext.schema import (
     ArtifactType,
     BlockData,
-    BoxChartType,
     ChartBlock,
-    ChartConfig,
     ChartDocument,
     ChartSpec,
+    ChartType,
     DataRef,
-    DualAxesChartType,
     InlineData,
     NotebookBlock,
     NotebookBlockResult,
     NotebookBlockType,
     NotebookMultiBlockResult,
-    RadarCoordinateType,
     SqlBlock,
     SqlBlockData,
 )
 
 from ..chart_helpers import (
     FLAT_CHART_TYPE_KEYS,
+    chart_config_guide,
+    describe_chart_config,
     parse_flat_chart_config,
 )
 from ._core import (
@@ -40,95 +40,40 @@ from ._core import (
     NotebookCoreMixin,
 )
 
+_ADD_CHART_DESCRIPTION = (
+    "Add a chart block to a notebook from a flat camelCase chart config. The linked data "
+    "table is attached automatically when not yet present in the notebook. "
+    "get_chart_config_schema(chart_type) returns the exact enums, optional fields, and an "
+    "example for a specific chart type.\n\n" + chart_config_guide()
+)
+
 
 class NotebookChartsMixin(NotebookCoreMixin):
     # Chart Block Tools
 
-    async def _add_chart_block(
-        self,
-        *,
-        chart_kind: str,
-        notebook_id: str,
-        data_table_id: str,
-        fields: ChartFieldInputs,
-        title: str,
-        position: int | None,
-        run_context: RuntimeToolContext | None,
-        build_config: Callable[[], ChartConfig],
-        precheck: Callable[[], None] | None = None,
-    ) -> str:
-        """Shared chart-block pipeline behind every `add_*_chart` tool.
+    @tool_meta(display_name="Get Chart Config Schema", emit_tool_call=True)
+    async def get_chart_config_schema(self, chart_type: ChartType) -> str:
+        """Return the exact flat camelCase config fields for one chart type.
 
-        The per-type tool methods keep explicit, validated signatures so models
-        cannot pass wrong parameters; this helper owns the create-and-add flow
-        (data-table provisioning, field validation, block insertion) they all
-        share. `precheck` runs inside the operation scope so its failures surface
-        as structured tool results.
+        Provides the required keys, allowed enum values, optional fields, and a
+        minimal example for the chosen chart type.
+
+        :param chart_type: Chart type to describe.
         """
+        try:
+            spec = describe_chart_config(chart_type)
+        except ValueError as exc:
+            return json.dumps({"success": False, "error": str(exc)}, ensure_ascii=True)
+        return json.dumps({"success": True, **spec}, ensure_ascii=True)
 
-        async def create_and_add_chart():
-            effective_data_table_id, data_table_attached = await self._ensure_notebook_data_table(
-                data_table_id,
-                run_context=run_context,
-                title=f"Data for {title}",
-                position=position,
-            )
-            chart_position = (
-                position + 1 if data_table_attached and position is not None else position
-            )
-
-            if precheck is not None:
-                precheck()
-
-            validation_errors = await self._validate_chart_fields(effective_data_table_id, fields)
-            if validation_errors:
-                raise ValueError(f"Chart field validation failed: {', '.join(validation_errors)}")
-
-            data_ref, data_source = await self._prepare_chart_data_table(effective_data_table_id)
-
-            chart_config = build_config()
-            return self.editor.add_chart_block(
-                chart_config=chart_config,
-                data_ref=data_ref,
-                inline_data=data_source,
-                position=chart_position,
-            )
-
-        block, actions, error = await self._handle_operation(
-            f"Adding {chart_kind} chart",
-            self.project_id,
-            notebook_id,
-            create_and_add_chart,
-            run_context=run_context,
-        )
-
-        if error or block is None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id=notebook_id,
-                block_id=None,
-                block=None,
-                error=error,
-                message=f"Error adding {chart_kind} chart to notebook {notebook_id}",
-            )
-
-        return self._create_result(
-            success=True,
-            result_class=NotebookBlockResult,
-            actions=actions,
-            notebook_id=notebook_id,
-            block_id=str(block.root.id),
-            error=None,
-            message=f"Successfully added {chart_kind} chart '{title}' to notebook {notebook_id}",
-        )
-
-    @staticmethod
-    def _chart_fields(**named_fields: str | list[str] | None) -> dict[str, Any]:
-        """Drop None entries before field validation."""
-        return {k: v for k, v in named_fields.items() if v is not None}
-
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
+    @tool_meta(
+        NotebookBlockResult,
+        action=ToolAction.UPDATE,
+        artifact_type=ArtifactType.NOTEBOOK,
+        emit_tool_call=True,
+        emit_result=True,
+        description=_ADD_CHART_DESCRIPTION,
+    )
     @validate_guids("notebook_id", "data_table_id")
     async def add_chart(
         self,
@@ -170,260 +115,71 @@ class NotebookChartsMixin(NotebookCoreMixin):
         try:
             parsed_config = parse_flat_chart_config(config_with_title)
         except Exception as exc:
-            raise ValueError(f"Invalid chart config: {exc}") from exc
-        fields = self._chart_fields(
-            **{
-                key: value
-                for key, value in config_with_title.items()
-                if key.endswith("Field") and isinstance(value, (str, list))
-            }
-        )
-        return await self._add_chart_block(
-            chart_kind=chart_type,
-            notebook_id=notebook_id,
-            data_table_id=data_table_id,
-            fields=fields,
-            title=str(config_with_title.get("title") or title),
-            position=position,
-            run_context=run_context,
-            build_config=lambda: parsed_config,
-        )
+            raise ValueError(
+                f"Invalid chart config: {exc}. "
+                f"get_chart_config_schema('{chart_type}') lists the exact fields."
+            ) from exc
+        fields: ChartFieldInputs = {
+            key: value
+            for key, value in config_with_title.items()
+            if key.endswith("Field") and isinstance(value, (str, list))
+        }
+        resolved_title = str(config_with_title.get("title") or title)
+        data_table_title = f"Data for {resolved_title}"
 
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id", "data_table_id")
-    async def add_line_chart(
-        self,
-        notebook_id: str,
-        data_table_id: str,
-        x_field: str,
-        y_field: str,
-        color_field: str | None = None,
-        title: str = "Line Chart",
-        position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
-    ) -> str:
-        """Add line chart to notebook."""
-        return await self._add_chart_block(
-            chart_kind="line",
-            notebook_id=notebook_id,
-            data_table_id=data_table_id,
-            fields=self._chart_fields(
-                x_field=x_field,
-                y_field=y_field,
-                color_field=color_field,
-            ),
-            title=title,
-            position=position,
+        async def create_and_add_chart():
+            effective_data_table_id, data_table_attached = await self._ensure_notebook_data_table(
+                data_table_id,
+                run_context=run_context,
+                title=data_table_title,
+                position=position,
+            )
+            chart_position = (
+                position + 1 if data_table_attached and position is not None else position
+            )
+
+            validation_errors = await self._validate_chart_fields(effective_data_table_id, fields)
+            if validation_errors:
+                raise ValueError(f"Chart field validation failed: {', '.join(validation_errors)}")
+
+            data_ref, data_source = await self._prepare_chart_data_table(effective_data_table_id)
+
+            return self.editor.add_chart_block(
+                chart_config=parsed_config,
+                data_ref=data_ref,
+                inline_data=data_source,
+                position=chart_position,
+            )
+
+        block, actions, error = await self._handle_operation(
+            f"Adding {chart_type} chart",
+            self.project_id,
+            notebook_id,
+            create_and_add_chart,
             run_context=run_context,
-            build_config=lambda: ChartService.create_line_chart_config(
-                title=title,
-                x_field=x_field,
-                y_field=y_field,
-                color_field=color_field,
-            ),
         )
 
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id", "data_table_id")
-    async def add_bar_chart(
-        self,
-        notebook_id: str,
-        data_table_id: str,
-        x_field: str,
-        y_field: str,
-        color_field: str | None = None,
-        stack: bool | None = None,
-        title: str = "Bar Chart",
-        position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
-    ) -> str:
-        """Add a bar chart to a notebook.
+        if error or block is None:
+            return self._create_result(
+                success=False,
+                result_class=NotebookBlockResult,
+                notebook_id=notebook_id,
+                block_id=None,
+                block=None,
+                error=error,
+                message=f"Error adding {chart_type} chart to notebook {notebook_id}",
+            )
 
-        :param notebook_id: Notebook ID.
-        :param data_table_id: Data table ID supplying the chart data.
-        :param x_field: Category field for the x-axis.
-        :param y_field: Numeric field for the y-axis.
-        :param color_field: Field that splits the bars into series by color.
-        :param stack: True stacks the series bars; False places them side by side.
-            Only applies when `color_field` is set, where it defaults to True.
-        :param title: Chart title.
-        :param position: Optional block position.
-        """
-        return await self._add_chart_block(
-            chart_kind="bar",
+        return self._create_result(
+            success=True,
+            result_class=NotebookBlockResult,
+            actions=actions,
             notebook_id=notebook_id,
-            data_table_id=data_table_id,
-            fields=self._chart_fields(
-                x_field=x_field,
-                y_field=y_field,
-                color_field=color_field,
-            ),
-            title=title,
-            position=position,
-            run_context=run_context,
-            build_config=lambda: ChartService.create_bar_chart_config(
-                # Default to stacked bars only when a series field is present.
-                title=title,
-                x_field=x_field,
-                y_field=y_field,
-                color_field=color_field,
-                stack=stack if stack is not None else (True if color_field else None),
-            ),
-        )
-
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id", "data_table_id")
-    async def add_dual_axes_chart(
-        self,
-        notebook_id: str,
-        data_table_id: str,
-        x_field: str,
-        left_y_field: str,
-        left_chart_type: DualAxesChartType,
-        right_y_field: str,
-        right_chart_type: DualAxesChartType,
-        left_color_field: str | None = None,
-        right_color_field: str | None = None,
-        title: str = "Dual Axes Chart",
-        position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
-    ) -> str:
-        """Add dual axes chart to notebook."""
-        return await self._add_chart_block(
-            chart_kind="dual axes",
-            notebook_id=notebook_id,
-            data_table_id=data_table_id,
-            fields=self._chart_fields(
-                x_field=x_field,
-                left_y_field=left_y_field,
-                right_y_field=right_y_field,
-                left_color_field=left_color_field,
-                right_color_field=right_color_field,
-            ),
-            title=title,
-            position=position,
-            run_context=run_context,
-            build_config=lambda: ChartService.create_dual_axes_chart_config(
-                title=title,
-                x_field=x_field,
-                left_y_field=left_y_field,
-                left_chart_type=left_chart_type,
-                right_y_field=right_y_field,
-                right_chart_type=right_chart_type,
-                left_color_field=left_color_field,
-                right_color_field=right_color_field,
-            ),
-        )
-
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id", "data_table_id")
-    async def add_box_chart(
-        self,
-        notebook_id: str,
-        data_table_id: str,
-        x_field: str,
-        y_field: str,
-        color_field: str | None = None,
-        box_type: BoxChartType | None = None,
-        title: str = "Box Chart",
-        position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
-    ) -> str:
-        """Add box chart to notebook."""
-        return await self._add_chart_block(
-            chart_kind="box",
-            notebook_id=notebook_id,
-            data_table_id=data_table_id,
-            fields=self._chart_fields(
-                x_field=x_field,
-                y_field=y_field,
-                color_field=color_field,
-            ),
-            title=title,
-            position=position,
-            run_context=run_context,
-            build_config=lambda: ChartService.create_box_chart_config(
-                title=title,
-                x_field=x_field,
-                y_field=y_field,
-                color_field=color_field,
-                box_type=box_type,
-            ),
-        )
-
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id", "data_table_id")
-    async def add_radar_chart(
-        self,
-        notebook_id: str,
-        data_table_id: str,
-        x_field: str,
-        y_field: str,
-        color_field: str | None = None,
-        coordinate_type: RadarCoordinateType | None = None,
-        title: str = "Radar Chart",
-        position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
-    ) -> str:
-        """Add radar chart to notebook."""
-        return await self._add_chart_block(
-            chart_kind="radar",
-            notebook_id=notebook_id,
-            data_table_id=data_table_id,
-            fields=self._chart_fields(
-                x_field=x_field,
-                y_field=y_field,
-                color_field=color_field,
-            ),
-            title=title,
-            position=position,
-            run_context=run_context,
-            build_config=lambda: ChartService.create_radar_chart_config(
-                title=title,
-                x_field=x_field,
-                y_field=y_field,
-                color_field=color_field,
-                coordinate_type=coordinate_type,
-            ),
-        )
-
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id", "data_table_id")
-    async def add_map_chart(
-        self,
-        notebook_id: str,
-        data_table_id: str,
-        source_code: str,
-        level_code: str,
-        region_id_field: str,
-        value_field: str,
-        title: str = "Map Chart",
-        position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
-    ) -> str:
-        """Add a choropleth map chart block to a notebook.
-
-        ``source_code`` must be "au"; ``level_code`` is one of "ste",
-        "sa4", "sa3", "lga". ``region_id_field`` must hold TopoJSON region
-        ids (kv_id) and ``value_field`` a numeric column.
-        """
-        return await self._add_chart_block(
-            chart_kind="map",
-            notebook_id=notebook_id,
-            data_table_id=data_table_id,
-            fields=self._chart_fields(
-                region_id_field=region_id_field,
-                value_field=value_field,
-            ),
-            title=title,
-            position=position,
-            run_context=run_context,
-            build_config=lambda: ChartService.create_map_chart_config(
-                title=title,
-                source_code=source_code,
-                level_code=level_code,
-                region_id_field=region_id_field,
-                value_field=value_field,
+            block_id=str(block.root.id),
+            error=None,
+            message=(
+                f"Successfully added {chart_type} chart '{resolved_title}'"
+                f" to notebook {notebook_id}"
             ),
         )
 
