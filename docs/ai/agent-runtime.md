@@ -88,9 +88,6 @@ The async-native loop (`core/runtime/`) owns:
   `AgentConfig.tool_call_limit` budget, and repeated-call loop detection
   (warn/nudge at 3 identical calls, stop with `run_error` at 5 before executing
   the repeated call);
-- local token estimation for proactive compaction, plus silent-truncation
-  detection when a provider reports materially fewer prompt tokens than the
-  request estimate (LM Studio/Ollama clip prompts instead of erroring);
 - explicit delegation, HITL pauses/resumes, compaction, history windows, and the
   wire conversation snapshot;
 - a mutable per-run `session_state` mapping carried on the runtime state
@@ -198,15 +195,11 @@ totals when a run ends without a completion (for example after `run_error`).
 proactive folding at `trigger_ratio` of the effective `contextWindow` (connection
 override, then curated catalog, supplied as `AgentCreationContext.context_window`),
 keeping `retain_turns` verbatim and summarizing older turns with a one-shot model
-call. Occupancy is the larger of provider-reported context tokens and a local
-char-based estimate of the full request (system prompt, messages, tool schemas),
-so compaction still fires when a local provider reports no usage. Prompt
-overflow failures and detected silent truncation (provider prompt tokens near
-the known effective window with a larger local estimate, or a severe shortfall
-from the conservative estimate) fold and retry once when `recover_on_overflow`
-is enabled; unrecoverable truncation fails with an explicit error instead of
-looping. When compaction is disabled, `AgentConfig.summary` enables rolling
-summaries. Stored messages are never mutated.
+call. Occupancy is the provider-reported context token count from the latest root
+model call; when the provider reports no usage or the effective window is unknown,
+proactive folding is skipped. Provider prompt-overflow failures fold and retry
+once when `recover_on_overflow` is enabled. When compaction is disabled,
+`AgentConfig.summary` enables rolling summaries. Stored messages are never mutated.
 
 Repeated identical tool calls are tracked per conversation in a sliding window
 of the last 10 calls: the 3rd occurrence injects a transient steering notice

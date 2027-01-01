@@ -45,7 +45,6 @@ from .state import (
     serialize_messages,
     state_message_from_parts,
 )
-from .tokens import estimate_request_tokens, is_silently_truncated
 from .tool_execution import (
     RuntimeToolContextImpl,
     ToolBinding,
@@ -221,10 +220,12 @@ class Conversation:
 
     def _build_model_request(self) -> ModelRequest:
         system = self._system_prompt()
-        nudge = self._loop_nudge
-        self._loop_nudge = None
-        if nudge:
-            system = f"{system}\n\nRuntime guard notice:\n{nudge}" if system else nudge
+        if self._loop_nudge:
+            system = (
+                f"{system}\n\nRuntime guard notice:\n{self._loop_nudge}"
+                if system
+                else self._loop_nudge
+            )
         return ModelRequest(
             system=system,
             messages=build_model_messages(
@@ -328,7 +329,7 @@ class Conversation:
         )
         return True
 
-    async def _maybe_compact_proactive(self, estimated_prompt_tokens: int = 0) -> bool:
+    async def _maybe_compact_proactive(self) -> bool:
         settings = self.config.compaction
         if not settings.enabled:
             return False
@@ -336,11 +337,8 @@ class Conversation:
             context_window=self.context.context_window,
             trigger_ratio=settings.trigger_ratio,
         )
-        if threshold is None:
-            return False
-        provider_occupancy = self._occupied_tokens() or 0
-        occupancy = max(provider_occupancy, estimated_prompt_tokens)
-        if occupancy < threshold:
+        occupancy = self._occupied_tokens()
+        if threshold is None or occupancy is None or occupancy < threshold:
             return False
         return await self._fold_older_turns(retain_turns=settings.retain_turns)
 
@@ -406,17 +404,15 @@ class Conversation:
                 return
 
             request = self._build_model_request()
-            estimated_prompt_tokens = estimate_request_tokens(request)
-            if await self._maybe_compact_proactive(estimated_prompt_tokens):
+            if await self._maybe_compact_proactive():
                 request = self._build_model_request()
-                estimated_prompt_tokens = estimate_request_tokens(request)
+            self._loop_nudge = None
 
             text_parts: list[str] = []
             reasoning_parts: list[str] = []
             tool_call_events: list[ToolCallCompleted] = []
             provider_state: dict[str, Any] | None = None
             failure: ModelFailed | None = None
-            model_usage: ModelUsage | None = None
 
             async for model_event in self.model_client.stream(request):
                 if isinstance(model_event, TextDelta):
@@ -431,7 +427,6 @@ class Conversation:
                 elif isinstance(model_event, ToolCallCompleted):
                     tool_call_events.append(model_event)
                 elif isinstance(model_event, ModelUsage):
-                    model_usage = model_event
                     call_usage = self.usage.add(model_event)
                     self._apply_state_usage(model_event)
                     yield events.run_usage_event(call_usage, attribution=self.attribution)
@@ -455,36 +450,6 @@ class Conversation:
                         continue
                 self.status = "error"
                 self.error_message = failure.message
-                return
-
-            if model_usage is not None and is_silently_truncated(
-                estimated_prompt_tokens=estimated_prompt_tokens,
-                reported_input_tokens=model_usage.input_tokens,
-                context_window=self.context.context_window,
-            ):
-                if (
-                    not retried_overflow
-                    and self.config.compaction.enabled
-                    and self.config.compaction.recover_on_overflow
-                ):
-                    recovered = await self._fold_older_turns(
-                        retain_turns=self.config.compaction.retain_turns, force=True
-                    )
-                    if recovered:
-                        retried_overflow = True
-                        continue
-                window_hint = (
-                    f" Effective context window: {self.context.context_window} tokens."
-                    if self.context.context_window
-                    else ""
-                )
-                self.status = "error"
-                self.error_message = (
-                    f"Provider truncated the prompt: reported {model_usage.input_tokens} input "
-                    f"tokens for an estimated {estimated_prompt_tokens} token request."
-                    f"{window_hint} Set the model connection's context window to match the "
-                    "provider's loaded context length, or reduce history."
-                )
                 return
 
             text = "".join(text_parts)

@@ -105,7 +105,7 @@ It is **advisory**. Resolution rules:
 - The effective `contextWindow` drives the chat header's context meter and the
   runtime's proactive compaction threshold. A model without either a curated
   or overridden context window shows session totals without a percentage and
-  relies on local token estimation plus silent-truncation/overflow recovery.
+  relies on provider overflow recovery and the loop guard.
 
 ## Resolution flow
 

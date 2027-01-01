@@ -339,6 +339,76 @@ class TestStreamAgentResponse:
         assert recorded["cache_read_tokens"] == 5
         assert any(event.get("eventType") == "run_error" for event in events)
 
+    @pytest.mark.asyncio
+    async def test_records_mixed_completed_and_failed_call_usage(self, chat_handler, mock_agent):
+        session_id = str(uuid.uuid4())
+        project_id = str(uuid.uuid4())
+        recorded: dict[str, object] = {}
+
+        async def mock_stream_response(*args, **kwargs):
+            yield SimpleRunEvent(
+                event_type=RunEvent.RUNUSAGE,
+                event_data=EventData(
+                    root=RunUsageEventData(
+                        usage=RunTokenUsage(
+                            input_tokens=100,
+                            output_tokens=20,
+                            total_tokens=120,
+                            cache_read_tokens=5,
+                        )
+                    )
+                ),
+            )
+            yield SimpleRunEvent(
+                event_type=RunEvent.RUNCOMPLETED,
+                event_data=EventData(
+                    root=RunUsageEventData(
+                        agent_id="notebook",
+                        parent_run_id="root-run",
+                        usage=RunTokenUsage(
+                            input_tokens=500,
+                            output_tokens=100,
+                            total_tokens=600,
+                            cache_read_tokens=10,
+                        ),
+                    )
+                ),
+            )
+            yield SimpleRunEvent(event_type=RunEvent.RUNERROR, error_details="boom")
+
+        mock_agent.stream_response = mock_stream_response
+
+        class _ChatSessionService:
+            async def get_session(self, session_id):
+                _ = session_id
+                return SimpleNamespace(
+                    tokens_inbound=0,
+                    tokens_outbound=0,
+                    cache_read_tokens=0,
+                    model_selection_id=None,
+                )
+
+            async def update_token_usage(self, *args, **kwargs):
+                _ = args
+                recorded.update(kwargs)
+
+        async for _ in chat_handler.stream_agent_response(
+            mock_agent,
+            "Hello",
+            session_id=session_id,
+            project_id=project_id,
+            chat_session_service=_ChatSessionService(),
+        ):
+            pass
+
+        assert recorded["tokens_inbound"] == 600
+        assert recorded["tokens_outbound"] == 120
+        assert recorded["cache_read_tokens"] == 15
+        assert recorded["last_turn_tokens_inbound"] == 100
+        assert recorded["last_turn_tokens_outbound"] == 20
+        assert recorded["last_turn_cache_read_tokens"] == 5
+        assert recorded["context_tokens"] == 120
+
 
 class TestCreateAgent:
     """Test cases for create_agent method."""

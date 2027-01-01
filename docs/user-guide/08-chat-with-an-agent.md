@@ -106,8 +106,8 @@ sent to the model; the stored conversation and tool calls stay intact. For
 local providers, set **Context window** on the model provider to the context
 length the server actually loads the model with (for example LM Studio Context
 Length or Ollama `num_ctx`); an empty field uses the model catalog value. If
-the provider silently truncates the prompt, the agent compacts and retries
-once, then reports an explicit error if it still cannot fit.
+the provider rejects an oversized request, the agent compacts and retries once.
+Repeated identical tool calls are warned and then stopped by the loop guard.
 
 ## Artifacts
 
