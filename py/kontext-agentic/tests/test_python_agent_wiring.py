@@ -320,7 +320,8 @@ async def test_notebook_spec_python_instructions_require_handoff_and_persistence
     assert "Call it with only `notebook_id` and `block_id` on the saved block" in instructions
     assert "never batch `execute_python_code` calls" in instructions
     assert "omit `position`" in instructions
-    assert "add_chart` with a flat camelCase config" in instructions
+    assert "get_chart_config_schema` returns the exact required/optional fields" in instructions
+    assert "add_chart` takes a flat camelCase config" in instructions
     assert "Verify execution state with `inspect_notebook_python_state`" in instructions
     assert "do not rewrite or re-execute a block just to silence a warning" in instructions
     assert "Plan the final cell list before creating any blocks" in instructions
@@ -338,9 +339,7 @@ async def test_notebook_spec_python_instructions_require_handoff_and_persistence
         "Confirm each Python block's execution state when Python blocks are present."
         in instructions
     )
-    assert (
-        "link the aggregated SQL `data_table_id` rather than adding Python blocks" in instructions
-    )
+    assert "link an aggregated SQL `data_table_id`" in instructions
     assert "prefer in-place edits because block IDs and Python execution state" in instructions
 
     callable_names = _spec_callable_names(spec)
@@ -375,16 +374,15 @@ async def test_notebook_spec_can_disable_charts(sample_project, mock_service_pro
     enabled_names = _spec_callable_names(enabled)
     disabled_names = _spec_callable_names(disabled)
 
+    assert "get_chart_config_schema" in enabled_names
     assert "add_chart" in enabled_names
     assert "import_chart" in enabled_names
-    # The typed per-chart tools stay internal; the agent gets one generic tool.
-    assert "add_line_chart" not in enabled_names
+    assert "edit_chart_block" in enabled_names
     for chart_tool in (
+        "get_chart_config_schema",
         "add_chart",
-        "add_line_chart",
-        "add_bar_chart",
-        "add_radar_chart",
         "import_chart",
+        "edit_chart_block",
     ):
         assert chart_tool not in disabled_names
     # Only the chart tools are gated: block content and CRUD stay exposed.

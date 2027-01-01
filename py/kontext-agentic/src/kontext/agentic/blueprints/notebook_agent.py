@@ -116,9 +116,9 @@ async def build_notebook_spec(
     charts_workflow: list[str] = []
     if allow_charts:
         charts_workflow = [
-            "Prefer notebook-local charts unless the user asks for a standalone chart; use `add_chart` with a flat camelCase config (`chartType` plus the kind's field keys), or `import_chart` to reuse an existing `chart_id`.",
-            "Update an existing notebook chart in place with `edit_chart_block` instead of delete-and-re-add.",
-            "Chart tools render the linked data table as-is without aggregating. For grouped or aggregated visuals, link the aggregated SQL `data_table_id` rather than adding Python blocks.",
+            "Prefer notebook-local charts unless the user asks for a standalone chart; `add_chart` takes a flat camelCase config (`chartType` plus the kind's keys), `get_chart_config_schema` returns the exact required/optional fields and enums for each `chartType`, and `import_chart` reuses an existing `chart_id`.",
+            "Prefer `edit_chart_block` for in-place chart updates; it keeps the block id and position.",
+            "Chart tools render the linked data table as-is without aggregating; for grouped or aggregated visuals, link an aggregated SQL `data_table_id`.",
         ]
 
     instructions = build_role_instructions(

@@ -8,6 +8,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from kontext.agentic.core import render_tool_schema
+from kontext.agentic.core.tools import get_declared_tool_meta
+from kontext.agentic.tools.chart_helpers import chart_config_guide, describe_chart_config
 from kontext.agentic.tools.notebook_tool import NotebookTools
 from kontext.common.protocols import IFileServiceProtocol, IQuerySessionServiceProtocol
 from kontext.file.charts import ChartService
@@ -33,7 +36,7 @@ from .conftest import TestRuntimeContext
 
 
 @pytest.mark.asyncio
-async def test_add_line_chart_auto_attaches_missing_data_table(sample_project):
+async def test_add_chart_auto_attaches_missing_data_table(sample_project):
     """A chart for a data table not yet in the notebook auto-adds its SQL block."""
     notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
     data_id = "1eb96811-39fe-47a4-7e25-08de0be1d152"
@@ -80,11 +83,10 @@ async def test_add_line_chart_auto_attaches_missing_data_table(sample_project):
         }
     )
 
-    result_json = await tools.add_line_chart(
+    result_json = await tools.add_chart(
         notebook_id=notebook_id,
         data_table_id=data_id,
-        x_field="region",
-        y_field="revenue",
+        config={"chartType": "line", "xField": "region", "yField": "revenue"},
         title="Revenue by Region",
         run_context=run_context,
     )
@@ -108,7 +110,7 @@ async def test_add_line_chart_auto_attaches_missing_data_table(sample_project):
 
 
 @pytest.mark.asyncio
-async def test_add_line_chart_reuses_existing_data_table_block(sample_project):
+async def test_add_chart_reuses_existing_data_table_block(sample_project):
     """An already-attached data table is not duplicated when adding a chart."""
     notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
     data_id = "1eb96811-39fe-47a4-7e25-08de0be1d152"
@@ -150,11 +152,10 @@ async def test_add_line_chart_reuses_existing_data_table_block(sample_project):
 
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
 
-    result_json = await tools.add_line_chart(
+    result_json = await tools.add_chart(
         notebook_id=notebook_id,
         data_table_id=data_id,
-        x_field="region",
-        y_field="revenue",
+        config={"chartType": "line", "xField": "region", "yField": "revenue"},
         title="Revenue by Region",
     )
 
@@ -169,7 +170,7 @@ async def test_add_line_chart_reuses_existing_data_table_block(sample_project):
 
 
 @pytest.mark.asyncio
-async def test_add_line_chart_errors_when_data_table_unresolvable(sample_project):
+async def test_add_chart_errors_when_data_table_unresolvable(sample_project):
     """A genuinely unresolvable data table still fails loudly and writes nothing."""
     notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
     data_id = "1eb96811-39fe-47a4-7e25-08de0be1d152"
@@ -189,11 +190,10 @@ async def test_add_line_chart_errors_when_data_table_unresolvable(sample_project
 
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
 
-    result_json = await tools.add_line_chart(
+    result_json = await tools.add_chart(
         notebook_id=notebook_id,
         data_table_id=data_id,
-        x_field="region",
-        y_field="revenue",
+        config={"chartType": "line", "xField": "region", "yField": "revenue"},
         title="Revenue by Region",
     )
 
@@ -414,7 +414,7 @@ async def test_edit_chart_block_rejects_non_chart_block(sample_project):
 
 
 @pytest.mark.asyncio
-async def test_add_map_chart_adds_chart_block_with_region_fields(sample_project):
+async def test_add_chart_adds_map_chart_block_with_region_fields(sample_project):
     notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
     data_id = "1eb96811-39fe-47a4-7e25-08de0be1d152"
 
@@ -461,13 +461,16 @@ async def test_add_map_chart_adds_chart_block_with_region_fields(sample_project)
 
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
 
-    result_json = await tools.add_map_chart(
+    result_json = await tools.add_chart(
         notebook_id=notebook_id,
         data_table_id=data_id,
-        source_code="au",
-        level_code="sa3",
-        region_id_field="kv_id",
-        value_field="population",
+        config={
+            "chartType": "map",
+            "sourceCode": "au",
+            "levelCode": "sa3",
+            "regionIdField": "kv_id",
+            "valueField": "population",
+        },
         title="SA3 Population",
     )
 
@@ -558,4 +561,104 @@ async def test_add_chart_requires_explicit_chart_type(sample_project):
             notebook_id="1eb96811-39fe-47a4-7e25-08de0be1d149",
             data_table_id="1eb96811-39fe-47a4-7e25-08de0be1d152",
             config={"xField": "region", "yField": "revenue"},
+        )
+
+
+def _chart_tools(sample_project) -> NotebookTools:
+    provider = MagicMock()
+    provider.get_file_service.return_value = MagicMock(spec=IFileServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    return NotebookTools(project=sample_project, runtime_provider=provider)
+
+
+@pytest.mark.asyncio
+async def test_get_chart_config_schema_describes_required_optional_and_example(
+    sample_project,
+):
+    tools = _chart_tools(sample_project)
+
+    line_payload = json.loads(await tools.get_chart_config_schema(ChartType.LINE))
+    assert line_payload["success"] is True
+    assert line_payload["chartType"] == "line"
+    assert set(line_payload["required"]) == {"title", "height", "xField", "yField"}
+    assert "colorField" in line_payload["optional"]
+    assert line_payload["optional"]["aggregate"]["enum"] == [
+        "sum",
+        "avg",
+        "count",
+        "max",
+        "min",
+        "none",
+    ]
+    assert line_payload["example"] == {
+        "chartType": "line",
+        "title": "Chart",
+        "height": 400,
+        "xField": "<column>",
+        "yField": "<column>",
+    }
+
+    map_spec = describe_chart_config("map")
+    assert map_spec["required"]["sourceCode"] == {"const": "au"}
+    assert map_spec["required"]["levelCode"] == {"enum": ["ste", "sa4", "sa3", "lga"]}
+    assert map_spec["example"]["sourceCode"] == "au"
+    assert map_spec["example"]["levelCode"] == "ste"
+
+    map_payload = json.loads(await tools.get_chart_config_schema(ChartType.MAP))
+    assert map_payload["success"] is True
+    assert map_payload["chartType"] == "map"
+    assert "regionIdField" in map_payload["required"]
+
+
+@pytest.mark.asyncio
+async def test_get_chart_config_schema_tool_schema_lists_chart_types(sample_project):
+    tools = _chart_tools(sample_project)
+    schema = render_tool_schema(tools.get_chart_config_schema)
+    parameters = schema["parameters"]
+
+    assert parameters["required"] == ["chart_type"]
+    assert parameters["properties"]["chart_type"]["enum"] == [
+        chart_type.value for chart_type in ChartType
+    ]
+
+
+def test_describe_chart_config_rejects_unknown_type() -> None:
+    with pytest.raises(ValueError, match="Unknown chartType"):
+        describe_chart_config("bogus")
+
+
+def test_chart_config_guide_covers_every_chart_type() -> None:
+    guide = chart_config_guide()
+    for chart_type in ChartType:
+        spec = describe_chart_config(chart_type)
+        line = next(
+            line for line in guide.splitlines() if line.startswith(f"- {chart_type.value}:")
+        )
+        for key in spec["required"]:
+            assert f"{key}" in line
+    assert "angleField*" in guide
+    assert "binField*" in guide
+    assert "levelCode (ste|sa4|sa3|lga)*" in guide
+
+
+def test_add_chart_description_embeds_chart_config_guide(sample_project) -> None:
+    tools = _chart_tools(sample_project)
+    meta = get_declared_tool_meta(tools.add_chart)
+
+    assert meta is not None
+    assert meta.description is not None
+    assert "- line: title*, height*, xField*, yField*" in meta.description
+    assert "levelCode (ste|sa4|sa3|lga)*" in meta.description
+    assert "get_chart_config_schema(chart_type)" in meta.description
+
+
+@pytest.mark.asyncio
+async def test_add_chart_invalid_config_hint_points_to_schema_tool(sample_project):
+    tools = _chart_tools(sample_project)
+
+    with pytest.raises(ValueError, match="get_chart_config_schema"):
+        await tools.add_chart(
+            notebook_id="1eb96811-39fe-47a4-7e25-08de0be1d149",
+            data_table_id="1eb96811-39fe-47a4-7e25-08de0be1d152",
+            config={"chartType": "line", "xField": "region"},
         )

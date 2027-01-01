@@ -9,24 +9,18 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agentic.core import (
-    render_tool_schema,
-)
 from kontext.agentic.tools.notebook_tool import NotebookTools
 from kontext.common.protocols import IFileServiceProtocol, IQuerySessionServiceProtocol
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.schema import (
-    BoxChartType,
     CodeBlock,
     CodeLanguage,
-    DualAxesChartType,
     HeaderBlock,
     ListBlock,
     NotebookBlock,
     NotebookBlockType,
     NotebookDocument,
     ParagraphBlock,
-    RadarCoordinateType,
     SqlBlock,
     SqlBlockData,
 )
@@ -304,35 +298,6 @@ async def test_add_data_table_preserves_source_sql_for_reuse(sample_project):
     assert saved_sql_block.data.data_ref.data_id == data_id
     assert saved_sql_block.data.data_ref.code == "SELECT amount FROM bronze.transactions"
     assert saved_sql_block.data.data_ref.language == CodeLanguage.SQL
-
-
-@pytest.mark.asyncio
-def test_notebook_tool_exposes_enum_choices_in_tool_schema(mock_service_provider, sample_project):
-    tools = NotebookTools(project=sample_project, runtime_provider=mock_service_provider)
-
-    box_schema = render_tool_schema(tools.add_box_chart, strict=False)["parameters"]
-    assert box_schema["properties"]["box_type"]["anyOf"][0]["enum"] == [
-        BoxChartType.BOX.value,
-        BoxChartType.BOXPLOT.value,
-    ]
-
-    radar_schema = render_tool_schema(tools.add_radar_chart, strict=False)["parameters"]
-    assert radar_schema["properties"]["coordinate_type"]["anyOf"][0]["enum"] == [
-        RadarCoordinateType.RADAR.value,
-        RadarCoordinateType.POLAR.value,
-    ]
-
-    dual_axes_schema = render_tool_schema(tools.add_dual_axes_chart, strict=False)["parameters"]
-    assert dual_axes_schema["properties"]["left_chart_type"]["enum"] == [
-        DualAxesChartType.INTERVAL.value,
-        DualAxesChartType.LINE.value,
-        DualAxesChartType.AREA.value,
-    ]
-    assert dual_axes_schema["properties"]["right_chart_type"]["enum"] == [
-        DualAxesChartType.INTERVAL.value,
-        DualAxesChartType.LINE.value,
-        DualAxesChartType.AREA.value,
-    ]
 
 
 @pytest.mark.asyncio
