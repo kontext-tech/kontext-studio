@@ -306,7 +306,6 @@ class PythonTools(_PythonToolkitBase):
         default_entity_id: str | None = None,
         engine_type: str | None = None,
         scope: ToolkitScope | None = None,
-        editor_lock: asyncio.Lock | None = None,
     ) -> None:
         """
         Initialize Python tools with service factories.
@@ -316,8 +315,6 @@ class PythonTools(_PythonToolkitBase):
             session_id: Optional ID of the query session
             chat_session_id: Optional ID of the chat session
             engine_type: Optional default engine type
-            editor_lock: Optional lock shared with a notebook toolkit so block
-                mutation and execution cannot race.
         """
         tools = [
             self.validate_python_code,
@@ -337,7 +334,6 @@ class PythonTools(_PythonToolkitBase):
             default_entity_id=default_entity_id,
             engine_type=engine_type,
             scope=scope,
-            editor_lock=editor_lock,
         )
 
     @tool_meta(PythonValidationResult, display_name="Validate Code", emit_tool_call=True)

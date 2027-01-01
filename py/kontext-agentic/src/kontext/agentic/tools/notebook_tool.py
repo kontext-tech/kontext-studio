@@ -191,7 +191,6 @@ class NotebookTools(
             tools=tools,
         )
         self.file_service = self.get_file_service()
-        self.query_session_service = self.get_query_session_service()
         self.allow_python_blocks = allow_python_blocks
         self.allow_python_execution_persistence = allow_python_execution_persistence
 
@@ -200,7 +199,6 @@ class NotebookTools(
 
         self.editor = NotebookEditor(
             file_service=self.file_service,
-            query_session_service=self.query_session_service,
             logger=self.logger,  # Pass the logger to NotebookEditor
             project_id=self.project_id,
         )
@@ -349,7 +347,7 @@ class NotebookTools(
         # Handle result type
         if isinstance(result, list):
             # Multi-block result
-            block_ids = [str(b.root.id if hasattr(b, "root") else b.id) for b in result]
+            block_ids = [str(b.root.id) for b in result]
             return self._create_result(
                 success=True,
                 result_class=NotebookMultiBlockResult,
@@ -601,8 +599,7 @@ class NotebookTools(
             blocks_after_header = self.editor.list_blocks()
             header_index = None
             for i, b in enumerate(blocks_after_header):
-                br: Any = b.root if hasattr(b, "root") else b
-                if str(br.id) == str(header_block.id):
+                if str(b.root.id) == str(header_block.id):
                     header_index = i
                     break
             if header_index is None:
@@ -719,18 +716,16 @@ class NotebookTools(
             # A chart block must reference data attached to the notebook; attach
             # it on demand (same path as add_*_chart) so an edit cannot create a
             # chart whose data table is missing from the notebook.
-            if isinstance(actual_data, ChartSpec) and actual_data.data_ref is not None:
-                referenced_data_id = actual_data.data_ref.data_id
-                if referenced_data_id:
-                    effective_data_id, _ = await self._ensure_notebook_data_table(
-                        referenced_data_id,
-                        run_context=run_context,
-                        title=f"Data for {actual_data.config.root.title}",
-                    )
-                    if effective_data_id != referenced_data_id:
-                        actual_data.data_ref = actual_data.data_ref.model_copy(
-                            update={"data_id": effective_data_id}
-                        )
+            if (
+                isinstance(actual_data, ChartSpec)
+                and actual_data.data_ref is not None
+                and actual_data.data_ref.data_id
+            ):
+                await self._ensure_notebook_data_table(
+                    actual_data.data_ref.data_id,
+                    run_context=run_context,
+                    title=f"Data for {actual_data.config.root.title}",
+                )
 
             # Edit the block with the provided BlockData
             self.editor.edit_block(block_id, block_data)

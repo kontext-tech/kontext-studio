@@ -1,7 +1,6 @@
 """Chart-block tools for NotebookTools."""
 
 import json
-from contextlib import suppress
 from typing import Any
 from uuid import uuid4
 
@@ -23,7 +22,6 @@ from kontext.schema import (
     InlineData,
     NotebookBlock,
     NotebookBlockResult,
-    NotebookBlockType,
     NotebookMultiBlockResult,
     SqlBlock,
     SqlBlockData,
@@ -240,38 +238,16 @@ class NotebookChartsMixin(NotebookCoreMixin):
 
             effective_ds_id = await self.promote_data_table_to_project(effective_ds_id)
 
-            # Check if this data ID is already in the notebook - if so, we do not need to add it again
-            existing_sql_block_id = None
-            notebook = self.editor.get_notebook()
-            for block in notebook.blocks:
-                # NotebookBlock wraps the actual block in .root
-                b: Any = block.root if hasattr(block, "root") else block
-                if (
-                    b.type == NotebookBlockType.SQL
-                    and hasattr(b.data, "data_ref")
-                    and b.data.data_ref
-                    and b.data.data_ref.data_id == effective_ds_id
-                ):
-                    existing_sql_block_id = str(b.id)
-                    break
-
-            if not existing_sql_block_id:
-                # If we have a reference but no embedded, try to fetch the reference to get SQL
-                if not ds_to_use and chart.data_ref and chart.data_ref.data_id:
-                    with suppress(Exception):
-                        ref_content = await self.file_service.get_file_content(
-                            self.project_id, chart.data_ref.data_id
-                        )
-                        ds_to_use = InlineData.model_validate_json(ref_content)
-
-                # Prepare SQL Block Data
-                # Try to get SQL from embedded data table, then from reference, then fallback
-                sql_code = None  # InlineData no longer stores SQL
-                if not sql_code and chart.data_ref:
-                    sql_code = chart.data_ref.code
-
+            data_table_attached = effective_ds_id in self._collect_notebook_sql_data_table_ids(
+                self.editor.get_notebook()
+            )
+            if not data_table_attached:
+                sql_code = chart.data_ref.code if chart.data_ref else None
                 if not sql_code:
-                    sql_code = f"-- Imported from Chart '{chart.name}'\n-- Original Data Table: {effective_ds_id}"
+                    sql_code = (
+                        f"-- Imported from Chart '{chart.name}'\n"
+                        f"-- Original Data Table: {effective_ds_id}"
+                    )
 
                 sql_block_data = SqlBlockData(
                     code=sql_code,
@@ -281,23 +257,17 @@ class NotebookChartsMixin(NotebookCoreMixin):
                 )
 
                 sql_block = SqlBlock(id=str(uuid4()), type="sql", data=sql_block_data)
-                nb_sql_block = NotebookBlock(sql_block)
-
-                # Add SQL block
-                self.editor.add_block(nb_sql_block, position)
+                self.editor.add_block(NotebookBlock(sql_block), position)
                 blocks_added.append(str(sql_block.id))
-            else:
-                pass
 
             # 3. Create Chart Block linked to this (new) SQL Block
             chart_config = chart.config
             if not chart_config:
                 raise ValueError(f"Chart '{chart.name}' has no configuration.")
 
-            # Add Chart block immediately after the SQL block (if we added one) or at current position
-            chart_pos = None
-            if position is not None:
-                chart_pos = position + 1 if not existing_sql_block_id else position
+            chart_pos = (
+                position + 1 if position is not None and not data_table_attached else position
+            )
 
             # Create a reference that points to the ID used in the SQL block above
             new_ds_ref = DataRef(
@@ -310,11 +280,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
                 chart_config=chart_config, data_ref=new_ds_ref, inline_data=None, position=chart_pos
             )
 
-            # Extract ID from the added block
-            inner_block: Any = (
-                nb_chart_block.root if hasattr(nb_chart_block, "root") else nb_chart_block
-            )
-            blocks_added.append(str(inner_block.id))
+            blocks_added.append(str(nb_chart_block.root.id))
 
             return blocks_added
 
