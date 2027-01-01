@@ -7,10 +7,8 @@ def _binding() -> ResolvedModelConfig:
     return ResolvedModelConfig(
         canonical_model_id="openai/gpt-4.1-mini",
         source_type="user_managed",
-        adapter_type="openai_native",
         connection_kind="openai",
         display_name="Test",
-        provider_model_name="gpt-4.1-mini",
     )
 
 

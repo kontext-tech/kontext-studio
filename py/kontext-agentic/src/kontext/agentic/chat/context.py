@@ -20,15 +20,19 @@ from kontext.agentic.core import AgentCreationContext
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.datetime_utils import utc_now
-from kontext.common.utils.json_compat import model_validate_stored
 from kontext.data import AgentRunStateDataService, ChatSessionDataService
-from kontext.llm import resolve_context_window, resolve_model_selection
+from kontext.llm import (
+    resolve_context_window,
+    resolve_default_model_selection,
+    resolve_model_selection,
+)
 
 from ..utils import AgentConfigBuilder
 from .attachments import (
     build_attached_data_sources,
     build_attached_data_summary,
 )
+from .errors import ChatServiceError
 from .model_runtime import build_model_runtime
 from .sessions import get_chat_session_resource
 
@@ -71,56 +75,22 @@ async def _load_session(
         return None
 
 
-async def _load_session_model_config(
-    project_id: str, session: ChatSessionModel | None, log: logging.Logger
-) -> ResolvedModelConfig | None:
-    """Load the session's resolved model config."""
-    if session is None:
-        return None
-    if session.model_selection_id:
-        log.info(
-            "Using model selection %s from session %s",
-            session.model_selection_id,
-            session.id,
-        )
-    try:
-        raw_resolved_model_config = await ChatSessionDataService(
-            project_id
-        ).get_session_resolved_model_config_async(session.id)
-        if raw_resolved_model_config:
-            return model_validate_stored(ResolvedModelConfig, raw_resolved_model_config)
-    except Exception as exc:
-        log.warning(
-            "Failed to load resolved model config for session %s: %s",
-            session.id,
-            exc,
-        )
-    return None
-
-
-async def _resolve_effective_context_window(
-    *,
-    binding: ResolvedModelConfig,
+def _resolve_model_binding(
     session: ChatSessionModel | None,
-    project_id: str | uuid.UUID,
     log: logging.Logger,
-) -> int | None:
-    """Resolve the window from the live connection override, then the catalog."""
-    context_window = resolve_context_window(binding)
-    if session is not None and session.model_selection_id:
-        try:
-            live_binding = await resolve_model_selection(
-                selection_id=str(session.model_selection_id),
-                project_id=str(project_id),
-            )
-            context_window = resolve_context_window(live_binding)
-        except Exception as exc:
-            log.debug(
-                "Using stored context window for session %s: %s",
-                session.id,
-                exc,
-            )
-    return context_window
+) -> ResolvedModelConfig:
+    """Resolve the session's live model binding or the application default."""
+    if session is None or not session.model_selection_id:
+        return resolve_default_model_selection()
+    log.info(
+        "Using model selection %s from session %s",
+        session.model_selection_id,
+        session.id,
+    )
+    try:
+        return resolve_model_selection(str(session.model_selection_id))
+    except (LookupError, ValueError) as exc:
+        raise ChatServiceError(400, str(exc)) from exc
 
 
 async def _load_attached_data(
@@ -161,7 +131,7 @@ async def build_agent_creation_context(
 
     if session is None:
         session = await _load_session(chat_request, runtime_provider, log)
-    binding = await _load_session_model_config(project.id, session, log)
+    binding = _resolve_model_binding(session, log)
     model = build_model_runtime(binding)
 
     # The resolved binding is authoritative for model identity; it is passed
@@ -201,12 +171,7 @@ async def build_agent_creation_context(
         attached_data_sources=attached_data_sources,
         attached_data_summary=attached_data_summary,
         session_persistence=build_run_state_store(project.id),
-        context_window=await _resolve_effective_context_window(
-            binding=model.binding,
-            session=session,
-            project_id=project.id,
-            log=log,
-        ),
+        context_window=resolve_context_window(model.binding),
     )
 
 

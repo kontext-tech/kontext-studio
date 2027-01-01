@@ -1,6 +1,6 @@
 """Model-connection store seam.
 
-``kontext-llm`` resolves a model *selection* to a secret-safe runtime snapshot,
+``kontext-llm`` resolves a model *selection* to a secret-safe runtime binding,
 but it must not depend on the layer that stores that selection. The local
 model-connection store lives in ``kontext-account`` / SQLite; composition
 (``kontext-runtime``) registers it at bootstrap.
@@ -23,6 +23,8 @@ class ModelConnectionStore(Protocol):
     """Read-only access to locally stored model connections."""
 
     def get_model_connection(self, connection_id: str) -> ModelConnection | None: ...
+
+    def get_default_model_connection(self) -> ModelConnection | None: ...
 
     def resolve_model_connection_credentials(self, connection_id: str) -> dict[str, str]: ...
 

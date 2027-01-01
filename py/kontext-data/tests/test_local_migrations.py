@@ -143,6 +143,7 @@ def test_run_local_migrations_adds_lakehouse_scope_columns(tmp_path) -> None:
         assert "last_turn_cache_read_tokens" in chat_session_columns
         assert "title_source" in chat_session_columns
         assert "skill_version_id" not in chat_session_columns
+        assert "resolved_model_config" not in chat_session_columns
         assert "agent_skills" not in table_names
         assert "agent_skill_versions" not in table_names
         # The constraint-safe rebuild must preserve surviving indexes and rows.
@@ -289,6 +290,7 @@ def test_run_local_migrations_adds_local_model_connection_secret_values_json(
         assert "secret_values_json" in columns
         assert "connection_config_json" in columns
         assert "default_sampling_json" in columns
+        assert "adapter_type" not in columns
     finally:
         upgraded_connection.close()
 

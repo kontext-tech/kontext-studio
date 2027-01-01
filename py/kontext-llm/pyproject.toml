@@ -37,6 +37,6 @@ Repository = "https://github.com/kontext-tech/kontext-studio"
 [tool.hatch.build.targets.wheel]
 packages = ["src/kontext"]
 artifacts = [
-    "src/kontext/llm/resources/models/foundation-models.json",
+    "src/kontext/llm/resources/models/curated-models.json",
     "src/kontext/llm/resources/models/model-provider-definitions.json",
 ]

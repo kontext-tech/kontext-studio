@@ -4,7 +4,6 @@ import httpx
 
 from kontext.llm import test_model_connection as probe_model_connection
 from kontext.schema import (
-    ModelAdapterType,
     ModelConnection,
     ModelConnectionKind,
     ModelConnectionProviderConfig,
@@ -27,7 +26,6 @@ def _connection(
         )
     return ModelConnection(
         source_type=ModelConnectionSourceType.USERMANAGED,
-        adapter_type=ModelAdapterType.OPENAICOMPATIBLE,
         connection_kind=kind,
         canonical_model_id=model_id,
         display_name="Test connection",

@@ -2,7 +2,7 @@ import { Sender } from "@ant-design/x";
 import { getModelProcessingMeta } from "@kontext-tech/common";
 import { useTranslation } from "@kontext-tech/i18n";
 import type {
-   ModelCatalogEntry,
+   ModelSelection,
    PendingPythonExecutionRequest,
    PythonExecutionApprovalMode,
    ProjectModel
@@ -44,7 +44,7 @@ type ChatInputAreaSessionSettingsSlot =
 
 export interface ChatInputAreaProps {
    project: ProjectModel;
-   foundationModels?: ModelCatalogEntry[];
+   modelSelections?: ModelSelection[];
    sessionId?: string | null;
    modelSelectionId?: string | undefined;
    showWarning?: boolean;
@@ -95,7 +95,7 @@ export interface ChatInputAreaViewProps extends ChatInputAreaProps {
 export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
    chat,
    project,
-   foundationModels = [],
+   modelSelections = [],
    sessionId,
    modelSelectionId,
    showWarning = false,
@@ -276,27 +276,23 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
       [navigateHistory]
    );
 
-   const modelMenuItems = foundationModels.map((foundationModel) => {
+   const modelMenuItems = modelSelections.map((selection) => {
       const processingMeta = getModelProcessingMeta(
-         foundationModel.connectionKind,
-         foundationModel.providerConfig?.endpointBaseUrl ??
-            foundationModel.endpointBaseUrl
+         selection.connectionKind,
+         selection.providerConfig?.endpointBaseUrl
       );
 
       return {
-         key: foundationModel.selectionId,
+         key: selection.selectionId,
          label: (
             <Flex vertical>
-               <Typography.Text strong>
-                  {foundationModel.displayName}
-               </Typography.Text>
+               <Typography.Text strong>{selection.displayName}</Typography.Text>
                <Typography.Text
                   type="secondary"
                   style={{ fontSize: 12 }}
                   title={processingMeta.description}
                >
-                  {foundationModel.connectionKind} ·{" "}
-                  {processingMeta.displayLabel}
+                  {selection.connectionKind} · {processingMeta.displayLabel}
                </Typography.Text>
             </Flex>
          ),
@@ -309,17 +305,16 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
       storeModelSelectionId ||
       modelSelectionId ||
       undefined;
-   const selectedModel = foundationModels.find(
+   const selectedModel = modelSelections.find(
       (item) => item.selectionId === selectedModelId
    );
    const selectedModelProcessingMeta = selectedModel
       ? getModelProcessingMeta(
            selectedModel.connectionKind,
-           selectedModel.providerConfig?.endpointBaseUrl ??
-              selectedModel.endpointBaseUrl
+           selectedModel.providerConfig?.endpointBaseUrl
         )
       : undefined;
-   const hasAvailableModels = foundationModels.length > 0;
+   const hasAvailableModels = modelSelections.length > 0;
    const metadataButtonStyle = {
       color: token.colorTextSecondary,
       maxWidth: "200px",
@@ -439,7 +434,7 @@ export const ChatInputAreaView: React.FC<ChatInputAreaViewProps> = ({
                   >
                      {preSessionLeadingAction}
                      {contextAccessory}
-                     {foundationModels.length > 1 ? (
+                     {modelSelections.length > 1 ? (
                         <Dropdown
                            menu={{
                               items: modelMenuItems,

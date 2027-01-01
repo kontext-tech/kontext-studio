@@ -9,8 +9,6 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
-from .model_adapter_type import ModelAdapterType
-from .model_availability import ModelAvailability
 from .model_connection_kind import ModelConnectionKind
 from .model_connection_provider_config import ModelConnectionProviderConfig
 from .model_connection_source_type import ModelConnectionSourceType
@@ -18,9 +16,9 @@ from .model_reasoning_effort import ModelReasoningEffort
 from .model_validation_state import ModelValidationState
 
 
-class ModelCatalogEntry(SchemaModel):
+class ModelSelection(SchemaModel):
     """
-    Executable model catalog entry
+    Executable model selection
     """
 
     model_config = ConfigDict(
@@ -36,15 +34,10 @@ class ModelCatalogEntry(SchemaModel):
     canonical_model_id: Annotated[str, Field(alias="canonicalModelId", max_length=256)]
     source_type: Annotated[ModelConnectionSourceType, Field(alias="sourceType")]
     display_name: Annotated[str, Field(alias="displayName", max_length=256)]
-    adapter_type: Annotated[ModelAdapterType, Field(alias="adapterType")]
     connection_kind: Annotated[ModelConnectionKind, Field(alias="connectionKind")]
     provider_config: Annotated[
         ModelConnectionProviderConfig | None, Field(alias="providerConfig")
     ] = None
-    provider_model_name: Annotated[str | None, Field(alias="providerModelName", max_length=256)] = (
-        None
-    )
-    endpoint_base_url: Annotated[str | None, Field(alias="endpointBaseUrl", max_length=512)] = None
     reasoning_effort: Annotated[ModelReasoningEffort | None, Field(alias="reasoningEffort")] = None
     reasoning_supported: Annotated[bool, Field(alias="reasoningSupported")] = False
     context_window: Annotated[
@@ -54,6 +47,14 @@ class ModelCatalogEntry(SchemaModel):
             description="Effective context window in tokens for this model selection",
         ),
     ] = None
-    availability: ModelAvailability = "available"
+    is_default: Annotated[bool, Field(alias="isDefault")] = False
+    runtime_model_name: Annotated[
+        str | None,
+        Field(
+            alias="runtimeModelName",
+            description="Server-derived runtime model name sent to the provider; read-only",
+            max_length=256,
+        ),
+    ] = None
     validation_state: Annotated[ModelValidationState, Field(alias="validationState")] = "unknown"
     enabled: bool = True

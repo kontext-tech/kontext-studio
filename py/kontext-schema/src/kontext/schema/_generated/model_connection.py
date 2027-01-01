@@ -9,7 +9,6 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
-from .model_adapter_type import ModelAdapterType
 from .model_connection_credential_refs import ModelConnectionCredentialRefs
 from .model_connection_kind import ModelConnectionKind
 from .model_connection_provider_config import ModelConnectionProviderConfig
@@ -33,7 +32,6 @@ class ModelConnection(SchemaModel):
         ),
     ] = None
     source_type: Annotated[ModelConnectionSourceType, Field(alias="sourceType")]
-    adapter_type: Annotated[ModelAdapterType, Field(alias="adapterType")]
     connection_kind: Annotated[ModelConnectionKind, Field(alias="connectionKind")]
     canonical_model_id: Annotated[str, Field(alias="canonicalModelId", max_length=256)]
     display_name: Annotated[str, Field(alias="displayName", max_length=256)]
@@ -43,11 +41,6 @@ class ModelConnection(SchemaModel):
     credential_refs: Annotated[
         ModelConnectionCredentialRefs | None, Field(alias="credentialRefs")
     ] = None
-    provider_model_name: Annotated[str | None, Field(alias="providerModelName", max_length=256)] = (
-        None
-    )
-    endpoint_base_url: Annotated[str | None, Field(alias="endpointBaseUrl", max_length=512)] = None
-    secret_ref: Annotated[str | None, Field(alias="secretRef", max_length=512)] = None
     secret_configured: Annotated[bool, Field(alias="secretConfigured")] = False
     reasoning_effort: Annotated[ModelReasoningEffort | None, Field(alias="reasoningEffort")] = None
     context_window: Annotated[
@@ -60,6 +53,14 @@ class ModelConnection(SchemaModel):
     is_default: Annotated[bool, Field(alias="isDefault")] = False
     enabled: bool = True
     validation_state: Annotated[ModelValidationState, Field(alias="validationState")] = "unknown"
+    runtime_model_name: Annotated[
+        str | None,
+        Field(
+            alias="runtimeModelName",
+            description="Server-derived runtime model name sent to the provider; read-only",
+            max_length=256,
+        ),
+    ] = None
     owner_id: Annotated[
         str | None,
         Field(

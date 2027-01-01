@@ -74,6 +74,8 @@ def _upgrade_local_sqlite_schema(engine) -> None:
         _drop_sqlite_job_triggers_triggered_by(conn)
         _drop_sqlite_agent_skill_schema(conn)
         _drop_sqlite_agent_harness_state_table(conn)
+        _drop_sqlite_chat_session_resolved_model_config(conn)
+        _drop_sqlite_local_model_connection_adapter_type(conn)
 
         local_profile_columns = _get_sqlite_table_columns(conn, "local_profile")
         if local_profile_columns:
@@ -97,12 +99,6 @@ def _upgrade_local_sqlite_schema(engine) -> None:
                 table_name="chat_sessions",
                 column_name="model_selection_id",
                 column_sql="model_selection_id VARCHAR(255)",
-            )
-            _ensure_sqlite_column(
-                conn,
-                table_name="chat_sessions",
-                column_name="resolved_model_config",
-                column_sql="resolved_model_config JSON",
             )
             _ensure_sqlite_column(
                 conn,
@@ -349,9 +345,6 @@ def _upgrade_local_sqlite_schema(engine) -> None:
                 column_name="validation_state",
                 column_sql="validation_state VARCHAR(32) NOT NULL DEFAULT 'unknown'",
             )
-            _backfill_local_model_connection_json_columns(
-                conn, _get_sqlite_table_columns(conn, "local_model_connections")
-            )
 
         file_columns = _get_sqlite_table_columns(conn, "files")
         if file_columns:
@@ -402,6 +395,34 @@ def _drop_sqlite_job_triggers_triggered_by(conn) -> None:
 def _drop_sqlite_agent_harness_state_table(conn) -> None:
     """Drop the retired harness-state table (old blobs are not migrated)."""
     conn.execute(text('DROP TABLE IF EXISTS "agent_harness_states"'))
+
+
+def _drop_sqlite_chat_session_resolved_model_config(conn) -> None:
+    """Drop the retired persisted model-binding snapshot column.
+
+    Chat sessions resolve their model binding live from ``model_selection_id``;
+    the stored snapshot is no longer read or written.
+    """
+    columns = _get_sqlite_table_columns(conn, "chat_sessions")
+    if "resolved_model_config" not in columns:
+        return
+
+    conn.execute(text('ALTER TABLE "chat_sessions" DROP COLUMN "resolved_model_config"'))
+    logger.info("Dropped legacy SQLite column chat_sessions.resolved_model_config")
+
+
+def _drop_sqlite_local_model_connection_adapter_type(conn) -> None:
+    """Drop the derived ``local_model_connections.adapter_type`` column.
+
+    The adapter type is derived from ``connection_kind`` via the provider
+    definitions, so it is no longer stored per connection.
+    """
+    columns = _get_sqlite_table_columns(conn, "local_model_connections")
+    if "adapter_type" not in columns:
+        return
+
+    conn.execute(text('ALTER TABLE "local_model_connections" DROP COLUMN "adapter_type"'))
+    logger.info("Dropped legacy SQLite column local_model_connections.adapter_type")
 
 
 def _drop_sqlite_agent_skill_schema(conn) -> None:
@@ -490,88 +511,6 @@ def _ensure_sqlite_index(conn, *, index_name: str, table_name: str, columns: lis
     conn.execute(
         text(f'CREATE INDEX IF NOT EXISTS "{index_name}" ON "{table_name}" ({quoted_columns})')
     )
-
-
-def _backfill_local_model_connection_json_columns(conn, columns: set[str]) -> None:
-    updates: list[tuple[str, str, str, str]] = []
-
-    if "connection_config_json" in columns:
-        config_parts: list[str] = []
-        if "provider_model_name" in columns:
-            config_parts.append("'providerModelName', provider_model_name")
-        if "endpoint_base_url" in columns:
-            config_parts.append("'endpointBaseUrl', endpoint_base_url")
-        if "secret_ref" in columns:
-            config_parts.append("'secretRef', secret_ref")
-
-        if config_parts:
-            updates.append(
-                (
-                    "connection_config_json",
-                    f"json_object({', '.join(config_parts)})",
-                    "connection_config_json IS NULL",
-                    " OR ".join(
-                        f"{legacy_column} IS NOT NULL"
-                        for legacy_column in (
-                            "provider_model_name",
-                            "endpoint_base_url",
-                            "secret_ref",
-                        )
-                        if legacy_column in columns
-                    ),
-                )
-            )
-
-    if "default_sampling_json" in columns and "default_sampling" in columns:
-        updates.append(
-            (
-                "default_sampling_json",
-                "",
-                "default_sampling_json IS NULL",
-                "default_sampling IS NOT NULL",
-            )
-        )
-
-    for target_column, value_sql, empty_predicate, source_predicate in updates:
-        if not source_predicate:
-            continue
-
-        if target_column == "default_sampling_json":
-            rows = conn.execute(
-                text(
-                    'SELECT id, default_sampling FROM "local_model_connections" '
-                    "WHERE default_sampling_json IS NULL AND default_sampling IS NOT NULL"
-                )
-            ).mappings()
-            for row in rows:
-                raw_value = row["default_sampling"]
-                if raw_value is None:
-                    continue
-                if isinstance(raw_value, str):
-                    try:
-                        json.loads(raw_value)
-                        serialized = raw_value
-                    except json.JSONDecodeError:
-                        serialized = json.dumps(raw_value)
-                else:
-                    serialized = json.dumps(raw_value)
-                conn.execute(
-                    text(
-                        'UPDATE "local_model_connections" '
-                        "SET default_sampling_json = :serialized "
-                        "WHERE id = :id"
-                    ),
-                    {"id": row["id"], "serialized": serialized},
-                )
-            continue
-
-        conn.execute(
-            text(
-                'UPDATE "local_model_connections" '
-                f"SET {target_column} = {value_sql} "
-                f"WHERE {empty_predicate} AND ({source_predicate})"
-            )
-        )
 
 
 def _sanitize_sqlite_project_configurations(conn) -> None:

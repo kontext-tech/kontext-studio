@@ -7,14 +7,14 @@ import {
 } from "@kontext-tech/chat";
 import { useSiteConfigStore } from "@kontext-tech/common";
 import { useProject } from "@kontext-tech/project";
-import { SiteFeature, type ModelCatalogEntry } from "@kontext-tech/schema";
+import { SiteFeature, type ModelSelection } from "@kontext-tech/schema";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 
 interface ChatInputAreaProps {
-   foundationModels?: ModelCatalogEntry[];
+   modelSelections?: ModelSelection[];
    sessionId?: string | null;
    modelSelectionId?: string | undefined;
    onSubmitMessage?: SharedChatInputAreaProps["onSubmitMessage"];
@@ -29,7 +29,7 @@ interface ChatInputAreaProps {
 }
 
 const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
-   foundationModels = [],
+   modelSelections = [],
    sessionId,
    modelSelectionId,
    onSubmitMessage,
@@ -58,7 +58,7 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
 
    const sharedProps: SharedChatInputAreaProps = {
       project: currentProject,
-      foundationModels,
+      modelSelections,
       sessionId,
       modelSelectionId,
       showWarning: true,

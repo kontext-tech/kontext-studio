@@ -28,12 +28,10 @@ class ResolvedModelConfig(BaseModel):
 
     # ``None`` for the app-default binding, which is not a persisted selection.
     selection_id: str | None = Field(default=None)
-    canonical_model_id: str = Field(...)
+    canonical_model_id: str = Field(min_length=1)
     source_type: str = Field(...)
-    adapter_type: str = Field(...)
     connection_kind: str = Field(...)
     display_name: str = Field(...)
-    provider_model_name: str | None = Field(default=None)
     endpoint_base_url: str | None = Field(default=None)
     secret_ref: str | None = Field(default=None)
     region: str | None = Field(default=None)

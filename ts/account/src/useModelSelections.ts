@@ -3,18 +3,21 @@ import { translate } from "@kontext-tech/i18n";
 import { useUserStore } from "@kontext-tech/identity";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import { useQuery } from "@tanstack/react-query";
-import { ModelCatalogService } from "./ModelCatalogService";
+import { ModelSelectionService } from "./ModelSelectionService";
 
-export function useFoundationModels(
+export function useModelSelections(
    errorHandler?: (errorResult: ApiErrorResult) => Promise<void>
 ) {
    const tokens = useUserStore((state) => state.tokens);
-   const modelCatalogService = useService(ModelCatalogService, errorHandler);
+   const modelSelectionService = useService(
+      ModelSelectionService,
+      errorHandler
+   );
 
    return useQuery({
-      queryKey: ["modelCatalog", tokens?.accessToken] as const,
+      queryKey: ["modelSelections", tokens?.accessToken] as const,
       queryFn: async () => {
-         const response = await modelCatalogService.getCatalog();
+         const response = await modelSelectionService.getModelSelections();
 
          if (!response.succeed || !response.data) {
             throw new Error(

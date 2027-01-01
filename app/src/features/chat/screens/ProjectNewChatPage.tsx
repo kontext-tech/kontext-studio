@@ -14,7 +14,7 @@ import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { FileCard } from "@ant-design/x";
-import { useFoundationModels } from "@kontext-tech/account";
+import { useModelSelections } from "@kontext-tech/account";
 import {
    buildSeedSessionTitle,
    useChat,
@@ -75,7 +75,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
       (state) => state.setModelSelectionId
    );
 
-   const { data: modelCatalog = [] } = useFoundationModels(apiErrorHandler);
+   const { data: modelSelections = [] } = useModelSelections(apiErrorHandler);
 
    const requestPythonExecutionApproval = useChatSessionStore(
       (state) => state.requestPythonExecutionApproval
@@ -109,16 +109,23 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
       chatSessionStoreApi
    } = useChatAttachmentPreparation(project);
 
+   const defaultModelSelection =
+      modelSelections.find((model) => model.isDefault) ?? modelSelections[0];
+
    useEffect(() => {
-      if (modelCatalog.length > 0 && !selectedModelSelectionId) {
-         setSelectedModelSelectionId(modelCatalog[0].selectionId);
+      if (defaultModelSelection && !selectedModelSelectionId) {
+         setSelectedModelSelectionId(defaultModelSelection.selectionId);
       }
-   }, [modelCatalog, selectedModelSelectionId, setSelectedModelSelectionId]);
+   }, [
+      defaultModelSelection,
+      selectedModelSelectionId,
+      setSelectedModelSelectionId
+   ]);
 
    useCatalogSyncPolling(connections, refreshCatalogScope);
 
    const effectiveModelSelectionId =
-      selectedModelSelectionId || modelCatalog[0]?.selectionId;
+      selectedModelSelectionId || defaultModelSelection?.selectionId;
    const attachmentDeps: ChatAttachmentDeps = {
       createSessionFn: (
          sessionName: string,
@@ -371,7 +378,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                               />
                               <ProjectChatInputArea
                                  chat={chat}
-                                 foundationModels={modelCatalog}
+                                 modelSelections={modelSelections}
                                  modelSelectionId={effectiveModelSelectionId}
                                  isBusy={isPreparingAttachments}
                                  onSubmitMessage={handleSendMessage}

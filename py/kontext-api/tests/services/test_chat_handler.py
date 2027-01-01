@@ -513,10 +513,6 @@ class TestCreateAgent:
             patch("kontext.agentic.chat.context.AgentConfigBuilder") as mock_config_builder,
             patch("kontext.agentic.chat.workflow.create_agentic_system") as mock_create_agent,
             patch(
-                "kontext.agentic.chat.context.ChatSessionDataService.get_session_resolved_model_config_async",
-                new=AsyncMock(return_value=None),
-            ),
-            patch(
                 "kontext.agentic.chat.context.ChatSessionDataService.get_attachment_context_async",
                 new=AsyncMock(return_value=attachment_context),
             ),

@@ -22,11 +22,10 @@ from kontext.account import (
 from kontext.common import SiteFeature
 from kontext.llm import test_model_connection
 from kontext.schema import (
-    ModelAvailability,
-    ModelCatalogEntry,
     ModelConnection,
     ModelConnectionValidationResult,
     ModelProviderDefinition,
+    ModelSelection,
 )
 
 from ..dependencies import (
@@ -43,51 +42,45 @@ router = APIRouter(
 _CURRENT_USER_DEP = Depends(get_current_user)
 
 
-def _build_catalog_entries() -> list[ModelCatalogEntry]:
-    from kontext.llm import LanguageModelService, get_default_provider_model_name
+def _build_model_selections() -> list[ModelSelection]:
+    from kontext.llm import LanguageModelService
 
-    foundation_model_by_id = {
-        model.canonical_model_id: model for model in LanguageModelService().list_model_definitions()
-    }
+    service = LanguageModelService()
+    curated_models = {model.canonical_model_id: model for model in service.list_model_definitions()}
 
-    entries: list[ModelCatalogEntry] = []
+    selections: list[ModelSelection] = []
     for connection in list_model_connections():
         if not connection.enabled or connection.validation_state != "valid":
             continue
 
-        model_meta = foundation_model_by_id.get(connection.canonical_model_id)
+        model_meta = curated_models.get(connection.canonical_model_id)
         reasoning_supported = bool(model_meta.reasoning_supported) if model_meta else False
         context_window = connection.context_window or (
             model_meta.context_window if model_meta else None
         )
 
-        provider_model_name = connection.provider_model_name
-        if provider_model_name is None and model_meta is not None:
-            provider_model_name = get_default_provider_model_name(
-                model_meta, connection.connection_kind
-            )
-
-        entries.append(
-            ModelCatalogEntry(
+        selections.append(
+            ModelSelection(
                 selection_id=connection.id or "",
                 canonical_model_id=connection.canonical_model_id,
                 source_type=connection.source_type,
                 display_name=connection.display_name,
-                adapter_type=connection.adapter_type,
                 connection_kind=connection.connection_kind,
                 provider_config=connection.provider_config,
-                provider_model_name=provider_model_name,
-                endpoint_base_url=connection.endpoint_base_url,
                 reasoning_effort=connection.reasoning_effort,
                 reasoning_supported=reasoning_supported,
                 context_window=context_window,
-                availability=ModelAvailability.AVAILABLE,
+                is_default=connection.is_default,
+                runtime_model_name=service.resolve_runtime_model_name(
+                    connection.canonical_model_id, connection.connection_kind
+                )
+                or None,
                 validation_state=connection.validation_state,
                 enabled=connection.enabled,
             )
         )
 
-    return entries
+    return selections
 
 
 @router.get("/model-connections")
@@ -178,10 +171,10 @@ def remove_model_connection(
         raise HTTPException(status_code=404, detail="Model connection not found.")
 
 
-@router.get("/models/catalog")
-def get_model_catalog(
+@router.get("/model-selections")
+def list_model_selections(
     current_user: UserProfile = _CURRENT_USER_DEP,
-) -> list[ModelCatalogEntry]:
-    """Return executable local model catalog entries."""
+) -> list[ModelSelection]:
+    """Return executable local model selections."""
     _ = current_user
-    return _build_catalog_entries()
+    return _build_model_selections()

@@ -158,31 +158,19 @@ class ChatSessionDataService(ProjectDataService):
         self,
         request: CreateChatSessionRequest,
         user_id: str | None,
-        resolved_model_config: dict | None = None,
     ) -> ChatSessionModel:
         """Create a new chat session (async wrapper)."""
-        return await asyncio.to_thread(
-            self._create_session_sync, request, user_id, resolved_model_config
-        )
+        return await asyncio.to_thread(self._create_session_sync, request, user_id)
 
     async def get_session_by_id_async(self, chat_session_id: UUID | str) -> ChatSessionModel | None:
         """Get a chat session by ID (async wrapper)."""
         return await asyncio.to_thread(self._get_session_by_id_sync, chat_session_id)
-
-    async def get_session_resolved_model_config_async(
-        self, chat_session_id: UUID | str
-    ) -> dict[str, Any] | None:
-        """Get the persisted resolved model config snapshot for a session."""
-        return await asyncio.to_thread(
-            self._get_session_resolved_model_config_sync, chat_session_id
-        )
 
     async def update_session_async(
         self,
         chat_session_id: UUID | str,
         request: UpdateChatSessionRequest,
         user_id: str | None,
-        resolved_model_config: dict | None = None,
     ) -> ChatSessionModel:
         """Update a chat session (async wrapper)."""
         return await asyncio.to_thread(
@@ -190,7 +178,6 @@ class ChatSessionDataService(ProjectDataService):
             chat_session_id,
             request,
             user_id,
-            resolved_model_config,
         )
 
     async def delete_session_async(self, chat_session_id: UUID | str, user_id: str | None) -> None:
@@ -236,7 +223,6 @@ class ChatSessionDataService(ProjectDataService):
         self,
         request: CreateChatSessionRequest,
         user_id: str | None,
-        resolved_model_config: dict | None = None,
     ) -> ChatSessionModel:
         """Create a new chat session.
 
@@ -256,7 +242,6 @@ class ChatSessionDataService(ProjectDataService):
                 session_name=request.session_name,
                 title_source=ChatSessionTitleSource.SEED.value,
                 model_selection_id=request.model_selection_id,
-                resolved_model_config=resolved_model_config,
                 default_catalog_connection_id=ensure_uuid(request.default_catalog_connection_id)
                 if request.default_catalog_connection_id
                 else None,
@@ -302,18 +287,6 @@ class ChatSessionDataService(ProjectDataService):
             session.expunge(chat_session)
             return _chat_session_to_response(chat_session)
 
-    def _get_session_resolved_model_config_sync(
-        self, chat_session_id: UUID | str
-    ) -> dict[str, Any] | None:
-        chat_session_id = ensure_uuid(chat_session_id)
-        with self._session_scope(commit=False) as session:
-            stmt = select(ChatSession.resolved_model_config).where(
-                ChatSession.id == chat_session_id, ChatSession.is_deleted.is_(False)
-            )
-            if self._project_id:
-                stmt = stmt.where(ChatSession.project_id == ensure_uuid(self._project_id))
-            return session.execute(stmt).scalar_one_or_none()
-
     def _upsert_attachment_context_sync(
         self,
         chat_session_id: UUID | str,
@@ -352,7 +325,6 @@ class ChatSessionDataService(ProjectDataService):
         chat_session_id: UUID | str,
         request: UpdateChatSessionRequest,
         user_id: str | None,
-        resolved_model_config: dict | None = None,
     ) -> ChatSessionModel:
         """Update a chat session.
 
@@ -393,7 +365,6 @@ class ChatSessionDataService(ProjectDataService):
                 chat_session.query_session_id = ensure_uuid(request.query_session_id)
             if request.model_selection_id is not None:
                 chat_session.model_selection_id = request.model_selection_id
-                chat_session.resolved_model_config = resolved_model_config
             if request.default_catalog_connection_id is not None:
                 chat_session.default_catalog_connection_id = ensure_uuid(
                     request.default_catalog_connection_id

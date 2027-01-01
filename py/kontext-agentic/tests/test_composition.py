@@ -27,10 +27,8 @@ def _build_context(context_window: int | None = 1234) -> AgentCreationContext:
             binding=ResolvedModelConfig(
                 canonical_model_id="openai/gpt-4o-mini",
                 source_type="app_default",
-                adapter_type="openai_native",
                 connection_kind="openai",
                 display_name="OpenAI",
-                provider_model_name="gpt-4o-mini",
             ),
             credentials={"apiKey": "secret-key"},
         ),

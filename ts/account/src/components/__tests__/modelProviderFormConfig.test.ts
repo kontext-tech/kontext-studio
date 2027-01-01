@@ -2,11 +2,11 @@
 
 import { getModelProcessingMeta } from "@kontext-tech/common";
 import type {
-   FoundationModel,
+   CuratedModel,
    ModelProviderDefinition
 } from "@kontext-tech/schema";
 import {
-   filterFoundationModelsForProvider,
+   filterCuratedModelsForProvider,
    pruneCredentialRefs,
    pruneProviderConfig
 } from "../modelProviderFormConfig";
@@ -34,13 +34,10 @@ const providerDefinitions: ModelProviderDefinition[] = [
    }
 ];
 
-const foundationModels: FoundationModel[] = [
+const curatedModels: CuratedModel[] = [
    {
       canonicalModelId: "google/gemma-4-26b-a4b",
       name: "Google Gemma 4 26B A4B",
-      vendor: "Google",
-      adapterType: "openai_compatible",
-      capabilities: ["chat"],
       reasoningSupported: false,
       supportedConnectionKinds: ["lm_studio", "ollama"],
       providerModelAliases: {}
@@ -48,9 +45,6 @@ const foundationModels: FoundationModel[] = [
    {
       canonicalModelId: "deepseek/deepseek-chat",
       name: "DeepSeek Chat",
-      vendor: "DeepSeek",
-      adapterType: "openai_compatible",
-      capabilities: ["chat", "reasoning"],
       reasoningSupported: true,
       supportedConnectionKinds: ["deepseek"],
       providerModelAliases: {
@@ -60,9 +54,6 @@ const foundationModels: FoundationModel[] = [
    {
       canonicalModelId: "openai/gpt-4o-mini",
       name: "OpenAI GPT-4o Mini",
-      vendor: "OpenAI",
-      adapterType: "openai_native",
-      capabilities: ["chat"],
       reasoningSupported: true,
       supportedConnectionKinds: ["openai", "openrouter"],
       providerModelAliases: { openai: "gpt-4o-mini" }
@@ -71,14 +62,33 @@ const foundationModels: FoundationModel[] = [
 
 describe("modelProviderFormConfig", () => {
    it("filters curated models by provider kind", () => {
-      const filtered = filterFoundationModelsForProvider(
-         foundationModels,
+      const filtered = filterCuratedModelsForProvider(
+         curatedModels,
          "deepseek"
       );
 
       expect(filtered.map((model) => model.canonicalModelId)).toEqual([
          "deepseek/deepseek-chat"
       ]);
+   });
+
+   it("requires exact supportedConnectionKinds membership", () => {
+      const uncategorized: CuratedModel[] = [
+         {
+            canonicalModelId: "custom/model",
+            name: "Custom Model",
+            reasoningSupported: false,
+            supportedConnectionKinds: [],
+            providerModelAliases: {}
+         }
+      ];
+
+      expect(filterCuratedModelsForProvider(uncategorized, "deepseek")).toEqual(
+         []
+      );
+      expect(filterCuratedModelsForProvider(uncategorized, null)).toEqual(
+         uncategorized
+      );
    });
 
    it("keeps only the credential refs supported by the selected provider", () => {

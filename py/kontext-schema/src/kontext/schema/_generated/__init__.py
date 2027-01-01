@@ -118,6 +118,7 @@ from .create_project_request import CreateProjectRequest
 from .create_query_request import CreateQueryRequest
 from .create_query_session_request import CreateQuerySessionRequest
 from .create_query_session_response import CreateQuerySessionResponse
+from .curated_model import CuratedModel
 from .data_column import DataColumn
 from .data_lake_column import DataLakeColumn
 from .data_ref import DataRef
@@ -159,7 +160,6 @@ from .file_stats_model import FileStatsModel
 from .file_type_configuration import FileTypeConfiguration
 from .file_upload_metadata import FileUploadMetadata
 from .file_upload_response import FileUploadResponse
-from .foundation_model import FoundationModel
 from .funnel_chart_config import FunnelChartConfig
 from .header_block import HeaderBlock
 from .header_block_data import HeaderBlockData
@@ -206,8 +206,6 @@ from .mark_types import MarkTypes
 from .mermaid_block import MermaidBlock
 from .mermaid_block_data import MermaidBlockData
 from .model_adapter_type import ModelAdapterType
-from .model_availability import ModelAvailability
-from .model_catalog_entry import ModelCatalogEntry
 from .model_connection import ModelConnection
 from .model_connection_credential_refs import ModelConnectionCredentialRefs
 from .model_connection_kind import ModelConnectionKind
@@ -218,6 +216,7 @@ from .model_credential_ref_field import ModelCredentialRefField
 from .model_provider_config_field import ModelProviderConfigField
 from .model_provider_definition import ModelProviderDefinition
 from .model_reasoning_effort import ModelReasoningEffort
+from .model_selection import ModelSelection
 from .model_validation_state import ModelValidationState
 from .notebook_batch_result import NotebookBatchResult
 from .notebook_block import NotebookBlock
@@ -486,6 +485,7 @@ __all__ = [
     "CreateQueryRequest",
     "CreateQuerySessionRequest",
     "CreateQuerySessionResponse",
+    "CuratedModel",
     "DataColumn",
     "DataLakeColumn",
     "DataRef",
@@ -527,7 +527,6 @@ __all__ = [
     "FileTypeConfiguration",
     "FileUploadMetadata",
     "FileUploadResponse",
-    "FoundationModel",
     "FunnelChartConfig",
     "HTTPValidationError",
     "HeaderBlock",
@@ -574,8 +573,6 @@ __all__ = [
     "MermaidBlock",
     "MermaidBlockData",
     "ModelAdapterType",
-    "ModelAvailability",
-    "ModelCatalogEntry",
     "ModelConnection",
     "ModelConnectionCredentialRefs",
     "ModelConnectionKind",
@@ -586,6 +583,7 @@ __all__ = [
     "ModelProviderConfigField",
     "ModelProviderDefinition",
     "ModelReasoningEffort",
+    "ModelSelection",
     "ModelValidationState",
     "NotebookBatchResult",
     "NotebookBlock",

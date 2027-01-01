@@ -1048,31 +1048,6 @@
      "INVALID"
     ]
    },
-   "ModelAvailability": {
-    "type": "string",
-    "enum": [
-     "available",
-     "unavailable"
-    ],
-    "x-enumValues": [
-     {
-      "name": "Available",
-      "pythonName": "AVAILABLE",
-      "value": 0,
-      "wireValue": "available"
-     },
-     {
-      "name": "Unavailable",
-      "pythonName": "UNAVAILABLE",
-      "value": 1,
-      "wireValue": "unavailable"
-     }
-    ],
-    "x-enum-varnames": [
-     "AVAILABLE",
-     "UNAVAILABLE"
-    ]
-   },
    "ModelReasoningEffort": {
     "type": "string",
     "enum": [
@@ -1313,11 +1288,6 @@
       "type": "string",
       "maxLength": 512
      },
-     "providerModelName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 256
-     },
      "region": {
       "nullable": true,
       "type": "string",
@@ -1369,7 +1339,7 @@
     "additionalProperties": false,
     "description": "Secret references for executable model connections"
    },
-   "FoundationModel": {
+   "CuratedModel": {
     "type": "object",
     "properties": {
      "canonicalModelId": {
@@ -1378,22 +1348,9 @@
      "name": {
       "type": "string"
      },
-     "vendor": {
-      "type": "string"
-     },
-     "adapterType": {
-      "$ref": "#/components/schemas/ModelAdapterType"
-     },
      "description": {
       "nullable": true,
       "type": "string"
-     },
-     "capabilities": {
-      "default": [],
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
      },
      "maxTokens": {
       "nullable": true,
@@ -1426,15 +1383,12 @@
     "required": [
      "canonicalModelId",
      "name",
-     "vendor",
-     "adapterType",
-     "capabilities",
      "reasoningSupported",
      "supportedConnectionKinds",
      "providerModelAliases"
     ],
     "additionalProperties": false,
-    "description": "Foundation Model"
+    "description": "Curated Model"
    },
    "ModelConnection": {
     "type": "object",
@@ -1446,9 +1400,6 @@
      },
      "sourceType": {
       "$ref": "#/components/schemas/ModelConnectionSourceType"
-     },
-     "adapterType": {
-      "$ref": "#/components/schemas/ModelAdapterType"
      },
      "connectionKind": {
       "$ref": "#/components/schemas/ModelConnectionKind"
@@ -1476,21 +1427,6 @@
         "$ref": "#/components/schemas/ModelConnectionCredentialRefs"
        }
       ]
-     },
-     "providerModelName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 256
-     },
-     "endpointBaseUrl": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 512
-     },
-     "secretRef": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 512
      },
      "secretConfigured": {
       "default": false,
@@ -1525,6 +1461,12 @@
        }
       ]
      },
+     "runtimeModelName": {
+      "description": "Server-derived runtime model name sent to the provider; read-only",
+      "nullable": true,
+      "type": "string",
+      "maxLength": 256
+     },
      "ownerId": {
       "nullable": true,
       "type": "string",
@@ -1534,7 +1476,6 @@
     },
     "required": [
      "sourceType",
-     "adapterType",
      "connectionKind",
      "canonicalModelId",
      "displayName",
@@ -1575,7 +1516,7 @@
     "additionalProperties": false,
     "description": "Model connection validation result"
    },
-   "ModelCatalogEntry": {
+   "ModelSelection": {
     "type": "object",
     "properties": {
      "selectionId": {
@@ -1594,9 +1535,6 @@
       "type": "string",
       "maxLength": 256
      },
-     "adapterType": {
-      "$ref": "#/components/schemas/ModelAdapterType"
-     },
      "connectionKind": {
       "$ref": "#/components/schemas/ModelConnectionKind"
      },
@@ -1607,16 +1545,6 @@
         "$ref": "#/components/schemas/ModelConnectionProviderConfig"
        }
       ]
-     },
-     "providerModelName": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 256
-     },
-     "endpointBaseUrl": {
-      "nullable": true,
-      "type": "string",
-      "maxLength": 512
      },
      "reasoningEffort": {
       "nullable": true,
@@ -1635,13 +1563,15 @@
       "nullable": true,
       "type": "integer"
      },
-     "availability": {
-      "default": "available",
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/ModelAvailability"
-       }
-      ]
+     "isDefault": {
+      "default": false,
+      "type": "boolean"
+     },
+     "runtimeModelName": {
+      "description": "Server-derived runtime model name sent to the provider; read-only",
+      "nullable": true,
+      "type": "string",
+      "maxLength": 256
      },
      "validationState": {
       "default": "unknown",
@@ -1661,15 +1591,14 @@
      "canonicalModelId",
      "sourceType",
      "displayName",
-     "adapterType",
      "connectionKind",
      "reasoningSupported",
-     "availability",
+     "isDefault",
      "validationState",
      "enabled"
     ],
     "additionalProperties": false,
-    "description": "Executable model catalog entry"
+    "description": "Executable model selection"
    },
    "FileTypeConfiguration": {
     "type": "object",

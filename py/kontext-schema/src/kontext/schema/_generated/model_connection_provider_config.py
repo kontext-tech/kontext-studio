@@ -19,9 +19,6 @@ class ModelConnectionProviderConfig(SchemaModel):
         extra="forbid",
     )
     endpoint_base_url: Annotated[str | None, Field(alias="endpointBaseUrl", max_length=512)] = None
-    provider_model_name: Annotated[str | None, Field(alias="providerModelName", max_length=256)] = (
-        None
-    )
     region: Annotated[str | None, Field(max_length=128)] = None
     project_id: Annotated[str | None, Field(alias="projectId", max_length=256)] = None
     location: Annotated[str | None, Field(max_length=128)] = None

@@ -33,9 +33,7 @@ from .test_factory import make_binding
 def _anthropic_binding():
     return make_binding(
         connection_kind="anthropic",
-        adapter_type="anthropic_native",
         canonical_model_id="anthropic/custom-model",
-        provider_model_name="custom-model",
     )
 
 

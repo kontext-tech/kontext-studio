@@ -106,10 +106,6 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
       schema: Infrastructure.ModelValidationStateSchema
    },
    {
-      id: "ModelAvailability",
-      schema: Infrastructure.ModelAvailabilitySchema
-   },
-   {
       id: "ModelReasoningEffort",
       schema: Infrastructure.ModelReasoningEffortSchema
    },
@@ -133,13 +129,13 @@ export const CORE_DOMAIN_SCHEMAS: CoreDomainSchemaRegistration[] = [
       id: "ModelConnectionCredentialRefs",
       schema: Infrastructure.ModelConnectionCredentialRefsSchema
    },
-   { id: "FoundationModel", schema: Infrastructure.FoundationModelSchema },
+   { id: "CuratedModel", schema: Infrastructure.CuratedModelSchema },
    { id: "ModelConnection", schema: Infrastructure.ModelConnectionSchema },
    {
       id: "ModelConnectionValidationResult",
       schema: Infrastructure.ModelConnectionValidationResultSchema
    },
-   { id: "ModelCatalogEntry", schema: Infrastructure.ModelCatalogEntrySchema },
+   { id: "ModelSelection", schema: Infrastructure.ModelSelectionSchema },
    {
       id: "FileTypeConfiguration",
       schema: Infrastructure.FileTypeConfigurationSchema

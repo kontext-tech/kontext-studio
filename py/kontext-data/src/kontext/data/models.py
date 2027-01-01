@@ -85,7 +85,6 @@ class ChatSession(Base):
     project_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
     session_name: Mapped[str | None] = mapped_column(String(512), nullable=True)
     model_selection_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    resolved_model_config: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     query_session_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     default_catalog_connection_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     default_namespace: Mapped[str | None] = mapped_column(String(255), nullable=True)

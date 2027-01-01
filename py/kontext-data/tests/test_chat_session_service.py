@@ -22,41 +22,6 @@ from kontext.schema import (
 )
 
 
-def test_get_session_resolved_model_config_coerces_string_session_id_to_uuid():
-    service = ChatSessionDataService("c1658a20-3558-4f89-b719-9573ef5e271b")
-    captured = {}
-
-    class FakeResult:
-        def scalar_one_or_none(self):
-            return {"provider_model_name": "test-model"}
-
-    class FakeSession:
-        def execute(self, stmt):
-            captured["stmt"] = stmt
-            return FakeResult()
-
-    @contextmanager
-    def fake_session_scope(*, commit: bool = True):
-        yield FakeSession()
-
-    service._session_scope = fake_session_scope  # type: ignore[method-assign]
-
-    result = service._get_session_resolved_model_config_sync("c5dcdeff-aba0-43e0-95a4-b60074a01381")
-
-    assert result == {"provider_model_name": "test-model"}
-
-    criteria = list(captured["stmt"]._where_criteria)
-    session_id_clause = next(
-        criterion for criterion in criteria if getattr(criterion.left, "name", None) == "id"
-    )
-    project_id_clause = next(
-        criterion for criterion in criteria if getattr(criterion.left, "name", None) == "project_id"
-    )
-
-    assert isinstance(session_id_clause.right.value, UUID)
-    assert isinstance(project_id_clause.right.value, UUID)
-
-
 def test_chat_session_to_response_includes_python_execution_approval_mode():
     session = ChatSession(
         id="c5dcdeff-aba0-43e0-95a4-b60074a01381",

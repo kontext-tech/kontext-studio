@@ -1,6 +1,6 @@
 import { i18n, translate } from "@kontext-tech/i18n";
 import type {
-   FoundationModel,
+   CuratedModel,
    ModelConnection,
    ModelConnectionCredentialRefs,
    ModelConnectionProviderConfig,
@@ -184,7 +184,7 @@ export function getConfiguredCredentialLabels(
 ): string[] {
    const labels: string[] = [];
    const credentialRefs = connection?.credentialRefs;
-   if (credentialRefs?.apiKeyRef || connection?.secretRef) {
+   if (credentialRefs?.apiKeyRef) {
       labels.push(getCredentialLabel("apiKeyRef"));
    }
    if (credentialRefs?.accessKeyIdRef) {
@@ -200,19 +200,18 @@ export function getConfiguredCredentialLabels(
 }
 
 function modelSupportsProvider(
-   model: FoundationModel,
+   model: CuratedModel,
    connectionKind?: string | null
 ) {
+   if (!connectionKind) {
+      return true;
+   }
    const supportedKinds = new Set<string>(model.supportedConnectionKinds ?? []);
-   return (
-      supportedKinds.size === 0 ||
-      !connectionKind ||
-      supportedKinds.has(connectionKind)
-   );
+   return supportedKinds.has(connectionKind);
 }
 
-export function filterFoundationModelsForProvider(
-   models: FoundationModel[],
+export function filterCuratedModelsForProvider(
+   models: CuratedModel[],
    connectionKind?: string | null
 ) {
    return models.filter((model) =>

@@ -1,8 +1,8 @@
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
-import type { ModelCatalogEntry } from "@kontext-tech/schema";
+import type { ModelSelection } from "@kontext-tech/schema";
 
-export class ModelCatalogService extends HttpApiService {
+export class ModelSelectionService extends HttpApiService {
    constructor(
       authContext: ApiAuthContext,
       errorHandler?: (error: ApiErrorResult) => Promise<void>,
@@ -11,10 +11,10 @@ export class ModelCatalogService extends HttpApiService {
       super(authContext, errorHandler, customBasePath);
    }
 
-   async getCatalog(): Promise<ApiResult<ModelCatalogEntry[]>> {
+   async getModelSelections(): Promise<ApiResult<ModelSelection[]>> {
       return this.wrap(async () => {
          const result =
-            await this.requestJson<ModelCatalogEntry[]>("/models/catalog");
+            await this.requestJson<ModelSelection[]>("/model-selections");
          return result;
       });
    }
