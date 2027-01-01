@@ -17,8 +17,8 @@ const ModelProvidersSection = () => {
    const ui = useUiFeedback();
    const projectService = useService(ProjectService, apiErrorHandler);
    const panelRef = useRef<ModelProviderSettingsPanelHandle>(null);
-   const loadFoundationModels = useCallback(async () => {
-      const response = await projectService.getFoundationModels();
+   const loadCuratedModels = useCallback(async () => {
+      const response = await projectService.getCuratedModels();
       if (!response.succeed || !response.data) {
          const error = response.error;
          const message =
@@ -54,7 +54,7 @@ const ModelProvidersSection = () => {
          <ModelProviderSettingsPanel
             ref={panelRef}
             errorHandler={apiErrorHandler}
-            loadFoundationModels={loadFoundationModels}
+            loadCuratedModels={loadCuratedModels}
             ui={ui}
          />
       </Flex>

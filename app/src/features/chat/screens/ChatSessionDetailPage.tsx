@@ -4,7 +4,7 @@ import ChatSessionComposerControls from "@/features/chat/components/ChatSessionC
 import PageContainer from "@/components/layout/PageContainer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useFileService } from "@kontext-tech/file";
-import { useFoundationModels } from "@kontext-tech/account";
+import { useModelSelections } from "@kontext-tech/account";
 import {
    ChatHeader,
    ChatMessagesView,
@@ -71,7 +71,7 @@ const ChatSessionDetailPageInternal = ({
       useState<CatalogConnection | null>(null);
 
    // Data fetching with caching
-   const { data: modelCatalog = [] } = useFoundationModels(apiErrorHandler);
+   const { data: modelSelections = [] } = useModelSelections(apiErrorHandler);
 
    // Use the custom chat hook
    const requestPythonExecutionApproval = useChatSessionStore(
@@ -108,11 +108,11 @@ const ChatSessionDetailPageInternal = ({
       chatSession?.modelSelectionId ||
       undefined;
    const contextWindow = useMemo(() => {
-      const entry = modelCatalog.find(
+      const entry = modelSelections.find(
          (model) => model.selectionId === effectiveModelSelectionId
       );
       return entry?.contextWindow ?? null;
-   }, [modelCatalog, effectiveModelSelectionId]);
+   }, [modelSelections, effectiveModelSelectionId]);
 
    // Handle initial message from navigation state
    useEffect(() => {
@@ -442,7 +442,7 @@ const ChatSessionDetailPageInternal = ({
                                  {!isExternalSourceUnavailable && (
                                     <ProjectChatInputArea
                                        chat={chat}
-                                       foundationModels={modelCatalog}
+                                       modelSelections={modelSelections}
                                        sessionId={chatSession?.id}
                                        onSubmitMessage={async (message) => {
                                           await sendMessage(message);

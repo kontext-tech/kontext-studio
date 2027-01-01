@@ -33,9 +33,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/project", tags=["Projects"])
 
 
-@router.get("/foundation-models")
-def get_foundation_models() -> list[dict[str, Any]]:
-    """Return available LLM foundation models."""
+@router.get("/curated-models")
+def get_curated_models() -> list[dict[str, Any]]:
+    """Return available curated LLM models."""
     from kontext.llm import LanguageModelService
 
     svc = LanguageModelService()

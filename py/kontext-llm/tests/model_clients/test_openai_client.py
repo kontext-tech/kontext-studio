@@ -129,9 +129,7 @@ def test_request_kwargs_native_uses_max_completion_tokens_and_usage_stream() -> 
 def test_request_kwargs_compatible_uses_max_tokens_without_strict_but_requests_usage() -> None:
     binding = make_binding(
         connection_kind="deepseek",
-        adapter_type="openai_compatible",
         canonical_model_id="deepseek/deepseek-chat",
-        provider_model_name="deepseek-chat",
     )
     settings = resolve_client_settings(resolved_config=binding)
     request = basic_request(max_tokens=512)
@@ -148,9 +146,7 @@ def test_request_kwargs_compatible_uses_max_tokens_without_strict_but_requests_u
 def test_request_kwargs_maps_reasoning_effort_for_supported_providers() -> None:
     binding = make_binding(
         connection_kind="openrouter",
-        adapter_type="openai_compatible",
         canonical_model_id="openai/gpt-4o-mini",
-        provider_model_name="openai/gpt-4o-mini",
     )
     settings = resolve_client_settings(resolved_config=binding)
     request = ModelRequest(
@@ -268,9 +264,7 @@ class _StatusError(Exception):
 async def test_client_reports_configuration_errors_as_failed_events() -> None:
     binding = make_binding(
         connection_kind="openai_compatible",
-        adapter_type="openai_compatible",
         canonical_model_id="custom/custom-model",
-        provider_model_name="custom-model",
         endpoint_base_url=None,
     )
     client = OpenAIClient(resolve_client_settings(resolved_config=binding))
@@ -305,9 +299,7 @@ async def test_client_falls_back_when_compatible_provider_rejects_stream_options
 ) -> None:
     binding = make_binding(
         connection_kind="ollama",
-        adapter_type="openai_compatible",
         canonical_model_id="ollama/qwen",
-        provider_model_name="qwen",
     )
     client = OpenAIClient(resolve_client_settings(resolved_config=binding))
     request = ModelRequest(messages=(ModelMessage(role="user", parts=(TextPart(text="hi"),)),))

@@ -4,27 +4,25 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .provider_resolution import resolve_provider_from_resolved_config
-
 if TYPE_CHECKING:
     from kontext.common.contracts import ResolvedModelConfig
-    from kontext.schema import FoundationModel
+    from kontext.schema import CuratedModel
 
 
 def catalog_model_definition(
     resolved_config: ResolvedModelConfig,
-) -> FoundationModel | None:
+) -> CuratedModel | None:
     """Look up curated metadata for the resolved model, when the catalog knows it."""
     from .service import LanguageModelService
 
-    metadata_model_id = resolved_config.canonical_model_id or resolved_config.provider_model_name
-    if not metadata_model_id:
+    if not resolved_config.canonical_model_id:
         return None
     service = LanguageModelService()
-    provider = resolve_provider_from_resolved_config(resolved_config)
-    definition = service.get_model_definition(metadata_model_id, provider)
+    definition = service.get_model_definition(
+        resolved_config.canonical_model_id, resolved_config.connection_kind
+    )
     if definition is None:
-        definition = service.get_model_definition(metadata_model_id)
+        definition = service.get_model_definition(resolved_config.canonical_model_id)
     return definition
 
 

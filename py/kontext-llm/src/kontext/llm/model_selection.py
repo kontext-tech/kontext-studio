@@ -1,6 +1,6 @@
 """Model selection resolution for executable model connections.
 
-This module resolves a model *selection* to a secret-safe runtime snapshot. It
+This module resolves a model *selection* to a secret-safe runtime binding. It
 is deliberately free of deployment concerns: local-store access is supplied
 through the port in :mod:`.model_connection_store`, so this package never imports
 ``kontext-account`` or ``kontext-runtime``.
@@ -8,85 +8,61 @@ through the port in :mod:`.model_connection_store`, so this package never import
 
 from __future__ import annotations
 
+import os
+
+from kontext.common.constants import ModelEnvVars
 from kontext.common.contracts import ResolvedModelConfig
-from kontext.schema import (
-    FoundationModel,
-    ModelConnectionCredentialRefs,
-    ModelConnectionProviderConfig,
-    ModelReasoningEffort,
-)
+from kontext.common.utils.enum_utils import enum_value
+from kontext.schema import ModelConnection
 
 from .model_connection_store import get_local_model_store
-from .provider_definitions import get_default_provider_model_name
+from .provider_definitions import resolve_default_model_id
 from .service import LanguageModelService
 
 
 def _build_resolved_config(
+    connection: ModelConnection,
     *,
-    selection_id: str,
-    source_type: str,
-    adapter_type: str,
-    connection_kind: str,
-    display_name: str,
-    provider_config: ModelConnectionProviderConfig | None,
-    credential_refs: ModelConnectionCredentialRefs | None,
-    provider_model_name: str | None,
-    endpoint_base_url: str | None,
-    secret_ref: str | None,
-    reasoning_effort: ModelReasoningEffort | None,
-    context_window: int | None,
-    model_meta: FoundationModel | None,
+    selection_id: str | None = None,
 ) -> ResolvedModelConfig:
-    resolved_provider_model_name = (
-        provider_model_name
-        or (provider_config.provider_model_name if provider_config else None)
-        or (
-            get_default_provider_model_name(model_meta, connection_kind)
-            if model_meta is not None
-            else None
+    service = LanguageModelService()
+    raw_canonical_model_id = connection.canonical_model_id.strip()
+    canonical_model_id = (
+        service.normalize_model_id(raw_canonical_model_id) or raw_canonical_model_id
+    )
+    if not canonical_model_id:
+        raise ValueError(
+            f"Model connection '{connection.display_name}' has no model id. "
+            "Set a canonical model id on the connection."
         )
-    )
-    resolved_endpoint_base_url = endpoint_base_url or (
-        provider_config.endpoint_base_url if provider_config else None
-    )
-    resolved_secret_ref = secret_ref or (credential_refs.api_key_ref if credential_refs else None)
-
+    provider_config = connection.provider_config
+    credential_refs = connection.credential_refs
+    resolved_selection_id = selection_id if selection_id is not None else connection.id
     return ResolvedModelConfig(
-        selection_id=selection_id,
-        canonical_model_id=(
-            model_meta.canonical_model_id if model_meta else resolved_provider_model_name or ""
-        ),
-        source_type=source_type,
-        adapter_type=adapter_type,
-        connection_kind=connection_kind,
-        display_name=display_name,
-        provider_model_name=resolved_provider_model_name,
-        endpoint_base_url=resolved_endpoint_base_url,
-        secret_ref=resolved_secret_ref,
+        selection_id=resolved_selection_id,
+        canonical_model_id=canonical_model_id,
+        source_type=enum_value(connection.source_type) or "user_managed",
+        connection_kind=enum_value(connection.connection_kind) or "",
+        display_name=connection.display_name,
+        endpoint_base_url=provider_config.endpoint_base_url if provider_config else None,
+        secret_ref=credential_refs.api_key_ref if credential_refs else None,
         region=provider_config.region if provider_config else None,
         project_id=provider_config.project_id if provider_config else None,
         location=provider_config.location if provider_config else None,
         api_version=provider_config.api_version if provider_config else None,
-        reasoning_effort=reasoning_effort,
-        context_window=context_window,
+        reasoning_effort=connection.reasoning_effort,
+        context_window=connection.context_window,
     )
 
 
-async def resolve_model_selection(
-    *,
-    selection_id: str,
-    project_id: str | None = None,
-    auth_manager=None,
-) -> ResolvedModelConfig:
-    """Resolve a model selection to a secret-safe runtime snapshot.
+def resolve_model_selection(selection_id: str) -> ResolvedModelConfig:
+    """Resolve a model selection to a secret-safe runtime binding.
 
     Kontext runs local-first, so selection is resolved from the locally
     registered model-connection store (supplied by composition via
     :mod:`.model_connection_store`).
     """
-    model_service = LanguageModelService()
     local_store = get_local_model_store()
-
     if local_store is None:
         raise LookupError(
             "No local model store is registered. Call "
@@ -96,22 +72,31 @@ async def resolve_model_selection(
     connection = local_store.get_model_connection(selection_id)
     if connection is None:
         raise LookupError(f"Model connection '{selection_id}' was not found.")
+    return _build_resolved_config(connection, selection_id=selection_id)
 
-    model_meta = model_service.get_model_definition(connection.canonical_model_id)
-    return _build_resolved_config(
-        selection_id=selection_id,
-        source_type=connection.source_type,
-        adapter_type=connection.adapter_type,
-        connection_kind=connection.connection_kind,
-        display_name=connection.display_name,
-        provider_config=connection.provider_config,
-        credential_refs=connection.credential_refs,
-        provider_model_name=connection.provider_model_name,
-        endpoint_base_url=connection.endpoint_base_url,
-        secret_ref=connection.secret_ref,
-        reasoning_effort=connection.reasoning_effort,
-        context_window=connection.context_window,
-        model_meta=model_meta,
+
+def resolve_default_model_selection() -> ResolvedModelConfig:
+    """Resolve the application-default model binding.
+
+    Precedence: the connection marked default, then the environment app-default
+    (``MODEL_PROVIDER`` and its model env var or provider default model id).
+    """
+    local_store = get_local_model_store()
+    if local_store is not None:
+        default_connection = local_store.get_default_model_connection()
+        if default_connection is not None:
+            return _build_resolved_config(default_connection)
+
+    provider = (os.getenv(ModelEnvVars.MODEL_PROVIDER) or "lm_studio").lower()
+    service = LanguageModelService()
+    model_id = resolve_default_model_id(provider)
+    canonical_model_id = service.normalize_model_id(model_id) or model_id
+    return ResolvedModelConfig(
+        selection_id=None,
+        canonical_model_id=canonical_model_id,
+        source_type="app_default",
+        connection_kind=provider,
+        display_name=provider,
     )
 
 

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ModelCatalogEntry, ProjectModel } from "@kontext-tech/schema";
+import type { ModelSelection, ProjectModel } from "@kontext-tech/schema";
 import { useChat } from "../../useChat";
 import ChatInputArea from "../ChatInputArea";
 
@@ -171,20 +171,20 @@ const project = {
    }
 } as unknown as ProjectModel;
 
-const foundationModels = [
+const modelSelections = [
    {
       selectionId: "model-1",
       displayName: "Model One",
       connectionKind: "openai"
    }
-] as unknown as ModelCatalogEntry[];
+] as unknown as ModelSelection[];
 
 describe("ChatInputArea", () => {
    it("renders the pre-session action, status banner, and staged tray", () => {
       render(
          <ChatInputArea
             project={project}
-            foundationModels={foundationModels}
+            modelSelections={modelSelections}
             preSessionLeadingAction={<button data-testid="attach-action" />}
             statusBanner={<div data-testid="status-banner">Preparing</div>}
             stagedAttachmentTray={({ hasInput }) => (
@@ -241,7 +241,7 @@ describe("ChatInputArea", () => {
       render(
          <ChatInputArea
             project={project}
-            foundationModels={foundationModels}
+            modelSelections={modelSelections}
             isBusy={true}
             onSubmitMessage={jest.fn(async () => undefined)}
          />
@@ -255,7 +255,7 @@ describe("ChatInputArea", () => {
       render(
          <ChatInputArea
             project={project}
-            foundationModels={foundationModels}
+            modelSelections={modelSelections}
             sessionSettingsAccessory={({
                pythonExecutionApprovalMode,
                onPythonExecutionApprovalModeChange
@@ -292,7 +292,7 @@ describe("ChatInputArea", () => {
       render(
          <ChatInputArea
             project={project}
-            foundationModels={foundationModels}
+            modelSelections={modelSelections}
             defaultPythonExecutionApprovalMode="auto_approve"
             sessionSettingsAccessory={({
                pythonExecutionApprovalMode,
@@ -330,7 +330,7 @@ describe("ChatInputArea", () => {
       render(
          <ChatInputArea
             project={project}
-            foundationModels={foundationModels}
+            modelSelections={modelSelections}
             defaultPythonExecutionApprovalMode="auto_approve"
             onSubmitMessage={onSubmitMessage}
          />
@@ -359,7 +359,7 @@ describe("ChatInputArea", () => {
       confirm.mockClear();
 
       render(
-         <ChatInputArea project={project} foundationModels={foundationModels} />
+         <ChatInputArea project={project} modelSelections={modelSelections} />
       );
 
       const options = useChatMock.mock.calls[

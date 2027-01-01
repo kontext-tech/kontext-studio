@@ -106,7 +106,6 @@ def test_create_model_connection_persists_provider_config_and_credentials(tmp_pa
             headers=headers,
             json={
                 "sourceType": "user_managed",
-                "adapterType": "openai_native",
                 "connectionKind": "openai",
                 "canonicalModelId": "openai/gpt-4o-mini",
                 "displayName": "OpenAI GPT-4o Mini",
@@ -120,23 +119,23 @@ def test_create_model_connection_persists_provider_config_and_credentials(tmp_pa
                 "validationState": "unknown",
             },
         )
-        catalog_response = client.get("/models/catalog", headers=headers)
+        catalog_response = client.get("/model-selections", headers=headers)
 
     assert create_response.status_code == 201
     created = create_response.json()
     # The runtime provider model name is derived server-side from the curated
     # alias, not sent by the client.
-    assert created["providerConfig"].get("providerModelName") is None
     assert created["providerConfig"]["endpointBaseUrl"] == "https://api.openai.com/v1"
     assert created["credentialRefs"]["apiKeyRef"].startswith("local-secret://model-connections/")
-    assert created["secretRef"] == created["credentialRefs"]["apiKeyRef"]
     assert created["secretConfigured"] is True
     assert created["validationState"] == "valid"
+    assert created["runtimeModelName"] == "gpt-4o-mini"
 
     assert catalog_response.status_code == 200
     catalog_entries = catalog_response.json()
     assert len(catalog_entries) == 1
-    assert catalog_entries[0]["providerModelName"] == "gpt-4o-mini"
+    assert catalog_entries[0]["runtimeModelName"] == "gpt-4o-mini"
+    assert catalog_entries[0]["isDefault"] is True
 
 
 def test_create_model_connection_recomputes_validation_state(tmp_path):
@@ -146,7 +145,6 @@ def test_create_model_connection_recomputes_validation_state(tmp_path):
             headers=headers,
             json={
                 "sourceType": "user_managed",
-                "adapterType": "openai_compatible",
                 "connectionKind": "openai",
                 "canonicalModelId": "openai/gpt-4o-mini",
                 "displayName": "OpenAI GPT-4o Mini",
@@ -155,11 +153,10 @@ def test_create_model_connection_recomputes_validation_state(tmp_path):
                 "validationState": "valid",
             },
         )
-        catalog_response = client.get("/models/catalog", headers=headers)
+        catalog_response = client.get("/model-selections", headers=headers)
 
     assert create_response.status_code == 201
     created = create_response.json()
-    assert created["adapterType"] == "openai_native"
     assert created["validationState"] == "pending"
     assert created["credentialRefs"] is None
     assert catalog_response.status_code == 200
@@ -174,7 +171,6 @@ def test_create_model_connection_accepts_custom_models(tmp_path):
             headers=headers,
             json={
                 "sourceType": "user_managed",
-                "adapterType": "openai_native",
                 "connectionKind": "openai",
                 "canonicalModelId": "totally/custom-model",
                 "displayName": "Custom Model",
@@ -199,7 +195,6 @@ def test_create_model_connection_accepts_uncurated_alias_model_ids(tmp_path):
             headers=headers,
             json={
                 "sourceType": "user_managed",
-                "adapterType": "gemini_native",
                 "connectionKind": "gemini",
                 "canonicalModelId": "google/gemini-2.5-flash",
                 "displayName": "Legacy Gemini",
@@ -223,7 +218,6 @@ def test_create_model_connection_accepts_deepseek_provider(tmp_path):
             headers=headers,
             json={
                 "sourceType": "user_managed",
-                "adapterType": "openai_compatible",
                 "connectionKind": "deepseek",
                 "canonicalModelId": "deepseek/deepseek-chat",
                 "displayName": "DeepSeek Chat",
@@ -237,8 +231,8 @@ def test_create_model_connection_accepts_deepseek_provider(tmp_path):
     assert response.status_code == 201
     created = response.json()
     assert created["connectionKind"] == "deepseek"
-    assert created["adapterType"] == "openai_compatible"
     assert created["validationState"] == "valid"
+    assert created["runtimeModelName"] == "deepseek-chat"
 
 
 def test_update_model_connection_preserves_masked_secret(tmp_path):
@@ -248,7 +242,6 @@ def test_update_model_connection_preserves_masked_secret(tmp_path):
             headers=headers,
             json={
                 "sourceType": "user_managed",
-                "adapterType": "openai_native",
                 "connectionKind": "openai",
                 "canonicalModelId": "openai/gpt-4o-mini",
                 "displayName": "OpenAI GPT-4o Mini",
@@ -298,7 +291,6 @@ def test_validate_model_connection_returns_probe_result(tmp_path):
             headers=headers,
             json={
                 "sourceType": "user_managed",
-                "adapterType": "openai_native",
                 "connectionKind": "openai",
                 "canonicalModelId": "openai/gpt-4o-mini",
                 "displayName": "OpenAI GPT-4o Mini",
@@ -337,7 +329,6 @@ def test_validate_model_connection_persists_invalid_result(tmp_path):
             headers=headers,
             json={
                 "sourceType": "user_managed",
-                "adapterType": "openai_native",
                 "connectionKind": "openai",
                 "canonicalModelId": "openai/gpt-4o-mini",
                 "displayName": "OpenAI GPT-4o Mini",
@@ -361,7 +352,7 @@ def test_validate_model_connection_persists_invalid_result(tmp_path):
             response = client.post(f"/model-connections/{connection_id}/validate", headers=headers)
 
         connections_response = client.get("/model-connections", headers=headers)
-        catalog_response = client.get("/models/catalog", headers=headers)
+        catalog_response = client.get("/model-selections", headers=headers)
 
     assert response.status_code == 200
     assert connections_response.json()[0]["validationState"] == "invalid"
@@ -385,7 +376,6 @@ def test_model_connection_context_window_override_and_catalog_fallback(tmp_path)
             headers=headers,
             json={
                 "sourceType": "user_managed",
-                "adapterType": "openai_compatible",
                 "connectionKind": "lm_studio",
                 "canonicalModelId": "google/gemma-4-26b-a4b",
                 "displayName": "LM Studio Gemma",
@@ -401,7 +391,7 @@ def test_model_connection_context_window_override_and_catalog_fallback(tmp_path)
         connection_id = created["id"]
         assert created["contextWindow"] == 32768
 
-        catalog_response = client.get("/models/catalog", headers=headers)
+        catalog_response = client.get("/model-selections", headers=headers)
         assert catalog_response.status_code == 200
         assert catalog_response.json()[0]["contextWindow"] == 32768
 
@@ -413,7 +403,7 @@ def test_model_connection_context_window_override_and_catalog_fallback(tmp_path)
         assert update_response.status_code == 200
         assert update_response.json().get("contextWindow") is None
 
-        fallback_catalog = client.get("/models/catalog", headers=headers)
+        fallback_catalog = client.get("/model-selections", headers=headers)
         assert fallback_catalog.status_code == 200
         assert fallback_catalog.json()[0]["contextWindow"] == 131072
 
@@ -426,7 +416,6 @@ def test_model_connection_rejects_non_positive_context_window(tmp_path):
                 headers=headers,
                 json={
                     "sourceType": "user_managed",
-                    "adapterType": "openai_compatible",
                     "connectionKind": "lm_studio",
                     "canonicalModelId": "google/gemma-4-26b-a4b",
                     "displayName": "LM Studio Gemma",

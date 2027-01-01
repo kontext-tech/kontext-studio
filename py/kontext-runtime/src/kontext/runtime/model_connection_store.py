@@ -27,6 +27,11 @@ class LocalModelConnectionStore:
 
         return get_model_connection(connection_id)
 
+    def get_default_model_connection(self) -> ModelConnection | None:
+        from kontext.account import get_default_model_connection
+
+        return get_default_model_connection()
+
     def resolve_model_connection_credentials(self, connection_id: str) -> dict[str, str]:
         from kontext.account import resolve_model_connection_credentials
 

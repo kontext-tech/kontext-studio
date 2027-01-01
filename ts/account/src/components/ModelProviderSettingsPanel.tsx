@@ -5,7 +5,7 @@ import {
 import { translate, useTranslation } from "@kontext-tech/i18n";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import type {
-   FoundationModel,
+   CuratedModel,
    ModelConnection,
    ModelConnectionCredentialRefs,
    ModelConnectionKind,
@@ -42,7 +42,7 @@ import {
 import { ModelProviderService } from "../ModelProviderService";
 import { ModelProviderConnectionList } from "./ModelProviderConnectionList";
 import {
-   filterFoundationModelsForProvider,
+   filterCuratedModelsForProvider,
    getConfiguredCredentialLabels,
    getCredentialFieldMeta,
    getDefaultEndpointBaseUrl,
@@ -61,7 +61,7 @@ const { Paragraph, Text } = Typography;
 
 export interface ModelProviderSettingsPanelProps {
    errorHandler?: (error: ApiErrorResult) => Promise<void>;
-   loadFoundationModels: () => Promise<FoundationModel[]>;
+   loadCuratedModels: () => Promise<CuratedModel[]>;
    ui?: UiFeedback;
 }
 
@@ -101,7 +101,7 @@ export const ModelProviderSettingsPanel = forwardRef<
    ModelProviderSettingsPanelHandle,
    ModelProviderSettingsPanelProps
 >(function ModelProviderSettingsPanel(
-   { errorHandler, loadFoundationModels, ui },
+   { errorHandler, loadCuratedModels, ui },
    ref
 ) {
    const { t } = useTranslation("account");
@@ -120,10 +120,8 @@ export const ModelProviderSettingsPanel = forwardRef<
    >(null);
    const [activeConnectionKind, setActiveConnectionKind] = useState<string>("");
    const { token } = theme.useToken();
-   const [foundationModels, setFoundationModels] = useState<FoundationModel[]>(
-      []
-   );
-   const [foundationModelLoadError, setFoundationModelLoadError] = useState<
+   const [curatedModels, setCuratedModels] = useState<CuratedModel[]>([]);
+   const [curatedModelLoadError, setCuratedModelLoadError] = useState<
       string | null
    >(null);
    const watchedConnectionKind = Form.useWatch("connectionKind", form);
@@ -164,19 +162,18 @@ export const ModelProviderSettingsPanel = forwardRef<
       ? editingConnection.credentialRefs
       : undefined;
    const existingApiKeyRef = isEditingActiveConnectionKind
-      ? editingConnection.secretRef ||
-        editingConnection.credentialRefs?.apiKeyRef
+      ? editingConnection.credentialRefs?.apiKeyRef
       : undefined;
 
    useEffect(() => {
       let isCancelled = false;
 
       const loadInitialData = async () => {
-         const [connectionsResult, providersResult, foundationModelsResult] =
+         const [connectionsResult, providersResult, curatedModelsResult] =
             await Promise.allSettled([
                modelProviderService.getModelProviders(),
                modelProviderService.getModelProviderDefinitions(),
-               loadFoundationModels()
+               loadCuratedModels()
             ]);
 
          if (isCancelled) {
@@ -213,22 +210,22 @@ export const ModelProviderSettingsPanel = forwardRef<
             );
          }
 
-         if (foundationModelsResult.status === "fulfilled") {
-            setFoundationModels(foundationModelsResult.value);
-            setFoundationModelLoadError(null);
+         if (curatedModelsResult.status === "fulfilled") {
+            setCuratedModels(curatedModelsResult.value);
+            setCuratedModelLoadError(null);
             return;
          }
 
          const errorMessage = getUnknownErrorMessage(
-            foundationModelsResult.reason,
+            curatedModelsResult.reason,
             translate("account", "errors.loadCatalog")
          );
-         setFoundationModels([]);
-         setFoundationModelLoadError(errorMessage);
+         setCuratedModels([]);
+         setCuratedModelLoadError(errorMessage);
          ui?.error(errorMessage);
          console.error(
-            "Failed to load curated foundation models",
-            foundationModelsResult.reason
+            "Failed to load curated models",
+            curatedModelsResult.reason
          );
       };
 
@@ -237,7 +234,7 @@ export const ModelProviderSettingsPanel = forwardRef<
       return () => {
          isCancelled = true;
       };
-   }, [loadFoundationModels, modelProviderService, ui]);
+   }, [loadCuratedModels, modelProviderService, ui]);
 
    useEffect(() => {
       if (
@@ -252,11 +249,8 @@ export const ModelProviderSettingsPanel = forwardRef<
 
    const filteredModels = useMemo(
       () =>
-         filterFoundationModelsForProvider(
-            foundationModels,
-            watchedConnectionKind
-         ),
-      [foundationModels, watchedConnectionKind]
+         filterCuratedModelsForProvider(curatedModels, watchedConnectionKind),
+      [curatedModels, watchedConnectionKind]
    );
    const modelOptions = useMemo<SupportedModelOption[]>(
       () =>
@@ -267,15 +261,15 @@ export const ModelProviderSettingsPanel = forwardRef<
          })),
       [filteredModels]
    );
-   const selectedFoundationModel = useMemo(
+   const selectedCuratedModel = useMemo(
       () =>
-         foundationModels.find(
+         curatedModels.find(
             (model) => model.canonicalModelId === watchedCanonicalModelId
          ),
-      [foundationModels, watchedCanonicalModelId]
+      [curatedModels, watchedCanonicalModelId]
    );
    const showReasoningEffort = Boolean(
-      selectedFoundationModel?.reasoningSupported
+      selectedCuratedModel?.reasoningSupported
    );
    const connectionKindTabItems = useMemo(
       () =>
@@ -311,7 +305,6 @@ export const ModelProviderSettingsPanel = forwardRef<
          );
          const endpointBaseUrl =
             connection?.providerConfig?.endpointBaseUrl ||
-            connection?.endpointBaseUrl ||
             getDefaultEndpointBaseUrl(providerDefinition);
 
          form.resetFields();
@@ -355,7 +348,7 @@ export const ModelProviderSettingsPanel = forwardRef<
          );
          const defaultModelId = providerDefinition?.defaultModelId || undefined;
          const curatedModel = defaultModelId
-            ? foundationModels.find(
+            ? curatedModels.find(
                  (model) => model.canonicalModelId === defaultModelId
               )
             : undefined;
@@ -369,7 +362,7 @@ export const ModelProviderSettingsPanel = forwardRef<
                connectionKind
          });
       },
-      [form, foundationModels, openEditor, providerDefinitions]
+      [form, curatedModels, openEditor, providerDefinitions]
    );
 
    useImperativeHandle(
@@ -467,13 +460,13 @@ export const ModelProviderSettingsPanel = forwardRef<
       });
    };
 
-   const handleFoundationModelChange = (foundationModelId: string) => {
-      const foundationModel = foundationModels.find(
-         (model) => model.canonicalModelId === foundationModelId
+   const handleCuratedModelChange = (curatedModelId: string) => {
+      const curatedModel = curatedModels.find(
+         (model) => model.canonicalModelId === curatedModelId
       );
 
-      if (foundationModel) {
-         form.setFieldValue("displayName", foundationModel.name);
+      if (curatedModel) {
+         form.setFieldValue("displayName", curatedModel.name);
       }
    };
 
@@ -503,7 +496,7 @@ export const ModelProviderSettingsPanel = forwardRef<
          // The runtime provider model name is derived server-side from curated
          // metadata (or the canonical id for custom models), so the form only
          // needs to send the canonical model id.
-         const curatedModel = foundationModels.find(
+         const curatedModel = curatedModels.find(
             (model) => model.canonicalModelId === canonicalModelId
          );
 
@@ -539,15 +532,12 @@ export const ModelProviderSettingsPanel = forwardRef<
          const connectionData: ModelConnection = {
             id: editingConnection?.id,
             sourceType: editingConnection?.sourceType ?? "user_managed",
-            adapterType: providerDefinition.adapterType,
             connectionKind: values.connectionKind,
             canonicalModelId,
             displayName:
                values.displayName || curatedModel?.name || canonicalModelId,
             providerConfig,
             credentialRefs,
-            endpointBaseUrl: providerConfig?.endpointBaseUrl,
-            secretRef: credentialRefs?.apiKeyRef,
             secretConfigured: hasConfiguredCredentials,
             reasoningEffort: values.reasoningEffort,
             contextWindow: values.contextWindow ?? null,
@@ -757,9 +747,9 @@ export const ModelProviderSettingsPanel = forwardRef<
                   precision={0}
                   style={{ width: "100%" }}
                   placeholder={
-                     selectedFoundationModel?.contextWindow
+                     selectedCuratedModel?.contextWindow
                         ? t("fields.contextWindowPlaceholder", {
-                             value: selectedFoundationModel.contextWindow.toLocaleString()
+                             value: selectedCuratedModel.contextWindow.toLocaleString()
                           })
                         : t("fields.contextWindowPlaceholderUnknown")
                   }
@@ -774,7 +764,7 @@ export const ModelProviderSettingsPanel = forwardRef<
          connections={connections}
          visibleConnections={visibleConnections}
          providerDefinitions={providerDefinitions}
-         foundationModels={foundationModels}
+         curatedModels={curatedModels}
          quickConnectDefinitions={quickConnectDefinitions}
          testingConnectionId={testingConnectionId}
          handleQuickConnect={handleQuickConnect}
@@ -785,12 +775,12 @@ export const ModelProviderSettingsPanel = forwardRef<
    );
    return (
       <>
-         {foundationModelLoadError && (
+         {curatedModelLoadError && (
             <Alert
                type="error"
                showIcon
                message={t("errors.catalogUnavailable")}
-               description={foundationModelLoadError}
+               description={curatedModelLoadError}
                style={{ marginBottom: token.marginMD }}
             />
          )}
@@ -883,15 +873,15 @@ export const ModelProviderSettingsPanel = forwardRef<
                               }
                            ]}
                            extra={
-                              foundationModelLoadError
-                                 ? foundationModelLoadError
+                              curatedModelLoadError
+                                 ? curatedModelLoadError
                                  : t("fields.modelHelp")
                            }
                         >
                            <AutoComplete
                               placeholder="e.g. openai/gpt-4o-mini"
                               options={modelOptions}
-                              onChange={handleFoundationModelChange}
+                              onChange={handleCuratedModelChange}
                               filterOption={(inputValue, option) =>
                                  (option?.label ?? "")
                                     .toString()

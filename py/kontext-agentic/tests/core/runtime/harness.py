@@ -35,10 +35,8 @@ def model_runtime(*, canonical_model_id: str = "scripted/model") -> ModelRuntime
         binding=ResolvedModelConfig(
             canonical_model_id=canonical_model_id,
             source_type="user_managed",
-            adapter_type="scripted",
             connection_kind="scripted",
             display_name="Scripted",
-            provider_model_name="model",
         )
     )
 

@@ -54,11 +54,6 @@ export const ModelValidationStateSchema = z.enum([
 export type ModelValidationState = z.infer<typeof ModelValidationStateSchema>;
 export const ModelValidationState = ModelValidationStateSchema.enum;
 
-export const ModelAvailabilitySchema = z.enum(["available", "unavailable"]);
-
-export type ModelAvailability = z.infer<typeof ModelAvailabilitySchema>;
-export const ModelAvailability = ModelAvailabilitySchema.enum;
-
 export const ModelReasoningEffortSchema = z.enum(["low", "medium", "high"]);
 
 export type ModelReasoningEffort = z.infer<typeof ModelReasoningEffortSchema>;
@@ -126,7 +121,6 @@ export type ModelProviderDefinition = z.infer<
 export const ModelConnectionProviderConfigSchema = z
    .object({
       endpointBaseUrl: z.string().max(512).nullable().optional(),
-      providerModelName: z.string().max(256).nullable().optional(),
       region: z.string().max(128).nullable().optional(),
       projectId: z.string().max(256).nullable().optional(),
       location: z.string().max(128).nullable().optional(),
@@ -155,7 +149,6 @@ export const ModelConnectionSchema = z
    .object({
       id: z.guid().optional(),
       sourceType: z.lazy(() => ModelConnectionSourceTypeSchema),
-      adapterType: z.lazy(() => ModelAdapterTypeSchema),
       connectionKind: z.lazy(() => ModelConnectionKindSchema),
       canonicalModelId: z.string().max(256),
       displayName: z.string().max(256),
@@ -167,9 +160,6 @@ export const ModelConnectionSchema = z
          .lazy(() => ModelConnectionCredentialRefsSchema)
          .nullable()
          .optional(),
-      providerModelName: z.string().max(256).nullable().optional(),
-      endpointBaseUrl: z.string().max(512).nullable().optional(),
-      secretRef: z.string().max(512).nullable().optional(),
       secretConfigured: z.boolean().default(false),
       reasoningEffort: z
          .lazy(() => ModelReasoningEffortSchema)
@@ -189,6 +179,14 @@ export const ModelConnectionSchema = z
       validationState: z
          .lazy(() => ModelValidationStateSchema)
          .default("unknown"),
+      runtimeModelName: z
+         .string()
+         .max(256)
+         .nullable()
+         .optional()
+         .describe(
+            "Server-derived runtime model name sent to the provider; read-only"
+         ),
       ownerId: z.guid().nullable().optional()
    })
    .describe("Executable model connection");
@@ -208,20 +206,17 @@ export type ModelConnectionValidationResult = z.infer<
    typeof ModelConnectionValidationResultSchema
 >;
 
-export const ModelCatalogEntrySchema = z
+export const ModelSelectionSchema = z
    .object({
       selectionId: z.guid(),
       canonicalModelId: z.string().max(256),
       sourceType: z.lazy(() => ModelConnectionSourceTypeSchema),
       displayName: z.string().max(256),
-      adapterType: z.lazy(() => ModelAdapterTypeSchema),
       connectionKind: z.lazy(() => ModelConnectionKindSchema),
       providerConfig: z
          .lazy(() => ModelConnectionProviderConfigSchema)
          .nullable()
          .optional(),
-      providerModelName: z.string().max(256).nullable().optional(),
-      endpointBaseUrl: z.string().max(512).nullable().optional(),
       reasoningEffort: z
          .lazy(() => ModelReasoningEffortSchema)
          .nullable()
@@ -235,12 +230,20 @@ export const ModelCatalogEntrySchema = z
          .describe(
             "Effective context window in tokens for this model selection"
          ),
-      availability: z.lazy(() => ModelAvailabilitySchema).default("available"),
+      isDefault: z.boolean().default(false),
+      runtimeModelName: z
+         .string()
+         .max(256)
+         .nullable()
+         .optional()
+         .describe(
+            "Server-derived runtime model name sent to the provider; read-only"
+         ),
       validationState: z
          .lazy(() => ModelValidationStateSchema)
          .default("unknown"),
       enabled: z.boolean().default(true)
    })
-   .describe("Executable model catalog entry");
+   .describe("Executable model selection");
 
-export type ModelCatalogEntry = z.infer<typeof ModelCatalogEntrySchema>;
+export type ModelSelection = z.infer<typeof ModelSelectionSchema>;

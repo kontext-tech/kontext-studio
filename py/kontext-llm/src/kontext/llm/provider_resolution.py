@@ -1,10 +1,9 @@
-"""Harness-neutral model/provider catalog and resolution helpers.
+"""Harness-neutral model/provider resolution helpers.
 
-This module owns the mapping from a resolved model selection (a
-``ResolvedModelConfig``) to a *provider name*, plus the environment/credential
-lookups needed to build a provider client. It deliberately contains no
-provider SDK imports: concrete model clients are constructed in
-``kontext.llm.model_clients``.
+This module owns the environment/credential lookups and reasoning-kwarg
+translation needed to build a provider client from a ``ResolvedModelConfig``.
+It deliberately contains no provider SDK imports: concrete model clients are
+constructed in ``kontext.llm.model_clients``.
 
 Provider metadata (adapter, default model id, env var names) comes from
 ``resources/models/model-provider-definitions.json`` via
@@ -20,14 +19,13 @@ from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.enum_utils import enum_value
 
 from .provider_definitions import (
-    ADAPTER_DEFAULT_PROVIDER,
     get_api_base_env_var,
     get_api_key_env_var,
     get_default_endpoint_base_url,
 )
 
 if TYPE_CHECKING:
-    from kontext.schema import FoundationModel, ModelReasoningEffort
+    from kontext.schema import ModelReasoningEffort
 
 
 def normalize_reasoning_kwargs(
@@ -47,30 +45,6 @@ def normalize_reasoning_kwargs(
         # default into Gemini's provider-specific thinking_level by default.
         return {}
     return {}
-
-
-def resolve_provider_from_resolved_config(resolved_config: ResolvedModelConfig) -> str | None:
-    """Infer a provider name from a resolved model binding."""
-    if resolved_config.connection_kind and resolved_config.connection_kind != "platform":
-        return resolved_config.connection_kind
-    return ADAPTER_DEFAULT_PROVIDER.get(resolved_config.adapter_type)
-
-
-def resolve_provider_from_model_definition(model_definition: FoundationModel) -> str | None:
-    """Infer a provider name from a foundation-model definition.
-
-    Models may list several connection kinds. The catalog orders the primary
-    provider first (aggregators such as ``openrouter`` and secondary backends
-    follow), so the first non-``platform`` kind is the intended provider. This
-    is deterministic for a given catalog and avoids over-eager adapter matching,
-    which is ambiguous for shared adapter types like ``openai_compatible``.
-    """
-    supported_kinds = getattr(model_definition, "supported_connection_kinds", None) or []
-    for connection_kind in supported_kinds:
-        normalized = getattr(connection_kind, "value", connection_kind)
-        if isinstance(normalized, str) and normalized != "platform":
-            return normalized
-    return None
 
 
 def resolve_base_url(provider: str, resolved_config: ResolvedModelConfig) -> str | None:

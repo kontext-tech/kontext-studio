@@ -2,7 +2,7 @@ import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
 import { ApiResult, HttpApiService } from "@kontext-tech/common";
 import type {
    CreateProjectRequest,
-   FoundationModel,
+   CuratedModel,
    PaginatedListOfProjectModel,
    ProjectModel,
    UpdateProjectRequest
@@ -72,10 +72,10 @@ export class ProjectService extends HttpApiService {
       });
    }
 
-   async getFoundationModels(): Promise<ApiResult<FoundationModel[]>> {
+   async getCuratedModels(): Promise<ApiResult<CuratedModel[]>> {
       return this.wrap(async () => {
-         const result = await this.requestJson<FoundationModel[]>(
-            this.buildPath("/project/foundation-models")
+         const result = await this.requestJson<CuratedModel[]>(
+            this.buildPath("/project/curated-models")
          );
          return result;
       });

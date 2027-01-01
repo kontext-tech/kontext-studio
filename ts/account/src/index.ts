@@ -4,6 +4,6 @@ export {
    type ModelProviderSettingsPanelHandle,
    type ModelProviderSettingsPanelProps
 } from "./components/ModelProviderSettingsPanel";
-export { ModelCatalogService } from "./ModelCatalogService";
+export { ModelSelectionService } from "./ModelSelectionService";
 export { ModelProviderService } from "./ModelProviderService";
-export { useFoundationModels } from "./useFoundationModels";
+export { useModelSelections } from "./useModelSelections";

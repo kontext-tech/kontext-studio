@@ -1,23 +1,17 @@
 import { z } from "zod";
 export * from "./model-catalog.js";
 export * from "./catalog.js";
-import {
-   ModelAdapterTypeSchema,
-   ModelConnectionKindSchema
-} from "./model-catalog.js";
+import { ModelConnectionKindSchema } from "./model-catalog.js";
 
 /**
  * Core Domain: Infrastructure
  */
 
-export const FoundationModelSchema = z
+export const CuratedModelSchema = z
    .object({
       canonicalModelId: z.string(),
       name: z.string(),
-      vendor: z.string(),
-      adapterType: z.lazy(() => ModelAdapterTypeSchema),
       description: z.string().nullable().optional(),
-      capabilities: z.array(z.string()).default([]),
       maxTokens: z.number().int().nullable().optional(),
       contextWindow: z
          .number()
@@ -31,9 +25,9 @@ export const FoundationModelSchema = z
          .default([]),
       providerModelAliases: z.record(z.string(), z.string()).default({})
    })
-   .describe("Foundation Model");
+   .describe("Curated Model");
 
-export type FoundationModel = z.infer<typeof FoundationModelSchema>;
+export type CuratedModel = z.infer<typeof CuratedModelSchema>;
 
 // Export config schemas (culture info, file type configuration)
 export * from "./config.js";

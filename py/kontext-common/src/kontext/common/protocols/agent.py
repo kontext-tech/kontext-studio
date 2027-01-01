@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from kontext.schema import FoundationModel, ModelReasoningEffort
+    from kontext.schema import CuratedModel, ModelReasoningEffort
 
     from ..contracts import AgentConfig
 
@@ -28,9 +28,9 @@ class ILanguageModelProtocol(Protocol):
 
     def get_model_definition(
         self, model_id: str, provider: str | None = None
-    ) -> FoundationModel | None: ...
+    ) -> CuratedModel | None: ...
 
-    def list_model_definitions(self, provider: str | None = None) -> list[FoundationModel]: ...
+    def list_model_definitions(self, provider: str | None = None) -> list[CuratedModel]: ...
 
     def get_agent_config(self) -> AgentConfig: ...
 

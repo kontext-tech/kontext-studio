@@ -28,17 +28,32 @@ A connection is described by a small set of inputs:
 | **Thinking level** | only when the model supports reasoning | `low`/`medium`/`high` |
 | **Context window** | optional | Override in tokens for the effective context window; defaults to curated catalog metadata when empty |
 
-Everything else is **server-derived**: `adapterType`, `canonicalModelId`
-normalization, the runtime provider model name, secret references, validation
-state, and token limits.
+Everything else is **server-derived**: `adapterType` (from the connection
+kind), `canonicalModelId` normalization, the runtime model name (exposed
+read-only as `runtimeModelName`), secret references, validation state, and token
+limits.
 
 The provider-config vocabulary (`ModelProviderConfigField`) is intentionally
-small: `endpointBaseUrl`, `region`, `projectId`, `location`, `apiVersion`. The
-runtime provider model name is derived from curated metadata (or the canonical
-id) and is not a user- or provider-config field. There is no "hosted provider
-preset" axis: known OpenAI-compatible hosts (OpenRouter, DeepSeek, Mistral) are
-first-class providers, and the generic `openai_compatible` kind is for arbitrary
-endpoints.
+small: `endpointBaseUrl`, `region`, `projectId`, `location`, `apiVersion`, all
+nested under `providerConfig`; credentials live under `credentialRefs`. The
+runtime model name is derived by one server-side rule (curated provider alias,
+else the canonical id with only the provider's own prefix removed) and is not a
+connection field. There is no "hosted provider preset" axis: known
+OpenAI-compatible hosts (OpenRouter, DeepSeek, Mistral) are first-class
+providers, and the generic `openai_compatible` kind is for arbitrary endpoints.
+
+Three contracts describe the model layers:
+
+- **`CuratedModel`** — packaged advisory metadata (`curated-models.json`); used
+  for suggestions, aliases, token limits, context window, and reasoning support.
+- **`ModelConnection`** — the persisted user configuration (provider, canonical
+  model id, nested provider config, credential refs, reasoning effort, context
+  window override, flags, derived read-only `runtimeModelName` and validation
+  state). Connections never store an adapter type or a runtime model name.
+- **`ModelSelection`** — the executable view returned by `GET
+  /model-selections` for the chat picker (enabled + valid connections, with
+  derived `runtimeModelName`, `isDefault`, `reasoningSupported`, and effective
+  `contextWindow`).
 
 ## Single source of truth
 
@@ -75,10 +90,10 @@ curated metadata reports `reasoningSupported`.
 
 ## Curated catalog as suggestions
 
-`py/kontext-llm/src/kontext/llm/resources/models/foundation-models.json` is the
+`py/kontext-llm/src/kontext/llm/resources/models/curated-models.json` is the
 curated list. It supplies:
 
-- display name, vendor, description
+- display name and description
 - `maxTokens`, `reasoningSupported`, and `contextWindow`
 - `supportedConnectionKinds` and `providerModelAliases`
 
@@ -95,6 +110,9 @@ It is **advisory**. Resolution rules:
   id the user types.
 - `kontext-account` accepts unknown/custom model ids. It only rejects a model
   that is *in the catalog* but not supported by the chosen provider.
+- Compatibility is exact `supportedConnectionKinds` membership on both the
+  frontend typeahead filter and backend validation; there is no adapter-type
+  fallback. Adapter type is derived solely from the connection kind.
 - At runtime, curated models supply metadata (max tokens, context window,
   reasoning support); custom models get conservative defaults.
 - The connection's optional `contextWindow` override wins over the curated
@@ -113,35 +131,50 @@ It is **advisory**. Resolution rules:
 flowchart TD
     UI["UI: ModelProviderSettingsPanel"]
     API["ModelProviderService<br/>POST/PUT /model-connections"]
-    Account["kontext.account<br/>validate and persist<br/>config + secret refs"]
-    Catalog["ModelCatalogService<br/>GET /models/catalog"]
-    Resolve["kontext.llm<br/>resolve_model_selection"]
+    Account["kontext.account<br/>validate and persist<br/>connection + secret refs"]
+    Store["ModelConnectionStore<br/>get_model_connection / get_default_model_connection"]
+    Selections["ModelSelectionService<br/>GET /model-selections"]
+    Resolve["kontext.llm<br/>resolve_model_selection / resolve_default_model_selection"]
     Runtime["composition<br/>ModelRuntime(binding, credentials)"]
     Builder["AgentConfigBuilder<br/>→ AgentConfig"]
+    Naming["LanguageModelService<br/>resolve_runtime_model_name"]
     ModelClient["kontext-llm ModelClient<br/>provider client"]
 
-    UI --> API --> Account --> Resolve
-    Catalog --> Resolve
+    UI --> API --> Account --> Store
+    Store --> Resolve
+    Selections --> Store
     Resolve --> Runtime --> Builder --> ModelClient
+    Resolve --> Naming --> ModelClient
 ```
 
-`ResolvedModelConfig` flattens provider config and credential refs into scalar
-fields (`provider_model_name`, `endpoint_base_url`, `secret_ref`, `region`,
-`project_id`, `location`, `api_version`) rather than carrying the nested objects.
-The resolved `reasoning_effort` is applied by
-`AgentConfigBuilder` once, with one precedence rule: **persisted binding >
-environment override > task-profile default**. The binding is the only model
-identity the runtime receives; `AgentConfig` carries behaviour knobs only, and
-the factory no longer reads `MODEL_PROVIDER`, defaults to `lm_studio`, or reads
-the process-global credential store. Composition resolves an app-default
-binding when a session has no saved selection and injects the run credentials
-as a `ModelRuntime`.
+A chat session stores only `model_selection_id`; the binding is resolved live
+from the connection on every run, so connection edits (model, endpoint, context
+window) apply to existing chats and credentials are always current. Sessions
+without a selection resolve the default in this order: the enabled connection
+marked `isDefault`, then the environment app-default (`MODEL_PROVIDER` and its
+model env var or provider default). The new-chat UI pre-selects the `isDefault`
+selection, then the first available selection.
+
+`ResolvedModelConfig` is the secret-free binding: it carries the connection's
+`canonical_model_id`, `connection_kind` (provider), flattened provider config
+and credential ref fields (`endpoint_base_url`, `secret_ref`, `region`,
+`project_id`, `location`, `api_version`), `reasoning_effort`, and
+`context_window`. It does not carry a runtime model name or adapter type — the
+factory derives both from `connection_kind` and
+`LanguageModelService.resolve_runtime_model_name`. `catalog_model_definition`
+looks up curated metadata by canonical id + connection kind. The resolved
+`reasoning_effort` is applied by `AgentConfigBuilder` once, with one precedence
+rule: **persisted binding > environment override > task-profile default**. The
+binding is the only model identity the runtime receives; `AgentConfig` carries
+behaviour knobs only. Composition injects the run credentials as a
+`ModelRuntime`.
 
 Key modules:
 
-- `ts/schema/src/core/domains/infrastructure/model-catalog.ts` — the contract.
-- `ts/chat/src/components/ModelProviderSettingsPanel.tsx` — the single-form UI.
-- `ts/chat/src/components/modelProviderFormConfig.ts` — pure form helpers.
+- `ts/schema/src/core/domains/infrastructure/model-catalog.ts` — the model contracts.
+- `ts/account/src/components/ModelProviderSettingsPanel.tsx` — the single-form UI.
+- `ts/account/src/components/modelProviderFormConfig.ts` — pure form helpers.
+- `ts/account/src/ModelSelectionService.ts` / `useModelSelections.ts` — chat model-selection client.
 - `py/kontext-llm/src/kontext/llm/provider_definitions.py` — provider
   definitions plus the tables derived from them (adapter mapping, default model
   ids, env vars).
@@ -149,10 +182,12 @@ Key modules:
   resolution helpers (base URL, API key, reasoning kwargs) used by the model clients.
 - `py/kontext-common/src/kontext/common/contracts/resolved_model_config.py` —
   `ResolvedModelConfig` (shared contract type).
-- `py/kontext-llm/src/kontext/llm/model_selection.py` — selection -> resolved
-  binding.
+- `py/kontext-llm/src/kontext/llm/model_selection.py` — selection/default ->
+  resolved binding (live from the connection or env app-default).
 - `py/kontext-llm/src/kontext/llm/model_connection_store.py` — the
   `ModelConnectionStore` port and composition registration seam.
+- `py/kontext-llm/src/kontext/llm/service.py` — curated-model loading,
+  normalization, and the single `resolve_runtime_model_name` derivation.
 - `py/kontext-account/src/kontext/account/model_connections.py` — persistence +
   validation.
 - `py/kontext-llm/src/kontext/llm/model_clients/` — one client per adapter
@@ -184,10 +219,10 @@ Key modules:
 
 ## Adding a new model
 
-Add an entry to `foundation-models.json` (regenerating is not required for it to
+Add an entry to `curated-models.json` (regenerating is not required for it to
 be usable). To have it appear as a curated suggestion, include
-`canonicalModelId`, `name`, `vendor`, `adapterType`, `supportedConnectionKinds`,
-and optionally `providerModelAliases`, `maxTokens`, `reasoningSupported`,
+`canonicalModelId`, `name`, and `supportedConnectionKinds`, and optionally
+`providerModelAliases`, `description`, `maxTokens`, `reasoningSupported`,
 `contextWindow`.
 
 ## Adding a new provider
@@ -202,5 +237,5 @@ and optionally `providerModelAliases`, `maxTokens`, `reasoningSupported`,
    `py/kontext-llm/src/kontext/llm/model_clients/` and register it in
    `factory.py`'s `_ADAPTER_CLIENT_FACTORIES` map.
 4. Add form copy (description + placeholders) in
-   `ts/chat/src/components/modelProviderFormConfig.ts`.
+   `ts/account/src/components/modelProviderFormConfig.ts`.
 5. No changes to the resolver, account layer, or runtime core.

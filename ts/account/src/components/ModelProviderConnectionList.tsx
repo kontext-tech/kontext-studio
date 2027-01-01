@@ -2,7 +2,7 @@ import { getModelProcessingMeta } from "@kontext-tech/common";
 import { useTranslation } from "@kontext-tech/i18n";
 import { DeleteOutlined, RightOutlined } from "@kontext-tech/icons";
 import type {
-   FoundationModel,
+   CuratedModel,
    ModelConnection,
    ModelProviderDefinition
 } from "@kontext-tech/schema";
@@ -23,7 +23,7 @@ export interface ModelProviderConnectionListProps {
    connections: ModelConnection[];
    visibleConnections: ModelConnection[];
    providerDefinitions: ModelProviderDefinition[];
-   foundationModels: FoundationModel[];
+   curatedModels: CuratedModel[];
    quickConnectDefinitions: ModelProviderDefinition[];
    testingConnectionId: string | null;
    handleQuickConnect: (connectionKind: string) => void;
@@ -38,7 +38,7 @@ export const ModelProviderConnectionList: React.FC<
    connections,
    visibleConnections,
    providerDefinitions,
-   foundationModels,
+   curatedModels,
    quickConnectDefinitions,
    testingConnectionId,
    handleQuickConnect,
@@ -72,7 +72,7 @@ export const ModelProviderConnectionList: React.FC<
                {quickConnectDefinitions.map((definition) => {
                   const modelId = definition.defaultModelId || undefined;
                   const modelName = modelId
-                     ? foundationModels.find(
+                     ? curatedModels.find(
                           (model) => model.canonicalModelId === modelId
                        )?.name
                      : undefined;
@@ -142,7 +142,6 @@ export const ModelProviderConnectionList: React.FC<
             const connectionProcessingMeta = getModelProcessingMeta(
                connection.connectionKind,
                connection.providerConfig?.endpointBaseUrl ||
-                  connection.endpointBaseUrl ||
                   getDefaultEndpointBaseUrl(
                      getProviderDefinition(
                         providerDefinitions,
@@ -214,9 +213,7 @@ export const ModelProviderConnectionList: React.FC<
                            <Text type="secondary">
                               {t("connection.runtimeModel", {
                                  model:
-                                    connection.providerConfig
-                                       ?.providerModelName ||
-                                    connection.providerModelName ||
+                                    connection.runtimeModelName ||
                                     connection.canonicalModelId
                               })}
                            </Text>

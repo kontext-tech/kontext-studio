@@ -31,9 +31,7 @@ from .test_factory import make_binding
 def _bedrock_binding():
     return make_binding(
         connection_kind="bedrock",
-        adapter_type="bedrock_native",
         canonical_model_id="bedrock/amazon.nova-2-lite-v1:0",
-        provider_model_name="amazon.nova-2-lite-v1:0",
     )
 
 

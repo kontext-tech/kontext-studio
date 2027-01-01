@@ -9,7 +9,6 @@ from kontext.data import (
     ChatSessionDataService,
     ChatSessionNotFoundError,
 )
-from kontext.llm import resolve_model_selection
 from kontext.schema import (
     ArtifactListResponse,
     ChatSessionModel,
@@ -89,23 +88,9 @@ async def create_chat_session(
         project_id=access_context.project.id,
         chat_session_data_service=chat_session_data_service,
     )
-    resolved_model_config = None
-    if request.model_selection_id:
-        try:
-            resolved_model_config = (
-                await resolve_model_selection(
-                    selection_id=request.model_selection_id,
-                    project_id=str(access_context.project.id),
-                    auth_manager=access_context.auth_manager,
-                )
-            ).model_dump(exclude_none=True)
-        except LookupError as exc:
-            raise ChatServiceError(400, str(exc)) from exc
-
     return await service.create_session_async(
         request,
         _user_id_str(access_context),
-        resolved_model_config=resolved_model_config,
     )
 
 
@@ -147,24 +132,10 @@ async def update_chat_session(
         chat_session_data_service=chat_session_data_service,
     )
     try:
-        resolved_model_config = None
-        if request.model_selection_id:
-            try:
-                resolved_model_config = (
-                    await resolve_model_selection(
-                        selection_id=request.model_selection_id,
-                        project_id=str(access_context.project_id),
-                        auth_manager=access_context.auth_manager,
-                    )
-                ).model_dump(exclude_none=True)
-            except LookupError as exc:
-                raise ChatServiceError(400, str(exc)) from exc
-
         return await service.update_session_async(
             chat_session_id,
             request,
             _user_id_str(access_context),
-            resolved_model_config=resolved_model_config,
         )
     except ChatSessionNotFoundError as exc:
         raise ChatServiceError(404, "Chat session not found") from exc

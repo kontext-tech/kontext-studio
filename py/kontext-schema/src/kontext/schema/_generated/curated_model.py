@@ -9,13 +9,12 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
-from .model_adapter_type import ModelAdapterType
 from .model_connection_kind import ModelConnectionKind
 
 
-class FoundationModel(SchemaModel):
+class CuratedModel(SchemaModel):
     """
-    Foundation Model
+    Curated Model
     """
 
     model_config = ConfigDict(
@@ -23,10 +22,7 @@ class FoundationModel(SchemaModel):
     )
     canonical_model_id: Annotated[str, Field(alias="canonicalModelId")]
     name: str
-    vendor: str
-    adapter_type: Annotated[ModelAdapterType, Field(alias="adapterType")]
     description: str | None = None
-    capabilities: list[str] = []
     max_tokens: Annotated[int | None, Field(alias="maxTokens")] = None
     context_window: Annotated[
         int | None,

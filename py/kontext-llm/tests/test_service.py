@@ -1,6 +1,5 @@
 from kontext.llm import (
     LanguageModelService,
-    get_default_provider_model_name,
     infer_model_connection_validation_state,
 )
 from kontext.llm.provider_definitions import (
@@ -13,7 +12,6 @@ from kontext.llm.provider_definitions import (
     strip_known_provider_prefix,
     strip_own_provider_prefix,
 )
-from kontext.llm.provider_resolution import resolve_provider_from_model_definition
 from kontext.schema import (
     ModelAdapterType,
     ModelConnectionCredentialRefs,
@@ -107,16 +105,22 @@ def test_ollama_cloud_deepseek_tags_are_curated() -> None:
 
     flash = service.get_model_definition("ollama_cloud/deepseek-v4.1-flash")
     assert flash is not None
-    assert get_default_provider_model_name(flash, "ollama_cloud") == "deepseek-v4.1-flash:1214"
+    assert (
+        service.resolve_runtime_model_name(flash.canonical_model_id, "ollama_cloud")
+        == "deepseek-v4.1-flash:1214"
+    )
 
     for tag in ("deepseek-v4.1-flash:1214", "deepseek-v4.1-flash:1017"):
         model = service.get_model_definition(f"ollama_cloud/{tag}")
         assert model is not None
-        assert get_default_provider_model_name(model, "ollama_cloud") == tag
+        assert service.resolve_runtime_model_name(model.canonical_model_id, "ollama_cloud") == tag
 
     pro = service.get_model_definition("ollama_cloud/deepseek-v4-pro")
     assert pro is not None
-    assert get_default_provider_model_name(pro, "ollama_cloud") == "deepseek-v4-pro:0813"
+    assert (
+        service.resolve_runtime_model_name(pro.canonical_model_id, "ollama_cloud")
+        == "deepseek-v4-pro:0813"
+    )
 
 
 def test_strip_known_provider_prefix_only_strips_real_providers() -> None:
@@ -135,39 +139,18 @@ def test_strip_own_provider_prefix_only_strips_matching_kind() -> None:
     assert strip_own_provider_prefix("openai/gpt-4o", "openrouter") == "openai/gpt-4o"
 
 
-def test_provider_inference_prefers_primary_connection_kind() -> None:
-    """The catalog orders the primary provider first; inference must honour it."""
-    service = LanguageModelService()
-
-    deepseek = service.get_model_definition("deepseek/deepseek-v4-pro")
-    openai = service.get_model_definition("openai/gpt-4o")
-    gemma = service.get_model_definition("google/gemma-4-26b-a4b")
-    assert deepseek is not None and openai is not None and gemma is not None
-
-    assert resolve_provider_from_model_definition(deepseek) == "deepseek"
-    assert resolve_provider_from_model_definition(openai) == "openai"
-    assert resolve_provider_from_model_definition(gemma) == "lm_studio"
-
-
-def test_generic_openai_compatible_kind_still_serves_shared_adapter_models() -> None:
-    """Regression: first-class kinds must not invalidate legacy generic connections.
-
-    ``deepseek/deepseek-chat`` used to list ``["openai_compatible"]``; the refactor
-    narrowed it to ``["deepseek"]``. A pre-existing connection configured through
-    the generic ``openai_compatible`` provider must stay valid (matching adapter),
-    otherwise it drops out of ``/models/catalog`` and the dashboard chart falls
-    back to raw model-selection UUIDs.
-    """
+def test_curated_model_requires_exact_connection_kind() -> None:
+    """Curated compatibility is exact ``supportedConnectionKinds`` membership."""
     service = LanguageModelService()
 
     deepseek = service.get_model_definition("deepseek/deepseek-chat")
     mistral = service.get_model_definition("mistral/mistral-small-latest")
     assert deepseek is not None and mistral is not None
 
-    # Same adapter (openai_compatible) -> accepted through the generic kind.
-    assert model_supports_connection_kind(deepseek, "openai_compatible")
-    assert model_supports_connection_kind(mistral, "openai_compatible")
-    # Native mismatch -> still rejected.
+    assert model_supports_connection_kind(deepseek, "deepseek")
+    assert model_supports_connection_kind(mistral, "mistral")
+    assert not model_supports_connection_kind(deepseek, "openai_compatible")
+    assert not model_supports_connection_kind(mistral, "openai_compatible")
     assert not model_supports_connection_kind(deepseek, "openai")
     assert not model_supports_connection_kind(deepseek, "anthropic")
 
@@ -235,14 +218,13 @@ def test_external_model_override_takes_precedence(tmp_path, monkeypatch) -> None
 
     models_dir = tmp_path / "models"
     models_dir.mkdir()
-    override_path = models_dir / "foundation-models.json"
+    override_path = models_dir / "curated-models.json"
     override_path.write_text(
         '[{"canonicalModelId": "deepseek/deepseek-chat", "name": "Overridden DeepSeek", '
-        '"vendor": "DeepSeek", "adapterType": "openai_compatible", "maxTokens": 1234, '
-        '"supportedConnectionKinds": ["deepseek"]}]'
+        '"maxTokens": 1234, "supportedConnectionKinds": ["deepseek"]}]'
     )
     monkeypatch.setenv("FILE_STORAGE_PATH", str(tmp_path))
-    service_module._load_foundation_models.cache_clear()
+    service_module._load_curated_models.cache_clear()
     try:
         service = LanguageModelService()
         overridden = service.get_model_definition("deepseek/deepseek-chat")
@@ -250,4 +232,4 @@ def test_external_model_override_takes_precedence(tmp_path, monkeypatch) -> None
         assert overridden.name == "Overridden DeepSeek"
         assert overridden.max_tokens == 1234
     finally:
-        service_module._load_foundation_models.cache_clear()
+        service_module._load_curated_models.cache_clear()

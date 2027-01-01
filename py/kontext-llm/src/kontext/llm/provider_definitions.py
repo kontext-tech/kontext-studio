@@ -17,7 +17,7 @@ from importlib import resources
 
 from kontext.common.utils.enum_utils import enum_value
 from kontext.schema import (
-    FoundationModel,
+    CuratedModel,
     ModelConnectionCredentialRefs,
     ModelConnectionKind,
     ModelConnectionProviderConfig,
@@ -113,18 +113,6 @@ DEFAULT_MODEL_IDS: dict[str, str] = {
     and (model_id := definition.default_model_id)
 }
 
-# Adapter -> provider fallback for the internal `platform` pseudo-provider
-# (a resolved selection with no explicit connection kind). First definition
-# wins per adapter type; shared adapters (e.g. ``openai_compatible``) resolve
-# to their first registered provider.
-ADAPTER_DEFAULT_PROVIDER: dict[str, str] = {}
-for _definition in load_model_provider_definitions():
-    _kind = enum_value(_definition.connection_kind)
-    _adapter = enum_value(_definition.adapter_type)
-    if _kind and _adapter and _adapter not in ADAPTER_DEFAULT_PROVIDER:
-        ADAPTER_DEFAULT_PROVIDER[_adapter] = _kind
-del _definition, _kind, _adapter
-
 
 def get_connection_adapter_type(
     connection_kind: str | ModelConnectionKind | None,
@@ -172,7 +160,7 @@ def get_region_env_var(connection_kind: str | ModelConnectionKind | None) -> str
     return _definition_attribute(connection_kind, "region_env_var")
 
 
-def normalize_foundation_model_id(model_id: str | None) -> str | None:
+def normalize_model_id(model_id: str | None) -> str | None:
     if model_id is None:
         return None
     return model_id.strip()
@@ -192,24 +180,15 @@ def strip_known_provider_prefix(model_id: str | None) -> str | None:
     return remainder if prefix in SUPPORTED_PROVIDERS else model_id
 
 
-def split_provider_prefix(model_id: str | None) -> str | None:
-    """Return the well-known provider prefix of a model id, if it has one.
-
-    ``"openai/gpt-4.1"`` -> ``"openai"``; vendor-namespaced ids (OpenRouter,
-    shared OpenAI-compatible endpoints) yield ``None``.
-    """
-    if not model_id or "/" not in model_id:
-        return None
-    prefix, _ = model_id.split("/", 1)
-    return prefix if prefix in SUPPORTED_PROVIDERS else None
-
-
 def resolve_default_model_id(provider: str) -> str:
     """Resolve a provider's default model id from env or the derived table."""
     env_var = get_model_env_var(provider)
     if env_var and (env_value := os.getenv(env_var)):
         return env_value
-    return DEFAULT_MODEL_IDS.get(provider, DEFAULT_MODEL_IDS["lm_studio"])
+    default_model_id = DEFAULT_MODEL_IDS.get(provider)
+    if not default_model_id:
+        raise ValueError(f"No default model id is configured for provider '{provider}'.")
+    return default_model_id
 
 
 def strip_own_provider_prefix(model_id: str, provider: str) -> str:
@@ -283,43 +262,15 @@ def infer_model_connection_validation_state(
     return "valid" if has_required_config and has_required_credentials else "pending"
 
 
-def get_default_provider_model_name(
-    model: FoundationModel,
-    connection_kind: str | ModelConnectionKind,
-) -> str:
-    kind_value = enum_value(connection_kind)
-    aliases = model.provider_model_aliases or {}
-    if kind_value and kind_value in aliases:
-        return aliases[kind_value]
-    return model.canonical_model_id
-
-
 def model_supports_connection_kind(
-    model: FoundationModel,
+    model: CuratedModel,
     connection_kind: str | ModelConnectionKind | None,
 ) -> bool:
-    """Whether a curated model can be served by a connection kind.
-
-    Membership in ``supported_connection_kinds`` is the primary signal. As a
-    fallback, a connection kind whose adapter type matches the model's adapter
-    is accepted: generic OpenAI-compatible providers (``openai_compatible``,
-    ``lm_studio``, ``ollama``, ``deepseek``, ``mistral``, ``openrouter``) all
-    share the ``openai_compatible`` adapter, so a curated model that only lists
-    its first-class kind (e.g. ``deepseek/deepseek-chat`` -> ``["deepseek"]``)
-    stays usable through a legacy generic endpoint. The catalog is advisory, so
-    this leniency is intentional and keeps pre-existing connections valid.
-    """
+    """Whether a curated model can be served by a connection kind."""
     kind_value = enum_value(connection_kind)
     if not kind_value:
         return True
 
     supported_kinds = {enum_value(item) for item in model.supported_connection_kinds}
     supported_kinds.discard(None)
-
-    if kind_value in supported_kinds:
-        return True
-
-    connection_adapter_type = CONNECTION_KIND_TO_ADAPTER_TYPE.get(kind_value)
-    if connection_adapter_type is None:
-        return not supported_kinds
-    return model.adapter_type == connection_adapter_type
+    return kind_value in supported_kinds

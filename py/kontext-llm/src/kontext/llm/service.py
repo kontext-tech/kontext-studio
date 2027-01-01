@@ -11,9 +11,11 @@ from pathlib import Path
 from kontext.common.constants import AgentTaskProfile, ModelEnvVars
 from kontext.common.contracts import AgentConfig
 from kontext.common.protocols import ILanguageModelProtocol
+from kontext.common.utils.enum_utils import enum_value
 from kontext.common.utils.file_storage import get_file_storage_path
 from kontext.schema import (
-    FoundationModel,
+    CuratedModel,
+    ModelConnectionKind,
     ModelProviderDefinition,
     ModelReasoningEffort,
 )
@@ -21,16 +23,17 @@ from kontext.schema import (
 from .provider_definitions import (
     list_model_provider_definitions,
     model_supports_connection_kind,
-    normalize_foundation_model_id,
+    normalize_model_id,
     parse_json_array,
     strip_known_provider_prefix,
+    strip_own_provider_prefix,
 )
 
 logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=1)
-def _load_foundation_models() -> list[FoundationModel]:
+def _load_curated_models() -> list[CuratedModel]:
     """Load the packaged curated catalog, then overlay external overrides.
 
     The packaged file is part of the release artifact, so parse/validation
@@ -38,12 +41,12 @@ def _load_foundation_models() -> list[FoundationModel]:
     overrides (from file storage) are best-effort and replace packaged entries
     with the same ``canonicalModelId``.
     """
-    models: dict[str, FoundationModel] = {}
-    resource_path = resources.files("kontext.llm.resources.models") / "foundation-models.json"
+    models: dict[str, CuratedModel] = {}
+    resource_path = resources.files("kontext.llm.resources.models") / "curated-models.json"
     with resource_path.open("r") as handle:
         data = handle.read()
     for item in parse_json_array(data):
-        model = FoundationModel.model_validate(item)
+        model = CuratedModel.model_validate(item)
         models[model.canonical_model_id] = model
 
     external_models = _load_external_models()
@@ -53,30 +56,24 @@ def _load_foundation_models() -> list[FoundationModel]:
     return list(models.values())
 
 
-def _load_external_models() -> list[FoundationModel]:
-    """Load external model-registry overrides from file storage.
+def _load_external_models() -> list[CuratedModel]:
+    """Load external curated-model overrides from file storage.
 
-    Precedence: the first existing candidate wins, and its entries override
-    packaged models with the same ``canonicalModelId``. Candidate order is
-    ``models/foundation-models.json`` then ``models/model-registry.json`` under
-    the configured file-storage root (``FILE_STORAGE_PATH``). Malformed
-    overrides are skipped with a warning so a bad local file cannot break the
-    curated catalog.
+    Entries in ``models/curated-models.json`` under the configured file-storage
+    root (``FILE_STORAGE_PATH``) override packaged models with the same
+    ``canonicalModelId``. Malformed overrides are skipped with a warning so a
+    bad local file cannot break the curated catalog.
     """
     storage_root = Path(get_file_storage_path())
-    candidates = [
-        storage_root / "models" / "foundation-models.json",
-        storage_root / "models" / "model-registry.json",
-    ]
-    for candidate in candidates:
-        if not candidate.exists():
-            continue
-        try:
-            data = candidate.read_text()
-            return [FoundationModel.model_validate(item) for item in parse_json_array(data)]
-        except Exception as exc:
-            logger.warning("Failed to load external models from %s: %s", candidate, exc)
-    return []
+    candidate = storage_root / "models" / "curated-models.json"
+    if not candidate.exists():
+        return []
+    try:
+        data = candidate.read_text()
+        return [CuratedModel.model_validate(item) for item in parse_json_array(data)]
+    except Exception as exc:
+        logger.warning("Failed to load external models from %s: %s", candidate, exc)
+        return []
 
 
 def _parse_bool(value: str | None) -> bool | None:
@@ -97,28 +94,30 @@ def _parse_int(value: str | None) -> int | None:
 class LanguageModelService(ILanguageModelProtocol):
     """Resolves models and agent configuration from environment defaults."""
 
-    def __init__(self, models: list[FoundationModel] | None = None) -> None:
-        self._models = models or _load_foundation_models()
+    def __init__(self, models: list[CuratedModel] | None = None) -> None:
+        self._models = models or _load_curated_models()
+        self._models_by_id = {model.canonical_model_id: model for model in self._models}
 
-    def list_model_definitions(self, provider: str | None = None) -> list[FoundationModel]:
+    def list_model_definitions(self, provider: str | None = None) -> list[CuratedModel]:
         if provider is None:
             return list(self._models)
         return [model for model in self._models if model_supports_connection_kind(model, provider)]
 
     def get_model_definition(
         self, model_id: str, provider: str | None = None
-    ) -> FoundationModel | None:
+    ) -> CuratedModel | None:
         candidate_ids: list[str] = []
         for candidate in (
             model_id,
-            normalize_foundation_model_id(model_id),
+            normalize_model_id(model_id),
             strip_known_provider_prefix(model_id),
-            strip_known_provider_prefix(normalize_foundation_model_id(model_id)),
+            strip_known_provider_prefix(normalize_model_id(model_id)),
         ):
             if candidate and candidate not in candidate_ids:
                 candidate_ids.append(candidate)
-        for model in self._models:
-            if model.canonical_model_id in candidate_ids and (
+        for candidate_id in candidate_ids:
+            model = self._models_by_id.get(candidate_id)
+            if model is not None and (
                 provider is None or model_supports_connection_kind(model, provider)
             ):
                 return model
@@ -130,7 +129,27 @@ class LanguageModelService(ILanguageModelProtocol):
         model_definition = self.get_model_definition(model_id)
         if model_definition is not None:
             return model_definition.canonical_model_id
-        return normalize_foundation_model_id(model_id)
+        return normalize_model_id(model_id)
+
+    def resolve_runtime_model_name(
+        self,
+        canonical_model_id: str,
+        connection_kind: str | ModelConnectionKind,
+    ) -> str:
+        """Resolve the provider-facing runtime model name for a selection.
+
+        Curated models may declare a per-provider alias; everything else,
+        including custom model ids, is sent as the canonical id with only the
+        provider's own connection-kind prefix removed.
+        """
+        normalized_model_id = self.normalize_model_id(canonical_model_id) or canonical_model_id
+        kind = enum_value(connection_kind) or ""
+        model_definition = self.get_model_definition(normalized_model_id, kind)
+        if model_definition is not None:
+            alias = (model_definition.provider_model_aliases or {}).get(kind)
+            if alias:
+                return alias
+        return strip_own_provider_prefix(normalized_model_id, kind)
 
     def list_provider_definitions(self) -> list[ModelProviderDefinition]:
         return list_model_provider_definitions()

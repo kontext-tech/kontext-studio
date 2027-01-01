@@ -14,12 +14,10 @@ from kontext.common.utils.json_compat import model_validate_stored
 from kontext.data.database import Base, get_sync_db_session
 from kontext.llm import (
     LanguageModelService,
-    get_connection_adapter_type,
     infer_model_connection_validation_state,
     model_supports_connection_kind,
 )
 from kontext.schema import (
-    ModelAdapterType,
     ModelConnection,
     ModelConnectionCredentialRefs,
     ModelConnectionKind,
@@ -37,7 +35,6 @@ class _LocalModelConnectionDB(Base):
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid4()))
     source_type: Mapped[str] = mapped_column(String(64), nullable=False, default="user_managed")
-    adapter_type: Mapped[str] = mapped_column(String(64), nullable=False)
     connection_kind: Mapped[str] = mapped_column(String(64), nullable=False)
     canonical_model_id: Mapped[str] = mapped_column(String(256), nullable=False)
     display_name: Mapped[str] = mapped_column(String(256), nullable=False)
@@ -96,24 +93,20 @@ def _require_enum_value(value: Any, *, field_name: str) -> str:
     return resolved
 
 
-def _resolve_adapter_type(connection_kind: str, fallback_value: Any) -> str:
-    resolved_adapter_type = get_connection_adapter_type(connection_kind)
-    if resolved_adapter_type:
-        return resolved_adapter_type
-    return _require_enum_value(fallback_value, field_name="adapter_type")
-
-
 def _validate_and_normalize_model_selection(
     *,
     connection_kind: str,
     canonical_model_id: str,
-    provider_config: ModelConnectionProviderConfig | None,
 ) -> tuple[str, Any]:
-    errors: dict[str, str | list[str]] = {}
+    trimmed_canonical_model_id = canonical_model_id.strip()
+    if not trimmed_canonical_model_id:
+        raise ModelConnectionValidationError({"canonicalModelId": ["A model id is required."]})
 
+    errors: dict[str, str | list[str]] = {}
     language_model_service = _get_language_model_service()
     normalized_canonical_model_id = (
-        language_model_service.normalize_model_id(canonical_model_id) or canonical_model_id
+        language_model_service.normalize_model_id(trimmed_canonical_model_id)
+        or trimmed_canonical_model_id
     )
     model_definition = language_model_service.get_model_definition(normalized_canonical_model_id)
     # The curated catalog is advisory: it supplies defaults and reasoning
@@ -258,7 +251,6 @@ def _has_provider_config_values(
         provider_config
         and (
             provider_config.endpoint_base_url
-            or provider_config.provider_model_name
             or provider_config.region
             or provider_config.project_id
             or provider_config.location
@@ -282,37 +274,15 @@ def _has_credential_refs(
 
 
 def _has_any_credential_input(connection: ModelConnection) -> bool:
-    return bool(
-        connection.secret_ref
-        or (
-            connection.credential_refs
-            and (
-                connection.credential_refs.api_key_ref
-                or connection.credential_refs.access_key_id_ref
-                or connection.credential_refs.secret_access_key_ref
-                or connection.credential_refs.session_token_ref
-            )
-        )
-    )
+    return bool(connection.credential_refs and _has_credential_refs(connection.credential_refs))
 
 
-def _build_provider_config(
-    *,
+def _normalize_provider_config(
     provider_config: ModelConnectionProviderConfig | None,
-    provider_model_name: str | None,
-    endpoint_base_url: str | None,
 ) -> ModelConnectionProviderConfig | None:
-    resolved = (
-        provider_config.model_copy(deep=True)
-        if provider_config is not None
-        else ModelConnectionProviderConfig()
-    )
-
-    if not resolved.provider_model_name and provider_model_name:
-        resolved.provider_model_name = provider_model_name
-    if not resolved.endpoint_base_url and endpoint_base_url:
-        resolved.endpoint_base_url = endpoint_base_url
-
+    if provider_config is None:
+        return None
+    resolved = provider_config.model_copy(deep=True)
     return resolved if _has_provider_config_values(resolved) else None
 
 
@@ -325,11 +295,7 @@ def _read_provider_config(
         if isinstance(raw_provider_config, dict)
         else None
     )
-    return _build_provider_config(
-        provider_config=provider_config,
-        provider_model_name=connection_config.get("providerModelName"),
-        endpoint_base_url=connection_config.get("endpointBaseUrl"),
-    )
+    return _normalize_provider_config(provider_config)
 
 
 def _normalize_credential_ref(
@@ -347,14 +313,11 @@ def _normalize_credential_ref(
 def _build_credential_refs(
     *,
     credential_refs: ModelConnectionCredentialRefs | None,
-    secret_ref: str | None,
     row_id: str,
     existing_credential_refs: ModelConnectionCredentialRefs | None = None,
     preserve_existing: bool = False,
 ) -> ModelConnectionCredentialRefs | None:
-    api_key_input = (
-        credential_refs.api_key_ref if credential_refs is not None else None
-    ) or secret_ref
+    api_key_input = credential_refs.api_key_ref if credential_refs is not None else None
 
     resolved = ModelConnectionCredentialRefs(
         api_key_ref=_normalize_credential_ref(
@@ -414,9 +377,6 @@ def _read_credential_refs(
     )
     secret_values = _read_secret_values(row)
 
-    if not credential_refs.api_key_ref and connection_config.get("secretRef"):
-        credential_refs.api_key_ref = str(connection_config["secretRef"])
-
     for field_name, value_key in _SECRET_VALUE_KEYS.items():
         attribute_name = _CREDENTIAL_REF_ATTRS[field_name]
         if getattr(credential_refs, attribute_name, None):
@@ -434,14 +394,11 @@ def _read_credential_refs(
 def _build_secret_values(
     *,
     credential_refs: ModelConnectionCredentialRefs | None,
-    secret_ref: str | None,
     existing_secret_values: dict[str, str] | None = None,
     preserve_existing: bool = False,
 ) -> dict[str, str]:
     preserved = existing_secret_values or {}
-    api_key_input = (
-        credential_refs.api_key_ref if credential_refs is not None else None
-    ) or secret_ref
+    api_key_input = credential_refs.api_key_ref if credential_refs is not None else None
     secret_values = {
         "apiKey": _extract_secret_value(
             api_key_input,
@@ -497,14 +454,8 @@ def _build_connection_config(
     config: dict[str, Any] = {}
     if provider_config:
         config["providerConfig"] = provider_config.model_dump(by_alias=True, exclude_none=True)
-        if provider_config.provider_model_name:
-            config["providerModelName"] = provider_config.provider_model_name
-        if provider_config.endpoint_base_url:
-            config["endpointBaseUrl"] = provider_config.endpoint_base_url
     if credential_refs:
         config["credentialRefs"] = credential_refs.model_dump(by_alias=True, exclude_none=True)
-        if credential_refs.api_key_ref:
-            config["secretRef"] = credential_refs.api_key_ref
     if context_window is not None and context_window > 0:
         config["contextWindow"] = context_window
     return config or None
@@ -531,18 +482,17 @@ def _row_to_model_connection(row: _LocalModelConnectionDB) -> ModelConnection:
     # probe outcomes must not mask a structurally pending or invalid config.
     if row.validation_state == "invalid":
         effective_validation_state = "invalid"
+    runtime_model_name = language_model_service.resolve_runtime_model_name(
+        normalized_canonical_model_id, row.connection_kind
+    )
     return ModelConnection(
         id=row.id,
         source_type=ModelConnectionSourceType(row.source_type),
-        adapter_type=ModelAdapterType(_resolve_adapter_type(row.connection_kind, row.adapter_type)),
         connection_kind=ModelConnectionKind(row.connection_kind),
         canonical_model_id=normalized_canonical_model_id,
         display_name=row.display_name,
         provider_config=provider_config,
         credential_refs=credential_refs,
-        provider_model_name=(provider_config.provider_model_name if provider_config else None),
-        endpoint_base_url=(provider_config.endpoint_base_url if provider_config else None),
-        secret_ref=credential_refs.api_key_ref if credential_refs else None,
         secret_configured=bool(
             row.secret_configured or _has_credential_refs(credential_refs) or secret_values
         ),
@@ -551,6 +501,7 @@ def _row_to_model_connection(row: _LocalModelConnectionDB) -> ModelConnection:
         is_default=bool(row.is_default),
         enabled=bool(row.enabled),
         validation_state=ModelValidationState(effective_validation_state),
+        runtime_model_name=runtime_model_name or None,
         owner_id=row.owner_id,
     )
 
@@ -577,6 +528,24 @@ def get_model_connection(connection_id: str) -> ModelConnection | None:
         return _row_to_model_connection(row) if row else None
 
 
+def get_default_model_connection() -> ModelConnection | None:
+    """Return the enabled connection marked default, or None."""
+    with get_sync_db_session() as session:
+        row = (
+            session.execute(
+                select(_LocalModelConnectionDB)
+                .where(
+                    _LocalModelConnectionDB.is_default.is_(True),
+                    _LocalModelConnectionDB.enabled.is_(True),
+                )
+                .order_by(_LocalModelConnectionDB.display_name)
+            )
+            .scalars()
+            .first()
+        )
+        return _row_to_model_connection(row) if row else None
+
+
 def create_model_connection(data: ModelConnection) -> ModelConnection:
     """Persist a new model connection; raw secrets are masked on reads."""
     _validate_context_window(data.context_window)
@@ -584,31 +553,22 @@ def create_model_connection(data: ModelConnection) -> ModelConnection:
         new_id = data.id if data.id else str(uuid4())
         source_type = _require_enum_value(data.source_type, field_name="source_type")
         connection_kind = _require_enum_value(data.connection_kind, field_name="connection_kind")
-        adapter_type = _resolve_adapter_type(connection_kind, data.adapter_type)
-        provider_config = _build_provider_config(
-            provider_config=data.provider_config,
-            provider_model_name=data.provider_model_name,
-            endpoint_base_url=data.endpoint_base_url,
-        )
+        provider_config = _normalize_provider_config(data.provider_config)
         canonical_model_id, model_definition = _validate_and_normalize_model_selection(
             connection_kind=connection_kind,
             canonical_model_id=data.canonical_model_id,
-            provider_config=provider_config,
         )
         credential_refs = _build_credential_refs(
             credential_refs=data.credential_refs,
-            secret_ref=data.secret_ref,
             row_id=new_id,
         )
         secret_values = _build_secret_values(
             credential_refs=data.credential_refs,
-            secret_ref=data.secret_ref,
         )
         secret_value, secret_values_json = _serialize_secret_values(secret_values)
         row = _LocalModelConnectionDB(
             id=new_id,
             source_type=source_type,
-            adapter_type=adapter_type,
             connection_kind=connection_kind,
             canonical_model_id=canonical_model_id,
             display_name=data.display_name,
@@ -658,36 +618,27 @@ def update_model_connection(connection_id: str, data: ModelConnection) -> ModelC
         )
         source_type = _require_enum_value(data.source_type, field_name="source_type")
         connection_kind = _require_enum_value(data.connection_kind, field_name="connection_kind")
-        adapter_type = _resolve_adapter_type(connection_kind, data.adapter_type)
         existing_config = _read_connection_config(row)
         existing_credential_refs = _read_credential_refs(row, existing_config)
         existing_secret_values = _read_secret_values(row)
-        provider_config = _build_provider_config(
-            provider_config=data.provider_config,
-            provider_model_name=data.provider_model_name,
-            endpoint_base_url=data.endpoint_base_url,
-        )
+        provider_config = _normalize_provider_config(data.provider_config)
         canonical_model_id, model_definition = _validate_and_normalize_model_selection(
             connection_kind=connection_kind,
             canonical_model_id=data.canonical_model_id,
-            provider_config=provider_config,
         )
         credential_refs = _build_credential_refs(
             credential_refs=data.credential_refs,
-            secret_ref=data.secret_ref,
             row_id=row.id,
             existing_credential_refs=existing_credential_refs,
             preserve_existing=preserve_existing_secret,
         )
         secret_values = _build_secret_values(
             credential_refs=data.credential_refs,
-            secret_ref=data.secret_ref,
             existing_secret_values=existing_secret_values,
             preserve_existing=preserve_existing_secret,
         )
         secret_value, secret_values_json = _serialize_secret_values(secret_values)
         row.source_type = source_type
-        row.adapter_type = adapter_type
         row.connection_kind = connection_kind
         row.canonical_model_id = canonical_model_id
         row.display_name = data.display_name

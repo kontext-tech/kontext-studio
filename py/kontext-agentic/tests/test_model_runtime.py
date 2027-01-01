@@ -9,14 +9,17 @@ from kontext.common.contracts import ResolvedModelConfig
 
 
 def test_default_binding_uses_the_configured_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    from kontext.llm import reset_model_resolution_hooks, resolve_default_model_selection
+
+    reset_model_resolution_hooks()
     monkeypatch.setenv("MODEL_PROVIDER", "openai")
 
-    binding = model_runtime.default_model_binding()
+    binding = resolve_default_model_selection()
 
     assert binding.selection_id is None
     assert binding.connection_kind == "openai"
     assert binding.source_type == "app_default"
-    assert binding.provider_model_name
+    assert binding.canonical_model_id == "openai/gpt-4o-mini"
 
 
 def test_build_model_runtime_resolves_credentials_for_a_persisted_selection(
@@ -26,10 +29,8 @@ def test_build_model_runtime_resolves_credentials_for_a_persisted_selection(
         selection_id="selection-1",
         canonical_model_id="openai/gpt-4.1-mini",
         source_type="user_managed",
-        adapter_type="openai_native",
         connection_kind="openai",
         display_name="Test",
-        provider_model_name="gpt-4.1-mini",
     )
     monkeypatch.setattr(
         model_runtime,

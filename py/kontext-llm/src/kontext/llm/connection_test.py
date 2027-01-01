@@ -58,7 +58,7 @@ class _ProbeRequest:
 
 
 def _resolve_endpoint(connection: ModelConnection, kind: str) -> str | None:
-    configured = connection.endpoint_base_url or (
+    configured = (
         connection.provider_config.endpoint_base_url if connection.provider_config else None
     )
     endpoint = configured or get_default_endpoint_base_url(kind)

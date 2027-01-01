@@ -1,6 +1,6 @@
 import uuid
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -63,30 +63,21 @@ def test_create_chat_session_resolves_model_without_project_allowlist(client):
                 is_deleted=False,
             )
         )
-        mock_resolved_model = Mock()
-        mock_resolved_model.model_dump.return_value = {
-            "selection_id": "allowed-model-1",
-            "canonical_model_id": "allowed-model-1",
-            "adapter_type": "openai_compatible",
-        }
-
         try:
-            with patch(
-                "kontext.agentic.chat.sessions.resolve_model_selection",
-                new=AsyncMock(return_value=mock_resolved_model),
-            ):
-                response = client.post(
-                    "/ai/chat/session",
-                    json={
-                        "sessionName": "Test Session",
-                        "modelSelectionId": "resolved-model",
-                        "projectId": project_id,
-                        "pythonExecutionApprovalMode": "always_ask",
-                    },
-                )
+            response = client.post(
+                "/ai/chat/session",
+                json={
+                    "sessionName": "Test Session",
+                    "modelSelectionId": "resolved-model",
+                    "projectId": project_id,
+                    "pythonExecutionApprovalMode": "always_ask",
+                },
+            )
 
-                assert response.status_code == 201
-
+            assert response.status_code == 201
+            create_args = mock_service_instance.create_session_async.await_args
+            assert create_args is not None
+            assert create_args.args[0].model_selection_id == "resolved-model"
         finally:
             app.dependency_overrides.clear()
 

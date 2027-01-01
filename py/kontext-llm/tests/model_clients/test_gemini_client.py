@@ -36,9 +36,7 @@ from .test_factory import make_binding
 def _gemini_binding():
     return make_binding(
         connection_kind="gemini",
-        adapter_type="gemini_native",
         canonical_model_id="gemini/gemini-2.5-flash",
-        provider_model_name="gemini-2.5-flash",
     )
 
 
@@ -153,9 +151,7 @@ def test_build_gemini_config_uses_curated_default_max_tokens() -> None:
 def test_build_gemini_config_returns_none_when_nothing_is_set() -> None:
     binding = make_binding(
         connection_kind="gemini",
-        adapter_type="gemini_native",
         canonical_model_id="gemini/custom-model",
-        provider_model_name="custom-model",
     )
     settings = resolve_client_settings(resolved_config=binding)
 
