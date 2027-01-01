@@ -4,12 +4,7 @@ import React, {
    useMemo,
    type ReactNode
 } from "react";
-import type {
-   CodeExecutionEngine,
-   DataCatalogBinding,
-   DataResolverBinding,
-   FileSystemBinding
-} from "../types/bindings";
+import type { CodeExecutionEngine, FileSystemBinding } from "../types/bindings";
 
 /**
  * Context value containing all services needed by notebook components
@@ -22,8 +17,6 @@ export interface NotebookServiceContextValue {
    persistCurrentNotebook?: () => Promise<NotebookPersistenceResult>;
    fileSystem?: FileSystemBinding;
    executionEngine?: CodeExecutionEngine;
-   dataCatalog?: DataCatalogBinding;
-   dataResolver?: DataResolverBinding;
 }
 
 export interface NotebookPersistenceResult {
@@ -65,8 +58,6 @@ interface NotebookServiceProviderProps {
    persistCurrentNotebook?: () => Promise<NotebookPersistenceResult>;
    fileSystem?: FileSystemBinding;
    executionEngine?: CodeExecutionEngine;
-   dataCatalog?: DataCatalogBinding;
-   dataResolver?: DataResolverBinding;
 }
 
 /**
@@ -92,9 +83,7 @@ export const NotebookServiceProvider: React.FC<
    onViewExecutionRun,
    persistCurrentNotebook,
    fileSystem,
-   executionEngine,
-   dataCatalog,
-   dataResolver
+   executionEngine
 }) => {
    const contextValue = useMemo(
       () => ({
@@ -104,9 +93,7 @@ export const NotebookServiceProvider: React.FC<
          onViewExecutionRun,
          persistCurrentNotebook,
          fileSystem,
-         executionEngine,
-         dataCatalog,
-         dataResolver
+         executionEngine
       }),
       [
          projectId,
@@ -115,9 +102,7 @@ export const NotebookServiceProvider: React.FC<
          onViewExecutionRun,
          persistCurrentNotebook,
          fileSystem,
-         executionEngine,
-         dataCatalog,
-         dataResolver
+         executionEngine
       ]
    );
 

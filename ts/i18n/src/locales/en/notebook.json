@@ -88,19 +88,14 @@
       "unknownBlockType": "Unknown block type: {{type}}"
    },
    "sidebar": {
-      "metadataTab": "Metadata",
       "metadataTitle": "Notebook Metadata",
       "metadataDescription": "Configure properties and details for this notebook",
       "description": "Description",
       "descriptionMax": "Description must not exceed 1000 characters",
       "descriptionPlaceholder": "Brief description of the notebook",
-      "keywords": "Keywords",
-      "keywordsMax": "Keywords must not exceed 128 characters",
-      "keywordsPlaceholder": "keyword1, keyword2, keyword3",
       "tags": "Tags",
       "tagsInvalid": "Tags can only contain letters, numbers, spaces, and dashes",
-      "tagsPlaceholder": "Add tags...",
-      "saveAsDraft": "Save as draft"
+      "tagsPlaceholder": "Add tags..."
    },
    "viewer": {
       "missingInfo": "Missing artifact or project information",

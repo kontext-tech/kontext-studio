@@ -128,18 +128,6 @@ export function useNotebookHostBindings(
                fileId,
                bindingProjectId || projectId,
                onProgress
-            ),
-         getPaginatedImageFiles: (
-            bindingProjectId?: string,
-            pageIndex = 0,
-            pageSize = 20,
-            search = ""
-         ) =>
-            fileService.getPaginatedImageFiles(
-               bindingProjectId || projectId,
-               pageIndex,
-               pageSize,
-               search
             )
       }),
       [fileService, projectId]

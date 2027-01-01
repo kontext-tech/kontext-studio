@@ -24,8 +24,7 @@ export function invalidateNotebookDataCache(dataId?: string) {
 }
 
 /**
- * Resolves notebook data from either notebook-managed resources or
- * externally referenced sources exposed by the host app.
+ * Resolves notebook data through the host file system binding.
  * Uses a lightweight module-level cache since react-query was removed.
  */
 export function useNotebookDataReference(dataRef?: DataRef): {
@@ -33,7 +32,7 @@ export function useNotebookDataReference(dataRef?: DataRef): {
    isLoading: boolean;
    error: Error | null;
 } {
-   const { fileSystem, projectId, dataResolver } = useNotebookServices();
+   const { fileSystem, projectId } = useNotebookServices();
 
    // Memoize stringified dataRef to prevent unnecessary useEffect triggers
    const serializedRef = useMemo(
@@ -66,14 +65,6 @@ export function useNotebookDataReference(dataRef?: DataRef): {
                dataRef.dataId,
                projectId
             );
-
-            if (res.succeed && res.data) {
-               return res.data;
-            }
-         }
-
-         if (dataResolver?.resolveData) {
-            const res = await dataResolver.resolveData(dataRef, projectId);
 
             if (res.succeed && res.data) {
                return res.data;
@@ -161,7 +152,7 @@ export function useNotebookDataReference(dataRef?: DataRef): {
          isMounted = false;
          listeners.delete(listener);
       };
-   }, [serializedRef, projectId, fileSystem, dataResolver, cacheKey, dataRef]);
+   }, [serializedRef, projectId, fileSystem, cacheKey, dataRef]);
 
    return state;
 }

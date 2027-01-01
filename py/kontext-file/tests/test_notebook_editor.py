@@ -111,12 +111,6 @@ class TestMetadataManagement:
         assert editor.notebook.metadata.description == "Updated description"
         assert editor.notebook.metadata.tags == ["test"]
 
-    def test_get_metadata(self, editor):
-        """Test getting metadata."""
-        assert editor.get_metadata() is None
-        editor.update_metadata(description="Test")
-        assert editor.get_metadata().description == "Test"
-
 
 class TestBlockManagement:
     """Test block management functionality."""

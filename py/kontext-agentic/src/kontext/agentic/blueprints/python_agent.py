@@ -63,7 +63,7 @@ async def build_python_spec(
     scope = ToolkitScope.from_context(context)
     catalog_tool = CatalogTools(scope=scope)
     sql_tool = SqlTools(scope=scope) if include_sql_tools else None
-    python_tool = PythonTools(scope=scope, include_notebook_execution=False)
+    python_tool = PythonTools(scope=scope)
 
     can_search_catalog = runtime_provider.get_catalog_index_service() is not None
     discovery_line = catalog_discovery_line(has_catalog_search=can_search_catalog)

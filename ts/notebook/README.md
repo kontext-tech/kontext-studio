@@ -42,7 +42,6 @@ const instanceId = "example-notebook";
 
 useNotebookStore.getState().createInstance(instanceId, {
    document,
-   isDarkMode: false,
    readonly: false
 });
 

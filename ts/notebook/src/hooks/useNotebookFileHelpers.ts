@@ -18,7 +18,6 @@ export interface UseNotebookFileHelpersReturn {
    loadNotebook: (
       fileId: string,
       options?: {
-         artifactContent?: string | NotebookDocument;
          fallbackTitle?: string;
          createEmptyOnParseError?: boolean;
       }
@@ -67,7 +66,6 @@ export const useNotebookFileHelpers = (
       async (
          fileId: string,
          options?: {
-            artifactContent?: string | NotebookDocument;
             fallbackTitle?: string;
             createEmptyOnParseError?: boolean;
          }
@@ -75,7 +73,6 @@ export const useNotebookFileHelpers = (
          const { document, file, error } = await loadJsonFile<NotebookDocument>(
             fileId,
             {
-               artifactContent: options?.artifactContent,
                createFallbackDocument: options?.createEmptyOnParseError
                   ? ({ file: loadedFile }) => ({
                        title:

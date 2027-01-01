@@ -7,7 +7,6 @@ import pytest
 from pydantic import ValidationError
 
 from kontext.common.notebook_aliases import (
-    collect_existing_aliases,
     next_auto_alias,
     normalize_sql_aliases,
 )
@@ -133,12 +132,3 @@ def test_duplicate_sql_block_rejected_by_contract_pattern() -> None:
     # model, so invalid slugs can never enter a validated document.
     with pytest.raises(ValidationError):
         _sql_block(alias="9bad-name")
-
-
-def test_collect_existing_aliases_ignores_unset() -> None:
-    notebook = _notebook(
-        _sql_block(alias="df_1"),
-        _sql_block(code="SELECT 1"),
-    )
-
-    assert collect_existing_aliases(notebook) == {"df_1"}

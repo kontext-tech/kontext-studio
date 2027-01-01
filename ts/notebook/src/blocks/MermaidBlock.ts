@@ -6,8 +6,6 @@ import { MermaidBlockComponent } from "@notebook/components/mermaid";
 import React from "react";
 import { BaseReactBlock, type BaseBlockConfig } from "./BaseReactBlock";
 
-export const KONTEXT_MERMAID_BLOCK_LANGUAGE = "kontext-mermaid-block";
-
 /**
  * Mermaid block for rendering Mermaid diagrams.
  */

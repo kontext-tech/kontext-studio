@@ -88,19 +88,14 @@
       "unknownBlockType": "未知块类型：{{type}}"
    },
    "sidebar": {
-      "metadataTab": "元数据",
       "metadataTitle": "笔记本元数据",
       "metadataDescription": "配置此笔记本的属性和详细信息",
       "description": "描述",
       "descriptionMax": "描述不能超过 1000 个字符",
       "descriptionPlaceholder": "笔记本的简要描述",
-      "keywords": "关键词",
-      "keywordsMax": "关键词不能超过 128 个字符",
-      "keywordsPlaceholder": "关键词1, 关键词2, 关键词3",
       "tags": "标签",
       "tagsInvalid": "标签只能包含字母、数字、空格和短横线",
-      "tagsPlaceholder": "添加标签…",
-      "saveAsDraft": "保存为草稿"
+      "tagsPlaceholder": "添加标签…"
    },
    "viewer": {
       "missingInfo": "缺少产物或项目信息",

@@ -1,9 +1,4 @@
-import type {
-   CodeExecutionOutput,
-   DataRef,
-   DataTable,
-   DataTableSummary
-} from "@kontext-tech/schema";
+import type { CodeExecutionOutput, DataTable } from "@kontext-tech/schema";
 
 interface BindingError {
    messages: string[];
@@ -71,39 +66,4 @@ export interface FileSystemBinding {
       projectId?: string,
       onProgress?: (progress: number) => void
    ): Promise<BindingResult<{ blob: Blob; filename?: string }>>;
-   getPaginatedImageFiles?(
-      projectId?: string,
-      pageIndex?: number,
-      pageSize?: number,
-      search?: string
-   ): Promise<BindingResult<{ items: unknown[]; totalCount: number }>>;
-}
-
-export interface DataCatalogBinding {
-   getSchemas(): Promise<unknown[]>;
-   getEnvironments?(): Promise<unknown[]>;
-}
-
-export interface DataResolverBinding {
-   listDataRefs?(
-      projectId?: string,
-      search?: string
-   ): Promise<
-      BindingResult<
-         Array<{
-            ref: DataRef;
-            title: string;
-            description?: string;
-            summary?: DataTableSummary;
-         }>
-      >
-   >;
-   resolveData(
-      ref: DataRef,
-      projectId?: string
-   ): Promise<BindingResult<DataTable>>;
-   getDataSummary?(
-      ref: DataRef,
-      projectId?: string
-   ): Promise<BindingResult<DataTableSummary>>;
 }

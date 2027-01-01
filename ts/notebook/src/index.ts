@@ -35,8 +35,6 @@ export type {
    CellExecutionResult,
    CodeExecutionResult,
    CodeExecutionEngine,
-   DataCatalogBinding,
-   DataResolverBinding,
    FileSystemBinding
 } from "./types/bindings";
 export * from "./types/notebook";

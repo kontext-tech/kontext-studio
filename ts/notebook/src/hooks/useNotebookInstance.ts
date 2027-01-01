@@ -26,7 +26,6 @@ export function useNotebookInstance({
       if (!existing) {
          store.createInstance(instanceId, {
             document: notebook,
-            isDarkMode: false,
             readonly
          });
          return;

@@ -260,17 +260,12 @@ const NotebookDetailPageContent = ({
                   <NotebookEditor
                      instanceId={instanceId}
                      onSave={handleSave}
-                     readonly={false}
-                     previewMode={false}
-                     enableSqlBlock
-                     enableChartBlock
                      saveButtonText={
                         isSaving
                            ? t("notebookDetail.saving")
                            : t("notebookDetail.save")
                      }
                      maxHeight="100%"
-                     showHeader={true}
                      projectId={currentProject.id}
                      errorHandler={apiErrorHandler}
                   />

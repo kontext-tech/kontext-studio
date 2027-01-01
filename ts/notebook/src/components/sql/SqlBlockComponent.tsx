@@ -1,3 +1,4 @@
+import { useTheme } from "@kontext-tech/theme";
 import {
    CodeOutlined,
    DatabaseOutlined,
@@ -29,7 +30,6 @@ import {
    invalidateNotebookDataCache,
    useNotebookInlineData
 } from "../../hooks/useInlineData";
-import { useTheme } from "../../hooks/useTheme";
 import { resolveNotebookExecutionId } from "../../utils/notebookExecution";
 import { BlockSummaryCard } from "../BlockSummaryCard";
 import ExecutionRunLink from "../ExecutionRunLink";
@@ -84,7 +84,7 @@ export const SqlBlockComponent = React.forwardRef<
    const { locale } = useLocale();
    const instanceId = config.instanceId;
    const { token } = theme.useToken();
-   const { isDarkMode } = useTheme(instanceId);
+   const { isDarkMode } = useTheme();
    const { execute: executeCell } = useExecuteCell("sql");
 
    // Get project context from notebook services

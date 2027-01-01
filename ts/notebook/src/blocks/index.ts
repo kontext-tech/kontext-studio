@@ -10,5 +10,5 @@ export { CustomTable } from "./CustomTable";
 
 // Export React-based blocks
 export { ChartBlock } from "./ChartBlock";
-export { KONTEXT_MERMAID_BLOCK_LANGUAGE, MermaidBlock } from "./MermaidBlock";
+export { MermaidBlock } from "./MermaidBlock";
 export { SqlBlock } from "./SqlBlock";
