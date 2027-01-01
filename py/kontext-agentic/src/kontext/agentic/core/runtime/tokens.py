@@ -16,7 +16,13 @@ from kontext.common.contracts import (
 
 CHARS_PER_TOKEN = 3
 MIN_TRUNCATION_ESTIMATE = 512
-SILENT_TRUNCATION_RATIO = 0.5
+# The local estimate deliberately over-counts and can exceed real tokenizers by
+# ~2x on schema-heavy prompts, so a shortfall alone is only suspicious when it
+# is severe. A prompt at the effective window with a larger estimate is also
+# truncation evidence, but only when the window is known.
+TRUNCATION_SHORTFALL_RATIO = 1 / 3
+TRUNCATION_WINDOW_RATIO = 0.9
+TRUNCATION_WINDOW_MARGIN = 1.25
 
 
 def estimate_tokens(text: str) -> int:
@@ -60,25 +66,37 @@ def estimate_request_tokens(request: ModelRequest) -> int:
 
 
 def is_silently_truncated(
-    *, estimated_prompt_tokens: int, reported_input_tokens: int | None
+    *,
+    estimated_prompt_tokens: int,
+    reported_input_tokens: int | None,
+    context_window: int | None = None,
 ) -> bool:
-    """True when the provider reports far fewer prompt tokens than we sent.
+    """Detect a provider that clipped the prompt instead of raising an error.
 
-    Local servers such as LM Studio and Ollama clip the prompt to their loaded
-    context size instead of raising an overflow error; a materially smaller
-    prompt token count is the only signal that truncation occurred.
+    Local servers such as LM Studio and Ollama clip to their loaded context
+    size. Because the local estimate is intentionally conservative and can be
+    more than 2x a dense tokenizer's count, weak shortfalls are ignored. We
+    flag either a severe shortfall relative to the estimate, or a reported
+    prompt sitting at the known effective window while the estimate is larger.
     """
     if not reported_input_tokens or reported_input_tokens <= 0:
         return False
     if estimated_prompt_tokens < MIN_TRUNCATION_ESTIMATE:
         return False
-    return reported_input_tokens < estimated_prompt_tokens * SILENT_TRUNCATION_RATIO
+    if context_window and context_window > 0:
+        near_window = reported_input_tokens >= context_window * TRUNCATION_WINDOW_RATIO
+        estimate_larger = estimated_prompt_tokens > reported_input_tokens * TRUNCATION_WINDOW_MARGIN
+        if near_window and estimate_larger:
+            return True
+    return reported_input_tokens < estimated_prompt_tokens * TRUNCATION_SHORTFALL_RATIO
 
 
 __all__ = [
     "CHARS_PER_TOKEN",
     "MIN_TRUNCATION_ESTIMATE",
-    "SILENT_TRUNCATION_RATIO",
+    "TRUNCATION_SHORTFALL_RATIO",
+    "TRUNCATION_WINDOW_MARGIN",
+    "TRUNCATION_WINDOW_RATIO",
     "estimate_request_tokens",
     "estimate_tokens",
     "is_silently_truncated",

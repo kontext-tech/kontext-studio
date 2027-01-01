@@ -460,6 +460,7 @@ class Conversation:
             if model_usage is not None and is_silently_truncated(
                 estimated_prompt_tokens=estimated_prompt_tokens,
                 reported_input_tokens=model_usage.input_tokens,
+                context_window=self.context.context_window,
             ):
                 if (
                     not retried_overflow

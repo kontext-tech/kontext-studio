@@ -201,9 +201,10 @@ keeping `retain_turns` verbatim and summarizing older turns with a one-shot mode
 call. Occupancy is the larger of provider-reported context tokens and a local
 char-based estimate of the full request (system prompt, messages, tool schemas),
 so compaction still fires when a local provider reports no usage. Prompt
-overflow failures and detected silent truncation (provider prompt tokens well
-below the local estimate) fold and retry once when `recover_on_overflow` is
-enabled; unrecoverable truncation fails with an explicit error instead of
+overflow failures and detected silent truncation (provider prompt tokens near
+the known effective window with a larger local estimate, or a severe shortfall
+from the conservative estimate) fold and retry once when `recover_on_overflow`
+is enabled; unrecoverable truncation fails with an explicit error instead of
 looping. When compaction is disabled, `AgentConfig.summary` enables rolling
 summaries. Stored messages are never mutated.
 

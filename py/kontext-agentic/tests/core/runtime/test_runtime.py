@@ -1242,3 +1242,21 @@ async def test_error_run_persists_usage_snapshot() -> None:
         "context_tokens": 150,
     }
     assert state["messages"][-1]["role"] == "tool"
+
+
+async def test_moderate_estimate_overcount_does_not_mark_truncation() -> None:
+    scenario = _leaf_scenario(
+        (
+            ModelStep(
+                final_text="ok",
+                usage=ModelUsage(input_tokens=690, output_tokens=20, total_tokens=710),
+            ),
+        ),
+        session_id="overcount-session",
+    )
+    runtime = build_runtime(scenario, context_window=20000)
+
+    events = await _events(runtime, scenario, message="first " + "alpha " * 700)
+
+    assert events[-1].event_type is RunEvent.RUNCOMPLETED
+    assert events[-1].content == "ok"
