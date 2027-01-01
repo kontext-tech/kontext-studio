@@ -34,6 +34,7 @@ def _build_resolved_config(
     endpoint_base_url: str | None,
     secret_ref: str | None,
     reasoning_effort: ModelReasoningEffort | None,
+    context_window: int | None,
     model_meta: FoundationModel | None,
 ) -> ResolvedModelConfig:
     resolved_provider_model_name = (
@@ -67,6 +68,7 @@ def _build_resolved_config(
         location=provider_config.location if provider_config else None,
         api_version=provider_config.api_version if provider_config else None,
         reasoning_effort=reasoning_effort,
+        context_window=context_window,
     )
 
 
@@ -108,6 +110,7 @@ async def resolve_model_selection(
         endpoint_base_url=connection.endpoint_base_url,
         secret_ref=connection.secret_ref,
         reasoning_effort=connection.reasoning_effort,
+        context_window=connection.context_window,
         model_meta=model_meta,
     )
 

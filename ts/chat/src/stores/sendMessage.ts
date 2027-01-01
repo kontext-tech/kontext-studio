@@ -39,6 +39,22 @@ export type SendMessage = (
    }
 ) => Promise<void>;
 
+/** Close any in-flight tool calls so the UI stops showing a working spinner. */
+function failStartedToolCalls(
+   segments: ChatMessage["segments"],
+   errorMessage: string
+): ChatMessage["segments"] {
+   return segments.map((segment) =>
+      isToolCallSegment(segment) && segment.status === "started"
+         ? {
+              ...segment,
+              status: "error" as const,
+              toolCallError: segment.toolCallError ?? errorMessage
+           }
+         : segment
+   );
+}
+
 /** Append an error segment to the assistant message and mark the turn failed. */
 function markAiMessageError(
    state: ChatSessionState,
@@ -48,9 +64,10 @@ function markAiMessageError(
    const currentMessage = state.messages.find(
       (message) => message.id === aiMessageId
    );
-   const segments = currentMessage
-      ? [...currentMessage.segments, createErrorSegment(errorMessage)]
-      : [createErrorSegment(errorMessage)];
+   const baseSegments = currentMessage
+      ? failStartedToolCalls(currentMessage.segments, errorMessage)
+      : [];
+   const segments = [...baseSegments, createErrorSegment(errorMessage)];
    state.updateMessage(aiMessageId, {
       segments,
       status: "error",
@@ -352,23 +369,27 @@ export function createSendMessage(ctx: StoreContext): SendMessage {
             console.error("AI streaming error:", errorMessage);
 
             const currentMessage = getAiMessage();
-            if (!currentMessage) return;
-
             const parentId =
                delegationStack.length > 0
                   ? delegationStack[delegationStack.length - 1]
                   : undefined;
 
-            const segments = [...currentMessage.segments];
-            segments.push(
-               createErrorSegment(errorMessage, undefined, parentId)
-            );
-
-            state.updateMessage(aiMessageId, {
-               segments,
-               status: "error",
-               error: errorMessage
-            });
+            if (currentMessage) {
+               const baseSegments = failStartedToolCalls(
+                  currentMessage.segments,
+                  errorMessage
+               );
+               const segments = [
+                  ...baseSegments,
+                  createErrorSegment(errorMessage, undefined, parentId)
+               ];
+               state.updateMessage(aiMessageId, {
+                  segments,
+                  status: "error",
+                  error: errorMessage
+               });
+            }
+            delegationStack.length = 0;
             state.setLoading(false);
          };
 

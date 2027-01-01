@@ -50,6 +50,13 @@ class ModelConnection(SchemaModel):
     secret_ref: Annotated[str | None, Field(alias="secretRef", max_length=512)] = None
     secret_configured: Annotated[bool, Field(alias="secretConfigured")] = False
     reasoning_effort: Annotated[ModelReasoningEffort | None, Field(alias="reasoningEffort")] = None
+    context_window: Annotated[
+        int | None,
+        Field(
+            alias="contextWindow",
+            description="User-provided context window override in tokens; the model catalog value applies when empty",
+        ),
+    ] = None
     is_default: Annotated[bool, Field(alias="isDefault")] = False
     enabled: bool = True
     validation_state: Annotated[ModelValidationState, Field(alias="validationState")] = "unknown"

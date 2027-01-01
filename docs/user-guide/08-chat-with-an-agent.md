@@ -102,9 +102,12 @@ instead of a percentage.
 
 When a conversation nears the context limit, the agent replaces older turns
 with a summary while keeping recent turns verbatim. This affects only what is
-sent to the model; the stored conversation and tool calls stay intact. If the
-context window is unknown, the agent compacts and retries when the provider
-rejects an oversized request.
+sent to the model; the stored conversation and tool calls stay intact. For
+local providers, set **Context window** on the model provider to the context
+length the server actually loads the model with (for example LM Studio Context
+Length or Ollama `num_ctx`); an empty field uses the model catalog value. If
+the provider rejects an oversized request, the agent compacts and retries once.
+Repeated identical tool calls are warned and then stopped by the loop guard.
 
 ## Artifacts
 

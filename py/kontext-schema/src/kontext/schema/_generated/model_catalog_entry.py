@@ -51,7 +51,7 @@ class ModelCatalogEntry(SchemaModel):
         int | None,
         Field(
             alias="contextWindow",
-            description="Maximum input tokens the model's context window holds",
+            description="Effective context window in tokens for this model selection",
         ),
     ] = None
     availability: ModelAvailability = "available"

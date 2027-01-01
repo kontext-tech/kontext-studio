@@ -42,6 +42,12 @@ from .title import apply_generated_session_title
 logger = logging.getLogger(__name__)
 
 
+def _usage_scope_key(data: RunUsageEventData) -> str:
+    if data.parent_run_id:
+        return f"member:{data.parent_run_id}:{data.agent_id or data.agent_name or ''}"
+    return "root"
+
+
 async def stream_agent_response(
     agent: AgentRuntime,
     message: str,
@@ -65,15 +71,10 @@ async def stream_agent_response(
         except Exception as exc:
             logger.warning("Failed to load initial artifact state for chat stream: %s", exc)
 
-    turn_usage_inbound = 0
-    turn_usage_outbound = 0
-    turn_usage_cache_read = 0
-    root_turn_usage_inbound = 0
-    root_turn_usage_outbound = 0
-    root_turn_cache_read = 0
-    root_context_tokens: int | None = None
-    saw_turn_usage = False
-    saw_root_usage = False
+    call_usage: dict[str, list[int]] = {}
+    completed_usage: dict[str, list[int]] = {}
+    root_call_context_tokens: int | None = None
+    root_completed_context_tokens: int | None = None
     saw_pause = False
     saw_error = False
     assistant_text_parts: list[str] = []
@@ -94,25 +95,26 @@ async def stream_agent_response(
             elif event.event_type == RunEvent.RUNERROR:
                 saw_error = True
 
-            if event.event_type == RunEvent.RUNCOMPLETED:
+            if event.event_type in (RunEvent.RUNUSAGE, RunEvent.RUNCOMPLETED):
                 event_data = getattr(event, "event_data", None)
                 event_root = getattr(event_data, "root", None)
                 if isinstance(event_root, RunUsageEventData) and event_root.usage:
                     usage = event_root.usage
-                    saw_turn_usage = True
-                    turn_usage_inbound += usage.input_tokens or 0
-                    turn_usage_outbound += usage.output_tokens or 0
-                    turn_usage_cache_read += usage.cache_read_tokens or 0
-                    # Delegated members report their own completion events and
-                    # separate contexts; only the coordinator's root run owns
-                    # the session's last-turn and context-window figures.
-                    if not event_root.parent_run_id:
-                        saw_root_usage = True
-                        root_turn_usage_inbound += usage.input_tokens or 0
-                        root_turn_usage_outbound += usage.output_tokens or 0
-                        root_turn_cache_read += usage.cache_read_tokens or 0
-                        if usage.context_tokens is not None:
-                            root_context_tokens = usage.context_tokens
+                    key = _usage_scope_key(event_root)
+                    bucket = (
+                        call_usage if event.event_type == RunEvent.RUNUSAGE else completed_usage
+                    ).setdefault(key, [0, 0, 0])
+                    bucket[0] += usage.input_tokens or 0
+                    bucket[1] += usage.output_tokens or 0
+                    bucket[2] += usage.cache_read_tokens or 0
+                    if key == "root":
+                        if event.event_type == RunEvent.RUNUSAGE:
+                            if usage.input_tokens or usage.output_tokens:
+                                root_call_context_tokens = (usage.input_tokens or 0) + (
+                                    usage.output_tokens or 0
+                                )
+                        elif usage.context_tokens is not None:
+                            root_completed_context_tokens = usage.context_tokens
 
             yield (
                 event.model_dump_json(by_alias=True, exclude_none=True, ensure_ascii=True) + "\n"
@@ -198,23 +200,61 @@ async def stream_agent_response(
     title_outbound = title_usage.output_tokens if title_usage else 0
     title_cache_read = (title_usage.cache_read_tokens or 0) if title_usage else 0
 
-    if session_id and project_id and (saw_turn_usage or title_usage is not None):
+    scope_keys = set(call_usage) | set(completed_usage)
+    if session_id and project_id and (scope_keys or title_usage is not None):
+        total_inbound = 0
+        total_outbound = 0
+        total_cache_read = 0
+        for key in scope_keys:
+            calls = call_usage.get(key)
+            completed = completed_usage.get(key)
+            if completed is None:
+                inbound, outbound, cache_read = calls or [0, 0, 0]
+            elif calls is None:
+                inbound, outbound, cache_read = completed
+            else:
+                inbound, outbound, cache_read = (
+                    max(calls[0], completed[0]),
+                    max(calls[1], completed[1]),
+                    max(calls[2], completed[2]),
+                )
+            total_inbound += inbound
+            total_outbound += outbound
+            total_cache_read += cache_read
+        if "root" in completed_usage:
+            root_inbound: int | None
+            root_outbound: int | None
+            root_cache: int | None
+            root_inbound, root_outbound, root_cache = completed_usage["root"]
+            context_tokens: int | None = (
+                root_completed_context_tokens
+                if root_completed_context_tokens is not None
+                else root_call_context_tokens
+            )
+        elif "root" in call_usage:
+            root_inbound, root_outbound, root_cache = call_usage["root"]
+            context_tokens = root_call_context_tokens
+        else:
+            root_inbound = None
+            root_outbound = None
+            root_cache = None
+            context_tokens = None
         try:
             await record_session_token_usage(
                 token_delta=(
-                    turn_usage_inbound + title_inbound,
-                    turn_usage_outbound + title_outbound,
+                    total_inbound + title_inbound,
+                    total_outbound + title_outbound,
                 ),
                 session_id=session_id,
                 project_id=project_id,
                 run_id=run_id,
                 chat_session_service=chat_session_service,
                 token_usage_service=token_usage_service,
-                last_turn_tokens_inbound=(root_turn_usage_inbound if saw_root_usage else None),
-                last_turn_tokens_outbound=(root_turn_usage_outbound if saw_root_usage else None),
-                last_turn_cache_read_tokens=(root_turn_cache_read if saw_root_usage else None),
-                cache_read_delta=turn_usage_cache_read + title_cache_read,
-                context_tokens=root_context_tokens,
+                last_turn_tokens_inbound=root_inbound,
+                last_turn_tokens_outbound=root_outbound,
+                last_turn_cache_read_tokens=root_cache,
+                cache_read_delta=total_cache_read + title_cache_read,
+                context_tokens=context_tokens,
                 logger_=logger,
             )
         except Exception as exc:

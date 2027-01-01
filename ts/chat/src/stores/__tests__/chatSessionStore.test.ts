@@ -730,3 +730,119 @@ describe("chatSessionStore inline Python approval", () => {
       await expect(decision).resolves.toEqual({ approved: false });
    });
 });
+
+describe("chatSessionStore error cleanup", () => {
+   const makeStore = () => {
+      const store = createChatSessionStore();
+      store.setState({
+         projectId: "project-1",
+         chatSession: {
+            id: "session-1",
+            projectId: "project-1",
+            sessionName: "Session",
+            ownerId: null,
+            dateCreated: "2026-05-08T00:00:00Z",
+            pythonExecutionApprovalMode: "always_ask",
+            isDeleted: false
+         }
+      });
+      return store;
+   };
+
+   it("closes started tool calls and clears loading on run_error", async () => {
+      const store = makeStore();
+      const chatService: Partial<ChatSessionService> = {
+         chatStream: async (_projectId, _sessionId, _message, options) => {
+            await options.onEvent?.({
+               eventType: "tool_call_started",
+               eventData: {
+                  tool: {
+                     toolCallId: "delegation-1",
+                     toolName: "delegate_task_to_member",
+                     toolArgs: { member_id: "notebook" }
+                  }
+               }
+            });
+            await options.onEvent?.({
+               eventType: "tool_call_started",
+               eventData: {
+                  tool: {
+                     toolCallId: "nested-1",
+                     toolName: "create_notebook",
+                     toolArgs: { title: "Pipeline" }
+                  }
+               }
+            });
+            await options.onEvent?.({
+               eventType: "run_error",
+               errorDetails: "Engine protocol error"
+            });
+            options.onComplete?.();
+            return { succeed: true, data: undefined };
+         }
+      };
+      store.getState().setChatService(chatService as ChatSessionService);
+
+      await store.getState().sendMessage("hello");
+
+      const state = store.getState();
+      expect(state.isLoading).toBe(false);
+      const assistant = state.messages.find(
+         (message) => message.type === "assistant"
+      );
+      expect(assistant?.status).toBe("error");
+      const toolSegments = (assistant?.segments ?? []).filter(
+         (segment) => segment.segmentType === "tool_call"
+      );
+      expect(toolSegments).toHaveLength(2);
+      expect(
+         toolSegments.every(
+            (segment) =>
+               "status" in segment &&
+               segment.status === "error" &&
+               "toolCallError" in segment &&
+               segment.toolCallError === "Engine protocol error"
+         )
+      ).toBe(true);
+      expect(
+         assistant?.segments.some((segment) => segment.segmentType === "error")
+      ).toBe(true);
+   });
+
+   it("closes started tool calls when the stream fails", async () => {
+      const store = makeStore();
+      const chatService: Partial<ChatSessionService> = {
+         chatStream: async (_projectId, _sessionId, _message, options) => {
+            await options.onEvent?.({
+               eventType: "tool_call_started",
+               eventData: {
+                  tool: {
+                     toolCallId: "tool-1",
+                     toolName: "delegate_task_to_member",
+                     toolArgs: {}
+                  }
+               }
+            });
+            options.onError?.(new Error("stream failed"));
+            return { succeed: true, data: undefined };
+         }
+      };
+      store.getState().setChatService(chatService as ChatSessionService);
+
+      await store.getState().sendMessage("hello");
+
+      const state = store.getState();
+      expect(state.isLoading).toBe(false);
+      const assistant = state.messages.find(
+         (message) => message.type === "assistant"
+      );
+      expect(assistant?.status).toBe("error");
+      const toolSegment = assistant?.segments.find(
+         (segment) => segment.segmentType === "tool_call"
+      );
+      expect(toolSegment).toMatchObject({
+         status: "error",
+         toolCallError: "stream failed"
+      });
+   });
+});

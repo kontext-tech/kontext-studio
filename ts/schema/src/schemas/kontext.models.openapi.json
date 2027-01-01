@@ -1504,6 +1504,11 @@
        }
       ]
      },
+     "contextWindow": {
+      "description": "User-provided context window override in tokens; the model catalog value applies when empty",
+      "nullable": true,
+      "type": "integer"
+     },
      "isDefault": {
       "default": false,
       "type": "boolean"
@@ -1626,7 +1631,7 @@
       "type": "boolean"
      },
      "contextWindow": {
-      "description": "Maximum input tokens the model's context window holds",
+      "description": "Effective context window in tokens for this model selection",
       "nullable": true,
       "type": "integer"
      },

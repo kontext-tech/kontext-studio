@@ -57,7 +57,9 @@ def _build_catalog_entries() -> list[ModelCatalogEntry]:
 
         model_meta = foundation_model_by_id.get(connection.canonical_model_id)
         reasoning_supported = bool(model_meta.reasoning_supported) if model_meta else False
-        context_window = model_meta.context_window if model_meta else None
+        context_window = connection.context_window or (
+            model_meta.context_window if model_meta else None
+        )
 
         provider_model_name = connection.provider_model_name
         if provider_model_name is None and model_meta is not None:
