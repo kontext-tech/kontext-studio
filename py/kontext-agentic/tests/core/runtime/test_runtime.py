@@ -1118,6 +1118,13 @@ async def test_delegated_member_error_keeps_partial_trace() -> None:
     assert len(state["traces"]) == 1
     trace = next(iter(state["traces"].values()))
     assert "conf_member_discover" in json.dumps(trace)
+    delegation_completion = [
+        call
+        for call in completed_tool_calls(events)
+        if call.tool_call_error and "member failed" in call.tool_call_error
+    ]
+    assert delegation_completion
+    assert state["messages"][-1]["role"] == "tool"
 
 
 async def test_local_estimate_triggers_proactive_compaction_without_provider_usage() -> None:

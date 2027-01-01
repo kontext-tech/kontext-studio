@@ -696,9 +696,36 @@ class Conversation:
     ) -> AsyncIterator[SimpleRunEvent]:
         self._store_member_trace(member, member_conv, delegation_call_id)
         if member_conv.status == "error":
+            error_message = member_conv.error_message or "Delegated member run failed."
             self.status = "error"
-            self.error_message = member_conv.error_message or "Delegated member run failed."
+            self.error_message = error_message
+            self.messages.append(
+                state_message_from_parts(
+                    "tool",
+                    (
+                        ToolResultPart(
+                            tool_call_id=delegation_call_id,
+                            tool_name=DELEGATE_TASK_TO_MEMBER_TOOL_NAME,
+                            content=_error_tool_result_content(error_message),
+                            is_error=True,
+                        ),
+                    ),
+                )
+            )
+            if self.state is not None:
+                self.state.pause = None
             await self._checkpoint()
+            if self.emit_tool_call_events and events.should_emit_tool_name(
+                DELEGATE_TASK_TO_MEMBER_TOOL_NAME
+            ):
+                wire_tool = events.tool_call_for_wire(
+                    tool_parser=self.tool_parser,
+                    tool_name=DELEGATE_TASK_TO_MEMBER_TOOL_NAME,
+                    tool_args=call_arguments,
+                    tool_call_id=delegation_call_id,
+                    tool_call_error=error_message,
+                )
+                yield events.tool_call_completed_event(wire_tool, error_details=error_message)
             return
         result_text = member_conv.final_text or "Member completed the task."
         self.messages.append(
