@@ -1,7 +1,4 @@
-import type {
-   NotebookDocument,
-   NotebookMetadata
-} from "@notebook/types/notebook";
+import type { NotebookDocument, NotebookMetadata } from "@kontext-tech/schema";
 
 type PersistedBlockSnapshot = {
    type: string;

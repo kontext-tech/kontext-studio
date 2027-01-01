@@ -25,32 +25,23 @@ from kontext.schema import (
     HeaderBlock,
     HeaderBlockData,
     ImageBlockData,
-    ListBlock,
     ListBlockData,
-    ListBlockMeta,
-    ListItem,
-    ListItemMeta,
-    ListStyle,
     MermaidBlock,
     MermaidBlockData,
     NotebookBlock,
-    NotebookBlockBatchResult,
     NotebookBlockResult,
     NotebookBlockType,
     NotebookMultiBlockResult,
     ParagraphBlock,
     ParagraphBlockData,
     ProjectModel,
-    QuoteAlignment,
-    QuoteBlock,
     QuoteBlockData,
     SqlBlockData,
-    TableBlock,
     TableBlockData,
 )
 
 from .kontext_toolkit import ToolkitScope
-from .markdown_parser import markdown_to_html, parse_markdown, validate_header_level
+from .markdown_parser import parse_markdown, validate_header_level
 from .notebook._charts import NotebookChartsMixin
 from .notebook._core import NotebookCoreMixin
 from .notebook._inspection import (
@@ -132,7 +123,6 @@ class NotebookTools(
         # Collect all tool methods (those decorated with @reads_artifact, @creates_artifact, etc.)
         tools = [
             self.get_notebook,
-            self.get_notebooks,
             self.create_notebook,
             self.update_notebook,
             self.list_notebooks,
@@ -140,18 +130,12 @@ class NotebookTools(
             self.add_data_table,
             self.add_paragraph,
             self.add_mermaid_diagram,
-            self.add_list,
-            self.add_quote,
-            self.add_table,
             self.add_header,
-            self.add_summary,
             self.edit_block,
             self.delete_block,
-            self.delete_blocks,
             self.get_notebook_outline,
             self.inspect_notebook_python_state,
             self.get_block,
-            self.get_blocks,
         ]
         if allow_python_blocks:
             tools.extend([self.add_python, self.edit_python_code])
@@ -292,10 +276,9 @@ class NotebookTools(
     ) -> str:
         """Add paragraph(s) to notebook. Supports Markdown.
 
-        Markdown (headings, lists, quotes) expands into multiple blocks. Omit
-        ``position`` to append in call order; explicit positions refer to the
-        current block list and drift once a paragraph expands. Prefer separate
-        ``add_header`` calls for section headings.
+        Markdown (headings, lists, quotes, code, tables) expands into multiple
+        blocks. Omit ``position`` to append in call order; explicit positions
+        refer to the current block list and drift once a paragraph expands.
 
         :param notebook_id: Notebook ID.
         :param text: Content (Plain text or Markdown).
@@ -405,135 +388,6 @@ class NotebookTools(
             validate=missing_code,
         )
 
-    @staticmethod
-    def _parse_list_style(style: str) -> tuple[ListStyle | None, str | None]:
-        style_value = (style or "").lower()
-        if style_value not in ("unordered", "ordered", "checklist"):
-            return (
-                None,
-                f"Invalid list style: {style}. Must be 'unordered', 'ordered', or 'checklist'",
-            )
-        return ListStyle(style_value), None
-
-    @staticmethod
-    def _build_list_block_data(items: list[str], list_style: ListStyle) -> ListBlockData:
-        return ListBlockData(
-            style=list_style,
-            items=[
-                ListItem(
-                    content=item,
-                    meta=ListItemMeta(checked=False)
-                    if list_style == ListStyle.CHECKLIST
-                    else ListItemMeta(),
-                    items=[],
-                )
-                for item in items
-            ],
-            meta=ListBlockMeta(),
-        )
-
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id")
-    async def add_list(
-        self,
-        notebook_id: str,
-        items: list[str],
-        style: str = "unordered",
-        position: int | None = None,
-    ) -> str:
-        """Add list to notebook.
-
-        :param notebook_id: Notebook ID.
-        :param items: List items.
-        :param style: unordered/ordered/checklist.
-        :param position: Insert position (0-based index).
-        """
-        list_style, style_error = self._parse_list_style(style)
-        if style_error is not None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id=notebook_id,
-                block_id=None,
-                block=None,
-                error=style_error,
-                message=f"Error adding list to notebook {notebook_id}",
-            )
-        assert list_style is not None
-
-        def make_block():
-            list_block = ListBlock(
-                id=str(uuid4()),
-                type="list",
-                data=self._build_list_block_data(items, list_style),
-            )
-            return NotebookBlock(list_block)
-
-        return await self._add_simple_block(
-            label="list",
-            make_block=make_block,
-            notebook_id=notebook_id,
-            success_message=f"Successfully added {style} list with {len(items)} items to notebook {notebook_id}",
-            position=position,
-        )
-
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id")
-    async def add_quote(
-        self, notebook_id: str, text: str, caption: str = "", position: int | None = None
-    ) -> str:
-        """Add quote to notebook.
-
-        :param notebook_id: Notebook ID.
-        :param text: Quote text.
-        :param caption: Optional caption.
-        :param position: Insert position (0-based index).
-        """
-
-        def make_block():
-            # Generated model uses string with enum validation; default alignment is 'left'
-            quote_block_data = QuoteBlockData(
-                text=text, caption=caption, alignment=QuoteAlignment.LEFT
-            )
-            return NotebookBlock(QuoteBlock(id=str(uuid4()), type="quote", data=quote_block_data))
-
-        return await self._add_simple_block(
-            label="quote",
-            make_block=make_block,
-            notebook_id=notebook_id,
-            success_message=f"Successfully added quote to notebook {notebook_id}",
-            position=position,
-        )
-
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id")
-    async def add_table(
-        self,
-        notebook_id: str,
-        content: list[list[str]],
-        with_headings: bool = False,
-        position: int | None = None,
-    ) -> str:
-        """Add table to notebook.
-
-        :param notebook_id: Notebook ID.
-        :param content: Table data (2D array).
-        :param with_headings: First row as headers.
-        :param position: Insert position (0-based index).
-        """
-
-        def make_block():
-            table_block_data = TableBlockData(with_headings=with_headings, content=content)
-            return NotebookBlock(TableBlock(id=str(uuid4()), type="table", data=table_block_data))
-
-        return await self._add_simple_block(
-            label="table",
-            make_block=make_block,
-            notebook_id=notebook_id,
-            success_message=f"Successfully added table with {len(content)} rows to notebook {notebook_id}",
-            position=position,
-        )
-
     @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
     @validate_guids("notebook_id")
     async def add_header(
@@ -560,84 +414,6 @@ class NotebookTools(
             notebook_id=notebook_id,
             success_message=f"Successfully added header to notebook {notebook_id}",
             position=position,
-        )
-
-    @updates_artifact(
-        NotebookMultiBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True
-    )
-    @validate_guids("notebook_id")
-    async def add_summary(
-        self, notebook_id: str, title: str, points: list[str], position: int | None = None
-    ) -> str:
-        """Add summary (header + list) to notebook.
-
-        :param notebook_id: Notebook ID.
-        :param title: Summary title.
-        :param points: Summary points.
-        :param position: Insert position (0-based index).
-        """
-
-        async def create_and_add_summary():
-            # Operate directly on the already-loaded editor to avoid nested load/save conflicts
-            created_blocks: list[str] = []
-
-            # 1) Add title as a header block (level 2)
-            header_text = markdown_to_html(title)
-            header_block_data = HeaderBlockData(text=header_text, level=2)
-            header_block = HeaderBlock(id=str(uuid4()), type="header", data=header_block_data)
-            header_nb_block = NotebookBlock(header_block)
-            self.editor.add_block(header_nb_block, position)
-            created_blocks.append(str(header_block.id))
-
-            # Compute the actual index where the header was inserted
-            blocks_after_header = self.editor.list_blocks()
-            header_index = None
-            for i, b in enumerate(blocks_after_header):
-                if str(b.root.id) == str(header_block.id):
-                    header_index = i
-                    break
-            if header_index is None:
-                # Fallback to last position if not found
-                header_index = len(blocks_after_header) - 1
-
-            # 2) Add points as an unordered list block immediately after the header
-            list_insert_position = header_index + 1
-            list_items = [
-                ListItem(content=markdown_to_html(p), meta=ListItemMeta(), items=[])
-                for p in (points or [])
-            ]
-            list_block_data = ListBlockData(
-                style=ListStyle.UNORDERED, items=list_items, meta=ListBlockMeta()
-            )
-            list_block = ListBlock(id=str(uuid4()), type="list", data=list_block_data)
-            list_nb_block = NotebookBlock(list_block)
-            self.editor.add_block(list_nb_block, list_insert_position)
-            created_blocks.append(str(list_block.id))
-
-            return {"created_blocks": created_blocks}
-
-        result, actions, error = await self._handle_operation(
-            "Adding summary", self.project_id, notebook_id, create_and_add_summary
-        )
-
-        if error or result is None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookMultiBlockResult,
-                notebook_id=notebook_id,
-                error=error,
-                message=f"Error adding summary to notebook {notebook_id}",
-            )
-
-        return self._create_result(
-            success=True,
-            result_class=NotebookMultiBlockResult,
-            actions=actions,
-            notebook_id=notebook_id,
-            block_ids=result["created_blocks"],
-            blocks_count=len(result["created_blocks"]),
-            error=None,
-            message=f"Successfully added summary with title '{title}' to notebook {notebook_id}",
         )
 
     @updates_artifact(
@@ -795,83 +571,14 @@ class NotebookTools(
             message=f"Successfully deleted block {block_id}",
         )
 
-    @deletes_artifact(
-        NotebookMultiBlockResult,
-        artifact_type=ArtifactType.NOTEBOOK,
-        display_name="Delete Blocks",
-        emit_tool_call=True,
-    )
-    @validate_guids("notebook_id")
-    async def delete_blocks(self, notebook_id: str, block_ids: list[str]) -> str:
-        """Delete several blocks from a notebook in one call.
-
-        Prefer this over repeating ``delete_block`` when removing multiple
-        blocks (for example after replacing a section of the notebook).
-
-        :param notebook_id: Notebook ID.
-        :param block_ids: Block IDs to delete.
-        """
-        if not block_ids:
-            return self._create_result(
-                success=False,
-                result_class=NotebookMultiBlockResult,
-                notebook_id=notebook_id,
-                block_ids=[],
-                blocks_count=0,
-                message="No block IDs provided.",
-            )
-        for block_id in block_ids:
-            validate_guid(block_id, "block_id")
-
-        async def delete_operation() -> list[str]:
-            before = {str(block.root.id) for block in self.editor.list_blocks()}
-            for block_id in block_ids:
-                self.editor.delete_block(block_id)
-            after = {str(block.root.id) for block in self.editor.list_blocks()}
-            return [
-                block_id for block_id in block_ids if block_id in before and block_id not in after
-            ]
-
-        deleted, actions, error = await self._handle_operation(
-            f"Deleting {len(block_ids)} blocks",
-            self.project_id,
-            notebook_id,
-            delete_operation,
-        )
-
-        if error or deleted is None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookMultiBlockResult,
-                notebook_id=notebook_id,
-                block_ids=[],
-                blocks_count=0,
-                error=error or "Failed to delete blocks",
-                message=f"Error deleting blocks from notebook {notebook_id}",
-            )
-
-        return self._create_result(
-            success=True,
-            result_class=NotebookMultiBlockResult,
-            actions=actions,
-            notebook_id=notebook_id,
-            block_ids=deleted,
-            blocks_count=len(deleted),
-            error=None,
-            message=(
-                f"Successfully deleted {len(deleted)} of {len(block_ids)} block(s) "
-                f"from notebook {notebook_id}"
-            ),
-        )
-
     @tool_meta(display_name="Get Notebook Outline", emit_tool_call=True)
     @validate_guids("notebook_id")
     async def get_notebook_outline(self, notebook_id: str) -> str:
         """Return a compact outline of notebook blocks without their payloads.
 
         Use this when you only need to know which blocks exist and where
-        (id/type/title); follow up with ``get_block``/``get_blocks`` for the
-        specific blocks whose contents you need.
+        (id/type/title); follow up with ``get_block`` for the specific blocks
+        whose contents you need.
 
         :param notebook_id: Notebook ID.
         """
@@ -897,7 +604,7 @@ class NotebookTools(
                     "blocks": outline,
                     "message": (
                         f"Notebook {notebook_id} has {len(outline)} block(s); "
-                        "use get_block/get_blocks for block contents."
+                        "use get_block for block contents."
                     ),
                 },
                 ensure_ascii=True,
@@ -981,36 +688,3 @@ class NotebookTools(
                 error=error_msg,
                 message=f"Error getting block {block_id}",
             )
-
-    @tool_meta(NotebookBlockBatchResult, display_name="Get Blocks (Batch)", emit_tool_call=True)
-    async def get_blocks(self, notebook_id: str, block_ids: list[str]) -> str:
-        """Retrieve several blocks from one notebook in a single call.
-
-        Returns full block payloads including outputs; only request the blocks
-        whose contents you need.
-
-        :param notebook_id: Notebook ID.
-        :param block_ids: Block IDs to retrieve.
-        """
-        blocks = await self._collect_batch_items(
-            block_ids,
-            fetch=lambda block_id: self.get_block(notebook_id, block_id),
-            parse_into=NotebookBlockResult,
-            failure=lambda block_id, exc: NotebookBlockResult(
-                success=False,
-                notebook_id=notebook_id,
-                block_id=block_id,
-                block=None,
-                message=str(exc),
-            ),
-        )
-        failed_count = self._failed_count(blocks)
-        return self._wrap_result(
-            NotebookBlockBatchResult(
-                success=bool(blocks) and failed_count == 0,
-                message=f"Retrieved {len(blocks)} block(s); {failed_count} failed.",
-                blocks=blocks,
-                blocks_count=len(blocks),
-                failed_count=failed_count,
-            )
-        )

@@ -6,7 +6,7 @@ from kontext.agentic.core.tools import tool_meta
 from kontext.common.protocols import AIToolkitServiceProviderProtocol
 from kontext.schema import ProjectModel, ProjectResult
 
-from ..utils.guid_validation import validate_guid, validate_guids
+from ..utils.guid_validation import validate_guids
 from .kontext_toolkit import KontextToolkit, ToolkitScope
 from .notebook._inspection import (
     inspect_notebook_python_state as inspect_notebook_python_state_payload,
@@ -31,7 +31,6 @@ class ProjectTools(KontextToolkit):
             tools=[
                 self.get_project,
                 self.inspect_notebook_python_state,
-                self.inspect_notebooks_python_state,
             ],
         )
         self.project_service = self.get_project_service()
@@ -85,33 +84,6 @@ class ProjectTools(KontextToolkit):
         """
         payload = await self._inspect_one_notebook_python_state(notebook_id)
         return json.dumps(payload, ensure_ascii=True)
-
-    @tool_meta(display_name="Inspect Notebooks Python State (Batch)", emit_tool_call=True)
-    async def inspect_notebooks_python_state(self, notebook_ids: list[str]) -> str:
-        """Inspect Python-block execution state across several notebooks in one call.
-
-        :param notebook_ids: Notebook IDs to inspect.
-        """
-        payloads: list[dict[str, object]] = []
-        for notebook_id in notebook_ids:
-            try:
-                validate_guid(notebook_id, "notebook_id")
-            except ValueError as exc:
-                payloads.append({"success": False, "notebookId": notebook_id, "error": str(exc)})
-                continue
-            payloads.append(await self._inspect_one_notebook_python_state(notebook_id))
-
-        failed_count = sum(1 for payload in payloads if payload.get("success") is False)
-        return json.dumps(
-            {
-                "success": bool(payloads) and failed_count == 0,
-                "message": (f"Inspected {len(payloads)} notebook(s); {failed_count} failed."),
-                "notebooksCount": len(payloads),
-                "failedCount": failed_count,
-                "notebooks": payloads,
-            },
-            ensure_ascii=True,
-        )
 
     async def _inspect_one_notebook_python_state(self, notebook_id: str) -> dict[str, object]:
         """Build the read-only Python-block state payload for one notebook."""

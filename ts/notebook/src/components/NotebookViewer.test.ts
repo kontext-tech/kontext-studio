@@ -101,7 +101,7 @@ const createViewer = (overrides?: {
       artifact,
       projectId: "project-1",
       fileSystem: {},
-      executionEngine: {},
+      executionEngine: { executeCell: jest.fn() },
       ...overrides
    });
 

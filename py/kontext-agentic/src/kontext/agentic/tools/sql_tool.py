@@ -29,9 +29,7 @@ from kontext.schema import (
     InlineData,
     ProjectModel,
     QueryEngineType,
-    SqlExecutionBatchResult,
     SqlExecutionResult,
-    SqlValidationBatchResult,
     SqlValidationResult,
     UpdateChatSessionRequest,
 )
@@ -39,18 +37,12 @@ from kontext.schema import (
 from ..utils.guid_validation import validate_guids
 from .kontext_toolkit import KontextToolkit, ToolkitScope
 
-# Upper bound for a single batch call so one tool call cannot fan out unbounded
-# work (and unbounded result payloads) in a run.
-MAX_BATCH_STATEMENTS = 20
-
-# Sampling caps for the peek-only `sample_records` tools: inline CSV rows for
+# Sampling caps for the peek-only `sample_records` tool: inline CSV rows for
 # quick table/view profiling with no artifacts, no handles, and no UI actions.
 SAMPLE_ROW_CAP = 25
 DEFAULT_SAMPLE_ROWS = 20
 SAMPLE_CELL_CHARS = 200
 SAMPLE_BUDGET_CHARS = 4_000
-SAMPLE_BATCH_BUDGET_CHARS = 16_000
-_SAMPLE_BATCH_SKIP_BUDGET = SAMPLE_BUDGET_CHARS // 4
 
 
 def _truncate_cell(value: Any) -> str:
@@ -89,14 +81,11 @@ class SqlTools(KontextToolkit):
         """
         tools = [
             self.execute_sql,
-            self.execute_sql_batch,
             self.validate_sql,
-            self.validate_sql_batch,
             self.show_data_table,
             self.publish_data_table,
             self.query_result_slice,
             self.sample_records,
-            self.sample_records_batch,
         ]
 
         super().__init__(
@@ -322,50 +311,6 @@ class SqlTools(KontextToolkit):
             raise ValueError("Query result could not be stored in the session workspace.")
         return file_id
 
-    @tool_meta(SqlExecutionBatchResult, display_name="Query Data (Batch)", emit_tool_call=True)
-    async def execute_sql_batch(
-        self,
-        statements: list[str],
-        title: str | None = None,
-        run_context: RuntimeToolContext | None = None,
-    ) -> str:
-        """Execute several read-only SQL statements in one call.
-
-        Prefer this over repeated ``execute_sql`` calls when you already know the
-        set of exploratory queries to run. Statements execute in order and each
-        result keeps its own ``data_ref``/``preview``, so downstream tools can
-        still reuse any returned ``data_table_id``. Results are working tables
-        in the session workspace and do not appear as session artifacts.
-
-        :param statements: Read-only SQL statements to execute in order.
-        :param title: Optional title prefix applied to each result.
-        :param run_context: runtime context.
-        """
-        input_error = self._batch_input_error(statements, action="execute")
-        if input_error:
-            return self._wrap_result(SqlExecutionBatchResult(success=False, message=input_error))
-
-        results: list[SqlExecutionResult] = []
-        for index, statement in enumerate(statements):
-            raw = await self.execute_sql(
-                sql=statement,
-                title=f"{title} ({index + 1})" if title else None,
-                run_context=run_context,
-            )
-            results.append(self._parse_result_model(raw, SqlExecutionResult))
-
-        failed_count = self._failed_count(results)
-        return self._wrap_result(
-            SqlExecutionBatchResult(
-                success=failed_count == 0,
-                message=f"Executed {len(results)} statement(s); {failed_count} failed.",
-                results=results,
-                results_count=len(results),
-                failed_count=failed_count,
-                execution_time_ms=sum(result.execution_time_ms for result in results),
-            )
-        )
-
     @tool_meta(result_class=SqlValidationResult, display_name="Validate Query")
     async def validate_sql(self, sql: str) -> str:
         """Validate SQL query against project schemas.
@@ -443,47 +388,6 @@ class SqlTools(KontextToolkit):
                 message="SQL validation error",
                 error=str(e),
             )
-
-    @tool_meta(result_class=SqlValidationBatchResult, display_name="Validate Queries (Batch)")
-    async def validate_sql_batch(self, statements: list[str]) -> str:
-        """Validate several SQL statements in one call.
-
-        Use this to check a set of planned statements up front instead of paying
-        one roundtrip per statement.
-
-        :param statements: SQL statements to validate.
-        """
-        input_error = self._batch_input_error(statements, action="validate")
-        if input_error:
-            return self._wrap_result(SqlValidationBatchResult(success=False, message=input_error))
-
-        results: list[SqlValidationResult] = []
-        for statement in statements:
-            raw = await self.validate_sql(sql=statement)
-            results.append(self._parse_result_model(raw, SqlValidationResult))
-
-        failed_count = self._failed_count(results)
-        return self._wrap_result(
-            SqlValidationBatchResult(
-                success=failed_count == 0,
-                message=f"Validated {len(results)} statement(s); {failed_count} invalid.",
-                results=results,
-                results_count=len(results),
-                failed_count=failed_count,
-            )
-        )
-
-    @staticmethod
-    def _batch_input_error(statements: list[str], *, action: str) -> str | None:
-        """Reject empty/oversized batches before any statement is executed."""
-        if not statements:
-            return "No statements provided."
-        if len(statements) > MAX_BATCH_STATEMENTS:
-            return (
-                f"Too many statements ({len(statements)}); "
-                f"{action} at most {MAX_BATCH_STATEMENTS} per call."
-            )
-        return None
 
     @reads_artifact(
         SqlExecutionResult,
@@ -749,51 +653,6 @@ class SqlTools(KontextToolkit):
             budget=SAMPLE_BUDGET_CHARS,
             run_context=run_context,
         )
-
-    @tool_meta(SqlExecutionResult, display_name="Sample Records (Batch)", emit_tool_call=True)
-    async def sample_records_batch(
-        self,
-        statements: list[str],
-        limit: int | None = None,
-        run_context: RuntimeToolContext | None = None,
-    ) -> str:
-        """Sample several read-only statements in one turn.
-
-        Prefer this over repeated ``sample_records`` calls once discovery has
-        picked the candidate tables or views. Each statement returns its own
-        CSV block tagged ``-- [i/N]`` plus a one-line SQL preview. Sampling
-        continues when an individual statement errors, and a shared character
-        budget may skip the remaining statements (reported in a trailer) —
-        sample those with ``sample_records`` afterwards.
-
-        :param statements: Read-only SELECT statements to sample in order.
-        :param limit: Maximum number of rows per statement.
-        :param run_context: runtime context.
-        """
-        input_error = self._batch_input_error(statements, action="sample")
-        if input_error:
-            return f"-- sample batch rejected: {input_error}"
-
-        effective_limit = self._effective_row_limit(limit)
-        blocks: list[str] = []
-        remaining_budget = SAMPLE_BATCH_BUDGET_CHARS
-        for index, statement in enumerate(statements, start=1):
-            if remaining_budget <= _SAMPLE_BATCH_SKIP_BUDGET:
-                blocks.append(
-                    f"-- skipped statements {index}-{len(statements)}: batch sample budget "
-                    "exhausted; sample them with `sample_records` individually"
-                )
-                break
-            block = await self._sample_statement(
-                statement,
-                limit=effective_limit,
-                budget=min(remaining_budget, SAMPLE_BUDGET_CHARS),
-                run_context=run_context,
-            )
-            tagged = f"-- [{index}/{len(statements)}] {' '.join(statement.split())[:120]}\n{block}"
-            blocks.append(tagged)
-            remaining_budget -= len(tagged)
-        return "\n\n".join(blocks)
 
     async def _sample_statement(
         self, sql: str, *, limit: int, budget: int, run_context: RuntimeToolContext | None

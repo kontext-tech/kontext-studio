@@ -62,66 +62,6 @@ def test_generate_unique_notebook_name(mock_service_provider, sample_project):
     assert len(id_part3) == 8
 
 
-async def test_add_summary_adds_header_and_list_blocks(sample_project):
-    """add_summary should create a header block (level 2) and a list block, then save both."""
-    # Arrange initial empty notebook content
-    editor = NotebookEditor()
-    nb = editor.create_notebook("Test Notebook")
-    notebook_json = nb.model_dump_json(exclude_none=True, by_alias=True)
-
-    # Create a FileService mock that returns the notebook JSON and records updates
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
-    file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
-    file_service_mock.update_notebook = AsyncMock()
-
-    # QuerySessionService is not used by add_summary, but provide a stub
-    query_session_service_mock = MagicMock(spec=IQuerySessionServiceProtocol)
-
-    # Factory that returns appropriate services based on requested class
-    provider = MagicMock()
-    provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = query_session_service_mock
-
-    tools = NotebookTools(project=sample_project, runtime_provider=provider)
-
-    # Act
-    title = "Summary Title"
-    points = ["Point 1", "Point 2"]
-    # Use valid GUID format for notebook_id and project_id
-    notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
-    result_json = await tools.add_summary(
-        notebook_id=notebook_id, title=title, points=points, position=0
-    )
-
-    # Assert result payload basics
-    import json
-
-    payload = json.loads(result_json)
-    assert payload["success"] is True
-    assert "blockIds" in payload
-    assert len(payload["blockIds"]) == 2  # header + list
-
-    # Assert we saved a notebook with two blocks in expected order
-    assert file_service_mock.update_notebook.call_count == 1
-    call_args = file_service_mock.update_notebook.call_args
-    # Support args or kwargs extraction
-    saved_notebook = None
-    if call_args and call_args.args and len(call_args.args) >= 2:
-        saved_notebook = call_args.args[1]
-    elif call_args and call_args.kwargs and "notebook" in call_args.kwargs:
-        saved_notebook = call_args.kwargs["notebook"]
-
-    assert saved_notebook is not None
-    assert len(saved_notebook.blocks) == 2
-    assert isinstance(saved_notebook.blocks[0].root, HeaderBlock)
-    assert saved_notebook.blocks[0].root.data.level == 2
-    assert saved_notebook.blocks[0].root.data.text == title
-    assert isinstance(saved_notebook.blocks[1].root, ListBlock)
-    # Ensure list items reflect the provided points
-    list_items = saved_notebook.blocks[1].root.data.items
-    assert [item.content for item in list_items] == points
-
-
 @pytest.mark.asyncio
 async def test_add_paragraph_markdown_parsing(sample_project):
     """add_paragraph should parse markdown into multiple blocks."""
@@ -341,10 +281,9 @@ async def test_parallel_block_mutations_do_not_lose_updates(sample_project):
             notebook_id=notebook_id,
             text="This notebook visualizes the distribution of customers.",
         ),
-        tools.add_summary(
+        tools.add_paragraph(
             notebook_id=notebook_id,
-            title="Key takeaways",
-            points=["Aggregation is a durable result set."],
+            text="## Key takeaways\n\n- Aggregation is a durable result set.",
         ),
     )
 
@@ -375,9 +314,12 @@ async def test_edit_block_replaces_list_items(sample_project):
     tools = _persisting_notebook_tools(sample_project, storage)
 
     added = json.loads(
-        await tools.add_list(notebook_id=notebook_id, items=["Old point 1", "Old point 2"])
+        await tools.add_paragraph(
+            notebook_id=notebook_id,
+            text="* Old point 1\n* Old point 2",
+        )
     )
-    block_id = added["blockId"]
+    block_id = added.get("blockId") or added["blockIds"][0]
 
     edited = json.loads(
         await tools.edit_block(
@@ -521,34 +463,6 @@ async def test_edit_block_rejects_data_for_a_different_block_type(sample_project
     assert edited["success"] is False
 
 
-@pytest.mark.asyncio
-async def test_get_notebooks_and_blocks_batch_aggregate_results(
-    sample_project, mock_service_provider
-):
-    tools = NotebookTools(project=sample_project, runtime_provider=mock_service_provider)
-    tools.get_notebook = AsyncMock(
-        return_value=json.dumps({"success": True, "notebookId": "n1", "message": "ok"})
-    )
-    tools.get_block = AsyncMock(
-        return_value=json.dumps(
-            {"success": True, "notebookId": "n1", "blockId": "b1", "message": "ok"}
-        )
-    )
-
-    notebooks_payload = json.loads(await tools.get_notebooks(["n1", "n2"]))
-    blocks_payload = json.loads(await tools.get_blocks("n1", ["b1"]))
-
-    assert notebooks_payload["type"] == "notebook_batch"
-    assert notebooks_payload["notebooksCount"] == 2
-    assert notebooks_payload["failedCount"] == 0
-    assert tools.get_notebook.await_count == 2
-
-    assert blocks_payload["type"] == "notebook_block_batch"
-    assert blocks_payload["blocksCount"] == 1
-    assert blocks_payload["failedCount"] == 0
-    tools.get_block.assert_awaited_once_with("n1", "b1")
-
-
 def _notebook_tools_for_stored_notebook(sample_project, notebook_json: str):
     file_service_mock = MagicMock(spec=IFileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
@@ -561,13 +475,12 @@ def _notebook_tools_for_stored_notebook(sample_project, notebook_json: str):
 
 
 @pytest.mark.asyncio
-async def test_delete_blocks_deletes_multiple_in_one_call(sample_project):
+async def test_delete_block_removes_single_block(sample_project):
     from kontext.schema import ParagraphBlock, ParagraphBlockData
 
     block_ids = [
         "1eb96811-39fe-47a4-7e25-08de0be1d101",
         "1eb96811-39fe-47a4-7e25-08de0be1d102",
-        "1eb96811-39fe-47a4-7e25-08de0be1d103",
     ]
     editor = NotebookEditor()
     editor.create_notebook("Delete Notebook")
@@ -579,15 +492,14 @@ async def test_delete_blocks_deletes_multiple_in_one_call(sample_project):
     tools, file_service_mock = _notebook_tools_for_stored_notebook(sample_project, notebook_json)
 
     payload = json.loads(
-        await tools.delete_blocks(
+        await tools.delete_block(
             notebook_id="1eb96811-39fe-47a4-7e25-08de0be1d149",
-            block_ids=[block_ids[0], block_ids[2]],
+            block_id=block_ids[0],
         )
     )
 
     assert payload["success"] is True
-    assert payload["blocksCount"] == 2
-    assert set(payload["blockIds"]) == {block_ids[0], block_ids[2]}
+    assert payload["blockId"] == block_ids[0]
 
     saved_notebook = file_service_mock.update_notebook.call_args.kwargs["notebook"]
     assert [str(block.root.id) for block in saved_notebook.blocks] == [block_ids[1]]

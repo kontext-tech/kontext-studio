@@ -81,6 +81,7 @@ import {
    ChatObjectSegmentSchema,
    ChatReasoningSegmentSchema,
    ChatRequestSchema,
+   ChatSessionUsageSchema,
    ChatTextSegmentSchema,
    ChatToolCallSegmentSchema,
    EventDataSchema,
@@ -774,6 +775,9 @@ function registerDefinitions() {
       id: "RunUsageEventData"
    });
    z.globalRegistry.add(RunTokenUsageSchema, { id: "RunTokenUsage" });
+   z.globalRegistry.add(ChatSessionUsageSchema, {
+      id: "ChatSessionUsage"
+   });
    z.globalRegistry.add(RunPausedEventDataSchema, {
       id: "RunPausedEventData"
    });

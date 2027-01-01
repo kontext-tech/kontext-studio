@@ -34,7 +34,7 @@ from .attachments import (
 )
 from .errors import ChatServiceError
 from .model_runtime import build_model_runtime
-from .sessions import get_chat_session_resource
+from .sessions import load_chat_session
 
 if TYPE_CHECKING:
     from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
@@ -59,16 +59,14 @@ async def _load_session(
     runtime_provider: RuntimeProviderProtocol,
     log: logging.Logger,
 ) -> ChatSessionModel | None:
-    """Resolve the chat session from the request (service first, resource fallback)."""
+    """Resolve the chat session from the request via the runtime provider."""
     if not chat_request.session_id:
         return None
     try:
-        chat_session_service = runtime_provider.get_chat_session_service()
-        if chat_session_service:
-            return await chat_session_service.get_session(str(chat_request.session_id))
-        return await get_chat_session_resource(
-            project_id=uuid.UUID(str(chat_request.project_id)),
-            chat_session_id=uuid.UUID(str(chat_request.session_id)),
+        return await load_chat_session(
+            chat_session_id=chat_request.session_id,
+            project_id=chat_request.project_id,
+            chat_session_service=runtime_provider.get_chat_session_service(),
         )
     except Exception as exc:
         log.warning("Failed to fetch session info: %s", exc)
@@ -183,6 +181,8 @@ async def record_session_token_usage(
     run_id: str | None,
     chat_session_service: IChatSessionProtocol | None,
     token_usage_service: ChatSessionTokenUsageDataService | None,
+    previous_totals: tuple[int, int, int] | None = None,
+    model_selection_id: str | None = None,
     last_turn_tokens_inbound: int | None = None,
     last_turn_tokens_outbound: int | None = None,
     last_turn_cache_read_tokens: int | None = None,
@@ -190,40 +190,39 @@ async def record_session_token_usage(
     context_tokens: int | None = None,
     logger_: logging.Logger | None = None,
 ) -> None:
-    """Record a turn's neutral event usage onto cumulative session totals.
+    """Persist one turn's usage onto the session's authoritative totals.
 
-    ``token_delta`` is the sum of ``run_completed`` usage reported by the
-    runtime during this turn (coordinator and sub-agents). The previous
-    session totals are loaded so the new cumulative values and the time-series
-    delta stay consistent. ``last_turn_tokens_*``, ``last_turn_cache_read_tokens``,
-    and ``context_tokens`` describe the coordinator's root run for session-detail
-    displays (sub-agents carry their own contexts and usage) and are left
-    untouched when not reported.
+    ``previous_totals`` is the baseline loaded once at stream start, so the
+    cumulative values, the streamed usage snapshots, and the time-series delta
+    are all derived from the same starting point. If the stream-start baseline
+    is unavailable, it is re-resolved here and persistence is skipped when that
+    still fails, rather than overwriting stored totals from a zero baseline.
     """
     log = logger_ or logger
     try:
-        delta_inbound, delta_outbound = token_delta
-
-        # Get previous cumulative totals for delta calculation
-        # NOTE: This read-then-write pattern has a theoretical race condition
-        # if two requests process the same session concurrently. The validation
-        # in record_token_usage_delta_async will detect and skip negative deltas,
-        # but one request's delta may be lost. A complete fix would require
-        # row-level locking (SELECT FOR UPDATE) or an atomic read-write operation.
-        previous_inbound = 0
-        previous_outbound = 0
-        previous_cache_read = 0
-        session_model_selection_id = None
-        if chat_session_service is not None:
+        if previous_totals is None:
             try:
-                previous_session = await chat_session_service.get_session(session_id)
-                if previous_session is not None:
-                    previous_inbound = previous_session.tokens_inbound or 0
-                    previous_outbound = previous_session.tokens_outbound or 0
-                    previous_cache_read = previous_session.cache_read_tokens or 0
-                    session_model_selection_id = previous_session.model_selection_id
+                previous_session = await load_chat_session(
+                    chat_session_id=session_id,
+                    project_id=project_id,
+                    chat_session_service=chat_session_service,
+                )
             except Exception as exc:
-                log.warning("Failed to get previous session for delta calculation: %s", exc)
+                log.warning(
+                    "Skipping token usage persistence; previous session totals unavailable: %s",
+                    exc,
+                )
+                return
+            previous_totals = (
+                (getattr(previous_session, "tokens_inbound", 0) or 0) if previous_session else 0,
+                (getattr(previous_session, "tokens_outbound", 0) or 0) if previous_session else 0,
+                (getattr(previous_session, "cache_read_tokens", 0) or 0) if previous_session else 0,
+            )
+            if model_selection_id is None and previous_session is not None:
+                model_selection_id = getattr(previous_session, "model_selection_id", None)
+
+        delta_inbound, delta_outbound = token_delta
+        previous_inbound, previous_outbound, previous_cache_read = previous_totals
 
         tokens_inbound = previous_inbound + delta_inbound
         tokens_outbound = previous_outbound + delta_outbound
@@ -239,15 +238,14 @@ async def record_session_token_usage(
                     previous_outbound=previous_outbound,
                     current_inbound=tokens_inbound,
                     current_outbound=tokens_outbound,
-                    model_selection_id=session_model_selection_id,
+                    model_selection_id=model_selection_id,
                     job_run_id=run_id,
                     consumed_at=utc_now(),
                 )
             except Exception as exc:
                 log.warning("Failed to record token usage time-series entry: %s", exc)
 
-        # Update cumulative totals on the chat session ("backward compatibility"
-        # totals; the time-series entry above is the per-row record).
+        # Update cumulative totals on the chat session.
         if chat_session_service is not None:
             await chat_session_service.update_token_usage(
                 session_id=session_id,

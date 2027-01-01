@@ -9,6 +9,7 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
+from .chat_session_usage import ChatSessionUsage
 from .run_token_usage import RunTokenUsage
 
 
@@ -20,4 +21,11 @@ class SessionTitleChangedEventData(SchemaModel):
     usage: Annotated[
         RunTokenUsage | None,
         Field(description="Token usage of the title-generation model call"),
+    ] = None
+    session_usage: Annotated[
+        ChatSessionUsage | None,
+        Field(
+            alias="sessionUsage",
+            description="Authoritative cumulative chat-session usage after this event; clients apply it verbatim",
+        ),
     ] = None

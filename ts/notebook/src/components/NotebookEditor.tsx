@@ -1,6 +1,10 @@
 import { downloadBlob, logger } from "@kontext-tech/common";
 import { translate, useLocale, useTranslation } from "@kontext-tech/i18n";
-import type { ArtifactAction } from "@kontext-tech/schema";
+import type {
+   ArtifactAction,
+   NotebookDocument,
+   NotebookMetadata
+} from "@kontext-tech/schema";
 import { default as EditorJS, type OutputData } from "@editorjs/editorjs";
 import { useTheme } from "@kontext-tech/theme";
 import {
@@ -21,11 +25,7 @@ import {
    type NotebookPersistenceResult
 } from "@notebook/context/NotebookServiceContext";
 import { useNotebookStore } from "@notebook/stores/notebookStore";
-import type {
-   NotebookDocument,
-   NotebookEditorProps,
-   NotebookMetadata
-} from "@notebook/types/notebook";
+import type { NotebookEditorProps } from "@notebook/types/notebook";
 import { applyNotebookActionsToEditor } from "@notebook/utils/applyNotebookActions";
 import { convertToEditorJSFormat } from "@notebook/utils/documentConverter";
 import { NotebookEditorHeader } from "./NotebookEditorHeader";

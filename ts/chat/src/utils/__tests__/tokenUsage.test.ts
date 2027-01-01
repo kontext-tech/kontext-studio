@@ -2,7 +2,6 @@
 
 import {
    formatCacheHit,
-   formatCacheHitPercent,
    formatExactTokenCount,
    formatTokenCount,
    formatUsagePercent,
@@ -36,8 +35,6 @@ describe("token count formatting", () => {
    it("formats cache hit tokens and percentages", () => {
       expect(formatCacheHit(240, 1200)).toBe("240 (20%)");
       expect(formatCacheHit(0, 1200)).toBe("0");
-      expect(formatCacheHitPercent(240, 1200)).toBe("20%");
-      expect(formatCacheHitPercent(240, 0)).toBeNull();
    });
 });
 

@@ -87,7 +87,7 @@ def catalog_discovery_line(*, has_catalog_search: bool) -> str:
     """Tool-driven schema discovery guidance based on available catalog capabilities."""
     if has_catalog_search:
         return (
-            "Use `search_catalog`, `discover`, and `inspect_entities_columns` to find tables, "
+            "Use `search_catalog`, `discover`, and `inspect_entity_columns` to find tables, "
             "curated knowledge, and schemas."
         )
     return (

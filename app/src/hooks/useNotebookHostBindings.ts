@@ -16,22 +16,12 @@ import {
    useProjectQuerySessions
 } from "@kontext-tech/query";
 import type {
-   CodeExecutionOutput,
    CreateQuerySessionRequest,
    QuerySessionModel,
    SessionInitRequest
 } from "@kontext-tech/schema";
 import { QuerySessionStatus, TriggerActorType } from "@kontext-tech/schema";
 import { useMemo, useRef } from "react";
-
-type NotebookHostCodeExecutionResult = {
-   status: "success" | "error";
-   outputs: CodeExecutionOutput[];
-   error?: string;
-   executionRunId?: string;
-   executionMode?: "draft" | "persisted";
-   executionTimeMs?: number;
-};
 
 type NotebookHostCellExecutionResult = {
    status: "success" | "error";
@@ -423,86 +413,6 @@ export function useNotebookHostBindings(
          };
       };
 
-      const execute = async (
-         code: string,
-         context?: CellExecutionContext,
-         language = "python"
-      ): Promise<NotebookHostCodeExecutionResult> => {
-         if (language.toLowerCase() === "sql") {
-            const result = await executeCell("sql", code, context);
-
-            if (result.status === "error") {
-               return {
-                  status: "error",
-                  outputs: [
-                     {
-                        type: "text",
-                        mimeType: "text/plain",
-                        content:
-                           result.error ||
-                           translate("notebook", "host.sqlFailed")
-                     }
-                  ],
-                  error:
-                     result.error || translate("notebook", "host.sqlFailed"),
-                  executionTimeMs: result.executionTimeMs
-               };
-            }
-
-            return {
-               status: "success",
-               outputs: [
-                  {
-                     type: "text",
-                     mimeType: "text/plain",
-                     content: translate("notebook", "host.sqlSuccess")
-                  }
-               ],
-               executionTimeMs: result.executionTimeMs
-            };
-         }
-
-         if (language.toLowerCase() === "python") {
-            const result = await executeCell("python", code, context);
-            const outputs = Array.isArray(result.output)
-               ? (result.output as CodeExecutionOutput[])
-               : [];
-
-            return {
-               status: result.status,
-               outputs:
-                  outputs.length > 0
-                     ? outputs
-                     : result.error
-                       ? [
-                            {
-                               type: "text",
-                               mimeType: "text/plain",
-                               content: result.error
-                            }
-                         ]
-                       : [],
-               error: result.error,
-               executionRunId: result.executionRunId,
-               executionMode: result.executionMode,
-               executionTimeMs: result.executionTimeMs
-            };
-         }
-
-         const nextError = `${language} execution is not implemented yet.`;
-         return {
-            status: "error",
-            outputs: [
-               {
-                  type: "text",
-                  mimeType: "text/plain",
-                  content: nextError
-               }
-            ],
-            error: nextError
-         };
-      };
-
       const cancelExecution = async (
          context?: CellExecutionContext
       ): Promise<boolean> => {
@@ -524,7 +434,6 @@ export function useNotebookHostBindings(
       };
 
       return {
-         execute,
          executeCell,
          cancelExecution
       };

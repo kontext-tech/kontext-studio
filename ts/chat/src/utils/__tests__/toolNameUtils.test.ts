@@ -20,7 +20,7 @@ describe("isDelegationTool", () => {
 
    it("matches delegation titles emitted instead of ids", () => {
       expect(isDelegationTool("Run Sub Agent")).toBe(true);
-      expect(isDelegationTool("run sub agents")).toBe(true);
+      expect(isDelegationTool("run sub agents")).toBe(false);
    });
 
    it("does not classify external execution (HITL) Python tools as delegation", () => {
@@ -65,8 +65,8 @@ describe("getToolDisplayName", () => {
       expect(getToolDisplayName(AgentToolNames.executePythonCode)).toBe(
          "Execute Python Code"
       );
-      expect(getToolDisplayName(AgentToolNames.delegateTaskToMembers)).toBe(
-         "Run Sub Agents"
+      expect(getToolDisplayName(AgentToolNames.delegateTaskToMember)).toBe(
+         "Run Sub Agent"
       );
    });
 

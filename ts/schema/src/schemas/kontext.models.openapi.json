@@ -11416,6 +11416,15 @@
       "description": "Coordinator run that spawned this delegated member run",
       "nullable": true,
       "type": "string"
+     },
+     "sessionUsage": {
+      "description": "Authoritative cumulative chat-session usage after this event; clients apply it verbatim",
+      "nullable": true,
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/ChatSessionUsage"
+       }
+      ]
      }
     },
     "additionalProperties": false
@@ -11454,6 +11463,47 @@
      "cost": {
       "description": "Estimated model cost reported by the provider",
       "type": "number"
+     }
+    },
+    "additionalProperties": false
+   },
+   "ChatSessionUsage": {
+    "type": "object",
+    "properties": {
+     "tokensInbound": {
+      "nullable": true,
+      "description": "Cumulative input tokens across the chat session",
+      "type": "integer"
+     },
+     "tokensOutbound": {
+      "nullable": true,
+      "description": "Cumulative output tokens across the chat session",
+      "type": "integer"
+     },
+     "cacheReadTokens": {
+      "nullable": true,
+      "description": "Cumulative cached input tokens read across the chat session",
+      "type": "integer"
+     },
+     "lastTurnTokensInbound": {
+      "nullable": true,
+      "description": "Input tokens consumed by the latest turn",
+      "type": "integer"
+     },
+     "lastTurnTokensOutbound": {
+      "nullable": true,
+      "description": "Output tokens produced by the latest turn",
+      "type": "integer"
+     },
+     "lastTurnCacheReadTokens": {
+      "nullable": true,
+      "description": "Cached input tokens read by the latest turn",
+      "type": "integer"
+     },
+     "contextTokens": {
+      "nullable": true,
+      "description": "Tokens occupying the model context window after the latest turn",
+      "type": "integer"
      }
     },
     "additionalProperties": false
@@ -11564,6 +11614,15 @@
       "allOf": [
        {
         "$ref": "#/components/schemas/RunTokenUsage"
+       }
+      ]
+     },
+     "sessionUsage": {
+      "description": "Authoritative cumulative chat-session usage after this event; clients apply it verbatim",
+      "nullable": true,
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/ChatSessionUsage"
        }
       ]
      }

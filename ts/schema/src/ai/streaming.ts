@@ -113,6 +113,57 @@ export const RunTokenUsageSchema = z.object({
 });
 export type RunTokenUsage = z.infer<typeof RunTokenUsageSchema>;
 
+// Authoritative cumulative chat-session usage snapshot. The backend computes
+// and persists these totals; clients apply the snapshot verbatim instead of
+// summing usage events locally.
+export const ChatSessionUsageSchema = z.object({
+   tokensInbound: z
+      .number()
+      .int()
+      .optional()
+      .nullable()
+      .describe("Cumulative input tokens across the chat session"),
+   tokensOutbound: z
+      .number()
+      .int()
+      .optional()
+      .nullable()
+      .describe("Cumulative output tokens across the chat session"),
+   cacheReadTokens: z
+      .number()
+      .int()
+      .optional()
+      .nullable()
+      .describe("Cumulative cached input tokens read across the chat session"),
+   lastTurnTokensInbound: z
+      .number()
+      .int()
+      .optional()
+      .nullable()
+      .describe("Input tokens consumed by the latest turn"),
+   lastTurnTokensOutbound: z
+      .number()
+      .int()
+      .optional()
+      .nullable()
+      .describe("Output tokens produced by the latest turn"),
+   lastTurnCacheReadTokens: z
+      .number()
+      .int()
+      .optional()
+      .nullable()
+      .describe("Cached input tokens read by the latest turn"),
+   contextTokens: z
+      .number()
+      .int()
+      .optional()
+      .nullable()
+      .describe(
+         "Tokens occupying the model context window after the latest turn"
+      )
+});
+export type ChatSessionUsage = z.infer<typeof ChatSessionUsageSchema>;
+
 // Shared by run_usage (one model call) and run_completed (one run); keeping one
 // schema avoids ambiguous EventData union parsing.
 export const RunUsageEventDataSchema = z.object({
@@ -137,7 +188,12 @@ export const RunUsageEventDataSchema = z.object({
       .string()
       .nullable()
       .optional()
-      .describe("Coordinator run that spawned this delegated member run")
+      .describe("Coordinator run that spawned this delegated member run"),
+   sessionUsage: ChatSessionUsageSchema.nullable()
+      .optional()
+      .describe(
+         "Authoritative cumulative chat-session usage after this event; clients apply it verbatim"
+      )
 });
 export type RunUsageEventData = z.infer<typeof RunUsageEventDataSchema>;
 export type RunCompletedEventData = RunUsageEventData;
@@ -194,7 +250,12 @@ export const SessionTitleChangedEventDataSchema = z.object({
    title: z.string().describe("New chat session title"),
    usage: RunTokenUsageSchema.nullable()
       .optional()
-      .describe("Token usage of the title-generation model call")
+      .describe("Token usage of the title-generation model call"),
+   sessionUsage: ChatSessionUsageSchema.nullable()
+      .optional()
+      .describe(
+         "Authoritative cumulative chat-session usage after this event; clients apply it verbatim"
+      )
 });
 export type SessionTitleChangedEventData = z.infer<
    typeof SessionTitleChangedEventDataSchema

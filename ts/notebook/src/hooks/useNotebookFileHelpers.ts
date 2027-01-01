@@ -3,11 +3,10 @@ import {
    type UseFileWorkflowReturn
 } from "@kontext-tech/file";
 import { translate } from "@kontext-tech/i18n";
-import type { FileModel } from "@kontext-tech/schema";
+import type { FileModel, NotebookDocument } from "@kontext-tech/schema";
 import { NotebookDocumentSchema } from "@kontext-tech/schema";
 import { useCallback } from "react";
 import { NOTEBOOK_FILE_EXTENSION } from "../constants";
-import type { NotebookDocument } from "../types/notebook";
 
 type NotebookFileWorkflow = Pick<
    UseFileWorkflowReturn,
@@ -35,27 +34,6 @@ export interface UseNotebookFileHelpersReturn {
       file?: FileModel;
    }>;
 }
-
-const stripLegacyBlocks = (parsed: unknown): unknown => {
-   if (!parsed || typeof parsed !== "object") {
-      return parsed;
-   }
-
-   const document = parsed as { blocks?: unknown };
-   if (!Array.isArray(document.blocks)) {
-      return parsed;
-   }
-
-   return {
-      ...document,
-      blocks: document.blocks.filter((block) => {
-         if (!block || typeof block !== "object") {
-            return true;
-         }
-         return (block as { type?: unknown }).type !== "imagePicker";
-      })
-   };
-};
 
 export const useNotebookFileHelpers = (
    fileWorkflow: NotebookFileWorkflow
@@ -92,10 +70,7 @@ export const useNotebookFileHelpers = (
                   "notebook",
                   "fileHelpers.loadFailed"
                ),
-               // Parse through the shared schema so legacy metadata fields
-               // are ignored instead of breaking notebook loads.
-               parseDocument: (parsed) =>
-                  NotebookDocumentSchema.parse(stripLegacyBlocks(parsed))
+               parseDocument: (parsed) => NotebookDocumentSchema.parse(parsed)
             }
          );
 

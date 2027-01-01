@@ -301,8 +301,6 @@
       "queryFailed": "Query execution failed",
       "pythonContextRequired": "Notebook context is required for Python execution.",
       "pythonFailed": "Python execution failed",
-      "sqlFailed": "SQL execution failed.",
-      "sqlSuccess": "SQL cell executed successfully.",
       "languageNotImplemented": "{{language}} execution is not implemented yet."
    }
 }

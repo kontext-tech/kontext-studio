@@ -1,10 +1,8 @@
 import Paragraph from "@editorjs/paragraph";
 import { BlockIcons } from "@kontext-tech/common";
 import { translate } from "@kontext-tech/i18n";
-import type {
-   BlockPreviewProps,
-   ParagraphBlock
-} from "@notebook/types/notebook";
+import type { ParagraphBlock } from "@kontext-tech/schema";
+import type { BlockPreviewProps } from "@notebook/types/notebook";
 import React from "react";
 
 export class CustomParagraph extends Paragraph {

@@ -169,39 +169,3 @@ async def test_inspect_notebook_python_state_requires_file_service(
 
     assert payload["success"] is False
     assert payload["error"] == "Notebook file service is not available in this runtime."
-
-
-@pytest.mark.asyncio
-async def test_inspect_notebooks_python_state_batch(sample_project, mock_service_provider):
-    notebook_1 = "1eb96811-39fe-47a4-7e25-08de0be1d149"
-    notebook_2 = "2eb96811-39fe-47a4-7e25-08de0be1d150"
-    unexecuted_block_id = "3eb96811-39fe-47a4-7e25-08de0be1d151"
-
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
-    file_service_mock.get_file_content = AsyncMock(
-        return_value=_editor_notebook_json([_python_block(unexecuted_block_id)])
-    )
-    tools = _project_tools(sample_project, file_service_mock)
-
-    payload = json.loads(await tools.inspect_notebooks_python_state([notebook_1, notebook_2]))
-
-    assert payload["notebooksCount"] == 2
-    assert payload["failedCount"] == 0
-    assert [entry["notebookId"] for entry in payload["notebooks"]] == [notebook_1, notebook_2]
-    assert all(entry["hasUnexecutedBlocks"] for entry in payload["notebooks"])
-
-
-@pytest.mark.asyncio
-async def test_inspect_notebooks_python_state_flags_invalid_guid(
-    sample_project, mock_service_provider
-):
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
-    file_service_mock.get_file_content = AsyncMock(return_value=None)
-    tools = _project_tools(sample_project, file_service_mock)
-
-    payload = json.loads(await tools.inspect_notebooks_python_state(["not-a-guid"]))
-
-    assert payload["success"] is False
-    assert payload["failedCount"] == 1
-    assert payload["notebooks"][0]["success"] is False
-    assert "Invalid notebook_id" in payload["notebooks"][0]["error"]

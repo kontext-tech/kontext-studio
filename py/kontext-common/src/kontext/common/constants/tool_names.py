@@ -18,7 +18,6 @@ class AgentToolNames:
 
     # Member delegation (coordinator -> specialist)
     DELEGATE_TASK_TO_MEMBER: str = "delegate_task_to_member"
-    DELEGATE_TASK_TO_MEMBERS: str = "delegate_task_to_members"
 
     # Python tools requiring external execution (HITL pause/resume)
     EXECUTE_PYTHON_CODE: str = "execute_python_code"
@@ -26,7 +25,7 @@ class AgentToolNames:
 
     @property
     def delegation_tools(self) -> frozenset[str]:
-        return frozenset({self.DELEGATE_TASK_TO_MEMBER, self.DELEGATE_TASK_TO_MEMBERS})
+        return frozenset({self.DELEGATE_TASK_TO_MEMBER})
 
     @property
     def external_execution_tools(self) -> frozenset[str]:
@@ -36,13 +35,12 @@ class AgentToolNames:
 AGENT_TOOL_NAMES = AgentToolNames()
 
 DELEGATE_TASK_TO_MEMBER_TOOL_NAME = AGENT_TOOL_NAMES.DELEGATE_TASK_TO_MEMBER
-DELEGATE_TASK_TO_MEMBERS_TOOL_NAME = AGENT_TOOL_NAMES.DELEGATE_TASK_TO_MEMBERS
 EXECUTE_PYTHON_CODE_TOOL_NAME = AGENT_TOOL_NAMES.EXECUTE_PYTHON_CODE
 EXECUTE_PYTHON_SCRIPT_TOOL_NAME = AGENT_TOOL_NAMES.EXECUTE_PYTHON_SCRIPT
 DELEGATION_TOOL_NAMES = AGENT_TOOL_NAMES.delegation_tools
 EXTERNAL_EXECUTION_TOOL_NAMES = AGENT_TOOL_NAMES.external_execution_tools
 
-_DELEGATION_TOOL_ALIASES = frozenset({"run_sub_agent", "run_sub_agents"})
+_DELEGATION_TOOL_ALIASES = frozenset({"run_sub_agent"})
 
 
 def is_delegation_tool_name(name: str | None) -> bool:
@@ -55,7 +53,6 @@ def is_delegation_tool_name(name: str | None) -> bool:
 
 __all__ = [
     "AGENT_TOOL_NAMES",
-    "DELEGATE_TASK_TO_MEMBERS_TOOL_NAME",
     "DELEGATE_TASK_TO_MEMBER_TOOL_NAME",
     "DELEGATION_TOOL_NAMES",
     "EXECUTE_PYTHON_CODE_TOOL_NAME",

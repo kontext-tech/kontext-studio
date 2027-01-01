@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from kontext.data import (
@@ -19,6 +20,9 @@ from kontext.schema import (
 
 from .errors import ChatServiceError
 from .models import ChatAccessContext
+
+if TYPE_CHECKING:
+    from kontext.common.protocols import IChatSessionProtocol
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +55,27 @@ async def get_chat_session_resource(
         chat_session_data_service=chat_session_data_service,
     )
     return await service.get_session_by_id_async(chat_session_id)
+
+
+async def load_chat_session(
+    *,
+    chat_session_id: UUID | str,
+    project_id: UUID | str | None = None,
+    chat_session_service: IChatSessionProtocol | None = None,
+) -> ChatSessionModel | None:
+    """Load a chat session via the runtime service, falling back to storage."""
+    if chat_session_service is not None:
+        try:
+            return await chat_session_service.get_session(str(chat_session_id))
+        except Exception:
+            if project_id is None:
+                raise
+    if project_id is None:
+        return None
+    return await get_chat_session_resource(
+        project_id=UUID(str(project_id)),
+        chat_session_id=UUID(str(chat_session_id)),
+    )
 
 
 async def get_stream_chat_session(

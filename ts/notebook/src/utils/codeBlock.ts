@@ -1,9 +1,9 @@
-import type { CodeBlockData } from "@kontext-tech/schema";
 import type {
    CodeBlock,
+   CodeBlockData,
    NotebookBlock,
    NotebookDocument
-} from "../types/notebook";
+} from "@kontext-tech/schema";
 
 export const PYTHON_CODE_BLOCK_LANGUAGE = "python" as const;
 export const PYTHON_CODE_BLOCK_LABEL = "Python";

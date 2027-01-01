@@ -15,11 +15,10 @@ import {
    notebookInstanceId,
    useNotebookFileHelpers,
    useNotebookInstance,
-   useNotebookStore,
-   type NotebookDocument
+   useNotebookStore
 } from "@kontext-tech/notebook";
 import { useProject } from "@kontext-tech/project";
-import type { FileModel } from "@kontext-tech/schema";
+import type { FileModel, NotebookDocument } from "@kontext-tech/schema";
 import { LoadingSpinner, useUiApp, useUiFeedback } from "@kontext-tech/ui";
 import { Flex } from "antd";
 import { useCallback, useEffect, useState } from "react";

@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from .metadata import AgentDescriptor, AgentKind
+from .metadata import AgentDescriptor
 from .toolkits import Toolkit
 
 if TYPE_CHECKING:
@@ -42,19 +42,3 @@ class AgentSpec:
     # Per-spec runtime-config override (e.g. a member built with a different
     # task profile). ``None`` inherits the composing context's config.
     config: AgentConfig | None = None
-
-
-def normalize_agent_kind(agent_type: AgentKind | str | None) -> AgentKind:
-    """Normalize an agent-type input to a canonical :class:`AgentKind`.
-
-    Unknown strings and ``None`` normalize to :class:`AgentKind.COORDINATOR`,
-    which is the default chat entrypoint.
-    """
-    if isinstance(agent_type, AgentKind):
-        return agent_type
-    if isinstance(agent_type, str) and agent_type:
-        try:
-            return AgentKind(agent_type)
-        except ValueError:
-            return AgentKind.COORDINATOR
-    return AgentKind.COORDINATOR

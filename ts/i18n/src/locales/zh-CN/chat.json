@@ -124,7 +124,6 @@
       "executePythonCode": "执行 Python 代码",
       "executePythonScript": "执行 Python 脚本",
       "runSubAgent": "运行子智能体",
-      "runSubAgents": "运行多个子智能体",
       "unknown": "未知工具"
    },
    "toolCall": {

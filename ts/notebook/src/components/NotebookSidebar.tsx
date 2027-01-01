@@ -1,6 +1,6 @@
 import { normalizeTag, validateTagFormat } from "@kontext-tech/common";
 import { translate, useTranslation } from "@kontext-tech/i18n";
-import type { NotebookMetadata } from "@notebook/types/notebook";
+import type { NotebookMetadata } from "@kontext-tech/schema";
 import { Form, Input, Select, Space, Typography } from "antd";
 import React from "react";
 

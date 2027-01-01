@@ -571,3 +571,5 @@ async def test_update_chart_rejects_invalid_flat_config(sample_project):
 
     payload = json.loads(result_json)
     assert payload["success"] is False
+    assert "Required: title, height, xField, yField." in payload["message"]
+    assert 'Example: {"chartType":"bar"' in payload["message"]

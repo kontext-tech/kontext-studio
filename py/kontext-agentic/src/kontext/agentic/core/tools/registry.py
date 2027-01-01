@@ -16,10 +16,7 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
-from kontext.common.constants.tool_names import (
-    DELEGATE_TASK_TO_MEMBER_TOOL_NAME,
-    DELEGATE_TASK_TO_MEMBERS_TOOL_NAME,
-)
+from kontext.common.constants.tool_names import DELEGATE_TASK_TO_MEMBER_TOOL_NAME
 from kontext.schema import (
     ArtifactType,
     ChatMessageSegment,
@@ -527,14 +524,6 @@ class ToolResultParser:
 _DEFAULT_REGISTRY.register_tool(
     DELEGATE_TASK_TO_MEMBER_TOOL_NAME,
     display_name="Run Sub Agent",
-    emit_tool_call=True,
-    emit_result=True,
-)
-# Legacy plural name from the retired Team runtime; kept for parsing old chat
-# history (see ts/schema/src/ai/tool-names.ts).
-_DEFAULT_REGISTRY.register_tool(
-    DELEGATE_TASK_TO_MEMBERS_TOOL_NAME,
-    display_name="Run Sub Agents",
     emit_tool_call=True,
     emit_result=True,
 )

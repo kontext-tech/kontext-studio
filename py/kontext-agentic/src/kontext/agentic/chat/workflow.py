@@ -22,10 +22,12 @@ from kontext.schema import (
     ChatMessageType,
     ChatRequest,
     ChatSessionModel,
+    ChatSessionUsage,
     ChatTextSegment,
     ProjectModel,
     RunEvent,
     RunUsageEventData,
+    SessionTitleChangedEventData,
     SimpleRunEvent,
     ToolCall,
 )
@@ -37,6 +39,7 @@ from .context import (
     build_run_state_store,
     record_session_token_usage,
 )
+from .sessions import load_chat_session
 from .title import apply_generated_session_title
 
 logger = logging.getLogger(__name__)
@@ -46,6 +49,99 @@ def _usage_scope_key(data: RunUsageEventData) -> str:
     if data.parent_run_id:
         return f"member:{data.parent_run_id}:{data.agent_id or data.agent_name or ''}"
     return "root"
+
+
+class _SessionUsageTracker:
+    """Computes the authoritative cumulative usage snapshot for one streamed turn."""
+
+    def __init__(self, previous: ChatSessionModel | None) -> None:
+        self.base_inbound = (getattr(previous, "tokens_inbound", 0) or 0) if previous else 0
+        self.base_outbound = (getattr(previous, "tokens_outbound", 0) or 0) if previous else 0
+        self.base_cache_read = (getattr(previous, "cache_read_tokens", 0) or 0) if previous else 0
+        self.last_turn_inbound = (
+            getattr(previous, "last_turn_tokens_inbound", None) if previous else None
+        )
+        self.last_turn_outbound = (
+            getattr(previous, "last_turn_tokens_outbound", None) if previous else None
+        )
+        self.last_turn_cache_read = (
+            getattr(previous, "last_turn_cache_read_tokens", None) if previous else None
+        )
+        self.context_tokens = getattr(previous, "context_tokens", None) if previous else None
+        self.root_call_inbound = 0
+        self.root_call_outbound = 0
+        self.root_call_cache_read = 0
+        self.usage_by_scope: dict[str, list[int]] = {}
+
+    def observe(self, event_type: RunEvent, data: RunUsageEventData) -> None:
+        usage = data.usage
+        if usage is None:
+            return
+        key = _usage_scope_key(data)
+
+        if event_type == RunEvent.RUNUSAGE:
+            bucket = self.usage_by_scope.setdefault(key, [0, 0, 0])
+            bucket[0] += usage.input_tokens or 0
+            bucket[1] += usage.output_tokens or 0
+            bucket[2] += usage.cache_read_tokens or 0
+            if key == "root":
+                self.root_call_inbound += usage.input_tokens or 0
+                self.root_call_outbound += usage.output_tokens or 0
+                self.root_call_cache_read += usage.cache_read_tokens or 0
+                self.last_turn_inbound = self.root_call_inbound
+                self.last_turn_outbound = self.root_call_outbound
+                self.last_turn_cache_read = self.root_call_cache_read
+                if usage.input_tokens is not None and usage.output_tokens is not None:
+                    self.context_tokens = usage.input_tokens + usage.output_tokens
+            return
+
+        completed = [
+            usage.input_tokens or 0,
+            usage.output_tokens or 0,
+            usage.cache_read_tokens or 0,
+        ]
+        existing = self.usage_by_scope.get(key)
+        if existing is None:
+            self.usage_by_scope[key] = completed
+        else:
+            self.usage_by_scope[key] = [
+                max(existing[0], completed[0]),
+                max(existing[1], completed[1]),
+                max(existing[2], completed[2]),
+            ]
+
+        if key != "root":
+            return
+        if usage.input_tokens is not None:
+            self.last_turn_inbound = usage.input_tokens
+        if usage.output_tokens is not None:
+            self.last_turn_outbound = usage.output_tokens
+        if usage.cache_read_tokens is not None:
+            self.last_turn_cache_read = usage.cache_read_tokens
+        if usage.context_tokens is not None:
+            self.context_tokens = usage.context_tokens
+
+    def totals(self) -> tuple[int, int, int]:
+        return (
+            sum(bucket[0] for bucket in self.usage_by_scope.values()),
+            sum(bucket[1] for bucket in self.usage_by_scope.values()),
+            sum(bucket[2] for bucket in self.usage_by_scope.values()),
+        )
+
+    def snapshot(self, title_usage: ModelUsage | None = None) -> ChatSessionUsage:
+        total_inbound, total_outbound, total_cache_read = self.totals()
+        title_inbound = title_usage.input_tokens if title_usage else 0
+        title_outbound = title_usage.output_tokens if title_usage else 0
+        title_cache_read = (title_usage.cache_read_tokens or 0) if title_usage else 0
+        return ChatSessionUsage(
+            tokens_inbound=self.base_inbound + total_inbound + title_inbound,
+            tokens_outbound=self.base_outbound + total_outbound + title_outbound,
+            cache_read_tokens=self.base_cache_read + total_cache_read + title_cache_read,
+            last_turn_tokens_inbound=self.last_turn_inbound,
+            last_turn_tokens_outbound=self.last_turn_outbound,
+            last_turn_cache_read_tokens=self.last_turn_cache_read,
+            context_tokens=self.context_tokens,
+        )
 
 
 async def stream_agent_response(
@@ -64,17 +160,31 @@ async def stream_agent_response(
 ) -> AsyncGenerator[str, None]:
     agent.bind_current_execution_run_id(current_execution_run_id)
     known_artifact_ids: set[str] = set()
+    previous_session: ChatSessionModel | None = None
+    previous_totals: tuple[int, int, int] | None = None
     if session_id and chat_session_service is not None:
         try:
             session_artifacts = await chat_session_service.list_artifacts(session_id)
             known_artifact_ids = {str(artifact.artifact_id) for artifact in session_artifacts}
         except Exception as exc:
             logger.warning("Failed to load initial artifact state for chat stream: %s", exc)
+    if session_id and (project_id is not None or chat_session_service is not None):
+        try:
+            previous_session = await load_chat_session(
+                chat_session_id=session_id,
+                project_id=project_id,
+                chat_session_service=chat_session_service,
+            )
+            previous_totals = (
+                (getattr(previous_session, "tokens_inbound", 0) or 0) if previous_session else 0,
+                (getattr(previous_session, "tokens_outbound", 0) or 0) if previous_session else 0,
+                (getattr(previous_session, "cache_read_tokens", 0) or 0) if previous_session else 0,
+            )
+        except Exception as exc:
+            logger.warning("Failed to load previous session token usage: %s", exc)
 
-    call_usage: dict[str, list[int]] = {}
-    completed_usage: dict[str, list[int]] = {}
-    root_call_context_tokens: int | None = None
-    root_completed_context_tokens: int | None = None
+    usage_tracker = _SessionUsageTracker(previous_session)
+    publish_usage = session_id is not None and previous_totals is not None
     saw_pause = False
     saw_error = False
     assistant_text_parts: list[str] = []
@@ -98,23 +208,10 @@ async def stream_agent_response(
             if event.event_type in (RunEvent.RUNUSAGE, RunEvent.RUNCOMPLETED):
                 event_data = getattr(event, "event_data", None)
                 event_root = getattr(event_data, "root", None)
-                if isinstance(event_root, RunUsageEventData) and event_root.usage:
-                    usage = event_root.usage
-                    key = _usage_scope_key(event_root)
-                    bucket = (
-                        call_usage if event.event_type == RunEvent.RUNUSAGE else completed_usage
-                    ).setdefault(key, [0, 0, 0])
-                    bucket[0] += usage.input_tokens or 0
-                    bucket[1] += usage.output_tokens or 0
-                    bucket[2] += usage.cache_read_tokens or 0
-                    if key == "root":
-                        if event.event_type == RunEvent.RUNUSAGE:
-                            if usage.input_tokens or usage.output_tokens:
-                                root_call_context_tokens = (usage.input_tokens or 0) + (
-                                    usage.output_tokens or 0
-                                )
-                        elif usage.context_tokens is not None:
-                            root_completed_context_tokens = usage.context_tokens
+                if isinstance(event_root, RunUsageEventData):
+                    usage_tracker.observe(event.event_type, event_root)
+                    if publish_usage:
+                        event_root.session_usage = usage_tracker.snapshot()
 
             yield (
                 event.model_dump_json(by_alias=True, exclude_none=True, ensure_ascii=True) + "\n"
@@ -200,67 +297,41 @@ async def stream_agent_response(
     title_outbound = title_usage.output_tokens if title_usage else 0
     title_cache_read = (title_usage.cache_read_tokens or 0) if title_usage else 0
 
-    scope_keys = set(call_usage) | set(completed_usage)
-    if session_id and project_id and (scope_keys or title_usage is not None):
-        total_inbound = 0
-        total_outbound = 0
-        total_cache_read = 0
-        for key in scope_keys:
-            calls = call_usage.get(key)
-            completed = completed_usage.get(key)
-            if completed is None:
-                inbound, outbound, cache_read = calls or [0, 0, 0]
-            elif calls is None:
-                inbound, outbound, cache_read = completed
-            else:
-                inbound, outbound, cache_read = (
-                    max(calls[0], completed[0]),
-                    max(calls[1], completed[1]),
-                    max(calls[2], completed[2]),
-                )
-            total_inbound += inbound
-            total_outbound += outbound
-            total_cache_read += cache_read
-        if "root" in completed_usage:
-            root_inbound: int | None
-            root_outbound: int | None
-            root_cache: int | None
-            root_inbound, root_outbound, root_cache = completed_usage["root"]
-            context_tokens: int | None = (
-                root_completed_context_tokens
-                if root_completed_context_tokens is not None
-                else root_call_context_tokens
-            )
-        elif "root" in call_usage:
-            root_inbound, root_outbound, root_cache = call_usage["root"]
-            context_tokens = root_call_context_tokens
-        else:
-            root_inbound = None
-            root_outbound = None
-            root_cache = None
-            context_tokens = None
+    if session_id and project_id and (usage_tracker.usage_by_scope or title_usage is not None):
+        total_inbound, total_outbound, total_cache_read = usage_tracker.totals()
         try:
             await record_session_token_usage(
                 token_delta=(
                     total_inbound + title_inbound,
                     total_outbound + title_outbound,
                 ),
+                previous_totals=previous_totals,
                 session_id=session_id,
                 project_id=project_id,
                 run_id=run_id,
                 chat_session_service=chat_session_service,
                 token_usage_service=token_usage_service,
-                last_turn_tokens_inbound=root_inbound,
-                last_turn_tokens_outbound=root_outbound,
-                last_turn_cache_read_tokens=root_cache,
+                model_selection_id=(
+                    getattr(previous_session, "model_selection_id", None)
+                    if previous_session
+                    else None
+                ),
+                last_turn_tokens_inbound=usage_tracker.last_turn_inbound,
+                last_turn_tokens_outbound=usage_tracker.last_turn_outbound,
+                last_turn_cache_read_tokens=usage_tracker.last_turn_cache_read,
                 cache_read_delta=total_cache_read + title_cache_read,
-                context_tokens=context_tokens,
+                context_tokens=usage_tracker.context_tokens,
                 logger_=logger,
             )
         except Exception as exc:
             logger.error("Failed to update token usage: %s", exc)
 
     if title_event is not None:
+        if publish_usage:
+            event_data = getattr(title_event, "event_data", None)
+            event_root = getattr(event_data, "root", None)
+            if isinstance(event_root, SessionTitleChangedEventData):
+                event_root.session_usage = usage_tracker.snapshot(title_usage)
         yield (
             title_event.model_dump_json(by_alias=True, exclude_none=True, ensure_ascii=True) + "\n"
         )
@@ -291,7 +362,7 @@ async def create_agent(
         session,
         logger_=logger,
     )
-    return await create_agentic_system(context=context, agent_type=None)
+    return await create_agentic_system(context=context)
 
 
 async def load_session_messages(

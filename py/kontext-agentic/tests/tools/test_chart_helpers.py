@@ -61,3 +61,23 @@ def test_parse_flat_chart_config_reports_single_variant_errors():
 def test_parse_flat_chart_config_rejects_unknown_chart_type():
     with pytest.raises(ValueError, match="Unknown chartType 'donut'"):
         parse_flat_chart_config({"chartType": "donut"})
+
+
+def test_parse_flat_chart_config_error_includes_required_keys_and_example():
+    with pytest.raises(ValueError) as exc_info:
+        parse_flat_chart_config(
+            {
+                "chartType": "pie",
+                "title": "Share by stage",
+                "height": 400,
+                "colorField": "stage",
+            }
+        )
+
+    message = str(exc_info.value)
+    assert message.startswith("Invalid pie chart config: angleField")
+    assert "Required: title, height, angleField." in message
+    assert (
+        'Example: {"chartType":"pie","title":"Chart","height":400,"angleField":"<column>"}'
+        in message
+    )

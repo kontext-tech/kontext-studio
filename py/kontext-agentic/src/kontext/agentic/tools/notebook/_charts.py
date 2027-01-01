@@ -109,8 +109,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
             parsed_config = parse_flat_chart_config(config_with_title)
         except Exception as exc:
             raise ValueError(
-                f"Invalid chart config: {exc}. "
-                f"get_chart_config_schema('{chart_type}') lists the exact fields."
+                f"{exc}. get_chart_config_schema('{chart_type}') lists optional fields and enums."
             ) from exc
         resolved_title = str(config_with_title.get("title") or title)
         data_table_title = f"Data for {resolved_title}"

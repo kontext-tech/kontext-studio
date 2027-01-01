@@ -9,6 +9,7 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
+from .chat_session_usage import ChatSessionUsage
 from .run_token_usage import RunTokenUsage
 
 
@@ -39,5 +40,12 @@ class RunUsageEventData(SchemaModel):
         Field(
             alias="parentRunId",
             description="Coordinator run that spawned this delegated member run",
+        ),
+    ] = None
+    session_usage: Annotated[
+        ChatSessionUsage | None,
+        Field(
+            alias="sessionUsage",
+            description="Authoritative cumulative chat-session usage after this event; clients apply it verbatim",
         ),
     ] = None

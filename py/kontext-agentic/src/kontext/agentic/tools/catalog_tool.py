@@ -10,7 +10,6 @@ from kontext.agentic.core import RuntimeToolContext
 from kontext.agentic.core.tools import tool_meta
 from kontext.data import CatalogDataService
 from kontext.schema import (
-    CatalogEntityStatsBatchResult,
     CatalogEntityStatsResult,
     CatalogListingResult,
     CatalogSearchResult,
@@ -82,7 +81,6 @@ class CatalogTools(KontextToolkit):
         if can_list_catalog:
             tools.extend([self.list_namespaces, self.list_entities])
         tools.append(self.inspect_entity_columns)
-        tools.append(self.inspect_entities_columns)
         tools.append(self.discover)
 
         super().__init__(
@@ -102,7 +100,7 @@ class CatalogTools(KontextToolkit):
         validate_guid(self.project_id, "project_id")
 
         # Entity summaries are stable within a run; cache them per namespace so
-        # batch inspection does not re-list the catalog for every entity.
+        # repeated lookups do not re-list the catalog.
         self._entities_cache: dict[str | None, list[CatalogEntitySummary]] = {}
 
     async def _resolve_connection_id(self) -> str:
@@ -274,113 +272,24 @@ class CatalogTools(KontextToolkit):
                 )
             )
 
-    @tool_meta(
-        CatalogEntityStatsBatchResult,
-        display_name="Inspect Entity Columns (Batch)",
-        emit_tool_call=False,
-    )
-    async def inspect_entities_columns(
-        self, entities: list[str], namespace_name: str | None = None
-    ) -> str:
-        """Inspect normalized catalog columns for several namespace/entity pairs at once.
-
-        Use this instead of calling ``inspect_entity_columns`` once per table when
-        you already know the set of tables to confirm. Each entry may be a bare
-        entity name (resolved against ``namespace_name`` or the active default
-        namespace) or a qualified ``namespace.entity`` string.
-
-        :param entities: Entity references, e.g. ``["orders", "crm.customers"]``.
-        :param namespace_name: Optional default namespace for unqualified entries.
-        """
-        try:
-            if not entities:
-                return self._wrap_result(
-                    CatalogEntityStatsBatchResult(
-                        success=False,
-                        message="No entities provided.",
-                    )
-                )
-
-            connection_id = await self._resolve_connection_id()
-
-            requested: list[tuple[str | None, str]] = []
-            for entry in entities:
-                normalized = str(entry).strip()
-                if not normalized:
-                    continue
-                if "." in normalized:
-                    entry_namespace, entry_name = normalized.split(".", 1)
-                else:
-                    entry_namespace, entry_name = (
-                        namespace_name or self.default_namespace,
-                        normalized,
-                    )
-                requested.append((entry_namespace, entry_name))
-
-            # One listing per namespace, not one per entity.
-            entities_by_namespace: dict[str | None, dict[str, CatalogEntitySummary]] = {}
-            for entry_namespace in {namespace for namespace, _ in requested}:
-                listed = await self._list_entities_cached(connection_id, entry_namespace)
-                entities_by_namespace[entry_namespace] = {item.entity_name: item for item in listed}
-
-            async def resolve_one(
-                entry_namespace: str | None, entry_name: str
-            ) -> CatalogEntityStatsResult:
-                summary = entities_by_namespace.get(entry_namespace, {}).get(entry_name)
-                if summary is None:
-                    return CatalogEntityStatsResult(
-                        success=False,
-                        message=(f"Catalog entity '{entry_namespace}.{entry_name}' not found"),
-                        catalog_connection_id=connection_id,
-                        namespace_name=entry_namespace,
-                        object_name=entry_name,
-                    )
-                detail = await self.catalog_data_service.get_entity_detail_async(summary.id)
-                if detail is None:
-                    return CatalogEntityStatsResult(
-                        success=False,
-                        message=(f"Catalog detail for '{entry_namespace}.{entry_name}' not found"),
-                        catalog_connection_id=connection_id,
-                        namespace_name=entry_namespace,
-                        object_name=entry_name,
-                    )
-                column_stats = self._build_column_stats(detail)
-                return CatalogEntityStatsResult(
-                    success=True,
-                    message=(
-                        f"Found {len(column_stats)} columns for {entry_namespace}.{entry_name}"
-                    ),
-                    catalog_connection_id=connection_id,
-                    namespace_name=entry_namespace,
-                    object_id=str(summary.id),
-                    object_name=entry_name,
-                    column_stats=column_stats,
-                    stats_count=len(column_stats),
-                )
-
-            results = await asyncio.gather(
-                *(resolve_one(namespace, name) for namespace, name in requested)
+    async def _search_catalog_items(self, query: str, limit: int) -> list[CatalogSearchItem]:
+        if not self.runtime_provider:
+            raise ValueError("Runtime provider is required for catalog search")
+        connection_id = await self._resolve_connection_id()
+        service = self.runtime_provider.get_catalog_index_service(
+            catalog_connection_id=connection_id,
+        )
+        if service is None:
+            raise RuntimeError(
+                "Catalog search is unavailable in this runtime. "
+                "Use in-process/server runtime with vector dependencies enabled."
             )
-            failed_count = sum(1 for result in results if not result.success)
-            return self._wrap_result(
-                CatalogEntityStatsBatchResult(
-                    success=failed_count == 0,
-                    message=(
-                        f"Inspected {len(results)} entities; {failed_count} could not be resolved."
-                    ),
-                    catalog_connection_id=connection_id,
-                    entities=list(results),
-                    entities_count=len(results),
-                    failed_count=failed_count,
-                )
-            )
-        except Exception as exc:
-            return self._wrap_result(
-                CatalogEntityStatsBatchResult(
-                    success=False,
-                    message=f"Failed to inspect entity columns: {exc}",
-                )
-            )
+        return await service.search(
+            query=query,
+            engine_type=self.engine_type or QueryEngineType("DuckDB"),
+            limit=limit,
+            catalog_connection_id=connection_id,
+        )
 
     @tool_meta(
         CatalogSearchResult,
@@ -398,24 +307,7 @@ class CatalogTools(KontextToolkit):
     ) -> str:
         """Search the semantic catalog index for relevant entities."""
         try:
-            if not self.runtime_provider:
-                raise ValueError("Runtime provider is required for catalog search")
-            connection_id = await self._resolve_connection_id()
-            service = self.runtime_provider.get_catalog_index_service(
-                catalog_connection_id=connection_id,
-            )
-            if service is None:
-                raise RuntimeError(
-                    "Catalog search is unavailable in this runtime. "
-                    "Use in-process/server runtime with vector dependencies enabled."
-                )
-
-            found_tables = await service.search(
-                query=query,
-                engine_type=self.engine_type or QueryEngineType("DuckDB"),
-                limit=limit,
-                catalog_connection_id=connection_id,
-            )
+            found_tables = await self._search_catalog_items(query, limit)
             message = (
                 f"Found {len(found_tables)} entities."
                 if found_tables
@@ -451,20 +343,7 @@ class CatalogTools(KontextToolkit):
 
         async def search_tables() -> list[CatalogSearchItem]:
             try:
-                if not self.runtime_provider:
-                    raise RuntimeError("Runtime provider is required for catalog search")
-                connection_id = await self._resolve_connection_id()
-                service = self.runtime_provider.get_catalog_index_service(
-                    catalog_connection_id=connection_id,
-                )
-                if service is None:
-                    raise RuntimeError("Catalog search is unavailable in this runtime.")
-                return await service.search(
-                    query=query,
-                    engine_type=self.engine_type or QueryEngineType("DuckDB"),
-                    limit=limit,
-                    catalog_connection_id=connection_id,
-                )
+                return await self._search_catalog_items(query, limit)
             except Exception as exc:
                 errors["tables"] = str(exc)
                 return []
@@ -476,7 +355,8 @@ class CatalogTools(KontextToolkit):
                 )
                 if service is None:
                     raise RuntimeError("Curated knowledge is unavailable in this runtime.")
-                return await service.search_concepts(query, limit=limit)
+                report = await service.search_concepts_with_report(query, limit=limit)
+                return report.concepts
             except Exception as exc:
                 errors["knowledge"] = str(exc)
                 return []

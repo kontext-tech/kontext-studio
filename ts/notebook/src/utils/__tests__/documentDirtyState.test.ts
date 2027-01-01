@@ -1,4 +1,4 @@
-import type { NotebookDocument } from "@notebook/types/notebook";
+import type { NotebookDocument } from "@kontext-tech/schema";
 import {
    createEditorSnapshotDirtyStateHash,
    createNotebookDirtyStateHash

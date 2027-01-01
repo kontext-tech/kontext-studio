@@ -30,11 +30,11 @@ Create a notebook store instance before mounting `NotebookEditor`.
 ```tsx
 import { App } from "antd";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { NotebookDocument } from "@kontext-tech/schema";
 import {
    NotebookEditor,
    NotebookServiceProvider,
-   useNotebookStore,
-   type NotebookDocument
+   useNotebookStore
 } from "@kontext-tech/notebook";
 
 const queryClient = new QueryClient();
