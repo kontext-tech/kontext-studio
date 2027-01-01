@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, or_, select
 
 from kontext.common.pagination import PaginatedResult
 from kontext.common.utils.file_storage import normalize_project_file_prefix
@@ -132,10 +132,6 @@ class FileDataService(ProjectDataService):
             exclude_prefixes=exclude_prefixes,
         )
 
-    async def get_non_deleted_file_count_async(self, project_id: UUID) -> int:
-        """Get count of non-deleted files for a project (async wrapper)."""
-        return await asyncio.to_thread(self._get_non_deleted_file_count_sync, project_id)
-
     async def get_non_deleted_files_by_prefix_async(
         self, project_id: UUID, prefix: str
     ) -> Sequence[ProjectFile]:
@@ -159,21 +155,9 @@ class FileDataService(ProjectDataService):
         """Soft delete a file (async wrapper)."""
         return await asyncio.to_thread(self._mark_file_as_deleted_sync, file)
 
-    async def update_file_size_async(self, file: ProjectFile, *, size: int) -> ProjectFile:
-        """Update a file's size (async wrapper)."""
-        return await asyncio.to_thread(self._update_file_size_sync, file, size=size)
-
     async def get_files_by_ids_async(self, file_ids: list[UUID]) -> Sequence[ProjectFile]:
         """Get multiple files by their IDs (async wrapper)."""
         return await asyncio.to_thread(self._get_files_by_ids_sync, file_ids)
-
-    async def get_files_for_schema_consolidation_async(
-        self, project_id: UUID, file_types: list[FileFormatType] | None = None
-    ) -> Sequence[ProjectFile]:
-        """Get files that need schema consolidation (async wrapper)."""
-        return await asyncio.to_thread(
-            self._get_files_for_schema_consolidation_sync, project_id, file_types
-        )
 
     async def update_file_schema_and_stats_async(
         self,
@@ -196,10 +180,6 @@ class FileDataService(ProjectDataService):
             size=size,
         )
 
-    async def delete_file_async(self, file: ProjectFile) -> None:
-        """Hard delete a file (async wrapper)."""
-        await asyncio.to_thread(self._delete_file_sync, file)
-
     async def get_file_by_name_and_project_id_async(
         self, project_id: UUID, name: str, prefix: str | None = None
     ) -> ProjectFile | None:
@@ -221,10 +201,6 @@ class FileDataService(ProjectDataService):
     async def file_exists_by_id_async(self, project_id: UUID, file_id: UUID) -> bool:
         """Check if a file with the given ID exists (async wrapper)."""
         return await asyncio.to_thread(self._file_exists_by_id_sync, project_id, file_id)
-
-    async def bulk_update_schemas_async(self, file_ids: list[UUID], schema_definition: str) -> int:
-        """Bulk update schema for multiple files (async wrapper)."""
-        return await asyncio.to_thread(self._bulk_update_schemas_sync, file_ids, schema_definition)
 
     # =========================================================================
     # Sync Implementation
@@ -459,24 +435,6 @@ class FileDataService(ProjectDataService):
                 page_size=page_size,
             )
 
-    def _get_non_deleted_file_count_sync(self, project_id: UUID) -> int:
-        """Get count of non-deleted files for a project.
-
-        Args:
-            project_id: The project ID.
-
-        Returns:
-            Number of non-deleted files.
-        """
-        with self._session_scope(commit=False) as session:
-            result = session.execute(
-                select(func.count(ProjectFile.id)).where(
-                    ProjectFile.project_id == project_id,
-                    ProjectFile.is_deleted == False,  # noqa: E712
-                )
-            )
-            return result.scalar() or 0
-
     def _get_non_deleted_files_by_prefix_sync(
         self, project_id: UUID, prefix: str
     ) -> Sequence[ProjectFile]:
@@ -548,23 +506,6 @@ class FileDataService(ProjectDataService):
             session.expunge(file)
             return file
 
-    def _update_file_size_sync(self, file: ProjectFile, *, size: int) -> ProjectFile:
-        """Update a file's size.
-
-        Args:
-            file: The file to update.
-            size: The new size in bytes.
-
-        Returns:
-            The updated ProjectFile entity.
-        """
-        with self._session_scope() as session:
-            file = session.merge(file)
-            file.size = size
-            session.flush()
-            session.expunge(file)
-            return file
-
     def _get_files_by_ids_sync(self, file_ids: list[UUID]) -> Sequence[ProjectFile]:
         """Get multiple files by their IDs.
 
@@ -584,40 +525,6 @@ class FileDataService(ProjectDataService):
                     ProjectFile.project_id == self.project_uuid,
                 )
             )
-            files = list(result.scalars().all())
-
-            # Detach all entities
-            for file in files:
-                self._make_detached(session, file)
-
-            return files
-
-    def _get_files_for_schema_consolidation_sync(
-        self, project_id: UUID, file_types: list[FileFormatType] | None = None
-    ) -> Sequence[ProjectFile]:
-        """Get files that need schema consolidation.
-
-        Gets non-deleted files with schema data.
-
-        Args:
-            project_id: The project ID.
-            file_types: Optional list of file types to filter.
-
-        Returns:
-            List of ProjectFile entities with schemas.
-        """
-        with self._session_scope(commit=False) as session:
-            stmt = select(ProjectFile).where(
-                ProjectFile.project_id == project_id,
-                ProjectFile.is_deleted == False,  # noqa: E712
-                ProjectFile.schema_definition.isnot(None),
-            )
-
-            if file_types:
-                stmt = stmt.where(ProjectFile.file_type.in_(file_types))
-
-            stmt = stmt.order_by(ProjectFile.name)
-            result = session.execute(stmt)
             files = list(result.scalars().all())
 
             # Detach all entities
@@ -664,17 +571,6 @@ class FileDataService(ProjectDataService):
             session.flush()
             session.expunge(file)
             return file
-
-    def _delete_file_sync(self, file: ProjectFile) -> None:
-        """Hard delete a file.
-
-        Args:
-            file: The file to delete.
-        """
-        with self._session_scope() as session:
-            file = session.merge(file)
-            session.delete(file)
-            session.flush()
 
     def _get_file_by_name_and_project_id_sync(
         self, project_id: UUID, name: str, prefix: str | None = None
@@ -758,31 +654,3 @@ class FileDataService(ProjectDataService):
             )
             result = session.execute(stmt)
             return result.scalar_one_or_none() is not None
-
-    def _bulk_update_schemas_sync(self, file_ids: list[UUID], schema_definition: str) -> int:
-        """Bulk update schema for multiple files.
-
-        Args:
-            file_ids: List of file IDs to update.
-            schema_definition: The schema JSON string to set.
-
-        Returns:
-            Number of updated files.
-        """
-        if not file_ids:
-            return 0
-
-        with self._session_scope() as session:
-            result = session.execute(
-                update(ProjectFile)
-                .where(
-                    ProjectFile.id.in_(file_ids),
-                    ProjectFile.project_id == self.project_uuid,
-                )
-                .values(schema_definition=schema_definition)
-            )
-            session.flush()
-            # `rowcount` can be None depending on the DB/driver; coerce to int
-            # Use getattr to avoid static type errors with Result vs CursorResult
-            rowcount = getattr(result, "rowcount", 0)
-            return int(rowcount or 0)

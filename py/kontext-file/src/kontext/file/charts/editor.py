@@ -62,7 +62,6 @@ class ChartEditor:
         self.file_service = file_service
         self.project_id = project_id
         self._file_id = file_id  # Track file ID separately from document content
-        self._data_table_cache: dict[str, InlineData] = {}
         self._loaded_from_service = chart is not None
 
         # Action tracking for granular streaming

@@ -14,24 +14,12 @@ from kontext.agentic.utils.guid_validation import validate_guids
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.schema import (
     ArtifactType,
-    ChartSpec,
-    CodeBlockData,
-    DelimiterBlockData,
     FileModel,
-    HeaderBlockData,
-    ImageBlockData,
-    ListBlockData,
-    MermaidBlockData,
     NotebookBatchResult,
-    NotebookBlockType,
     NotebookDocumentMetadata,
     NotebookListResult,
     NotebookMutationResult,
     NotebookResult,
-    ParagraphBlockData,
-    QuoteBlockData,
-    SqlBlockData,
-    TableBlockData,
 )
 
 from ._core import NotebookCoreMixin
@@ -44,38 +32,6 @@ def _coerce_notebook_metadata(metadata: object) -> NotebookDocumentMetadata | No
     if isinstance(metadata, dict):
         return NotebookDocumentMetadata.model_validate(metadata)
     raise ValueError("metadata must be a notebook metadata object")
-
-
-# Block type -> data model. `edit_block` is intentionally generic at the tool
-# boundary; validating against the existing block's type keeps an ambiguous
-# payload (for example, a code object for an SQL block) from corrupting it.
-BlockDataModel = (
-    ParagraphBlockData
-    | HeaderBlockData
-    | ListBlockData
-    | CodeBlockData
-    | QuoteBlockData
-    | TableBlockData
-    | DelimiterBlockData
-    | ImageBlockData
-    | SqlBlockData
-    | MermaidBlockData
-    | ChartSpec
-)
-
-_BLOCK_DATA_MODELS: dict[NotebookBlockType, type[BlockDataModel]] = {
-    NotebookBlockType.PARAGRAPH: ParagraphBlockData,
-    NotebookBlockType.HEADER: HeaderBlockData,
-    NotebookBlockType.LIST: ListBlockData,
-    NotebookBlockType.CODE: CodeBlockData,
-    NotebookBlockType.QUOTE: QuoteBlockData,
-    NotebookBlockType.TABLE: TableBlockData,
-    NotebookBlockType.DELIMITER: DelimiterBlockData,
-    NotebookBlockType.IMAGE: ImageBlockData,
-    NotebookBlockType.SQL: SqlBlockData,
-    NotebookBlockType.MERMAID: MermaidBlockData,
-    NotebookBlockType.CHART: ChartSpec,
-}
 
 
 class NotebookCrudMixin(NotebookCoreMixin):

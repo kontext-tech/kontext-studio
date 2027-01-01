@@ -1,7 +1,6 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useCodeExecutionSettings } from "@/hooks/useCodeExecutionSettings";
 import {
-   ChatInputArea as SharedChatInputArea,
    ChatInputAreaView,
    type ChatInputAreaChatState,
    type ChatInputAreaProps as SharedChatInputAreaProps
@@ -18,33 +17,27 @@ interface ChatInputAreaProps {
    foundationModels?: ModelCatalogEntry[];
    sessionId?: string | null;
    modelSelectionId?: string | undefined;
-   showWarning?: boolean;
    onSubmitMessage?: SharedChatInputAreaProps["onSubmitMessage"];
    contextAccessory?: React.ReactNode;
    sessionSettingsAccessory?: SharedChatInputAreaProps["sessionSettingsAccessory"];
    preSessionLeadingAction?: SharedChatInputAreaProps["preSessionLeadingAction"];
    stagedAttachmentTray?: SharedChatInputAreaProps["stagedAttachmentTray"];
    statusBanner?: SharedChatInputAreaProps["statusBanner"];
-   composerHeaderContent?: SharedChatInputAreaProps["composerHeaderContent"];
-   composerContent?: SharedChatInputAreaProps["composerContent"];
    isBusy?: boolean;
    /** Screen-owned chat hook state; avoids a second useChat instance. */
-   chat?: ChatInputAreaChatState;
+   chat: ChatInputAreaChatState;
 }
 
 const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
    foundationModels = [],
    sessionId,
    modelSelectionId,
-   showWarning = false,
    onSubmitMessage,
    contextAccessory,
    sessionSettingsAccessory,
    preSessionLeadingAction,
    stagedAttachmentTray,
    statusBanner,
-   composerHeaderContent,
-   composerContent,
    isBusy,
    chat
 }) => {
@@ -68,15 +61,13 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
       foundationModels,
       sessionId,
       modelSelectionId,
-      showWarning,
+      showWarning: true,
       onSubmitMessage,
       contextAccessory,
       sessionSettingsAccessory,
       preSessionLeadingAction,
       stagedAttachmentTray,
       statusBanner,
-      composerHeaderContent,
-      composerContent,
       defaultPythonExecutionApprovalMode: defaultApprovalMode,
       isBusy,
       onConfigureModel: () =>
@@ -98,11 +89,7 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
       }
    };
 
-   return chat ? (
-      <ChatInputAreaView {...sharedProps} chat={chat} />
-   ) : (
-      <SharedChatInputArea {...sharedProps} />
-   );
+   return <ChatInputAreaView {...sharedProps} chat={chat} />;
 };
 
 export default ProjectChatInputArea;

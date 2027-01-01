@@ -143,10 +143,6 @@ interface NotebookActions {
    // Block getters (work on active instance or specified instance)
    getSqlBlock: (blockId: string, instanceId: string) => SqlBlock | undefined;
    getCodeBlock: (blockId: string, instanceId: string) => CodeBlock | undefined;
-   getChartBlock: (
-      blockId: string,
-      instanceId: string
-   ) => ChartBlock | undefined;
 
    // Configuration (work on active instance or specified instance)
    setTheme: (isDarkMode: boolean, instanceId: string) => void;
@@ -158,8 +154,7 @@ interface NotebookActions {
    // Action replay for streaming updates
    applyActions: (
       actions: ArtifactAction[],
-      instanceId: string,
-      onSequenceGap?: (expected: number, received: number) => void
+      instanceId: string
    ) => {
       applied: number;
       appliedActions: ArtifactAction[];
@@ -448,14 +443,6 @@ export const useNotebookStore = create<NotebookStore>()(
             return instance?.document?.blocks.find(
                (block): block is CodeBlock =>
                   block.id === blockId && block.type === "code"
-            );
-         },
-
-         getChartBlock: (blockId, instanceId) => {
-            const instance = get().instances[instanceId];
-            return instance?.document?.blocks.find(
-               (block): block is ChartBlock =>
-                  block.id === blockId && block.type === "chart"
             );
          },
 

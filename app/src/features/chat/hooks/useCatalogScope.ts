@@ -33,10 +33,8 @@ export interface UseCatalogScopeReturn {
    isEntitiesLoading: boolean;
    hasLoadedEntities: boolean;
    catalogError: string | null;
-   hasScopeChoices: boolean;
    refreshCatalogScope: (overrides?: ScopeOverrides) => Promise<void>;
    loadEntities: (namespaceName?: string) => Promise<void>;
-   clearEntitySelection: () => void;
    selectConnection: (connectionId: string) => Promise<void>;
    selectNamespace: (namespaceName?: string) => Promise<void>;
    selectEntity: (entityId?: string) => void;
@@ -379,11 +377,6 @@ export function useCatalogScope(
    const selectedEntity =
       entities.find((entity) => entity.id === selectedEntityId) || null;
 
-   const hasScopeChoices =
-      connections.length > 1 ||
-      namespaces.length > 1 ||
-      (hasLoadedEntities && entities.length > 0);
-
    const selectConnection = useCallback(
       async (connectionId: string) => {
          const connection = connections.find(
@@ -424,10 +417,6 @@ export function useCatalogScope(
       setSelectedEntityId(entityId);
    }, []);
 
-   const clearEntitySelection = useCallback(() => {
-      setSelectedEntityId(undefined);
-   }, []);
-
    return useMemo(
       () => ({
          providers,
@@ -443,16 +432,13 @@ export function useCatalogScope(
          isEntitiesLoading,
          hasLoadedEntities,
          catalogError,
-         hasScopeChoices,
          refreshCatalogScope,
          loadEntities,
-         clearEntitySelection,
          selectConnection,
          selectNamespace,
          selectEntity
       }),
       [
-         clearEntitySelection,
          providers,
          connections,
          namespaces,
@@ -466,7 +452,6 @@ export function useCatalogScope(
          isEntitiesLoading,
          hasLoadedEntities,
          catalogError,
-         hasScopeChoices,
          refreshCatalogScope,
          loadEntities,
          selectConnection,

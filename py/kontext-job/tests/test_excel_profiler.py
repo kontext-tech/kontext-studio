@@ -33,15 +33,11 @@ class TestExcelSchemaProfiler(unittest.TestCase):
 
         # Mock COUNT(*) output
         mock_conn.execute.return_value.fetchone.side_effect = [
-            (100),  # row count
-            (0),  # null count col1
-            (50),  # distinct count col1
-            (100),  # total count col1
+            100,  # row count
+            (50, 0, 100),  # distinct, null, total counts for col1
             (0, 10, 5, 2),  # numeric stats col1
-            (0),  # null count col2
-            (100),  # distinct count col2
-            (100),  # total count col2
-            (20),  # text stats col2
+            (100, 0, 100),  # distinct, null, total counts for col2
+            (20,),  # text stats col2
         ]
 
         with ExcelSchemaProfiler(self.params) as profiler:
@@ -134,9 +130,7 @@ class TestExcelSchemaProfiler(unittest.TestCase):
         ]
         mock_conn.execute.return_value.fetchone.side_effect = [
             12,
-            0,
-            12,
-            12,
+            (12, 0, 12),
             (1, 12, 6.5, 2.0),
         ]
 

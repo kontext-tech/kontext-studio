@@ -89,16 +89,6 @@ export interface UseFileOperationsResult {
    getInlineDataFile: (fileId: string) => Promise<InlineData | null>;
    getFileUrl: (fileId: string) => string;
    getFileBlob: (fileId: string) => Promise<Blob | null>;
-   uploadImage: (file: File) => Promise<string | null>;
-   fetchImageFiles: (
-      pageIndex: number,
-      pageSize: number,
-      search: string
-   ) => Promise<{ items: FileModel[]; totalCount: number }>;
-   downloadImageFile: (
-      fileId: string,
-      onProgress?: (progress: number) => void
-   ) => Promise<Blob | null>;
 }
 
 export function useFileOperations(
@@ -503,87 +493,6 @@ export function useFileOperations(
       [fileService]
    );
 
-   const uploadImage = useCallback(
-      async (file: File): Promise<string | null> => {
-         if (!projectId) return null;
-
-         try {
-            const result = await fileService.uploadImage(projectId, file);
-            if (result.succeed && result.data) {
-               return result.data.url;
-            }
-            return null;
-         } catch (error) {
-            console.error("Error uploading image:", error);
-            return null;
-         }
-      },
-      [fileService, projectId]
-   );
-
-   const fetchImageFiles = useCallback(
-      async (pageIndex: number, pageSize: number, search: string) => {
-         if (!projectId) {
-            return { items: [], totalCount: 0 };
-         }
-
-         try {
-            const result = await fileService.getPaginatedFiles(
-               projectId,
-               pageIndex,
-               pageSize,
-               search,
-               [FileFormatType.Image],
-               myFilesOnly
-            );
-
-            if (result.succeed && result.data) {
-               return {
-                  items: result.data.items || [],
-                  totalCount: result.data.totalCount || 0
-               };
-            }
-
-            return { items: [], totalCount: 0 };
-         } catch (error) {
-            console.error("Error fetching image files:", error);
-            return { items: [], totalCount: 0 };
-         }
-      },
-      [fileService, myFilesOnly, projectId]
-   );
-
-   const downloadImageFile = useCallback(
-      async (
-         fileId: string,
-         onProgress?: (progress: number) => void
-      ): Promise<Blob | null> => {
-         try {
-            if (!projectId) {
-               console.error(
-                  `[useFileOperations] No project ID available for file: ${fileId}`
-               );
-               return null;
-            }
-
-            const result = await fileService.downloadFile(
-               fileId,
-               projectId,
-               onProgress
-            );
-
-            return result.succeed && result.data ? result.data.blob : null;
-         } catch (error) {
-            console.error(
-               `[useFileOperations] Error downloading image file: ${fileId}`,
-               error
-            );
-            return null;
-         }
-      },
-      [fileService, projectId]
-   );
-
    const getFileBlob = useCallback(
       async (fileId: string): Promise<Blob | null> => {
          if (!projectId) {
@@ -617,9 +526,6 @@ export function useFileOperations(
       getFileData,
       getInlineDataFile,
       getFileUrl,
-      getFileBlob,
-      uploadImage,
-      fetchImageFiles,
-      downloadImageFile
+      getFileBlob
    };
 }

@@ -64,8 +64,6 @@ from kontext.schema import (
     DataColumn,
     DataTable,
     QueryEngineType,
-    QuerySessionModel,
-    QuerySessionStatus,
     SchemaInfo,
     TableDiscoveryModel,
     TableSchemaModel,
@@ -1124,61 +1122,6 @@ class DuckDBQueryEngine:
 
         # Use shared utility for listing schemas
         return self.schema_manager.list_all_schemas()
-
-    def get_schema_names(self) -> list[str]:
-        """
-        Get just the schema names (for backward compatibility)
-
-        Returns:
-            List of unique schema names across all catalogs
-        """
-        schemas = self.list_schemas()
-        return list({schema.schema_name for schema in schemas if schema.schema_name is not None})
-
-    async def update_session(
-        self,
-        timeout_minutes: int | None = None,
-        database_path: str | None = None,
-        session_name: str | None = None,
-        status: QuerySessionStatus | None = None,
-        metadata: str | None = None,
-    ) -> QuerySessionModel | None:
-        """
-        Update the session's properties via API
-
-        Args:
-            timeout_minutes: Optional new timeout in minutes (unused currently)
-            database_path: Optional new path to the DuckDB database file
-            session_name: Optional new session name
-            status: Optional new status
-            metadata: Optional new session metadata
-
-        Returns:
-            Updated QuerySessionModel if successful, None otherwise
-        """
-        if not self.config.session_id:
-            self.logger.warning("Session ID is not set, cannot update session")
-            return None
-
-        try:
-            # Update via API
-            response = await self._query_session_service.update_query_session(
-                session_id=self.config.session_id,
-                project_id=self.config.project_id,
-                session_name=session_name,
-                status=status,
-                metadata=metadata,
-            )
-
-            # Update local config if the update was successful
-            if response and database_path is not None:
-                self.database_path = database_path
-
-            return response
-
-        except Exception as e:
-            self.logger.error(f"Failed to update session: {e}")
-            return None
 
     def close_session(self) -> None:
         """Close the DuckDB session and cleanup resources"""

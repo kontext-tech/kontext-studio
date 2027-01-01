@@ -390,16 +390,6 @@ def check_user_permissions(
 # ── Local-mode auth helpers ──────────────────────────────────────────────────
 
 
-def _get_local_user() -> UserWithRolesModel | None:
-    """Read the ambient local user profile as ``UserWithRolesModel``."""
-    from kontext.account import read_profile
-
-    profile = read_profile()
-    if profile is None:
-        return None
-    return build_local_user_with_roles(profile)
-
-
 async def resolve_local_user(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None,

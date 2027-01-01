@@ -400,7 +400,6 @@ class ToolResultParser:
         self,
         tool_name: str | None,
         result_json: str | ToolCallResult | None,
-        session_id: str | None = None,
     ) -> BaseModel | None:
         if not tool_name or not result_json:
             return None
@@ -483,7 +482,6 @@ class ToolResultParser:
         result: ToolCallResult | str | None,
         tool_call_id: str | None,
         tool_call_error: str | None = None,
-        session_id: str | None = None,
     ) -> list[ChatMessageSegment]:
         segments: list[ChatMessageSegment] = []
         display_name = self.get_display_name(tool_name)
@@ -494,7 +492,7 @@ class ToolResultParser:
 
         if result and tool_name:
             try:
-                parsed = self.parse_tool_result(tool_name, result, session_id=session_id)
+                parsed = self.parse_tool_result(tool_name, result)
             except Exception as exc:
                 self.logger.warning("Failed to parse tool result for %s: %s", tool_name, exc)
             failure = tool_result_failure_message(parsed if parsed is not None else result)

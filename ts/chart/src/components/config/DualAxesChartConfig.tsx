@@ -8,6 +8,7 @@ import { Col, Row, Select, Space, Switch, Typography } from "antd";
 import React from "react";
 import { NumberFormatSelect } from "../NumberFormatSelect";
 import type { BaseChartConfigProps } from "./configTypes";
+import { FieldRow, FieldSelect } from "./FieldSelect";
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -25,28 +26,15 @@ export const DualAxesChartConfig: React.FC<
       <Space orientation="vertical" style={{ width: "100%" }} size="small">
          <Text type="secondary">{t("descriptions.dualAxes")}</Text>
          {/* X Field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {t("config.xAxis")} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.xField}
-                  onChange={(value: string) => onChange({ xField: value })}
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectXField")}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={`x-field-${col.name}`} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.xAxis")}
+            required
+            value={config.xField}
+            availableColumns={availableColumns}
+            onChange={(value) => onChange({ xField: value })}
+            disabled={readonly}
+            placeholder={t("config.selectXField")}
+         />
          {/* Left Y Field */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
@@ -60,30 +48,21 @@ export const DualAxesChartConfig: React.FC<
                   style={{ width: "100%" }}
                   size="small"
                >
-                  <Select
+                  <FieldSelect
                      value={config.leftYField}
-                     onChange={(value: string) =>
+                     availableColumns={availableColumns}
+                     onChange={(value) =>
                         onChange({
-                           leftYField: value,
+                           leftYField: value === "" ? undefined : value,
                            // Default to sum if not set
                            leftAggregate: (config.leftAggregate ||
                               "sum") as AggregateMethod
                         })
                      }
-                     style={{ width: "100%" }}
                      disabled={readonly}
                      placeholder={t("config.selectLeftYField")}
                      allowClear
-                  >
-                     {availableColumns.map((col) => (
-                        <Option
-                           key={`left-y-field-${col.name}`}
-                           value={col.name}
-                        >
-                           {col.name} ({col.type})
-                        </Option>
-                     ))}
-                  </Select>
+                  />
                   <Select
                      value={config.leftAggregate || "sum"}
                      onChange={(value: string) =>
@@ -116,32 +95,20 @@ export const DualAxesChartConfig: React.FC<
             </Col>
          </Row>
          {/* Left Color Field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>{t("config.leftSeriesColor")}</Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.leftColorField}
-                  onChange={(value?: string) =>
-                     onChange({
-                        leftColorField: value === "" ? undefined : value
-                     })
-                  }
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectLeftColorFieldOptional")}
-                  allowClear
-               >
-                  <Option value="">{t("config.none")}</Option>
-                  {availableColumns.map((col) => (
-                     <Option key={`left-color-${col.name}`} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.leftSeriesColor")}
+            value={config.leftColorField}
+            availableColumns={availableColumns}
+            onChange={(value) =>
+               onChange({
+                  leftColorField: value === "" ? undefined : value
+               })
+            }
+            disabled={readonly}
+            placeholder={t("config.selectLeftColorFieldOptional")}
+            allowClear
+            includeNone
+         />
          {/* Left Stack Toggle */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>
@@ -179,30 +146,21 @@ export const DualAxesChartConfig: React.FC<
                   style={{ width: "100%" }}
                   size="small"
                >
-                  <Select
+                  <FieldSelect
                      value={config.rightYField}
-                     onChange={(value: string) =>
+                     availableColumns={availableColumns}
+                     onChange={(value) =>
                         onChange({
-                           rightYField: value,
+                           rightYField: value === "" ? undefined : value,
                            // Default to sum if not set
                            rightAggregate: (config.rightAggregate ||
                               "sum") as AggregateMethod
                         })
                      }
-                     style={{ width: "100%" }}
                      disabled={readonly}
                      placeholder={t("config.selectRightYField")}
                      allowClear
-                  >
-                     {availableColumns.map((col) => (
-                        <Option
-                           key={`right-y-field-${col.name}`}
-                           value={col.name}
-                        >
-                           {col.name} ({col.type})
-                        </Option>
-                     ))}
-                  </Select>
+                  />
                   <Select
                      value={config.rightAggregate || "sum"}
                      onChange={(value: string) =>
@@ -235,32 +193,20 @@ export const DualAxesChartConfig: React.FC<
             </Col>
          </Row>
          {/* Right Color Field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>{t("config.rightSeriesColor")}</Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.rightColorField}
-                  onChange={(value?: string) =>
-                     onChange({
-                        rightColorField: value === "" ? undefined : value
-                     })
-                  }
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectRightColorFieldOptional")}
-                  allowClear
-               >
-                  <Option value="">{t("config.none")}</Option>
-                  {availableColumns.map((col) => (
-                     <Option key={`right-color-${col.name}`} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.rightSeriesColor")}
+            value={config.rightColorField}
+            availableColumns={availableColumns}
+            onChange={(value) =>
+               onChange({
+                  rightColorField: value === "" ? undefined : value
+               })
+            }
+            disabled={readonly}
+            placeholder={t("config.selectRightColorFieldOptional")}
+            allowClear
+            includeNone
+         />
          {/* Right Stack Toggle */}
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>

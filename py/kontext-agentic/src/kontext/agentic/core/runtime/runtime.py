@@ -21,11 +21,8 @@ from kontext.common.protocols import MessageRecord, ModelClient, SessionPersiste
 from kontext.schema import RunEvent, SimpleRunEvent
 
 from ..context import (
-    AgentContext,
     AgentCreationContext,
     StreamOptions,
-    ToolExecutionContext,
-    agent_context_scope,
 )
 from ..spec import AgentSpec, AgentTool
 from ..tools import (
@@ -116,7 +113,6 @@ class AgentRuntime:
         message: str,
         *,
         session_id: str | None = None,
-        user_id: str | None = None,
         options: StreamOptions | None = None,
     ) -> AsyncGenerator[SimpleRunEvent, None]:
         opts = options or StreamOptions()
@@ -164,27 +160,18 @@ class AgentRuntime:
             ),
         )
 
-        action_ctx = AgentContext(
-            project_id=str(self.context.project.id),
-            session_id=effective_session,
-        )
-        tool_ctx = ToolExecutionContext(
-            project_id=action_ctx.project_id,
-            session_id=action_ctx.session_id,
-        )
         try:
-            with agent_context_scope(action_ctx, tool_ctx):
-                async for event in events.buffer_events(
-                    conversation.run(
-                        message=None if resume_outputs is not None else message,
-                        resume_outputs=resume_outputs,
-                        resume_pause=resume_pause,
-                    )
-                ):
-                    if event.event_type == RunEvent.RUNPAUSED:
-                        await self._persist_state(effective_session, store, state)
-                        await self._persist_snapshot(effective_session, store, state, conversation)
-                    yield event
+            async for event in events.buffer_events(
+                conversation.run(
+                    message=None if resume_outputs is not None else message,
+                    resume_outputs=resume_outputs,
+                    resume_pause=resume_pause,
+                )
+            ):
+                if event.event_type == RunEvent.RUNPAUSED:
+                    await self._persist_state(effective_session, store, state)
+                    await self._persist_snapshot(effective_session, store, state, conversation)
+                yield event
         except Exception as exc:
             logger.exception("Agent runtime stream failed")
             failure = events.run_error_event(str(exc) or type(exc).__name__)
@@ -293,7 +280,6 @@ class AgentRuntime:
                 traces=state.traces,
                 system_instructions=conversation.snapshot_instructions(),
                 tool_parser=self.snapshot_parser,
-                session_id=session_id,
             )
             records = [
                 MessageRecord(

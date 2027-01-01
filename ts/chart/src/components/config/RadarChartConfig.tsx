@@ -7,6 +7,7 @@ import { Col, Row, Select, Space, Typography } from "antd";
 import React from "react";
 import { NumberFormatSelect } from "../NumberFormatSelect";
 import type { BaseChartConfigProps } from "./configTypes";
+import { FieldRow } from "./FieldSelect";
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -25,76 +26,38 @@ export const RadarChartConfig: React.FC<
          <Text type="secondary">{t("descriptions.radar")}</Text>
          <Text type="secondary">{t("descriptions.radarPolar")}</Text>
 
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {t("config.category")} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.xField}
-                  onChange={(value: string) => onChange({ xField: value })}
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectCategoryField")}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.category")}
+            required
+            value={config.xField}
+            availableColumns={availableColumns}
+            onChange={(value) => onChange({ xField: value })}
+            disabled={readonly}
+            placeholder={t("config.selectCategoryField")}
+         />
 
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {t("config.value")} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.yField}
-                  onChange={(value: string) => onChange({ yField: value })}
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectValueField")}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.value")}
+            required
+            value={config.yField}
+            availableColumns={availableColumns}
+            onChange={(value) => onChange({ yField: value })}
+            disabled={readonly}
+            placeholder={t("config.selectValueField")}
+         />
 
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>{t("config.series")}</Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.colorField}
-                  onChange={(value?: string) =>
-                     onChange({ colorField: value === "" ? undefined : value })
-                  }
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectGroupingField")}
-                  allowClear
-               >
-                  <Option value="">{t("config.none")}</Option>
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.series")}
+            value={config.colorField}
+            availableColumns={availableColumns}
+            onChange={(value) =>
+               onChange({ colorField: value === "" ? undefined : value })
+            }
+            disabled={readonly}
+            placeholder={t("config.selectGroupingField")}
+            allowClear
+            includeNone
+         />
 
          <Row align="middle" gutter={[8, 0]}>
             <Col span={8}>

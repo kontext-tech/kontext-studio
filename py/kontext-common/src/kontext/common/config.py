@@ -93,11 +93,6 @@ class KontextConfig(BaseSettings):
     lake_path: Path = Field(
         default=Path(".kontext"), description="Root directory of the local data lake."
     )
-    local_storage_path: str = Field(
-        default="",
-        description="Root for local file storage (DuckDB, secrets). "
-        "Falls back to ``~/.kontext/storage``.",
-    )
 
     # ── Server ───────────────────────────────────────────────────────────
     host: str = Field(default="127.0.0.1")
@@ -113,19 +108,6 @@ class KontextConfig(BaseSettings):
         default="json",
         validation_alias=AliasChoices("KONTEXT_LOG_FORMAT", "LOG_FORMAT"),
         description="Log output format.",
-    )
-    otel_enabled: bool = Field(
-        default=False,
-        description="Enable OpenTelemetry export (requires optional dep).",
-    )
-
-    # ── LLM / AI ─────────────────────────────────────────────────────────
-    model_provider: str = Field(
-        default="lm_studio",
-        description=(
-            "Default LLM provider (lm_studio, ollama, openai, anthropic, "
-            "openrouter, openai_compatible, gemini, bedrock)."
-        ),
     )
 
     # ── Mode flags ───────────────────────────────────────────────────────

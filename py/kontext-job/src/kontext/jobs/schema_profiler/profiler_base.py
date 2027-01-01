@@ -15,9 +15,10 @@ from kontext.common.query.duckdb_config import (
     get_duckdb_config,
 )
 from kontext.common.utils.datetime_utils import utc_now
-from kontext.common.utils.sql_utils import parse_describe_nullability
+from kontext.common.utils.sql_utils import parse_describe_nullability, quote_identifier
 from kontext.schema import (
     ColumnModel,
+    ColumnStatsModel,
     FileMetadataModel,
     FileSchemaModel,
     FileStatsModel,
@@ -26,11 +27,13 @@ from kontext.schema import (
 )
 
 from .models import ProfilerParameters, SchemaProfilingError
-from .type_mapping import map_duckdb_type_to_column_data_type
+from .type_mapping import (
+    is_numeric_type,
+    is_text_type,
+    map_duckdb_type_to_column_data_type,
+)
 
 if TYPE_CHECKING:
-    from kontext.schema import ColumnStatsModel
-
     from .models import SchemaProfilingResult
 
 
@@ -53,6 +56,7 @@ class SchemaProfilerBase(ABC):
 
     logger: logging.Logger
     PROFILING_METHOD: str
+    STATS_SOURCE_PRIMARY: str = "duckdb_desc"
     _temp_view_name: str
 
     def __init__(self, params: ProfilerParameters):
@@ -87,6 +91,139 @@ class SchemaProfilerBase(ABC):
     def _get_column_statistics(self, col_name: str, col_type: str) -> "ColumnStatsModel":
         """Per-column statistics; implemented by profilers that produce stats."""
         raise NotImplementedError
+
+    def _column_stats_via_sql(
+        self,
+        col_name: str,
+        col_type: str,
+        *,
+        cast_numeric: bool = True,
+        exclude_empty_numeric: bool = False,
+        include_samples: bool = False,
+    ) -> ColumnStatsModel:
+        """Collect column statistics from the profiler's temporary DuckDB view."""
+        try:
+            assert self._connection is not None
+            col_id = quote_identifier(col_name)
+
+            result = self._connection.execute(
+                f"""
+                SELECT
+                    COUNT(DISTINCT {col_id}) as distinct_count,
+                    COUNT(*) - COUNT({col_id}) as null_count,
+                    COUNT(*) as total_count
+                FROM {self._temp_view_name}
+                """
+            ).fetchone()
+            if not result:
+                return ColumnStatsModel(column_name=col_name, stats_source="no_data")
+
+            distinct_count, null_count, total_count = result
+            completeness_score = (
+                (total_count - null_count) / total_count if total_count > 0 else 0.0
+            )
+
+            min_value = None
+            max_value = None
+            avg_value = None
+            std_dev = None
+            max_length = None
+            top_values = None
+            samples = None
+
+            if is_numeric_type(col_type):
+                try:
+                    numeric_columns = f"CAST({col_id} AS DOUBLE)" if cast_numeric else col_id
+                    where_clause = f"{col_id} IS NOT NULL"
+                    if exclude_empty_numeric:
+                        where_clause += f" AND {col_id} != ''"
+                    numeric_result = self._connection.execute(
+                        f"""
+                        SELECT
+                            MIN({numeric_columns}) as min_val,
+                            MAX({numeric_columns}) as max_val,
+                            AVG({numeric_columns}) as avg_val,
+                            STDDEV({numeric_columns}) as std_dev
+                        FROM {self._temp_view_name}
+                        WHERE {where_clause}
+                        """
+                    ).fetchone()
+                    if numeric_result:
+                        min_value = numeric_result[0]
+                        max_value = numeric_result[1]
+                        avg_value = numeric_result[2]
+                        std_dev = numeric_result[3]
+                except Exception as e:
+                    self.logger.warning(f"Failed to get numeric stats for {col_name}: {e}")
+
+            elif is_text_type(col_type):
+                try:
+                    text_result = self._connection.execute(
+                        f"""
+                        SELECT MAX(LENGTH({col_id})) as max_length
+                        FROM {self._temp_view_name}
+                        WHERE {col_id} IS NOT NULL
+                        """
+                    ).fetchone()
+                    if text_result:
+                        max_length = text_result[0]
+                except Exception as e:
+                    self.logger.warning(f"Failed to get text stats for {col_name}: {e}")
+
+            if distinct_count <= self.CATEGORICAL_THRESHOLD:
+                try:
+                    top_values_result = self._connection.execute(
+                        f"""
+                        SELECT {col_id}, COUNT(*) as freq
+                        FROM {self._temp_view_name}
+                        WHERE {col_id} IS NOT NULL
+                        GROUP BY {col_id}
+                        ORDER BY freq DESC
+                        LIMIT {self.TOP_VALUES_LIMIT}
+                        """
+                    ).fetchall()
+                    if top_values_result:
+                        top_values = {str(row[0]): row[1] for row in top_values_result}
+                except Exception as e:
+                    self.logger.warning(f"Failed to get top values for {col_name}: {e}")
+
+            if include_samples:
+                try:
+                    samples_result = self._connection.execute(
+                        f"""
+                        SELECT {col_id}
+                        FROM {self._temp_view_name}
+                        WHERE {col_id} IS NOT NULL
+                        LIMIT {self.SAMPLES_LIMIT}
+                        """
+                    ).fetchall()
+                    if samples_result:
+                        samples = [row[0] for row in samples_result]
+                except Exception as e:
+                    self.logger.warning(f"Failed to get samples for {col_name}: {e}")
+
+            return ColumnStatsModel(
+                column_name=col_name,
+                distinct_count=distinct_count,
+                null_count=null_count,
+                completeness_score=completeness_score,
+                min_value=min_value,
+                max_value=max_value,
+                std_dev=std_dev,
+                median_value=None,
+                avg_value=avg_value,
+                max_length=max_length,
+                top_values=top_values,
+                samples=samples,
+                true_count=None,
+                false_count=None,
+                true_ratio=None,
+                stats_source=self.STATS_SOURCE_PRIMARY,
+            )
+
+        except Exception as e:
+            self.logger.warning(f"Failed to get statistics for column {col_name}: {e!s}")
+            return ColumnStatsModel(column_name=col_name)
 
     def _build_columns(self, schema_info: list[tuple]) -> list[ColumnModel]:
         columns: list[ColumnModel] = []

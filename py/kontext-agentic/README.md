@@ -8,8 +8,8 @@ agent blueprints, domain tools, and chat workflows.
 - `kontext.agentic.core` — runtime core: `AgentSpec`/`AgentKind`, `AgentRuntime`
   (model loop, tool execution, delegation, compaction, HITL pause/resume),
   runtime state document, tool metadata/result parsing/schema rendering,
-  toolkits, execution context and tool-result sidecar, shared session store,
-  client visibility policy, streaming primitives
+  toolkits, runtime tool context, shared session store, client visibility
+  policy, streaming primitives
 - `kontext.agentic.blueprints` — domain blueprint builders (SQL, chart,
   notebook, Python, coordinator)
 - `kontext.agentic.tools` — Kontext data/artifact tools built on the core tool

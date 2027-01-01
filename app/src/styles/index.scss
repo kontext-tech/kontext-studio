@@ -32,32 +32,6 @@ body {
    -moz-osx-font-smoothing: grayscale;
 }
 
-/* Helper class for gradient text that supports theme colors via CSS variables */
-.text-gradient {
-   background: linear-gradient(135deg, var(--primary), var(--secondary));
-   -webkit-background-clip: text;
-   -webkit-text-fill-color: transparent;
-   background-clip: text;
-   display: inline-block;
-}
-
-/* Helper class for cards with subtle brand gradient */
-.card-gradient {
-   background: linear-gradient(
-      135deg,
-      rgba(var(--primary-rgb), 0.05),
-      rgba(var(--secondary-rgb), 0.02)
-   );
-   border: 1px solid rgba(var(--primary-rgb), 0.1);
-   border-radius: 12px;
-   transition: all 0.3s ease;
-
-   &:hover {
-      border-color: rgba(var(--primary-rgb), 0.2);
-      transform: translateY(-2px);
-   }
-}
-
 /* Target preformatted text blocks (code blocks) */
 pre {
    display: block !important; /* Block display for code blocks */
@@ -110,72 +84,6 @@ blockquote {
    }
    to {
       transform: rotate(360deg);
-   }
-}
-
-// Content display styling
-.content-html-container {
-   // Apply responsive image styling to all images in content
-   img {
-      max-width: 100%;
-      height: auto;
-      display: block;
-      //   margin: 0 auto;
-   }
-
-   a,
-   li,
-   h1,
-   h2,
-   h3,
-   h4,
-   h5,
-   h6 {
-      word-wrap: break-word;
-      overflow-wrap: break-word;
-      white-space: pre-wrap;
-   }
-
-   // Make sure embedded iframes are also responsive
-   iframe {
-      max-width: 100%;
-      touch-action: pan-y; // Mitigate non-passive scroll-blocking event listener violations
-   }
-
-   // Ensure tables don't overflow
-   table {
-      max-width: 100%;
-      overflow-x: auto;
-      display: block;
-   }
-
-   // Proper text wrapping for code and pre elements
-   pre,
-   code {
-      white-space: pre-wrap; /* CSS 3 */
-      white-space: -moz-pre-wrap; /* Mozilla, since 1999 */
-      white-space: -pre-wrap; /* Opera 4-6 */
-      white-space: -o-pre-wrap; /* Opera 7 */
-      word-wrap: break-word; /* Internet Explorer 5.5+ */
-      overflow-wrap: break-word;
-      overflow-x: auto;
-   }
-
-   // Fix for links in blockquotes that cause horizontal scrolling on mobile
-   blockquote {
-      a {
-         word-break: break-word;
-         overflow-wrap: break-word;
-         white-space: pre-wrap;
-         display: inline-block;
-         max-width: 100%;
-      }
-
-      p {
-         overflow-wrap: break-word;
-         word-wrap: break-word;
-         hyphens: auto;
-      }
    }
 }
 
@@ -581,15 +489,6 @@ blockquote {
    font-size: 13px;
    font-weight: 700;
    letter-spacing: 0.02em;
-}
-
-.home-project-card__tags {
-   display: flex;
-   align-items: center;
-   gap: 6px;
-   flex-wrap: wrap;
-   min-width: 0;
-   flex: 1;
 }
 
 .home-project-card__icon {

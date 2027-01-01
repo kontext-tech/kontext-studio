@@ -241,7 +241,6 @@ def _converted_tool_segments(
     part: ToolCallPart,
     result_part: ToolResultPart | None,
     tool_parser: ToolResultParser,
-    session_id: str | None,
 ) -> list[ChatMessageSegment]:
     result_arg: ToolCallResult | None = None
     tool_call_error: str | None = None
@@ -256,7 +255,6 @@ def _converted_tool_segments(
         result=result_arg,
         tool_call_id=part.tool_call_id,
         tool_call_error=tool_call_error,
-        session_id=session_id,
     )
 
 
@@ -275,7 +273,6 @@ def build_snapshot_messages(
     traces: Mapping[str, Mapping[str, object]],
     system_instructions: str | None,
     tool_parser: ToolResultParser,
-    session_id: str | None,
 ) -> list[ChatMessage]:
     """Build the wire-shaped conversation snapshot persisted for history reads."""
     tool_results = _tool_result_map(state_messages)
@@ -312,7 +309,6 @@ def build_snapshot_messages(
                     part=part,
                     result_part=result_part,
                     tool_parser=tool_parser,
-                    session_id=session_id,
                 )
                 trace = traces.get(part.tool_call_id) if part.tool_call_id else None
                 if isinstance(trace, dict):
@@ -389,7 +385,6 @@ def build_trace_record(
     messages: Sequence[StateMessage],
     tool_parser: ToolResultParser,
     parent_id: str,
-    session_id: str | None,
 ) -> dict[str, object]:
     """Serialize a delegated member run's trace for the state document."""
     tool_results = _tool_result_map(messages)
@@ -412,7 +407,6 @@ def build_trace_record(
                 part=part,
                 result_part=tool_results.get(part.tool_call_id),
                 tool_parser=tool_parser,
-                session_id=session_id,
             )
             segments.extend(_with_parent_id(segment, parent_id) for segment in converted)
     return {

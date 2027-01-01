@@ -18,9 +18,9 @@ import { translate, useTranslation } from "@kontext-tech/i18n";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-export type ReadinessState = "loading" | "ready" | "missing" | "unknown";
+type ReadinessState = "loading" | "ready" | "missing" | "unknown";
 
-export interface RecentChat {
+interface RecentChat {
    session: ChatSessionModel;
    project: ProjectModel;
 }

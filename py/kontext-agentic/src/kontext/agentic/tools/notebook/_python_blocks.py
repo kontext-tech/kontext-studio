@@ -174,13 +174,13 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
 
         async def create_and_add_block():
             self.logger.info(f"Adding Python block to notebook: {notebook_id}")
-            effective_code, inserted_count = await self._materialize_python_data_tables(
+            inserted_count = await self._materialize_python_data_tables(
                 code=code,
                 run_context=run_context,
                 insert_position=position,
             )
             notebook_block = self.editor.add_code_block(
-                effective_code,
+                code,
                 language="python",
                 position=(position + inserted_count if position is not None else None),
                 title=title,
@@ -331,26 +331,26 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
                 if block_index is None:
                     raise ValueError(f"Block {block_id} not found in notebook state")
 
-                effective_code, _inserted_count = await self._materialize_python_data_tables(
+                await self._materialize_python_data_tables(
                     code=resolved_code,
                     run_context=run_context,
                     insert_position=block_index,
                 )
                 self.editor.edit_code_block(
                     block_id,
-                    code=effective_code,
+                    code=resolved_code,
                     language="python",
                     title=title if title is not None else block_root.data.title,
                 )
                 target_block_id = block_id
             else:
-                effective_code, inserted_count = await self._materialize_python_data_tables(
+                inserted_count = await self._materialize_python_data_tables(
                     code=resolved_code,
                     run_context=run_context,
                     insert_position=position,
                 )
                 created_block = self.editor.add_code_block(
-                    effective_code,
+                    resolved_code,
                     language="python",
                     position=(position + inserted_count if position is not None else None),
                     title=title,
@@ -612,14 +612,14 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
             )
             if block_index is None:
                 raise ValueError(f"Block {block_id} not found in notebook state")
-            effective_code, _inserted_count = await self._materialize_python_data_tables(
+            await self._materialize_python_data_tables(
                 code=code,
                 run_context=run_context,
                 insert_position=block_index,
             )
             self.editor.edit_code_block(
                 block_id,
-                code=effective_code,
+                code=code,
                 language="python",
                 title=title if title is not None else block_root.data.title,
             )

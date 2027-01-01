@@ -1,14 +1,8 @@
 import type {
    BaseLayoutRouteConfig,
-   BaseRouteConfig,
-   RouteContextValue
+   BaseRouteConfig
 } from "@kontext-tech/common/utils";
 import React from "react";
-
-export type SharedRouteContextValue<TContext, TValue> = RouteContextValue<
-   TContext,
-   TValue
->;
 
 export interface SharedRouteConfig<
    TRouteName extends string,

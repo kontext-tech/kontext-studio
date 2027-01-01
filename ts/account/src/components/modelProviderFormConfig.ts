@@ -12,6 +12,8 @@ import type {
 export type CredentialFieldName =
    "apiKeyRef" | "accessKeyIdRef" | "secretAccessKeyRef" | "sessionTokenRef";
 
+export const isLocalProcessing = (label: string): boolean => label === "Local";
+
 type CredentialFieldMeta = {
    label: string;
    placeholder: string;

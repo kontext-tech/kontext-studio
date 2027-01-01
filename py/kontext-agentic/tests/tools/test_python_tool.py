@@ -7,11 +7,6 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agentic.core import (
-    AgentContext,
-    ToolExecutionContext,
-    agent_context_scope,
-)
 from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.python_tool import PythonTools
 from kontext.common.jobs.trigger_actor import agent_actor
@@ -128,15 +123,10 @@ async def test_execute_python_code_runs_persisted_execution(
         )
     )
 
-    session_id = "chat-session-id"
-    with agent_context_scope(
-        AgentContext(project_id=str(sample_project.id), session_id=session_id),
-        tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
-    ):
-        result_json = await tools.execute_python_code(
-            notebook_id=notebook_id,
-            block_id=str(code_block.root.id),
-        )
+    result_json = await tools.execute_python_code(
+        notebook_id=notebook_id,
+        block_id=str(code_block.root.id),
+    )
     payload = json.loads(result_json)
     assert payload["success"] is True
     assert payload["notebookId"] == notebook_id

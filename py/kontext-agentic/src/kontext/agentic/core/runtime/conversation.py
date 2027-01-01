@@ -606,7 +606,6 @@ class Conversation:
                 messages=member_conv.messages,
                 tool_parser=self.snapshot_parser,
                 parent_id=delegation_call_id,
-                session_id=self.session_id,
             )
         self.messages.append(
             state_message_from_parts(
@@ -652,7 +651,6 @@ class Conversation:
                 messages=member_conv.messages,
                 tool_parser=self.snapshot_parser,
                 parent_id=delegation_call_id,
-                session_id=self.session_id,
             )
         return {
             "kind": "delegation",

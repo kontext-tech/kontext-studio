@@ -11,7 +11,7 @@ import type {
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-export const SOURCE_FILE_TYPES: FileFormatType[] = [
+const SOURCE_FILE_TYPES: FileFormatType[] = [
    "CSV",
    "Parquet",
    "JSON",
@@ -101,7 +101,7 @@ export function useProjectDataSummary(projectId?: string) {
    };
 }
 
-export interface WorkspaceDataSummary {
+interface WorkspaceDataSummary {
    fileCount: number;
    externalSourceCount: number;
    hasData: boolean;

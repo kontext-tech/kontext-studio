@@ -1,6 +1,9 @@
 # Synthetic Banking Test Dataset: research, logical model, and build plan
 
-Status: proposed. This document is a plan, not an implemented feature.
+Status: implemented. The dataset and tooling shipped in #162; the generated dataset is
+documented in [reference/synthetic-banking-test-dataset/overview.md](../reference/synthetic-banking-test-dataset/overview.md)
+and the tooling in [tools/banking-test-data/README.md](../../tools/banking-test-data/README.md).
+This document is retained as the design, calibration, and evaluation record.
 
 Locked decision (2026-12-30): geography is **ASGS Edition 4 (July 2026 – June 2031)**. The SA3 map topology
 update is a required prerequisite for integrating the dataset into map artifacts.

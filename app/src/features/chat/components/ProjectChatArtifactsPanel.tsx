@@ -70,17 +70,16 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
    const renderArtifactContent = React.useCallback(
       ({ artifact, onTitleChange }: ChatArtifactRenderParams) => {
          const runtimeState = artifactRuntimeById[artifact.artifactId];
+         if (!currentProject?.id) {
+            return (
+               <Card size="small">
+                  {t("artifactsPanel.projectContextUnavailable")}
+               </Card>
+            );
+         }
 
          switch (artifact.artifactType) {
             case ArtifactType.Notebook:
-               if (!currentProject?.id) {
-                  return (
-                     <Card size="small">
-                        {t("artifactsPanel.projectContextUnavailable")}
-                     </Card>
-                  );
-               }
-
                return (
                   <NotebookViewer
                      artifact={artifact}
@@ -96,33 +95,17 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
                   />
                );
             case ArtifactType.Chart:
-               if (!currentProject?.id) {
-                  return (
-                     <Card size="small">
-                        {t("artifactsPanel.projectContextUnavailable")}
-                     </Card>
-                  );
-               }
                return (
                   <ChartFilePanel
                      mode="artifact"
                      project={currentProject}
                      fileId={artifact.artifactId}
                      artifactTitle={artifact.title}
-                     readonly={false}
                      onTitleChange={onTitleChange}
                      refreshToken={runtimeState?.refreshToken}
-                     suppressSameContentReload
                   />
                );
             case ArtifactType.DataTable:
-               if (!currentProject?.id) {
-                  return (
-                     <Card size="small">
-                        {t("artifactsPanel.projectContextUnavailable")}
-                     </Card>
-                  );
-               }
                return (
                   <DataTableFilePanel
                      mode="artifact"
@@ -133,14 +116,6 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
                   />
                );
             case ArtifactType.Image:
-               if (!currentProject?.id) {
-                  return (
-                     <Card size="small">
-                        {t("artifactsPanel.projectContextUnavailable")}
-                     </Card>
-                  );
-               }
-
                return (
                   <ImageViewer
                      artifact={artifact}

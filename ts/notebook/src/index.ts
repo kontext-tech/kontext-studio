@@ -40,7 +40,3 @@ export type {
    FileSystemBinding
 } from "./types/bindings";
 export * from "./types/notebook";
-
-// Styles
-// Import the dark theme CSS in your app:
-// import "@kontext-tech/notebook/styles/editorjs-dark-theme.css";

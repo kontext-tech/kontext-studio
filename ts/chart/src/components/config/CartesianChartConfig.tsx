@@ -9,6 +9,7 @@ import type {
 import { Col, Row, Select, Space, Switch, Typography } from "antd";
 import type { Field } from "../../types";
 import { NumberFormatSelect } from "../NumberFormatSelect";
+import { FieldRow } from "./FieldSelect";
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -86,69 +87,43 @@ export function CartesianChartConfig<T extends CartesianConfig>({
          <Text type="secondary">{t(descriptionKey)}</Text>
 
          {/* X Field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {xLabel} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.xField as string}
-                  onChange={(value: string) => update({ xField: value })}
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t(
-                     axisLabels === "axis"
-                        ? "config.selectXField"
-                        : "config.selectCategoryField"
-                  )}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={xLabel}
+            required
+            value={config.xField as string}
+            availableColumns={availableColumns}
+            onChange={(value) => update({ xField: value })}
+            disabled={readonly}
+            placeholder={t(
+               axisLabels === "axis"
+                  ? "config.selectXField"
+                  : "config.selectCategoryField"
+            )}
+         />
 
          {/* Y Field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {yLabel} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.yField as string}
-                  onChange={(value: string) =>
-                     update(
-                        aggregateOnYChange
-                           ? {
-                                yField: value,
-                                aggregate: config.aggregate || aggregateDefault
-                             }
-                           : { yField: value }
-                     )
-                  }
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t(
-                     axisLabels === "axis"
-                        ? "config.selectYField"
-                        : "config.selectValueField"
-                  )}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={yLabel}
+            required
+            value={config.yField as string}
+            availableColumns={availableColumns}
+            onChange={(value) =>
+               update(
+                  aggregateOnYChange
+                     ? {
+                          yField: value,
+                          aggregate: config.aggregate || aggregateDefault
+                       }
+                     : { yField: value }
+               )
+            }
+            disabled={readonly}
+            placeholder={t(
+               axisLabels === "axis"
+                  ? "config.selectYField"
+                  : "config.selectValueField"
+            )}
+         />
 
          {/* Aggregation Method */}
          <Row align="middle" gutter={[8, 0]}>
@@ -174,30 +149,18 @@ export function CartesianChartConfig<T extends CartesianConfig>({
          </Row>
 
          {/* Color Field (Optional) */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>{t(colorLabelKey)}</Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.colorField as string}
-                  onChange={(value?: string) =>
-                     update({ colorField: value === "" ? undefined : value })
-                  }
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectColorFieldOptional")}
-                  allowClear
-               >
-                  <Option value="">{t("config.none")}</Option>
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t(colorLabelKey)}
+            value={config.colorField as string}
+            availableColumns={availableColumns}
+            onChange={(value) =>
+               update({ colorField: value === "" ? undefined : value })
+            }
+            disabled={readonly}
+            placeholder={t("config.selectColorFieldOptional")}
+            allowClear
+            includeNone
+         />
 
          {showStack && (
             <Row align="middle" gutter={[8, 0]}>

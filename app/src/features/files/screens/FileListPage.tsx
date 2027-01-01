@@ -13,12 +13,12 @@ import { useProject } from "@kontext-tech/project";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
 import { UserAvatarById } from "@kontext-tech/identity";
-import { FolderOutlined } from "@ant-design/icons";
 import { PAGE_SIZE_OPTIONS, SEARCH_QUERY_PARAM } from "@kontext-tech/common";
 import { formatFileSize, formatTimeAgo } from "@kontext-tech/common";
 import { formatDateTime, useTranslation } from "@kontext-tech/i18n";
 import {
    DownOutlined,
+   FolderOutlined,
    NotebookOutlined,
    PlusOutlined,
    UploadOutlined

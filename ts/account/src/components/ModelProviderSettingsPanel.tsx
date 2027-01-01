@@ -50,6 +50,7 @@ import {
    getProviderDefinition,
    getProviderFormCopy,
    getVisibleCredentialFields,
+   isLocalProcessing,
    pruneCredentialRefs,
    pruneProviderConfig,
    type CredentialFieldName
@@ -93,8 +94,6 @@ const getRequestErrorMessage = (
 
 const getUnknownErrorMessage = (error: unknown, fallbackMessage: string) =>
    error instanceof Error && error.message ? error.message : fallbackMessage;
-
-const isLocalProcessing = (label: string): boolean => label === "Local";
 
 export const ModelProviderSettingsPanel = forwardRef<
    ModelProviderSettingsPanelHandle,

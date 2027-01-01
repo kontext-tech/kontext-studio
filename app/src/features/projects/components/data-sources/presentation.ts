@@ -2,7 +2,7 @@ import { formatTimeAgo } from "@kontext-tech/common";
 import { translate } from "@kontext-tech/i18n";
 import type { CatalogConnection } from "@kontext-tech/schema";
 
-export interface ReadinessStatus {
+interface ReadinessStatus {
    color: string;
    label: string;
 }
@@ -14,7 +14,7 @@ export interface ReadinessStatus {
  * collapse both into "Syncing". Pass `distinguishQueued` to opt into the
  * former.
  */
-export const getReadinessStatusFor = (
+const getReadinessStatusFor = (
    reason: string | null | undefined,
    isReady: boolean | undefined,
    { distinguishQueued = false }: { distinguishQueued?: boolean } = {}
