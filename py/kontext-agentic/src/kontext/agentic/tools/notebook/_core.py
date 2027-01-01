@@ -189,8 +189,8 @@ class NotebookCoreMixin(KontextToolkit):
         data_table_id: str,
         title: str | None = None,
         run_context: RuntimeToolContext | None = None,
-    ) -> tuple[NotebookBlock, str]:
-        effective_data_table_id = data_table_id
+    ) -> NotebookBlock:
+        data_table_id = await self.promote_data_table_to_project(data_table_id, run_context)
         descriptor = self.get_artifact_descriptor(data_table_id, run_context)
         final_sql = (
             descriptor.sql
@@ -198,38 +198,27 @@ class NotebookCoreMixin(KontextToolkit):
             else None
         )
 
+        file_service = self.get_file_service()
+        if not file_service:
+            raise ValueError(f"Data table '{data_table_id}' could not be resolved.")
+        try:
+            exists = await file_service.exists_by_id(
+                project_id=self.project_id, file_id=data_table_id
+            )
+            if not exists:
+                raise ValueError(f"File {data_table_id} not found.")
+            data_table = await file_service.get_data_table_file(self.project_id, data_table_id)
+            if data_table is None:
+                raise ValueError("Data table descriptor is empty.")
+        except Exception as e:
+            raise ValueError(f"Data table '{data_table_id}' could not be resolved: {e!s}") from e
         if not final_sql:
-            try:
-                effective_data_table_id = await self.resolve_data_table_id(
-                    data_table_id,
-                    run_context=run_context,
-                )
-                descriptor = self.get_artifact_descriptor(
-                    effective_data_table_id,
-                    run_context,
-                )
-                if descriptor and descriptor.artifact_type == ArtifactType.DATATABLE:
-                    final_sql = descriptor.sql
-
-                file_service = self.get_file_service()
-                if file_service:
-                    content = await file_service.get_file_content(
-                        self.project_id,
-                        effective_data_table_id,
-                    )
-                    InlineData.model_validate_json(content)
-            except Exception as e:
-                raise ValueError(
-                    f"Data table '{data_table_id}' could not be resolved: {e!s}"
-                ) from e
-
-        if not final_sql:
-            final_sql = f"-- Data table reference: {effective_data_table_id}"
+            final_sql = f"-- Data table reference: {data_table_id}"
 
         sql_block_data = SqlBlockData(
             code=final_sql,
             data_ref=DataRef(
-                data_id=effective_data_table_id,
+                data_id=data_table_id,
                 code=final_sql,
                 language=CodeLanguage.SQL,
             ),
@@ -241,25 +230,7 @@ class NotebookCoreMixin(KontextToolkit):
             type="sql",
             data=sql_block_data,
         )
-        return NotebookBlock(sql_block), effective_data_table_id
-
-    def _replace_python_data_table_id(
-        self,
-        code: str,
-        *,
-        original_data_table_id: str,
-        effective_data_table_id: str,
-    ) -> str:
-        if original_data_table_id == effective_data_table_id:
-            return code
-
-        return code.replace(
-            f"'{original_data_table_id}'",
-            f"'{effective_data_table_id}'",
-        ).replace(
-            f'"{original_data_table_id}"',
-            f'"{effective_data_table_id}"',
-        )
+        return NotebookBlock(sql_block)
 
     async def _materialize_python_data_tables(
         self,
@@ -278,30 +249,22 @@ class NotebookCoreMixin(KontextToolkit):
 
         notebook = self.editor.get_notebook()
         existing_data_table_ids = self._collect_notebook_sql_data_table_ids(notebook)
-        effective_code = code
         next_position = insert_position
         inserted_count = 0
 
-        for referenced_data_table_id in referenced_data_table_ids:
-            effective_data_table_id = referenced_data_table_id
-            if referenced_data_table_id not in existing_data_table_ids:
-                block, effective_data_table_id = await self._build_data_table_block(
-                    data_table_id=referenced_data_table_id,
+        for data_table_id in referenced_data_table_ids:
+            if data_table_id not in existing_data_table_ids:
+                block = await self._build_data_table_block(
+                    data_table_id=data_table_id,
                     run_context=run_context,
                 )
                 self.editor.add_block(block, next_position)
                 if next_position is not None:
                     next_position += 1
-                existing_data_table_ids.add(effective_data_table_id)
+                existing_data_table_ids.add(data_table_id)
                 inserted_count += 1
 
-            effective_code = self._replace_python_data_table_id(
-                effective_code,
-                original_data_table_id=referenced_data_table_id,
-                effective_data_table_id=effective_data_table_id,
-            )
-
-        return effective_code, inserted_count
+        return code, inserted_count
 
     async def _resolve_managed_python_execution(
         self,
@@ -360,40 +323,14 @@ class NotebookCoreMixin(KontextToolkit):
         Raises:
             ValueError: If the data table is not found
         """
-        # Register transient data in editor if available so validation works
-        transient_data = self.get_transient_data(data_table_id)
-        if transient_data:
-            self.editor.register_data_table(transient_data, data_table_id)
-
-        # Use the editor's validation method
         return await self.editor.validate_chart_fields(data_table_id, required_fields)
 
     async def _prepare_chart_data_table(
         self, data_table_id: str
     ) -> tuple[DataRef | None, InlineData | None]:
-        """
-        Prepare chart data table parameters based on row count and thresholds.
-
-        If row count <= DOCUMENT_EMBEDDING_THRESHOLD (50) and it's transient,
-        it will be embedded. If it's large or already a file, it will be referenced.
-
-        Args:
-            data_table_id: Data table ID (can be transient UUID or file ID)
-
-        Returns:
-            tuple of (data_ref, inline_data)
-        """
-        # For notebook chart blocks, ALWAYS attach a data_table_id via DataRef.
-        # This makes charts stable/refreshable and prevents accidental re-promotion creating
-        # a different file id than the SQL block is using.
+        """Reference the data table by its durable file ID."""
         data_source = await self.editor.fetch_data_table(data_table_id)
-        resolved_id = await self.resolve_data_table_id(data_table_id)
-        return (
-            DataRef(
-                data_id=resolved_id,
-            ),
-            data_source,
-        )
+        return DataRef(data_id=data_table_id), data_source
 
     async def _ensure_notebook_data_table(
         self,
@@ -413,7 +350,7 @@ class NotebookCoreMixin(KontextToolkit):
         forcing the caller to add the data table first.
 
         Args:
-            data_table_id: Data table handle (durable file ID or transient ID).
+            data_table_id: Data table ID (durable file ID).
             run_context: runtime context for session-state resolution.
             title: Optional title for the auto-created SQL block.
             position: Optional insert position for the auto-created SQL block.
@@ -431,16 +368,10 @@ class NotebookCoreMixin(KontextToolkit):
         if data_table_id in existing_data_table_ids:
             return data_table_id, False
 
-        block, effective_data_table_id = await self._build_data_table_block(
+        block = await self._build_data_table_block(
             data_table_id=data_table_id,
             title=title,
             run_context=run_context,
         )
-
-        # ``_build_data_table_block`` may resolve a transient handle to a durable
-        # file ID that is already attached; never duplicate an existing block.
-        if effective_data_table_id in existing_data_table_ids:
-            return effective_data_table_id, False
-
         self.editor.add_block(block, position)
-        return effective_data_table_id, True
+        return data_table_id, True

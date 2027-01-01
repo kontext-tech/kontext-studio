@@ -443,3 +443,80 @@ def test_attachment_context_round_trips_through_data_service():
     assert loaded == context
     record = persisted_by_id[UUID(chat_session_id)]
     assert _attachment_context_to_response(record) == context
+
+
+def test_delete_session_soft_deletes_session_workspace_files():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from kontext.data.base_service import ensure_uuid
+    from kontext.data.database import Base
+    from kontext.data.models import ProjectFile
+
+    project_id = ensure_uuid("c1658a20-3558-4f89-b719-9573ef5e271b")
+    chat_session_id = ensure_uuid("c5dcdeff-aba0-43e0-95a4-b60074a01381")
+    other_session_id = ensure_uuid("f5dcdeff-aba0-43e0-95a4-b60074a01382")
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        execution_options={"schema_translate_map": {"project": None}},
+    )
+    Base.metadata.create_all(engine)
+    session_factory = sessionmaker(bind=engine)
+
+    with session_factory() as session:
+        session.add(
+            ChatSession(
+                id=chat_session_id,
+                project_id=project_id,
+                session_name="Session",
+                is_deleted=False,
+            )
+        )
+        for name, prefix in (
+            ("working.dt", f".workspace/{chat_session_id}"),
+            ("other.dt", f".workspace/{other_session_id}"),
+            ("project.dt", ".dts"),
+        ):
+            session.add(
+                ProjectFile(
+                    id=uuid4(),
+                    name=name,
+                    prefix=prefix,
+                    file_type=FileFormatType.DATATABLE.value,
+                    size=1,
+                    project_id=project_id,
+                    is_deleted=False,
+                )
+            )
+        session.commit()
+
+    service = ChatSessionDataService(str(project_id))
+
+    @contextmanager
+    def session_scope(*, commit: bool = True):
+        session = session_factory()
+        try:
+            yield session
+            if commit:
+                session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    service._session_scope = session_scope  # type: ignore[method-assign]
+
+    service._delete_session_sync(chat_session_id, user_id=None)
+
+    with session_factory() as session:
+        files = {file.name: file for file in session.query(ProjectFile).all()}
+        deleted_session = session.get(ChatSession, chat_session_id)
+
+    assert deleted_session is not None
+    assert deleted_session.is_deleted is True
+    assert files["working.dt"].is_deleted is True
+    assert files["working.dt"].date_deleted is not None
+    assert files["other.dt"].is_deleted is False
+    assert files["project.dt"].is_deleted is False

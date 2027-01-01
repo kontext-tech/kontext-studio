@@ -16,6 +16,7 @@ from kontext.common.utils.file_storage import (
     CHART_PROJECT_FILE_PREFIX,
     DATATABLE_PROJECT_FILE_PREFIX,
     NOTEBOOK_PROJECT_FILE_PREFIX,
+    is_session_workspace_prefix,
     is_system_managed_project_file_prefix,
     split_project_file_path,
 )
@@ -70,7 +71,7 @@ class FileServiceCore(ProjectScopedService):
 
     @staticmethod
     def _ensure_user_managed_prefix(prefix: str) -> None:
-        if is_system_managed_project_file_prefix(prefix):
+        if is_system_managed_project_file_prefix(prefix) or is_session_workspace_prefix(prefix):
             raise ValueError(f"Prefix '{prefix}' is reserved for system-managed files")
 
     @staticmethod

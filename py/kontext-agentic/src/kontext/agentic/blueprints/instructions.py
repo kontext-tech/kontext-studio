@@ -117,10 +117,12 @@ def managed_python_environment_line() -> str:
     python_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     return (
         f"Managed environment: CPython {python_version} with {import_name_version}. "
-        f"Optional packages ({optional_names}) require installation from Python Environment → "
-        "Managed Packages. Report versions from this line or with direct imports "
-        "(e.g. `import pandas as pd`; `pd.__version__`, `platform.python_version()`); "
-        "`__import__`, `sys`, and `importlib` are sandbox-blocked."
+        "These versions are authoritative — do not probe the host environment "
+        "(e.g. `platform.platform()` reads blocked host files). "
+        f"Optional packages ({optional_names}) are not importable until installed from "
+        "Python Environment → Managed Packages. "
+        "The sandbox allows only direct imports from the Supported libraries list and blocks "
+        "`__import__`, `exec`, `eval`, `os`, `sys`, `pathlib`, `urllib`, and `importlib`."
     )
 
 

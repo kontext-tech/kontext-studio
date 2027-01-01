@@ -79,6 +79,19 @@ class TestNotebookEditorInitialization:
         editor.load_notebook(sample_notebook)
         assert editor.notebook == sample_notebook
 
+    @pytest.mark.asyncio
+    async def test_load_notebook_from_file_rejects_non_notebook_content(self):
+        """A data-table file id must fail with a clear message, not schema noise."""
+        editor = NotebookEditor()
+        file_service = Mock(spec=IFileServiceProtocol)
+        file_service.get_file_content = AsyncMock(
+            return_value='{"title": "counts", "table": {"columns": [], "rows": []}}'
+        )
+        editor.file_service = file_service
+
+        with pytest.raises(ValueError, match="is not a notebook document"):
+            await editor.load_notebook_from_file("project-1", "file-1")
+
 
 class TestMetadataManagement:
     """Test metadata management functionality."""

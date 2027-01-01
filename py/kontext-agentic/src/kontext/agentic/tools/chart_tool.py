@@ -125,7 +125,7 @@ class ChartTools(KontextToolkit):
 
         Returns:
             tuple of (validation_data, data_ref, identity_key)
-            - validation_data may be populated from local transient state
+            - validation_data is read from the durable data table file
             - data_ref always points to a durable file-backed artifact
             - identity_key is the source data table's result identity,
               when known (shared-state descriptor or the ``.dt`` metadata)
@@ -134,25 +134,22 @@ class ChartTools(KontextToolkit):
             ValueError: If the data table cannot be resolved
         """
         descriptor = self.get_artifact_descriptor(data_table_id, run_context)
-        if descriptor:
-            self.logger.info("Found data table %s in shared session state", data_table_id)
-
-        inline_data = self.get_transient_data(data_table_id)
-        self.logger.info(f"Resolving durable data table reference: {data_table_id}")
         resolved_id = await self.resolve_data_table_id(data_table_id, run_context)
-        identity_key = descriptor.identity_key if descriptor else None
-        if inline_data is None and self.file_service:
+        resolved_id = await self.promote_data_table_to_project(resolved_id, run_context)
+        inline_data = None
+        if self.file_service:
             try:
                 inline_data = await self.file_service.get_data_table_file(
                     self.project_id, resolved_id
                 )
             except Exception as e:
                 self.logger.warning(f"Could not fetch data table content for validation: {e}")
+        if inline_data is None:
+            raise ValueError(f"Data table '{data_table_id}' could not be read.")
 
-        if identity_key is None and inline_data is not None:
-            source_metadata = inline_data.metadata
-            if source_metadata is not None:
-                identity_key = source_metadata.identity_key
+        identity_key = descriptor.identity_key if descriptor else None
+        if identity_key is None and inline_data is not None and inline_data.metadata is not None:
+            identity_key = inline_data.metadata.identity_key
 
         sql = descriptor.sql if descriptor else None
         if not sql and inline_data is not None and inline_data.metadata is not None:

@@ -514,7 +514,16 @@ async def delete_chat_session_service(
     project_id: UUID,
     auth_context: AuthContext[ChatSessionModel],
 ) -> None:
-    _ = project_id
+    if auth_context.resource:
+        try:
+            file_service = create_file_service(project_id)
+            await file_service.purge_session_workspace(project_id, chat_session_id)
+        except Exception:
+            logger.warning(
+                "Failed to purge session workspace for chat session %s",
+                chat_session_id,
+                exc_info=True,
+            )
     try:
         await delete_chat_session_impl(
             chat_session_id=chat_session_id,

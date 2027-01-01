@@ -665,6 +665,11 @@ class NotebookEditor:
         try:
             content = await self.file_service.get_file_content(project_id, file_id)
             notebook_data = json.loads(content)
+            if not isinstance(notebook_data, dict) or "blocks" not in notebook_data:
+                raise ValueError(
+                    f"File {file_id} is not a notebook document (no 'blocks'); "
+                    "pass a notebook_id from list_notebooks or create_notebook."
+                )
             notebook = NotebookDocument.model_validate(notebook_data)
             self.load_notebook(notebook)
         except Exception as e:

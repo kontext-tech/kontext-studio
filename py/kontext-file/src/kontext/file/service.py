@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 from collections.abc import Sequence
+from contextlib import suppress
 from uuid import UUID, uuid4
 
 from kontext.common.artifacts.provenance import (
@@ -18,9 +20,13 @@ from kontext.common.pagination import PaginatedResult
 from kontext.common.utils.enum_utils import safe_enum_conversion
 from kontext.common.utils.file_storage import (
     CHART_PROJECT_FILE_PREFIX,
+    DATATABLE_PROJECT_FILE_PREFIX,
     GENERATED_IMAGE_PROJECT_FILE_PREFIX,
     NOTEBOOK_PROJECT_FILE_PREFIX,
+    SESSION_WORKSPACE_PROJECT_FILE_PREFIX,
     build_project_file_path,
+    build_session_workspace_prefix,
+    is_session_workspace_prefix,
     normalize_project_file_prefix,
 )
 from kontext.data.models import ProjectFile
@@ -367,6 +373,13 @@ class FileService(FileResultMaterializationMixin):
 
         if prefix is not None:
             normalized_prefix = normalize_project_file_prefix(prefix)
+            if is_session_workspace_prefix(normalized_prefix):
+                return PaginatedResult(
+                    items=[],
+                    total_count=0,
+                    page=page_index,
+                    page_size=page_size,
+                )
             if self._navigation_service.is_system_prefix(normalized_prefix):
                 return await self._navigation_service.list_virtual_system_prefix(
                     project_id=project_uuid,
@@ -395,6 +408,7 @@ class FileService(FileResultMaterializationMixin):
             prefix=prefix,
             file_types=file_types,
             owner_id=effective_owner_id,
+            exclude_prefixes=[SESSION_WORKSPACE_PROJECT_FILE_PREFIX],
         )
         return PaginatedResult(
             items=[file_to_model(file) for file in result.items],
@@ -402,6 +416,95 @@ class FileService(FileResultMaterializationMixin):
             page=result.page,
             page_size=result.page_size,
         )
+
+    async def promote_workspace_data_table(
+        self, project_id: UUID | str, file_id: UUID | str
+    ) -> str:
+        """Move a session-workspace data table into project data-table storage."""
+        self._validate_project_id(project_id)
+        project_file = await self._data_service.get_file_by_id_async(UUID(str(file_id)))
+        if not project_file:
+            raise ValueError(f"File {file_id} not found")
+        if not is_session_workspace_prefix(project_file.prefix):
+            return str(project_file.id)
+
+        target_prefix = DATATABLE_PROJECT_FILE_PREFIX
+        target_name = project_file.name
+        if await self._data_service.file_exists_async(
+            UUID(str(self._project_id)), target_name, target_prefix
+        ):
+            name_part, ext = os.path.splitext(target_name)
+            target_name = f"{name_part}-{str(uuid4())[:8]}{ext}"
+
+        updated = await self._data_service.update_file_async(
+            project_file, name=target_name, prefix=target_prefix
+        )
+        return str(updated.id)
+
+    async def purge_session_workspace(
+        self,
+        project_id: UUID | str,
+        chat_session_id: UUID | str | None,
+    ) -> int:
+        """Delete a chat session's workspace files and backing storage blobs."""
+        self._validate_project_id(project_id)
+        workspace_prefix = build_session_workspace_prefix(chat_session_id)
+        if not workspace_prefix:
+            return 0
+
+        project_uuid = UUID(str(project_id))
+        files = await self._data_service.get_non_deleted_files_by_prefix_async(
+            project_uuid, workspace_prefix
+        )
+        purged = 0
+        data_paths: set[str] = set()
+        for project_file in files:
+            data_path = await self._read_descriptor_data_path(project_file)
+            if data_path:
+                data_paths.add(data_path)
+            await self._data_service.mark_file_as_deleted_async(project_file)
+            if project_file.uri:
+                with suppress(Exception):
+                    await self._storage_provider.delete_file(project_file.uri)
+            purged += 1
+
+        if data_paths:
+            await self._delete_unreferenced_data_paths(project_uuid, data_paths)
+        return purged
+
+    async def _read_descriptor_data_path(self, project_file: ProjectFile) -> str | None:
+        if not project_file.uri:
+            return None
+        try:
+            stream = await self._storage_provider.download_file(project_file.uri)
+            descriptor = json.loads(stream.getvalue().decode("utf-8"))
+            metadata = descriptor.get("metadata") or {}
+            data_path = metadata.get("dataPath") or metadata.get("data_path")
+            return data_path if isinstance(data_path, str) and data_path else None
+        except Exception:
+            return None
+
+    async def _delete_unreferenced_data_paths(self, project_id: UUID, candidates: set[str]) -> None:
+        referenced: set[str] = set()
+        cursor: UUID | None = None
+        while True:
+            batch = await self._data_service.get_non_deleted_files_batch_by_cursor_async(
+                project_id, cursor=cursor, batch_size=200
+            )
+            if not batch:
+                break
+            cursor = batch[-1].id
+            for project_file in batch:
+                if project_file.file_type != FileFormatType.DATATABLE.value:
+                    continue
+                data_path = await self._read_descriptor_data_path(project_file)
+                if data_path:
+                    referenced.add(data_path)
+            if len(batch) < 200:
+                break
+        for data_path in candidates - referenced:
+            with suppress(Exception):
+                await self._storage_provider.delete_file(data_path)
 
     async def create_file_metadata(
         self,

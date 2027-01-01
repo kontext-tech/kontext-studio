@@ -175,6 +175,12 @@ class ChartEditor:
 
         self.chart = chart_doc
         self._file_id = chart_id  # Store file ID separately
+        # A freshly created chart is not loaded from the service yet: the next
+        # save_chart() must create it rather than update a chart id that does
+        # not exist. Without this, reusing one editor for a second create after
+        # any load/save takes the update branch and fails with File not found.
+        self._loaded_from_service = False
+        self._pending_actions = []
         return chart_doc
 
     def get_chart(self) -> ChartDocument | None:

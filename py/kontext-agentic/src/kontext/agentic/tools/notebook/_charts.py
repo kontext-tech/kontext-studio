@@ -482,6 +482,8 @@ class NotebookChartsMixin(NotebookCoreMixin):
             else:
                 effective_ds_id = str(uuid4())
 
+            effective_ds_id = await self.promote_data_table_to_project(effective_ds_id)
+
             # Check if this data ID is already in the notebook - if so, we do not need to add it again
             existing_sql_block_id = None
             notebook = self.editor.get_notebook()

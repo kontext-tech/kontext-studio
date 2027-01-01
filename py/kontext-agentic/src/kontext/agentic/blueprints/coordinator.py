@@ -83,11 +83,12 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
         "Delegate data work to SQL Agent, charts to Chart Agent, notebooks and their Python blocks to Notebook Agent, and standalone Python analysis to Python Agent.",
     ]
     workflow_steps = [
-        "Write each delegated task self-contained with the goal, constraints, relevant IDs or columns, and expected result; members see only the task and shared session state.",
-        "Delegate one step at a time and verify returned artifact IDs or execution state before continuing.",
+        "Write each delegated task self-contained and concise (goal, relevant IDs/columns, constraints, expected result); members see only the task and shared session state.",
+        "Delegate one step at a time and verify returned artifact IDs or execution state before continuing. If a tool fails the same way across different inputs, stop and report it instead of re-publishing artifacts or trying workarounds.",
         batch_tool_calls_line(),
         configured_connection_workflow_line(),
         "For charts or notebooks that need data, get an executed reusable `data_table_id` from SQL Agent first; chart tools cannot aggregate.",
+        "Ask SQL Agent for one reusable deliverable table; keep validation numbers in its report rather than requesting saved validation tables.",
         complex_analysis_routing_line(),
         inline_fast_path_line(),
         notebook_scope_line(),

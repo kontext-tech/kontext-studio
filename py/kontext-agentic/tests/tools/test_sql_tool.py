@@ -26,12 +26,15 @@ from kontext.agentic.tools.sql_tool import (
 from kontext.common.constants import QueryConstants
 from kontext.common.query.engine import QueryEngineRequest
 from kontext.schema import (
+    ArtifactOrigin,
     ArtifactType,
     ChatSessionModel,
     DataColumn,
     DataTable,
     InlineData,
+    InlineDataMetadata,
     QueryEngineType,
+    TriggerActorType,
 )
 
 if TYPE_CHECKING:
@@ -69,6 +72,7 @@ class TestSqlToolsBasic:
         assert "Query executed successfully" in result["message"]
         assert result["executionTimeMs"] > 0
         assert result["dataRef"]["dataId"] == "2eb96811-39fe-47a4-7e25-08de0be1d151"
+        assert result.get("actions") in (None, [])
 
         # Verify preview structure
         assert result["preview"] is not None
@@ -375,6 +379,7 @@ class TestSqlToolsBasic:
             "validate_sql",
             "validate_sql_batch",
             "show_data_table",
+            "publish_data_table",
             "query_result_slice",
             "sample_records",
             "sample_records_batch",
@@ -401,22 +406,21 @@ class TestSqlToolsBasic:
 
     @pytest.mark.unit
     @pytest.mark.asyncio
-    async def test_show_data_table_does_not_clobber_artifact_title_or_meta(
+    async def test_show_data_table_previews_without_publishing(
         self, mock_service_provider, sample_project
     ):
-        """Re-showing a persisted table must preserve its existing title and provenance."""
+        """Showing a table is read-only: it returns a preview and links no artifact."""
         data_id = "8b9e2545-1e90-49ec-a1a1-dd19515ad3ca"
         inline_data = InlineData(
             title="Transactions by type",
             table=DataTable(
                 columns=[DataColumn(name="type", type="VARCHAR")],
-                rows=[["Deposit"]],
-                row_count=1,
+                rows=[["Deposit"], ["Withdrawal"]],
+                row_count=2,
             ),
         )
 
         file_service = mock_service_provider.get_file_service.return_value
-        file_service.exists_by_id = AsyncMock(return_value=True)
         file_service.get_file_content = AsyncMock(
             return_value=inline_data.model_dump_json(by_alias=True).encode("utf-8")
         )
@@ -432,13 +436,74 @@ class TestSqlToolsBasic:
             chat_session_id="550e8400-e29b-41d4-a716-446655440001",
         )
 
-        await sql_tool.show_data_table(data_table_id=data_id)
+        result = json.loads(await sql_tool.show_data_table(data_table_id=data_id))
 
+        assert result["success"] is True
+        assert result["dataRef"]["dataId"] == data_id
+        assert result["preview"]["table"]["rows"] == [["Deposit"], ["Withdrawal"]]
+        assert result.get("actions") in (None, [])
+        chat_session_service.upsert_artifact.assert_not_awaited()
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_publish_data_table_links_session_artifact_with_metadata(
+        self, mock_service_provider, sample_project
+    ):
+        data_id = "2eb96811-39fe-47a4-7e25-08de0be1d151"
+        inline_data = InlineData(
+            title="Transactions by type",
+            table=DataTable(
+                columns=[DataColumn(name="type", type="VARCHAR")],
+                rows=[["Deposit"]],
+                row_count=1,
+            ),
+            metadata=InlineDataMetadata(
+                sql="SELECT * FROM transactions",
+                identity_key="a" * 64,
+                origin=ArtifactOrigin.SQLQUERY,
+                created_by_type=TriggerActorType.AGENT,
+                created_by_id="sql_tool",
+            ),
+        )
+
+        file_service = mock_service_provider.get_file_service.return_value
+        file_service.get_file_content = AsyncMock(
+            return_value=inline_data.model_dump_json(by_alias=True).encode("utf-8")
+        )
+        file_service.promote_workspace_data_table = AsyncMock(return_value=data_id)
+
+        chat_session_service = MagicMock()
+        chat_session_service.upsert_artifact = AsyncMock()
+        mock_service_provider.get_chat_session_service.return_value = chat_session_service
+
+        sql_tool = SqlTools(
+            project=sample_project,
+            runtime_provider=mock_service_provider,
+            session_id="550e8400-e29b-41d4-a716-446655440001",
+            chat_session_id="550e8400-e29b-41d4-a716-446655440001",
+        )
+        run_context: RuntimeToolContext = TestRuntimeContext(session_state={})
+
+        result = json.loads(
+            await sql_tool.publish_data_table(
+                data_table_id=data_id,
+                run_context=run_context,
+            )
+        )
+
+        assert result["success"] is True
+        assert result["dataRef"]["dataId"] == data_id
+        assert result["actions"]
+        assert result["preview"]["table"]["rows"] == [["Deposit"]]
+        file_service.promote_workspace_data_table.assert_awaited_once_with(
+            project_id=sample_project.id,
+            file_id=data_id,
+        )
         chat_session_service.upsert_artifact.assert_awaited_once()
         upsert_kwargs = chat_session_service.upsert_artifact.await_args.kwargs
         assert upsert_kwargs["artifact_id"] == data_id
-        assert upsert_kwargs["title"] is None
-        assert upsert_kwargs["meta"] is None
+        assert upsert_kwargs["title"] == "Transactions by type"
+        assert upsert_kwargs["meta"]["sql"] == "SELECT * FROM transactions"
 
     @pytest.mark.unit
     @pytest.mark.asyncio
@@ -514,34 +579,66 @@ class TestSqlToolsBasic:
 
     @pytest.mark.unit
     @pytest.mark.asyncio
-    async def test_execute_sql_without_reuse_promotes_preview_result(
+    async def test_execute_sql_stores_working_table_without_publishing(
         self, mock_service_provider, sample_project
+    ):
+        chat_session_service = MagicMock()
+        chat_session_service.upsert_artifact = AsyncMock()
+        mock_service_provider.get_chat_session_service.return_value = chat_session_service
+        sql_tool = SqlTools(
+            project=sample_project,
+            runtime_provider=mock_service_provider,
+            session_id="550e8400-e29b-41d4-a716-446655440000",
+            chat_session_id="550e8400-e29b-41d4-a716-446655440001",
+        )
+        run_context: RuntimeToolContext = TestRuntimeContext(session_state={})
+
+        result = json.loads(
+            await sql_tool.execute_sql(
+                sql="SELECT * FROM transactions",
+                title="Transactions",
+                run_context=run_context,
+            )
+        )
+
+        data_id = "2eb96811-39fe-47a4-7e25-08de0be1d151"
+        assert result["success"] is True
+        assert result["dataRef"]["dataId"] == data_id
+        assert result.get("actions") in (None, [])
+        assert "`data_table_id` is available for downstream reuse." in result["message"]
+        chat_session_service.upsert_artifact.assert_not_awaited()
+        file_service = mock_service_provider.get_file_service.return_value
+        materialize_kwargs = file_service.materialize_inline_data.await_args.kwargs
+        assert materialize_kwargs["chat_session_id"] == "550e8400-e29b-41d4-a716-446655440001"
+        assert materialize_kwargs["sql"] == "SELECT * FROM transactions"
+        assert materialize_kwargs["provenance"].identity_key is not None
+        assert run_context.session_state is not None
+        descriptor = run_context.session_state["kontext"]["artifacts_by_id"][data_id]
+        assert descriptor["sql"] == "SELECT * FROM transactions"
+        assert descriptor["row_count"] == 1
+        store = SharedSessionStore(run_context.session_state)
+        assert store.resolve_artifact_id(data_id) == data_id
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_execute_sql_uses_internal_persist_threshold(
+        self, mock_service_provider, mock_query_session_service, sample_project
     ):
         sql_tool = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
         )
-        run_context: RuntimeToolContext = TestRuntimeContext(session_state={})
 
-        result_json = await sql_tool.execute_sql(
-            sql="SELECT * FROM transactions",
-            run_context=run_context,
+        await sql_tool.execute_sql(sql="SELECT 1")
+
+        execute_kwargs = (
+            mock_query_session_service.execute_sql_with_session_management.await_args.kwargs
         )
-
-        result = json.loads(result_json)
-        session_state = run_context.session_state
-        assert session_state is not None
-
-        assert result["success"] is True
-        assert result["dataRef"]["dataId"] == "2eb96811-39fe-47a4-7e25-08de0be1d151"
-        assert "Durable `data_table_id` is available for downstream reuse." in result["message"]
-        descriptor = session_state["kontext"]["artifacts_by_id"][
-            "2eb96811-39fe-47a4-7e25-08de0be1d151"
-        ]
-        assert descriptor["artifact_type"] == "DataTable"
-        assert descriptor["sql"] == "SELECT * FROM transactions"
-        mock_service_provider.get_file_service.return_value.materialize_inline_data.assert_awaited_once()
+        assert (
+            execute_kwargs["store_result_threshold_rows"]
+            == QueryConstants.EXECUTION_PERSIST_THRESHOLD
+        )
 
     @pytest.mark.unit
     @pytest.mark.asyncio
@@ -597,6 +694,48 @@ async def test_execute_sql_batch_aggregates_results(mock_service_provider, sampl
     assert payload["resultsCount"] == 2
     assert payload["failedCount"] == 0
     assert all(result["success"] for result in payload["results"])
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_execute_sql_batch_stores_working_tables_without_publishing(
+    mock_service_provider, sample_project
+):
+    file_service = mock_service_provider.get_file_service.return_value
+    file_service.materialize_inline_data = AsyncMock(
+        side_effect=[
+            "2eb96811-39fe-47a4-7e25-08de0be1d151",
+            "3eb96811-39fe-47a4-7e25-08de0be1d152",
+        ]
+    )
+    chat_session_service = MagicMock()
+    chat_session_service.upsert_artifact = AsyncMock()
+    mock_service_provider.get_chat_session_service.return_value = chat_session_service
+    sql_tool = SqlTools(
+        project=sample_project,
+        runtime_provider=mock_service_provider,
+        session_id="550e8400-e29b-41d4-a716-446655440000",
+        chat_session_id="550e8400-e29b-41d4-a716-446655440001",
+    )
+    run_context: RuntimeToolContext = TestRuntimeContext(session_state={})
+
+    payload = json.loads(
+        await sql_tool.execute_sql_batch(
+            statements=["SELECT 1", "SELECT 2"],
+            title="Explore",
+            run_context=run_context,
+        )
+    )
+
+    assert payload["success"] is True
+    result_ids = [result["dataRef"]["dataId"] for result in payload["results"]]
+    assert len(set(result_ids)) == 2
+    assert all(result.get("actions") in (None, []) for result in payload["results"])
+    assert file_service.materialize_inline_data.await_count == 2
+    chat_session_service.upsert_artifact.assert_not_awaited()
+    assert run_context.session_state is not None
+    store = SharedSessionStore(run_context.session_state)
+    assert len(store.list_artifact_descriptors()) == 2
 
 
 @pytest.mark.unit

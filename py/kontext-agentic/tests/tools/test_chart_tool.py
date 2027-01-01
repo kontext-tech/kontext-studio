@@ -7,16 +7,12 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from kontext.agentic.core import (
-    AgentContext,
-    ToolExecutionContext,
-    agent_context_scope,
     render_tool_schema,
 )
 from kontext.agentic.tools.chart_tool import ChartTools
 from kontext.file.charts import ChartEditor, ChartService
 from kontext.schema import (
     ArtifactOrigin,
-    ArtifactType,
     BoxChartConfig,
     BoxChartType,
     ChartDocument,
@@ -93,16 +89,26 @@ class FakeChartEditor(ChartEditor):
 
 
 @pytest.mark.asyncio
-async def test_create_chart_promotes_transient_data_to_durable_reference(sample_project):
+async def test_create_chart_references_working_data_table(sample_project):
+    data_table_id = "1eb96811-39fe-47a4-7e25-08de0be1d151"
     file_service = MagicMock()
-    file_service.exists_by_id = AsyncMock(return_value=False)
-    file_service.get_data_table_file = AsyncMock()
-    file_service.get_file_content = AsyncMock(return_value="{}")
-    response = MagicMock()
-    response.file.id = "2eb96811-39fe-47a4-7e25-08de0be1d151"
-    file_service.materialize_inline_data = AsyncMock(
-        return_value="2eb96811-39fe-47a4-7e25-08de0be1d151"
+    file_service.exists_by_id = AsyncMock(return_value=True)
+    file_service.promote_workspace_data_table = AsyncMock(return_value=data_table_id)
+    file_service.get_data_table_file = AsyncMock(
+        return_value=InlineData(
+            title="Customers by Country",
+            table=DataTable(
+                columns=[
+                    DataColumn(name="country", type="string"),
+                    DataColumn(name="count", type="integer"),
+                ],
+                rows=[["AUS", 10], ["USA", 8]],
+                row_count=2,
+            ),
+        )
     )
+    file_service.get_file_content = AsyncMock(return_value="{}")
+    file_service.materialize_inline_data = AsyncMock()
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service
@@ -116,39 +122,13 @@ async def test_create_chart_promotes_transient_data_to_durable_reference(sample_
     )
     chart_tool.editor = FakeChartEditor()
 
-    inline_data = InlineData(
-        title="Customers by Country",
-        table=DataTable(
-            columns=[
-                DataColumn(name="country", type="string"),
-                DataColumn(name="count", type="integer"),
-            ],
-            rows=[["AUS", 10], ["USA", 8]],
-            row_count=2,
-        ),
+    result_json = await chart_tool.create_bar_chart(
+        name="Customers by Country",
+        x_field="country",
+        y_field="count",
+        data_table_id=data_table_id,
+        run_context=TestRuntimeContext(session_state={}),
     )
-
-    run_context = TestRuntimeContext(session_state={})
-    with agent_context_scope(
-        AgentContext(
-            project_id=sample_project.id, session_id="550e8400-e29b-41d4-a716-446655440000"
-        ),
-        ToolExecutionContext(
-            project_id=sample_project.id, session_id="550e8400-e29b-41d4-a716-446655440000"
-        ),
-    ):
-        transient_id = chart_tool.register_transient_artifact(
-            payload=inline_data,
-            artifact_type=ArtifactType.DATATABLE,
-            title=inline_data.title,
-        )
-        result_json = await chart_tool.create_bar_chart(
-            name="Customers by Country",
-            x_field="country",
-            y_field="count",
-            data_table_id=transient_id,
-            run_context=run_context,
-        )
 
     result = json.loads(result_json)
     assert result["success"] is True
@@ -158,18 +138,16 @@ async def test_create_chart_promotes_transient_data_to_durable_reference(sample_
     assert created_chart is not None
     assert created_chart.inline_data is None
     assert created_chart.data_ref == DataRef(
-        data_id="2eb96811-39fe-47a4-7e25-08de0be1d151",
+        data_id=data_table_id,
         language=CodeLanguage.SQL,
     )
     assert created_chart.metadata is not None
     assert created_chart.metadata.chat_session_id == "550e8400-e29b-41d4-a716-446655440000"
-
-    session_state = run_context.session_state
-    assert session_state is not None
-    descriptor = session_state["kontext"]["artifacts_by_id"]["2eb96811-39fe-47a4-7e25-08de0be1d151"]
-    assert descriptor["artifact_type"] == "DataTable"
-    alias_targets = set(session_state["kontext"]["artifact_aliases"].values())
-    assert alias_targets == {"2eb96811-39fe-47a4-7e25-08de0be1d151"}
+    file_service.promote_workspace_data_table.assert_awaited_once_with(
+        project_id=sample_project.id,
+        file_id=data_table_id,
+    )
+    file_service.materialize_inline_data.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -218,28 +196,7 @@ async def test_create_chart_promotes_transient_data_to_durable_reference(sample_
     ],
 )
 async def test_create_new_chart_types(sample_project, method_name, kwargs, expected_chart_type):
-    file_service = MagicMock()
-    file_service.exists_by_id = AsyncMock(return_value=False)
-    file_service.get_data_table_file = AsyncMock()
-    file_service.get_file_content = AsyncMock(return_value="{}")
-    response = MagicMock()
-    response.file.id = "2eb96811-39fe-47a4-7e25-08de0be1d151"
-    file_service.materialize_inline_data = AsyncMock(
-        return_value="2eb96811-39fe-47a4-7e25-08de0be1d151"
-    )
-
-    provider = MagicMock()
-    provider.get_file_service.return_value = file_service
-    provider.get_query_session_service.return_value = MagicMock()
-    provider.get_chat_session_service.return_value = None
-
-    chart_tool = ChartTools(
-        project=sample_project,
-        runtime_provider=provider,
-        chat_session_id="550e8400-e29b-41d4-a716-446655440000",
-    )
-    chart_tool.editor = FakeChartEditor()
-
+    data_table_id = "1eb96811-39fe-47a4-7e25-08de0be1d151"
     inline_data = InlineData(
         title="Chart Inputs",
         table=DataTable(
@@ -260,29 +217,29 @@ async def test_create_new_chart_types(sample_project, method_name, kwargs, expec
             row_count=2,
         ),
     )
+    file_service = MagicMock()
+    file_service.exists_by_id = AsyncMock(return_value=True)
+    file_service.get_data_table_file = AsyncMock(return_value=inline_data)
+    file_service.get_file_content = AsyncMock(return_value="{}")
 
-    run_context = TestRuntimeContext(session_state={})
-    with agent_context_scope(
-        AgentContext(
-            project_id=sample_project.id,
-            session_id="550e8400-e29b-41d4-a716-446655440000",
-        ),
-        ToolExecutionContext(
-            project_id=sample_project.id,
-            session_id="550e8400-e29b-41d4-a716-446655440000",
-        ),
-    ):
-        transient_id = chart_tool.register_transient_artifact(
-            payload=inline_data,
-            artifact_type=ArtifactType.DATATABLE,
-            title=inline_data.title,
-        )
-        result_json = await getattr(chart_tool, method_name)(
-            name=f"Test {expected_chart_type.value.title()} Chart",
-            data_table_id=transient_id,
-            run_context=run_context,
-            **kwargs,
-        )
+    provider = MagicMock()
+    provider.get_file_service.return_value = file_service
+    provider.get_query_session_service.return_value = MagicMock()
+    provider.get_chat_session_service.return_value = None
+
+    chart_tool = ChartTools(
+        project=sample_project,
+        runtime_provider=provider,
+        chat_session_id="550e8400-e29b-41d4-a716-446655440000",
+    )
+    chart_tool.editor = FakeChartEditor()
+
+    result_json = await getattr(chart_tool, method_name)(
+        name=f"Test {expected_chart_type.value.title()} Chart",
+        data_table_id=data_table_id,
+        run_context=TestRuntimeContext(session_state={}),
+        **kwargs,
+    )
 
     result = json.loads(result_json)
     assert result["success"] is True
@@ -317,14 +274,15 @@ async def test_create_new_chart_types(sample_project, method_name, kwargs, expec
         assert config_root.value_field == "metric"
 
 
-def _bar_chart_tool(sample_project) -> ChartTools:
-    file_service = MagicMock()
-    file_service.exists_by_id = AsyncMock(return_value=False)
-    file_service.get_data_table_file = AsyncMock()
-    file_service.get_file_content = AsyncMock(return_value="{}")
-    file_service.materialize_inline_data = AsyncMock(
-        return_value="2eb96811-39fe-47a4-7e25-08de0be1d151"
-    )
+def _bar_chart_tool(sample_project, file_service: MagicMock | None = None) -> ChartTools:
+    if file_service is None:
+        file_service = MagicMock()
+        file_service.exists_by_id = AsyncMock(return_value=False)
+        file_service.get_data_table_file = AsyncMock()
+        file_service.get_file_content = AsyncMock(return_value="{}")
+        file_service.materialize_inline_data = AsyncMock(
+            return_value="2eb96811-39fe-47a4-7e25-08de0be1d151"
+        )
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service
@@ -405,34 +363,21 @@ async def test_create_bar_chart_stack_default_and_override(
     sample_project, requested_stack, expected_stack
 ):
     """Multi-series bars default to stacked; stack=False groups explicitly."""
-    chart_tool = _bar_chart_tool(sample_project)
     inline_data = _series_inline_data()
-    run_context = TestRuntimeContext(session_state={})
+    file_service = MagicMock()
+    file_service.exists_by_id = AsyncMock(return_value=True)
+    file_service.get_data_table_file = AsyncMock(return_value=inline_data)
+    chart_tool = _bar_chart_tool(sample_project, file_service)
 
-    with agent_context_scope(
-        AgentContext(
-            project_id=sample_project.id,
-            session_id="550e8400-e29b-41d4-a716-446655440000",
-        ),
-        ToolExecutionContext(
-            project_id=sample_project.id,
-            session_id="550e8400-e29b-41d4-a716-446655440000",
-        ),
-    ):
-        transient_id = chart_tool.register_transient_artifact(
-            payload=inline_data,
-            artifact_type=ArtifactType.DATATABLE,
-            title=inline_data.title,
-        )
-        result_json = await chart_tool.create_bar_chart(
-            name="Revenue by Region",
-            x_field="region",
-            y_field="revenue",
-            color_field="channel",
-            data_table_id=transient_id,
-            stack=requested_stack,
-            run_context=run_context,
-        )
+    result_json = await chart_tool.create_bar_chart(
+        name="Revenue by Region",
+        x_field="region",
+        y_field="revenue",
+        color_field="channel",
+        data_table_id="1eb96811-39fe-47a4-7e25-08de0be1d151",
+        stack=requested_stack,
+        run_context=TestRuntimeContext(session_state={}),
+    )
 
     assert json.loads(result_json)["success"] is True
     created_chart = chart_tool.editor.chart
@@ -528,17 +473,24 @@ async def test_get_charts_batch_aggregates_results(sample_project):
 
 
 async def test_create_chart_propagates_source_identity_key(sample_project):
-    """Charts stamp the source data table's identity into their provenance.
-
-    The identity flows from whichever resolution path knows it - here the
-    transient payload's ``.dt`` metadata - so a chart carries the identity of
-    the data it renders without re-resolving the source file later.
-    """
+    """Charts stamp the source data table's identity into their provenance."""
+    data_table_id = "1eb96811-39fe-47a4-7e25-08de0be1d151"
     file_service = MagicMock()
-    file_service.exists_by_id = AsyncMock(return_value=False)
+    file_service.exists_by_id = AsyncMock(return_value=True)
     file_service.get_file_content = AsyncMock(return_value="{}")
-    file_service.materialize_inline_data = AsyncMock(
-        return_value="2eb96811-39fe-47a4-7e25-08de0be1d151"
+    file_service.get_data_table_file = AsyncMock(
+        return_value=InlineData(
+            title="Customers by Country",
+            table=DataTable(
+                columns=[
+                    DataColumn(name="country", type="string"),
+                    DataColumn(name="count", type="integer"),
+                ],
+                rows=[["AUS", 10], ["USA", 8]],
+                row_count=2,
+            ),
+            metadata=InlineDataMetadata(identity_key="a" * 64),
+        )
     )
     provider = MagicMock()
     provider.get_file_service.return_value = file_service
@@ -552,40 +504,13 @@ async def test_create_chart_propagates_source_identity_key(sample_project):
     )
     chart_tool.editor = FakeChartEditor()
 
-    inline_data = InlineData(
-        title="Customers by Country",
-        table=DataTable(
-            columns=[
-                DataColumn(name="country", type="string"),
-                DataColumn(name="count", type="integer"),
-            ],
-            rows=[["AUS", 10], ["USA", 8]],
-            row_count=2,
-        ),
-        metadata=InlineDataMetadata(identity_key="a" * 64),
+    result_json = await chart_tool.create_bar_chart(
+        name="Customers by Country",
+        x_field="country",
+        y_field="count",
+        data_table_id=data_table_id,
+        run_context=TestRuntimeContext(session_state={}),
     )
-
-    run_context = TestRuntimeContext(session_state={})
-    with agent_context_scope(
-        AgentContext(
-            project_id=sample_project.id, session_id="550e8400-e29b-41d4-a716-446655440000"
-        ),
-        ToolExecutionContext(
-            project_id=sample_project.id, session_id="550e8400-e29b-41d4-a716-446655440000"
-        ),
-    ):
-        transient_id = chart_tool.register_transient_artifact(
-            payload=inline_data,
-            artifact_type=ArtifactType.DATATABLE,
-            title=inline_data.title,
-        )
-        result_json = await chart_tool.create_bar_chart(
-            name="Customers by Country",
-            x_field="country",
-            y_field="count",
-            data_table_id=transient_id,
-            run_context=run_context,
-        )
 
     assert json.loads(result_json)["success"] is True
     provenance = chart_tool.editor.last_provenance

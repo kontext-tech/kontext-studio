@@ -47,7 +47,12 @@ type FileListPageProject = NonNullable<
 const DIRECTORY_CONTENT_TYPE = "inode/directory";
 const FILE_ICON_STYLE = { fontSize: 20 };
 const BREADCRUMB_ICON_STYLE = { fontSize: 14, marginRight: 6 };
-const HIDDEN_SYSTEM_PREFIXES = [".knowledge", ".lakehouse", ".okf"];
+const HIDDEN_SYSTEM_PREFIXES = [
+   ".knowledge",
+   ".lakehouse",
+   ".okf",
+   ".workspace"
+];
 
 const isFolderEntry = (file: FileModel): boolean =>
    file.contentType === DIRECTORY_CONTENT_TYPE;

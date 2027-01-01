@@ -104,6 +104,7 @@ async def build_notebook_spec(
         )
         python_workflow = [
             "Use Python blocks only when the task needs computation, modeling, or custom analysis; narrative, linked data tables, and charts are complete without them.",
+            "Only import modules from the Supported libraries list; map and chart visuals come from chart blocks (`add_chart`/`import_chart`), not Python plotting libraries. Do not probe the host environment (`platform.platform()`, `os`, `pathlib`).",
             "Python blocks must run from a fresh kernel: include imports and load inputs with `await kontext.load_data(...)` from notebook SQL/data blocks, preferring block aliases.",
             "Create or update a Python block, then run it with `execute_python_code` before finishing; blocks without execution state are incomplete. `notebook_id` defaults when one notebook is linked; pass it explicitly otherwise. Call it with only `notebook_id` and `block_id` on the saved block — edit the block first if the code must change, because draft code overrides do not record execution state. Run one block per assistant turn: never batch `execute_python_code` calls, because each execution persists state on the notebook and concurrent writes overwrite each other.",
             "Verify execution state with `inspect_notebook_python_state` rather than re-reading full blocks. Treat non-fatal stderr warnings (such as matplotlib's non-interactive Agg notice) as informational: do not rewrite or re-execute a block just to silence a warning.",
@@ -139,6 +140,7 @@ async def build_notebook_spec(
         workflow=[
             delegated_specialist_line(),
             notebook_scope_line(),
+            "A `data_table_id` is never a `notebook_id`; use `list_notebooks` or the `notebook_id` returned by `create_notebook` for notebook tools.",
             "Keep notebooks sized to the request; prefer updating an existing `notebook_id` over creating duplicates.",
             "Plan the final cell list before creating any blocks: create the intended blocks once and avoid create-then-delete restructuring. Then batch independent block mutations into the same assistant turn. Emit batched creation calls in document order and omit `position`: `add_paragraph` parses Markdown into multiple blocks, so explicit indices drift.",
             batch_tool_calls_line(),

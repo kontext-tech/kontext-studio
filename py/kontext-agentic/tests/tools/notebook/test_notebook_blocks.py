@@ -9,7 +9,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agentic.core import render_tool_schema
+from kontext.agentic.core import (
+    render_tool_schema,
+)
 from kontext.agentic.tools.notebook_tool import NotebookTools
 from kontext.common.protocols import IFileServiceProtocol, IQuerySessionServiceProtocol
 from kontext.file.notebook.editor import NotebookEditor

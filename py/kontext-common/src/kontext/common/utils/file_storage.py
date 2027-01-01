@@ -8,6 +8,7 @@ and storage configuration.
 
 import os
 from pathlib import Path
+from uuid import UUID
 
 from .path_policy import ensure_within_allowed_roots
 
@@ -15,6 +16,7 @@ ROOT_PROJECT_FILE_PREFIX = ""
 NOTEBOOK_PROJECT_FILE_PREFIX = ".notebooks"
 CHART_PROJECT_FILE_PREFIX = ".charts"
 DATATABLE_PROJECT_FILE_PREFIX = ".dts"
+SESSION_WORKSPACE_PROJECT_FILE_PREFIX = ".workspace"
 RESULT_STORE_PROJECT_FILE_PREFIX = ".data"
 GENERATED_IMAGE_PROJECT_FILE_PREFIX = ".images"
 LAKEHOUSE_PROJECT_FILE_PREFIX = ".lakehouse"
@@ -90,6 +92,22 @@ def is_system_managed_project_file_prefix(prefix: str | None) -> bool:
         return False
     root_prefix = normalized_prefix.split("/", 1)[0]
     return root_prefix in SYSTEM_MANAGED_PROJECT_FILE_PREFIXES
+
+
+def build_session_workspace_prefix(chat_session_id: UUID | str | None) -> str | None:
+    """Return the hidden working-files prefix for one chat session."""
+    if not chat_session_id:
+        return None
+    return f"{SESSION_WORKSPACE_PROJECT_FILE_PREFIX}/{chat_session_id}"
+
+
+def is_session_workspace_prefix(prefix: str | None) -> bool:
+    """Return whether a project-file prefix lives inside a session workspace."""
+    normalized_prefix = normalize_project_file_prefix(prefix)
+    return (
+        normalized_prefix == SESSION_WORKSPACE_PROJECT_FILE_PREFIX
+        or normalized_prefix.startswith(f"{SESSION_WORKSPACE_PROJECT_FILE_PREFIX}/")
+    )
 
 
 def get_file_storage_path() -> str:
