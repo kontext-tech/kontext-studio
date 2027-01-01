@@ -87,9 +87,10 @@ The async-native loop (`core/runtime/`) owns:
   `AgentConfig.tool_call_limit` budget;
 - explicit delegation, HITL pauses/resumes, compaction, history windows, and the
   wire conversation snapshot;
-- a fresh `ToolExecutionContext`/sidecar per streaming turn, installed via
-  `agent_context_scope` so tools resolve the sidecar and session state through
-  contextvars.
+- a mutable per-run `session_state` mapping carried on the runtime state
+  document and passed to each tool call as a `RuntimeToolContext`
+  (`run_context`); `SharedSessionStore` wraps it for artifact descriptors and
+  aliases.
 
 Provider-native continuation data (Anthropic thinking blocks with signatures,
 Gemini parts with thought signatures) round-trips in an opaque `provider_state`
