@@ -89,12 +89,6 @@ export function createQuerySessionActions(
       authContext: ApiAuthContext,
       errorHandler?: (error: ApiErrorResult) => Promise<void>
    ): QuerySessionServiceContract => {
-      const { serviceOverrides } = get();
-
-      if (serviceOverrides) {
-         return serviceOverrides.sessionService as QuerySessionServiceContract;
-      }
-
       querySessionContainer.setAuthContext(authContext);
       querySessionContainer.setErrorHandler(errorHandler);
       return querySessionContainer.getOrCreate(
@@ -323,15 +317,6 @@ export function createQuerySessionActions(
 
       executeQuery: async (request, authContext, errorHandler) => {
          try {
-            const { serviceOverrides } = get();
-
-            if (serviceOverrides) {
-               const result =
-                  await serviceOverrides.queryService.executeQuery(request);
-
-               return result.succeed ? result.data || null : null;
-            }
-
             // Execute the query using the Data QueryService
             const queryService = getQueryService(authContext, errorHandler);
             const result = await queryService.executeQuery(request);

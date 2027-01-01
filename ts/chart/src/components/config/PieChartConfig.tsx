@@ -6,6 +6,7 @@ import type {
 import { Col, Row, Select, Space, Typography } from "antd";
 import React from "react";
 import type { BaseChartConfigProps } from "./configTypes";
+import { FieldRow } from "./FieldSelect";
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -23,35 +24,21 @@ export const PieChartConfig: React.FC<
          <Text type="secondary">{t("descriptions.pie")}</Text>
 
          {/* Angle Field (angleField) - Value field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {t("config.valueField")} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.angleField as string}
-                  onChange={(value: string) =>
-                     onChange({
-                        angleField: value,
-                        // Default to sum for pie
-                        aggregate: (config.aggregate ||
-                           "sum") as AggregateMethod
-                     })
-                  }
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectValueFieldExample")}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.valueField")}
+            required
+            value={config.angleField as string}
+            availableColumns={availableColumns}
+            onChange={(value) =>
+               onChange({
+                  angleField: value,
+                  // Default to sum for pie
+                  aggregate: (config.aggregate || "sum") as AggregateMethod
+               })
+            }
+            disabled={readonly}
+            placeholder={t("config.selectValueFieldExample")}
+         />
 
          {/* Aggregation Method */}
          <Row align="middle" gutter={[8, 0]}>
@@ -78,37 +65,21 @@ export const PieChartConfig: React.FC<
          </Row>
 
          {/* Color Field (colorField) - Category field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {t("config.category")} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.colorField as string}
-                  onChange={(value: string) => {
-                     if (value === config.angleField) {
-                        return;
-                     }
-                     onChange({ colorField: value });
-                  }}
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectCategoryFieldExample")}
-               >
-                  {availableColumns.map((col) => (
-                     <Option
-                        key={col.name}
-                        value={col.name}
-                        disabled={col.name === config.angleField}
-                     >
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.category")}
+            required
+            value={config.colorField as string}
+            availableColumns={availableColumns}
+            onChange={(value) => {
+               if (value === config.angleField) {
+                  return;
+               }
+               onChange({ colorField: value });
+            }}
+            disabled={readonly}
+            placeholder={t("config.selectCategoryFieldExample")}
+            disabledValues={[config.angleField as string]}
+         />
       </Space>
    );
 };

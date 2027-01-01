@@ -185,11 +185,9 @@ export function useChartDocument({
 
    return {
       chart,
-      setChart,
       isLoading,
       isSaving,
       error,
-      setError,
       setIsLoading,
       remoteTable,
       isRemoteDataLoading,

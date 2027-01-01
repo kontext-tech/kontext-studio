@@ -17,10 +17,8 @@ interface ChartFilePanelProps {
    fileId: string;
    file?: FileModel;
    artifactTitle?: string;
-   readonly?: boolean;
    onTitleChange?: (title: string) => void;
    refreshToken?: number;
-   suppressSameContentReload?: boolean;
 }
 
 const CenteredSpinner = () => (
@@ -47,10 +45,8 @@ const ChartFilePanel = ({
    fileId,
    file,
    artifactTitle,
-   readonly = false,
    onTitleChange,
-   refreshToken,
-   suppressSameContentReload
+   refreshToken
 }: ChartFilePanelProps) => {
    const { t } = useTranslation("files");
    const navigate = useNavigate();
@@ -74,8 +70,7 @@ const ChartFilePanel = ({
          mode === "artifact" ? (artifactTitle ?? fileId) : undefined,
       onTitleChange: mode === "artifact" ? onTitleChange : undefined,
       refreshToken: refreshToken ?? 0,
-      suppressSameContentReload:
-         mode === "artifact" ? suppressSameContentReload : false
+      suppressSameContentReload: mode === "artifact"
    });
 
    const handleRename = async (newName: string) => {
@@ -122,8 +117,7 @@ const ChartFilePanel = ({
             remoteTable={remoteTable}
             isRemoteDataLoading={isRemoteDataLoading}
             remoteDataError={remoteDataError}
-            readonly={readonly}
-            canEdit={!readonly}
+            canEdit
             onSave={handleSave}
             isSaving={isSaving}
             projectId={project.id}

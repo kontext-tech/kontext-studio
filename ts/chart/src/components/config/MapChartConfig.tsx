@@ -4,6 +4,7 @@ import { Col, Row, Select, Space, Typography } from "antd";
 import React from "react";
 import { NumberFormatSelect } from "../NumberFormatSelect";
 import type { BaseChartConfigProps } from "./configTypes";
+import { FieldRow } from "./FieldSelect";
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -61,54 +62,26 @@ export const MapChartConfig: React.FC<
          </Row>
 
          {/* Region ID Field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {t("config.regionId")} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.regionIdField}
-                  onChange={(value: string) =>
-                     onChange({ regionIdField: value })
-                  }
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectRegionIdField")}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.regionId")}
+            required
+            value={config.regionIdField}
+            availableColumns={availableColumns}
+            onChange={(value) => onChange({ regionIdField: value })}
+            disabled={readonly}
+            placeholder={t("config.selectRegionIdField")}
+         />
 
          {/* Value Field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {t("config.value")} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.valueField}
-                  onChange={(value: string) => onChange({ valueField: value })}
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectValueField")}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.value")}
+            required
+            value={config.valueField}
+            availableColumns={availableColumns}
+            onChange={(value) => onChange({ valueField: value })}
+            disabled={readonly}
+            placeholder={t("config.selectValueField")}
+         />
 
          {/* Number Format */}
          <NumberFormatSelect

@@ -71,9 +71,7 @@ class FileUploadsMixin(FileServiceCore):
     async def _validate_upload_constraints(
         self,
         *,
-        project_id: UUID,
         filename: str,
-        file_size: int,
         file_type: FileFormatType,
         project_config,
         allowed_file_format_types: Sequence[FileFormatType] | None = None,
@@ -115,9 +113,7 @@ class FileUploadsMixin(FileServiceCore):
         )
 
         await self._validate_upload_constraints(
-            project_id=project_id,
             filename=filename,
-            file_size=len(file_data.content),
             file_type=file_data.file_type,
             project_config=project_config,
             allowed_file_format_types=allowed_file_format_types,
@@ -596,9 +592,7 @@ class FileUploadsMixin(FileServiceCore):
         if project_config is None:
             raise ValueError("Project configuration is required for file uploads.")
         await self._validate_upload_constraints(
-            project_id=project_id,
             filename=normalized_name,
-            file_size=file_size,
             file_type=new_file_type,
             project_config=project_config,
         )

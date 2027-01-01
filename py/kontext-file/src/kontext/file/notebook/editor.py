@@ -398,23 +398,6 @@ class NotebookEditor:
             self.logger.error(f"Failed to fetch data table {data_table_id}: {e!s}")
             return None
 
-    def register_data_table(self, inline_data: InlineData, data_table_id: str | None = None) -> str:
-        """
-        Register a data table in the editor's cache.
-        This is useful for transient data tables not yet persisted to backend.
-
-        Args:
-            inline_data: The InlineData object to register
-            data_table_id: Optional ID to use for the data table.
-                           If not provided, a new UUID will be generated.
-
-        Returns:
-            The ID of the registered data table
-        """
-        ds_id = data_table_id or str(uuid4())
-        self._data_table_cache[ds_id] = inline_data
-        return ds_id
-
     async def get_data_table_columns(self, data_table_id: str) -> list[str]:
         """
         Get the available column names from a data table.

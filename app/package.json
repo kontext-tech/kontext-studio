@@ -19,7 +19,6 @@
       "lint:fix": "eslint --fix --cache . && prettier --write --list-different ."
    },
    "dependencies": {
-      "@ant-design/icons": "catalog:",
       "@ant-design/x": "catalog:",
       "@kontext-tech/account": "workspace:*",
       "@kontext-tech/auth": "workspace:*",

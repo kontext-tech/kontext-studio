@@ -117,11 +117,7 @@ const ProjectCatalogsPage = () => {
          providers.filter((provider) => provider.connectionKind !== "internal"),
       [providers]
    );
-   const formProvider =
-      selectedProvider ||
-      createableProviders.find(
-         (provider) => provider.providerKind === modalProviderKind
-      );
+   const formProvider = selectedProvider;
    const formFields = getProviderFields(formProvider?.providerKind);
    const hasCredentialStep = Boolean(
       formProvider?.authTypes.some((value) => value !== "none")

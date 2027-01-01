@@ -45,6 +45,7 @@ import {
    FileSpreadsheet,
    FileText,
    Filter,
+   Folder,
    Globe,
    Heart,
    HelpCircle,
@@ -72,8 +73,6 @@ import {
    Notebook,
    PanelLeftClose,
    PanelLeftOpen,
-   PanelRightClose,
-   PanelRightOpen,
    Play,
    PlayCircle,
    Plus,
@@ -171,8 +170,6 @@ export const MenuOutlined = createLucideIcon(Menu);
 export const MoreOutlined = createLucideIcon(MoreHorizontal);
 export const PanelLeftCloseOutlined = createLucideIcon(PanelLeftClose);
 export const PanelLeftOpenOutlined = createLucideIcon(PanelLeftOpen);
-export const PanelRightCloseOutlined = createLucideIcon(PanelRightClose);
-export const PanelRightOpenOutlined = createLucideIcon(PanelRightOpen);
 export const SquareArrowLeftOutlined = createLucideIcon(SquareArrowLeft);
 export const SquareArrowRightOutlined = createLucideIcon(SquareArrowRight);
 
@@ -185,6 +182,7 @@ export const FileDigitOutlined = createLucideIcon(FileDigit);
 export const FileImageOutlined = createLucideIcon(Images);
 export const FileJsonOutlined = createLucideIcon(FileJson);
 export const FileOutlined = createLucideIcon(File);
+export const FolderOutlined = createLucideIcon(Folder);
 export const FileSpreadsheetOutlined = createLucideIcon(FileSpreadsheet);
 export const FileTextOutlined = createLucideIcon(FileText);
 export const OrderedListOutlined = createLucideIcon(ListOrdered);

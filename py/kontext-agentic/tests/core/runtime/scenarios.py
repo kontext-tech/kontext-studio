@@ -293,7 +293,6 @@ async def collect_events(
         async for event in system.stream_response(
             scenario.message,
             session_id=scenario.session_id,
-            user_id=scenario.user_id,
             options=options,
         )
     ]

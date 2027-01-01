@@ -1,17 +1,11 @@
 import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
-import { ApiResult } from "@kontext-tech/common";
 import { ServiceContainer } from "@kontext-tech/common/container";
 import type {
    Artifact,
    ChatMessage,
    ChatSessionModel,
-   PaginatedChatSessionResponse,
    PendingPythonExecutionRequest,
-   PythonExecutionApprovalMode,
-   ProjectModel,
-   SimpleRunEvent,
-   ToolCall,
-   UpdateChatSessionRequest
+   ProjectModel
 } from "@kontext-tech/schema";
 import { createContext, useContext } from "react";
 import { createStore, useStore, type StoreApi } from "zustand";
@@ -23,8 +17,8 @@ import type { ChatSessionService } from "../types/chatSessionService";
 import { reduceArtifactRemoval } from "./artifactActions";
 import { appendHistory, navigateHistory } from "./messageHistory";
 import type { StoreContext } from "./storeContextTypes";
-import { createSessionActions } from "./sessionActions";
-import { createSendMessage } from "./sendMessage";
+import { createSessionActions, type SessionActions } from "./sessionActions";
+import { createSendMessage, type SendMessage } from "./sendMessage";
 import {
    isToolCallSegment,
    type PendingPythonApproval,
@@ -32,7 +26,7 @@ import {
 } from "../types/chat";
 import { isExternalExecutionTool } from "../utils/toolNameUtils";
 
-export interface ChatSessionState {
+export interface ChatSessionState extends SessionActions {
    // State
    messages: ChatMessage[];
    isLoading: boolean;
@@ -108,53 +102,11 @@ export interface ChatSessionState {
    addToHistory: (message: string) => void;
    navigateHistory: (direction: "up" | "down") => string | null;
 
-   // Session management
-   createChatSession: (
-      sessionName: string,
-      modelSelectionId?: string,
-      scope?: {
-         defaultCatalogConnectionId?: string;
-         defaultNamespace?: string;
-         defaultEntityId?: string;
-         pythonExecutionApprovalMode?: PythonExecutionApprovalMode;
-      }
-   ) => Promise<ChatSessionModel | null>;
-   updateChatSession: (
-      sessionId: string,
-      updates: UpdateChatSessionRequest
-   ) => Promise<boolean>;
-   loadChatSession: (sessionId: string) => Promise<boolean>;
-   deleteChatSession: (sessionId: string) => Promise<boolean>;
-   setPythonExecutionApprovalMode: (
-      mode: PythonExecutionApprovalMode
-   ) => Promise<boolean>;
-
    // Message sending
-   sendMessage: (
-      message: string,
-      options?: {
-         onRunPaused?: (
-            event: SimpleRunEvent
-         ) => Promise<ToolCall | ToolCall[] | void>;
-      }
-   ) => Promise<void>;
+   sendMessage: SendMessage;
 
    // Reset
    reset: () => void;
-
-   // Fetch recent sessions
-   fetchRecentSessions: (
-      mySessionsOnly?: boolean,
-      options?: {
-         force?: boolean;
-      }
-   ) => Promise<void>;
-   getFilteredChatSessions: (
-      filter?: string,
-      pageIndex?: number,
-      pageSize?: number,
-      mySessionsOnly?: boolean
-   ) => Promise<ApiResult<PaginatedChatSessionResponse>>;
 }
 
 const initialState = {

@@ -13,12 +13,9 @@ from .client_policy import (
     should_include_tool_call_details_for_client,
 )
 from .context import (
-    AgentContext,
     AgentCreationContext,
     RuntimeToolContext,
     StreamOptions,
-    ToolExecutionContext,
-    agent_context_scope,
     get_session_state,
 )
 from .metadata import AgentDescriptor, AgentKind
@@ -50,7 +47,6 @@ __all__ = [
     "KONTEXT_SESSION_CURRENT_EXECUTION_RUN_ID_KEY",
     "KONTEXT_SESSION_DATA_IDENTITY_INDEX_KEY",
     "KONTEXT_SESSION_NAMESPACE",
-    "AgentContext",
     "AgentCreationContext",
     "AgentDescriptor",
     "AgentKind",
@@ -60,9 +56,7 @@ __all__ = [
     "SharedSessionStore",
     "StreamOptions",
     "ToolCallable",
-    "ToolExecutionContext",
     "Toolkit",
-    "agent_context_scope",
     "build_data_identity_key",
     "create_kontext_session_state",
     "get_session_state",

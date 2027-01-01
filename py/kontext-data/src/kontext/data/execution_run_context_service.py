@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
@@ -19,21 +18,6 @@ _UNSET = object()
 
 class ExecutionRunContextDataService(ProjectDataService):
     """Manage durable pause/resume context for execution runs."""
-
-    async def get_by_run_ids_async(
-        self, run_ids: Sequence[UUID | str]
-    ) -> dict[UUID, ExecutionRunContext]:
-        normalized_run_ids = [ensure_uuid(run_id) for run_id in run_ids if run_id]
-        return await asyncio.to_thread(self._get_by_run_ids_sync, normalized_run_ids)
-
-    def _get_by_run_ids_sync(self, run_ids: Sequence[UUID]) -> dict[UUID, ExecutionRunContext]:
-        if not run_ids:
-            return {}
-
-        with self._session_scope(commit=False) as session:
-            stmt = select(ExecutionRunContext).where(ExecutionRunContext.run_id.in_(run_ids))
-            contexts = session.execute(stmt).scalars().all()
-            return {context.run_id: self._make_detached(session, context) for context in contexts}
 
     async def get_by_run_id_async(self, run_id: UUID | str) -> ExecutionRunContext | None:
         return await asyncio.to_thread(self._get_by_run_id_sync, ensure_uuid(run_id))

@@ -14,7 +14,6 @@ from kontext.common.protocols import (
     IQuerySessionServiceProtocol,
     JobRuntimeProviderProtocol,
 )
-from kontext.common.utils.datetime_utils import utc_now
 from kontext.schema import JobRunStatus, LogLevel
 
 
@@ -68,14 +67,11 @@ class JobContext:
         job_execution_service: IJobExecutionService,
         parameters: dict[str, typing.Any],
         runtime_provider: JobRuntimeProviderProtocol,
-        timeout_minutes: int = 60,
     ):
         self.job_run_id = job_run_id
         self.project_id = project_id
         self.job_name = job_name
         self.parameters = parameters
-        self.timeout_minutes = timeout_minutes
-        self.start_time = utc_now()
 
         # Set up logging
         self.logger = logging.getLogger(f"job.{job_run_id}")
@@ -201,23 +197,3 @@ class JobContext:
     async def update_worker(self, worker_id: str) -> None:
         """Update job run worker identifier"""
         await self.job_execution_service.update_job_run_worker_async(self.job_run_id, worker_id)
-
-    @property
-    def elapsed_time(self) -> float:
-        """Get elapsed time in seconds since job start"""
-        return (utc_now() - self.start_time).total_seconds()
-
-    @property
-    def elapsed_minutes(self) -> float:
-        """Get elapsed time in minutes since job start"""
-        return self.elapsed_time / 60.0
-
-    @property
-    def is_timeout_exceeded(self) -> bool:
-        """Check if job has exceeded its timeout"""
-        return self.elapsed_minutes > self.timeout_minutes
-
-    @property
-    def remaining_time_minutes(self) -> float:
-        """Get remaining time in minutes before timeout"""
-        return max(0, self.timeout_minutes - self.elapsed_minutes)

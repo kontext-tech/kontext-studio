@@ -1,16 +1,11 @@
 import { useUiApp } from "@kontext-tech/ui";
 import { translate } from "@kontext-tech/i18n";
-import type { ApiErrorResult } from "@kontext-tech/common/types";
-import type { DownloadProgressCallback, ResourceData } from "../types";
+import type { FileModel } from "@kontext-tech/schema";
 import { downloadBlob } from "../utils/fileUtils";
-import { useFileOperations, type FileListState } from "./useFileOperations";
-import type {
-   CreateMultipleFilesResponse,
-   FileFormatType,
-   FileModel,
-   InlineData,
-   PaginatedFileResponse
-} from "@kontext-tech/schema";
+import {
+   useFileOperations,
+   type UseFileOperationsResult
+} from "./useFileOperations";
 import { useCallback, useState } from "react";
 
 export interface UseFileWorkflowOptions {
@@ -21,76 +16,16 @@ export interface UseFileWorkflowOptions {
    includeSystemPrefixes?: boolean;
 }
 
-export interface UseFileWorkflowReturn {
-   listState: FileListState;
-   loadFiles: (options?: {
-      pageIndex?: number;
-      pageSize?: number;
-      filterString?: string;
-      fileTypes?: FileFormatType[];
-      prefix?: string;
-   }) => Promise<void>;
-   refreshFiles: () => Promise<void>;
-   updateListState: (updates: Partial<FileListState>) => void;
-   fetchFile: (fileId: string) => Promise<FileModel | null>;
-   findFiles: (options: {
-      pageIndex: number;
-      pageSize: number;
-      search: string;
-      fileType?: string;
-   }) => Promise<PaginatedFileResponse | null>;
+export interface UseFileWorkflowReturn extends Omit<
+   UseFileOperationsResult,
+   "deleteFileById" | "deleteMultipleFilesById"
+> {
    downloadFile: (file: FileModel) => Promise<void>;
    deleteFile: (file: FileModel) => Promise<boolean>;
    deleteMultipleFiles: (files: FileModel[]) => Promise<{
       successCount: number;
       failureCount: number;
    }>;
-   createMultipleFiles: (
-      files: Array<{ name: string; file: File }>,
-      allowOverwrite?: boolean,
-      prefix?: string
-   ) => Promise<{
-      success: boolean;
-      response?: CreateMultipleFilesResponse;
-      error?: ApiErrorResult;
-   }>;
-   createFile: (request: {
-      projectId: string;
-      name: string;
-      file: Blob | File;
-      prefix?: string;
-   }) => Promise<{
-      success: boolean;
-      file?: FileModel;
-      location?: string;
-      error?: ApiErrorResult;
-   }>;
-   updateFile: (request: {
-      fileId: string;
-      name?: string;
-      file?: Blob | File;
-   }) => Promise<{
-      success: boolean;
-      file?: FileModel;
-      error?: ApiErrorResult;
-   }>;
-   getFileData: (
-      fileId: string,
-      onProgress?: DownloadProgressCallback
-   ) => Promise<ResourceData | null>;
-   getInlineDataFile: (fileId: string) => Promise<InlineData | null>;
-   getFileUrl: (fileId: string) => string;
-   getFileBlob: (fileId: string) => Promise<Blob | null>;
-   uploadImage: (file: File) => Promise<string | null>;
-   fetchImageFiles: (
-      pageIndex: number,
-      pageSize: number,
-      search: string
-   ) => Promise<{ items: FileModel[]; totalCount: number }>;
-   downloadImageFile: (
-      fileId: string,
-      onProgress?: (progress: number) => void
-   ) => Promise<Blob | null>;
    downloadProgress: number | null;
    isDownloading: boolean;
    downloadModalVisible: boolean;
@@ -125,10 +60,7 @@ export const useFileWorkflow = (
       getFileData,
       getInlineDataFile,
       getFileUrl,
-      getFileBlob,
-      uploadImage,
-      fetchImageFiles,
-      downloadImageFile
+      getFileBlob
    } = useFileOperations({
       projectId,
       enableListManagement,
@@ -297,9 +229,6 @@ export const useFileWorkflow = (
       getInlineDataFile,
       getFileUrl,
       getFileBlob,
-      uploadImage,
-      fetchImageFiles,
-      downloadImageFile,
       downloadProgress,
       isDownloading,
       downloadModalVisible,

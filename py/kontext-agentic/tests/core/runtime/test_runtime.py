@@ -87,7 +87,6 @@ async def _events(
         async for event in runtime.stream_response(
             scenario.message if message is None else message,
             session_id=scenario.session_id,
-            user_id=scenario.user_id,
             options=StreamOptions(tool_outputs=tool_outputs),
         )
     ]

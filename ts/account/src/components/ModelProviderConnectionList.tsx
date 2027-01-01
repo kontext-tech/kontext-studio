@@ -13,7 +13,8 @@ import {
    getDefaultEndpointBaseUrl,
    getProviderDefinition,
    getProviderLabel,
-   getValidationMeta
+   getValidationMeta,
+   isLocalProcessing
 } from "./modelProviderFormConfig";
 
 const { Text, Title } = Typography;
@@ -30,8 +31,6 @@ export interface ModelProviderConnectionListProps {
    handleEdit: (connection: ModelConnection) => void;
    handleDelete: (id: string) => void;
 }
-
-const isLocalProcessing = (label: string): boolean => label === "Local";
 
 export const ModelProviderConnectionList: React.FC<
    ModelProviderConnectionListProps

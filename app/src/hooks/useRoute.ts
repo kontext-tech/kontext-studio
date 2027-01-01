@@ -23,24 +23,9 @@ export const useRoute = () => {
       queryParams,
       getQueryParam,
       currentRoute,
-      getResolvedRouteConfig,
       getResolvedRoutePath,
       getResolvedRouteKey
    } = useRouteCore();
-
-   const getRouteInstance = useCallback(
-      (
-         routeName: RouteNames,
-         project?: ProjectNavModel | ProjectModel | null,
-         additionalInfo?: Record<string, string>
-      ) => {
-         return getResolvedRouteConfig(routeName, {
-            project: project ?? undefined,
-            additionalInfo
-         });
-      },
-      [getResolvedRouteConfig]
-   );
 
    const getRouteInstanceKey = useCallback(
       (
@@ -183,7 +168,6 @@ export const useRoute = () => {
       queryParams,
       getQueryParam,
       currentRoute,
-      getRouteInstance,
       getRoutePath,
       getGeneralRoutePath,
       getRouteInstanceKey,

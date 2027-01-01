@@ -81,7 +81,6 @@ async def stream_agent_response(
         async for event in agent.stream_response(
             message,
             session_id=session_id,
-            user_id=user_id,
             options=StreamOptions(
                 tool_outputs=tool_outputs,
                 run_id=run_id,

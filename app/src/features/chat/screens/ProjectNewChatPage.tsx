@@ -373,7 +373,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                  chat={chat}
                                  foundationModels={modelCatalog}
                                  modelSelectionId={effectiveModelSelectionId}
-                                 showWarning={true}
                                  isBusy={isPreparingAttachments}
                                  onSubmitMessage={handleSendMessage}
                                  statusBanner={preparationBanner}

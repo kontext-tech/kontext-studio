@@ -166,21 +166,6 @@ class ProjectDataService:
         with self._session_scope(commit=False) as session:
             return self._get_project_config(session)
 
-    def _merge_entity(self, session: Session, entity: T) -> T:
-        """Merge a detached entity into the current session.
-
-        Use this when you receive a detached entity (from another session)
-        and need to use it in the current session context.
-
-        Args:
-            session: The active SQLAlchemy session.
-            entity: The detached entity to merge.
-
-        Returns:
-            The merged entity, now attached to the session.
-        """
-        return session.merge(entity)
-
 
 def parse_uuid(value: str | UUID | None) -> UUID | None:
     """Parse a string or UUID to UUID, returning None for None input.

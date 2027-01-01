@@ -1,8 +1,4 @@
 import type { QuerySessionModel } from "@kontext-tech/schema";
-import type {
-   QueryExecutionService,
-   QuerySessionServiceContract
-} from "../types/querySessionService";
 
 /**
  * Minimal context handed to the extracted query action factory.
@@ -31,10 +27,6 @@ export interface QueryStoreContextState {
    refreshingProjects: string[];
    isLoading: boolean;
    error: string | null;
-   serviceOverrides?: {
-      sessionService: QuerySessionServiceContract;
-      queryService: QueryExecutionService;
-   };
    getSession: (sessionId: string) => QuerySessionModel | null;
    addSession: (session: QuerySessionModel) => void;
    removeSession: (sessionId: string) => void;

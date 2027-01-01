@@ -1,21 +1,13 @@
-import type { ApiAuthContext, ApiErrorResult } from "@kontext-tech/common";
-import type {
-   CreateQuerySessionRequest,
-   QuerySessionModel,
-   UpdateQuerySessionRequest
-} from "@kontext-tech/schema";
 import {
    QuerySessionStatus,
-   type QueryExecRequest,
-   type QueryResponse
+   type QuerySessionModel
 } from "@kontext-tech/schema";
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
-import type {
-   QueryExecutionService,
-   QuerySessionServiceContract
-} from "../types/querySessionService";
-import { createQuerySessionActions } from "./queryActions";
+import {
+   createQuerySessionActions,
+   type QuerySessionActions
+} from "./queryActions";
 
 interface QuerySessionStoreState {
    sessions: QuerySessionModel[];
@@ -23,13 +15,9 @@ interface QuerySessionStoreState {
    isLoading: boolean;
    refreshingProjects: string[]; // List of project IDs currently being refreshed
    error: string | null;
-   serviceOverrides?: {
-      sessionService: QuerySessionServiceContract;
-      queryService: QueryExecutionService;
-   };
 }
 
-interface QuerySessionStoreActions {
+interface QuerySessionStoreActions extends QuerySessionActions {
    // Basic store actions
    setSessions: (sessions: QuerySessionModel[]) => void;
    clearSessions: () => void;
@@ -43,13 +31,6 @@ interface QuerySessionStoreActions {
       ownerId?: string
    ) => QuerySessionModel[];
 
-   setServiceOverrides: (
-      overrides: {
-         sessionService: QuerySessionServiceContract;
-         queryService: QueryExecutionService;
-      } | null
-   ) => void;
-
    // Project-specific actions
    setSelectedSession: (projectId: string, sessionId: string | null) => void;
    getSelectedSession: (
@@ -62,41 +43,6 @@ interface QuerySessionStoreActions {
    ) => QuerySessionModel | null;
    clearSessionsFor: (projectId: string) => void;
    hasActiveSessions: (projectId: string, ownerId?: string) => boolean;
-
-   // Business logic actions (now accept auth context and optional error handler)
-   createSession: (
-      request: CreateQuerySessionRequest,
-      authContext: ApiAuthContext,
-      errorHandler?: (error: ApiErrorResult) => Promise<void>
-   ) => Promise<QuerySessionModel | null>;
-   initializeSession: (
-      sessionId: string,
-      authContext: ApiAuthContext,
-      errorHandler?: (error: ApiErrorResult) => Promise<void>
-   ) => Promise<QuerySessionModel | null>;
-   updateSession: (
-      projectId: string,
-      sessionId: string,
-      updates: UpdateQuerySessionRequest,
-      authContext: ApiAuthContext,
-      errorHandler?: (error: ApiErrorResult) => Promise<void>
-   ) => Promise<QuerySessionModel | null>;
-   refreshSessions: (
-      projectId: string,
-      authContext: ApiAuthContext,
-      errorHandler?: (error: ApiErrorResult) => Promise<void>
-   ) => Promise<void>;
-   closeSession: (
-      projectId: string,
-      sessionId: string,
-      authContext: ApiAuthContext,
-      errorHandler?: (error: ApiErrorResult) => Promise<void>
-   ) => Promise<{ succeed: boolean; error?: { messages?: string[] } }>;
-   executeQuery: (
-      request: QueryExecRequest,
-      authContext: ApiAuthContext,
-      errorHandler?: (error: ApiErrorResult) => Promise<void>
-   ) => Promise<QueryResponse | null>;
 }
 
 type QuerySessionStore = QuerySessionStoreState & QuerySessionStoreActions;
@@ -140,7 +86,6 @@ export const useQuerySessionStore = create<QuerySessionStore>()(
             isLoading: false,
             refreshingProjects: [],
             error: null,
-            serviceOverrides: undefined,
 
             // Actions
             setError: (error) => set({ error }, false, "setError"),
@@ -161,15 +106,6 @@ export const useQuerySessionStore = create<QuerySessionStore>()(
                   },
                   false,
                   "clearSessions"
-               ),
-
-            setServiceOverrides: (serviceOverrides) =>
-               set(
-                  {
-                     serviceOverrides: serviceOverrides || undefined
-                  },
-                  false,
-                  "setServiceOverrides"
                ),
 
             getSession: (sessionId) => {

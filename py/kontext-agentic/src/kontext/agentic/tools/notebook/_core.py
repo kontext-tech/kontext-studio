@@ -238,14 +238,14 @@ class NotebookCoreMixin(KontextToolkit):
         code: str,
         run_context: RuntimeToolContext | None = None,
         insert_position: int | None = None,
-    ) -> tuple[str, int]:
+    ) -> int:
         # Aliases resolve per notebook at execution; only durable table ids
         # (UUIDs) get data-table blocks materialized for them.
         referenced_data_table_ids = [
             name for name in extract_kontext_load_data_ids(code) if not is_kontext_data_alias(name)
         ]
         if not referenced_data_table_ids:
-            return code, 0
+            return 0
 
         notebook = self.editor.get_notebook()
         existing_data_table_ids = self._collect_notebook_sql_data_table_ids(notebook)
@@ -264,7 +264,7 @@ class NotebookCoreMixin(KontextToolkit):
                 existing_data_table_ids.add(data_table_id)
                 inserted_count += 1
 
-        return code, inserted_count
+        return inserted_count
 
     async def _resolve_managed_python_execution(
         self,

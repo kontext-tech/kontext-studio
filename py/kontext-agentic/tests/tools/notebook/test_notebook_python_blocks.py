@@ -10,10 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from kontext.agentic.core import (
-    AgentContext,
     SharedSessionStore,
-    ToolExecutionContext,
-    agent_context_scope,
     create_kontext_session_state,
 )
 from kontext.agentic.core.tools import get_declared_tool_meta
@@ -178,16 +175,12 @@ async def test_persist_python_execution_state_updates_code_and_outputs(
         )
     )
 
-    with agent_context_scope(
-        AgentContext(project_id=str(sample_project.id), session_id=session_id),
-        tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
-    ):
-        result_json = await tools.persist_python_execution_state(
-            notebook_id=notebook_id,
-            block_id=str(code_block.root.id),
-            execution_run_id=execution_run_id,
-            title="Final code",
-        )
+    result_json = await tools.persist_python_execution_state(
+        notebook_id=notebook_id,
+        block_id=str(code_block.root.id),
+        execution_run_id=execution_run_id,
+        title="Final code",
+    )
 
     payload = json.loads(result_json)
     assert payload["success"] is True
@@ -294,17 +287,13 @@ async def test_import_executed_python_updates_existing_block_and_materializes_da
         }
     )
 
-    with agent_context_scope(
-        AgentContext(project_id=str(sample_project.id), session_id=session_id),
-        tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
-    ):
-        result_json = await tools.import_executed_python(
-            notebook_id=notebook_id,
-            block_id=str(code_block.root.id),
-            title="Final analysis",
-            execution_run_id=execution_run_id,
-            run_context=run_context,
-        )
+    result_json = await tools.import_executed_python(
+        notebook_id=notebook_id,
+        block_id=str(code_block.root.id),
+        title="Final analysis",
+        execution_run_id=execution_run_id,
+        run_context=run_context,
+    )
 
     payload = json.loads(result_json)
     assert payload["success"] is True
@@ -434,15 +423,11 @@ async def test_add_python_returns_created_block_id(
         allow_python_blocks=True,
     )
 
-    with agent_context_scope(
-        AgentContext(project_id=str(sample_project.id), session_id=session_id),
-        tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
-    ):
-        result_json = await tools.add_python(
-            notebook_id=notebook_id,
-            code="print('hello')",
-            title="Analysis block",
-        )
+    result_json = await tools.add_python(
+        notebook_id=notebook_id,
+        code="print('hello')",
+        title="Analysis block",
+    )
 
     payload = json.loads(result_json)
     assert payload["success"] is True
@@ -594,15 +579,10 @@ async def test_notebook_python_execution_attributes_runs_to_notebook_actor(sampl
         )
     )
 
-    session_id = "chat-session-id"
-    with agent_context_scope(
-        AgentContext(project_id=str(sample_project.id), session_id=session_id),
-        tool_ctx=ToolExecutionContext(project_id=str(sample_project.id), session_id=session_id),
-    ):
-        result_json = await tools.execute_python_code(
-            notebook_id=notebook_id,
-            block_id=str(code_block.root.id),
-        )
+    result_json = await tools.execute_python_code(
+        notebook_id=notebook_id,
+        block_id=str(code_block.root.id),
+    )
     payload = json.loads(result_json)
     assert payload["success"] is True
     assert payload["executionMode"] == "persisted"

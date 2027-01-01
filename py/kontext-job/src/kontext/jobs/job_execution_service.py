@@ -344,7 +344,6 @@ class JobExecutionService(IJobExecutionService):
                 project_id=self._project_id,
                 job_name=job.name,
                 parameters=parameters,
-                timeout_minutes=job.timeout or 60,
                 job_execution_service=self,
                 runtime_provider=self._runtime_provider,
             )

@@ -4,6 +4,7 @@ import { MARK_TYPES } from "@kontext-tech/schema";
 import { Col, Row, Select, Space, Typography } from "antd";
 import React from "react";
 import type { BaseChartConfigProps } from "./configTypes";
+import { FieldRow } from "./FieldSelect";
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -45,128 +46,65 @@ export const HeatMapChartConfig: React.FC<
          <Text type="secondary">{t("descriptions.heatmap")}</Text>
 
          {/* X Field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {t("config.xAxis")} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.xField as string}
-                  onChange={(value: string) => onChange({ xField: value })}
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectXField")}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.xAxis")}
+            required
+            value={config.xField as string}
+            availableColumns={availableColumns}
+            onChange={(value) => onChange({ xField: value })}
+            disabled={readonly}
+            placeholder={t("config.selectXField")}
+         />
 
          {/* Y Field */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {t("config.yAxis")} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.yField as string}
-                  onChange={(value: string) => onChange({ yField: value })}
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectYField")}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.yAxis")}
+            required
+            value={config.yField as string}
+            availableColumns={availableColumns}
+            onChange={(value) => onChange({ yField: value })}
+            disabled={readonly}
+            placeholder={t("config.selectYField")}
+         />
 
          {/* Color Field (Required) */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>
-                  {t("config.color")} <Text type="danger">*</Text>
-               </Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.colorField as string}
-                  onChange={(value: string) => onChange({ colorField: value })}
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectColorField")}
-               >
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.color")}
+            required
+            value={config.colorField as string}
+            availableColumns={availableColumns}
+            onChange={(value) => onChange({ colorField: value })}
+            disabled={readonly}
+            placeholder={t("config.selectColorField")}
+         />
 
          {/* Size Field (Optional) */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>{t("config.size")}</Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.sizeField as string}
-                  onChange={(value?: string) =>
-                     onChange({ sizeField: value === "" ? undefined : value })
-                  }
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectSizeFieldOptional")}
-                  allowClear
-               >
-                  <Option value="">{t("config.none")}</Option>
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.size")}
+            value={config.sizeField as string}
+            availableColumns={availableColumns}
+            onChange={(value) =>
+               onChange({ sizeField: value === "" ? undefined : value })
+            }
+            disabled={readonly}
+            placeholder={t("config.selectSizeFieldOptional")}
+            allowClear
+            includeNone
+         />
 
          {/* Shape Field (Optional) */}
-         <Row align="middle" gutter={[8, 0]}>
-            <Col span={8}>
-               <Text strong>{t("config.shape")}</Text>
-            </Col>
-            <Col span={16}>
-               <Select
-                  value={config.shapeField as string}
-                  onChange={(value?: string) =>
-                     onChange({ shapeField: value === "" ? undefined : value })
-                  }
-                  style={{ width: "100%" }}
-                  disabled={readonly}
-                  placeholder={t("config.selectShapeFieldOptional")}
-                  allowClear
-               >
-                  <Option value="">{t("config.none")}</Option>
-                  {availableColumns.map((col) => (
-                     <Option key={col.name} value={col.name}>
-                        {col.name} ({col.type})
-                     </Option>
-                  ))}
-               </Select>
-            </Col>
-         </Row>
+         <FieldRow
+            label={t("config.shape")}
+            value={config.shapeField as string}
+            availableColumns={availableColumns}
+            onChange={(value) =>
+               onChange({ shapeField: value === "" ? undefined : value })
+            }
+            disabled={readonly}
+            placeholder={t("config.selectShapeFieldOptional")}
+            allowClear
+            includeNone
+         />
 
          {/* Mark Type (Optional) */}
          <Row align="middle" gutter={[8, 0]}>

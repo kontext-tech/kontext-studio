@@ -3,35 +3,17 @@
 from __future__ import annotations
 
 import logging
-from contextlib import contextmanager
-from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Sequence
+    from collections.abc import Sequence
 
     from kontext.common.contracts import AgentConfig, ModelRuntime
     from kontext.common.protocols import AgentRuntimeProviderProtocol, SessionPersistence
     from kontext.schema import AttachedDataSource, ProjectModel, ToolCall
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass
-class ToolExecutionContext:
-    """Context for tool execution state within a streaming turn."""
-
-    project_id: str
-    session_id: str | None = None
-
-
-@dataclass
-class AgentContext:
-    """Context for an agent run/action."""
-
-    project_id: str
-    session_id: str
 
 
 @dataclass(frozen=True)
@@ -86,40 +68,6 @@ class RuntimeToolContext(Protocol):
         from pydantic_core import core_schema
 
         return core_schema.any_schema()
-
-
-# Loop-local contextvars installed for the duration of one streaming turn by
-# `agent_context_scope`; tools resolve the current execution context through
-# them (awaited tool calls inherit the context).
-_agent_context_var: ContextVar[AgentContext | None] = ContextVar("agent_context", default=None)
-_tool_context_var: ContextVar[ToolExecutionContext | None] = ContextVar(
-    "tool_context", default=None
-)
-
-
-def get_tool_context(session_id: str | None = None) -> ToolExecutionContext | None:
-    """Get the current tool execution context."""
-    _ = session_id
-    return _tool_context_var.get()
-
-
-@contextmanager
-def agent_context_scope(
-    ctx: AgentContext,
-    tool_ctx: ToolExecutionContext | None = None,
-) -> Generator[AgentContext, None, None]:
-    """Scope both agent and tool execution context for one streaming turn."""
-    token = _agent_context_var.set(ctx)
-
-    if tool_ctx is None:
-        tool_ctx = ToolExecutionContext(project_id=ctx.project_id, session_id=ctx.session_id)
-
-    tool_token = _tool_context_var.set(tool_ctx)
-    try:
-        yield ctx
-    finally:
-        _agent_context_var.reset(token)
-        _tool_context_var.reset(tool_token)
 
 
 def get_session_state(context: RuntimeToolContext | None) -> dict[str, Any] | None:

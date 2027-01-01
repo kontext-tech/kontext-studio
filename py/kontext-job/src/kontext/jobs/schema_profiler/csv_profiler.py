@@ -4,7 +4,6 @@ from typing import Any
 from kontext.common.utils.sql_utils import (
     escape_sql_literal,
     generate_temp_view_name,
-    quote_identifier,
 )
 from kontext.schema import (
     ColumnStatsModel,
@@ -13,10 +12,6 @@ from kontext.schema import (
 
 from .models import ProfilerParameters, SchemaProfilingError, SchemaProfilingResult
 from .profiler_base import SchemaProfilerBase
-from .type_mapping import (
-    is_numeric_type,
-    is_text_type,
-)
 
 
 class CsvSchemaProfiler(SchemaProfilerBase):
@@ -85,145 +80,14 @@ class CsvSchemaProfiler(SchemaProfilerBase):
 
     def _get_column_statistics(self, col_name: str, col_type: str) -> ColumnStatsModel:
         """Get column statistics as ColumnStatsModel object"""
-        try:
-            if not self._connection:
-                return ColumnStatsModel(column_name=col_name)
-
-            assert self._connection is not None
-            col_id = quote_identifier(col_name)
-
-            # Get basic statistics
-            null_count_query = f"""
-                SELECT COUNT(*) as null_count
-                FROM {self._temp_view_name}
-                WHERE {col_id} IS NULL
-            """
-            null_result = self._connection.execute(null_count_query).fetchone()
-            null_count = null_result[0] if null_result else 0
-
-            # Get distinct count
-            distinct_query = f"""
-                SELECT COUNT(DISTINCT {col_id}) as distinct_count
-                FROM {self._temp_view_name}
-                WHERE {col_id} IS NOT NULL
-            """
-            distinct_result = self._connection.execute(distinct_query).fetchone()
-            distinct_count = distinct_result[0] if distinct_result else 0
-
-            # Get total count for completeness calculation
-            total_query = f"""
-                SELECT COUNT(*) as total_count
-                FROM {self._temp_view_name}
-            """
-            total_result = self._connection.execute(total_query).fetchone()
-            total_count = total_result[0] if total_result else 0
-
-            # Calculate completeness score
-            completeness_score = (
-                (total_count - null_count) / total_count if total_count > 0 else 0.0
-            )
-
-            # Initialize optional fields
-            min_value = None
-            max_value = None
-            avg_value = None
-            std_dev = None
-            max_length = None
-            top_values = None
-
-            # Add type-specific statistics
-            if is_numeric_type(col_type):
-                try:
-                    numeric_query = f"""
-                        SELECT
-                            MIN(CAST({col_id} AS DOUBLE)) as min_val,
-                            MAX(CAST({col_id} AS DOUBLE)) as max_val,
-                            AVG(CAST({col_id} AS DOUBLE)) as avg_val,
-                            STDDEV(CAST({col_id} AS DOUBLE)) as std_dev
-                        FROM {self._temp_view_name}
-                        WHERE {col_id} IS NOT NULL AND {col_id} != ''
-                    """
-                    numeric_result = self._connection.execute(numeric_query).fetchone()
-                    if numeric_result:
-                        min_value = numeric_result[0]
-                        max_value = numeric_result[1]
-                        avg_value = numeric_result[2]
-                        std_dev = numeric_result[3]
-                except Exception as e:
-                    self.logger.warning(f"Failed to get numeric stats for {col_name}: {e}")
-
-            elif is_text_type(col_type):
-                try:
-                    text_query = f"""
-                        SELECT MAX(LENGTH({col_id})) as max_length
-                        FROM {self._temp_view_name}
-                        WHERE {col_id} IS NOT NULL
-                    """
-                    text_result = self._connection.execute(text_query).fetchone()
-                    if text_result:
-                        max_length = text_result[0]
-                except Exception as e:
-                    self.logger.warning(f"Failed to get text stats for {col_name}: {e}")
-
-            # Get top values for categorical data
-            if distinct_count <= self.CATEGORICAL_THRESHOLD:  # Only for low-cardinality columns
-                try:
-                    top_values_query = f"""
-                        SELECT {col_id}, COUNT(*) as freq
-                        FROM {self._temp_view_name}
-                        WHERE {col_id} IS NOT NULL
-                        GROUP BY {col_id}
-                        ORDER BY freq DESC
-                        LIMIT {self.TOP_VALUES_LIMIT}
-                    """
-                    top_values_result = self._connection.execute(top_values_query).fetchall()
-                    if top_values_result:
-                        top_values = {str(row[0]): row[1] for row in top_values_result}
-                except Exception as e:
-                    self.logger.warning(f"Failed to get top values for {col_name}: {e}")
-
-            # Get raw samples
-            samples = None
-            try:
-                samples_query = f"""
-                    SELECT {col_id}
-                    FROM {self._temp_view_name}
-                    WHERE {col_id} IS NOT NULL
-                    LIMIT {self.SAMPLES_LIMIT}
-                """
-                samples_result = self._connection.execute(samples_query).fetchall()
-                if samples_result:
-                    samples = [row[0] for row in samples_result]
-            except Exception as e:
-                self.logger.warning(f"Failed to get samples for {col_name}: {e}")
-
-            return ColumnStatsModel(
-                column_name=col_name,
-                distinct_count=distinct_count,
-                null_count=null_count,
-                completeness_score=completeness_score,
-                min_value=min_value,
-                max_value=max_value,
-                std_dev=std_dev,
-                median_value=None,
-                avg_value=avg_value,
-                max_length=max_length,
-                top_values=top_values,
-                samples=samples,
-                true_count=None,
-                false_count=None,
-                true_ratio=None,
-                stats_source=self.STATS_SOURCE_PRIMARY,
-            )
-
-        except Exception as e:
-            self.logger.error(f"Error getting statistics for column {col_name}: {e!s}")
-            return ColumnStatsModel(
-                column_name=col_name,
-                distinct_count=None,
-                null_count=None,
-                completeness_score=None,
-            )
+        if not self._connection:
+            return ColumnStatsModel(column_name=col_name)
+        return self._column_stats_via_sql(
+            col_name,
+            col_type,
+            exclude_empty_numeric=True,
+            include_samples=True,
+        )
 
     def _get_delimiter(self) -> str:
         """Get the appropriate delimiter for the CSV file based on file type"""

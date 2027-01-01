@@ -24,7 +24,6 @@ from kontext.schema import (
     ExecutionRunModel,
     ExecutionRunStatus,
     JobRetryStrategy,
-    JobRunModel,
     JobTriggerType,
     LogLevel,
     RunEvent,
@@ -34,7 +33,7 @@ from kontext.schema import (
     TriggerActorModel,
 )
 
-from .runs import ExecutionRunService, project_execution_run
+from .runs import ExecutionRunService
 from .workflows import WorkflowOrchestrationService, upsert_workflow_metadata_json
 
 logger = logging.getLogger(__name__)
@@ -599,9 +598,6 @@ class ExecutionLifecycleService:
                 chat_session_id=chat_session_id,
                 event=event,
             )
-
-    def project_job_run(self, job_run: JobRunModel) -> ExecutionRunModel:
-        return project_execution_run(job_run)
 
     async def _append_run_log(
         self,

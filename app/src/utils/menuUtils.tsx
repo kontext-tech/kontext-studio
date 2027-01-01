@@ -17,17 +17,17 @@ import type { MenuProps } from "antd/es/menu";
 export type MenuItem = Required<MenuProps>["items"][number];
 
 /** Translator scoped to the shell namespace (pass `t` from `useTranslation`). */
-export type MenuTranslator = (key: string) => string;
+type MenuTranslator = (key: string) => string;
 
 const defaultMenuTranslator: MenuTranslator = (key) => translate("shell", key);
 
 /** Number of recent chats shown in the sidebar before linking to the full list. */
-export const RECENT_CHAT_LIMIT = 8;
+const RECENT_CHAT_LIMIT = 8;
 
 /**
  * Result structure for project menu items
  */
-export interface ProjectMenuResult {
+interface ProjectMenuResult {
    /** Pinned actions and pages (New Chat, workspace surfaces). */
    topItems: MenuItem[];
    /** Scrollable chat history with a link to the full chats page. */

@@ -211,9 +211,6 @@ const ChatSessionDetailPageInternal = ({
       t
    ]);
 
-   // Fetch foundation models
-   // Handled by useFoundationModels hook
-
    const displaySessionName =
       chatSession?.sessionName || t("detail.sessionTitleFallback");
 
@@ -279,7 +276,6 @@ const ChatSessionDetailPageInternal = ({
    );
 
    const canManageSession = isOwner || isLocalMode;
-   const isSessionSettingsReadOnly = !canManageSession;
 
    return (
       <PageContainer
@@ -448,7 +444,6 @@ const ChatSessionDetailPageInternal = ({
                                        chat={chat}
                                        foundationModels={modelCatalog}
                                        sessionId={chatSession?.id}
-                                       showWarning={true}
                                        onSubmitMessage={async (message) => {
                                           await sendMessage(message);
                                        }}
@@ -458,10 +453,7 @@ const ChatSessionDetailPageInternal = ({
                                           onPythonExecutionApprovalModeChange
                                        }) => (
                                           <ChatSessionComposerControls
-                                             disabled={
-                                                disabled ||
-                                                isSessionSettingsReadOnly
-                                             }
+                                             disabled={disabled}
                                              pythonExecutionApprovalMode={
                                                 pythonExecutionApprovalMode
                                              }

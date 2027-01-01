@@ -26,6 +26,7 @@ import {
    FileOutlined,
    FileTextOutlined,
    FilterOutlined,
+   FolderOutlined,
    GlobalOutlined,
    HeartOutlined,
    HistoryOutlined,
@@ -99,6 +100,7 @@ const ICON_MAP: Record<string, React.ComponentType> = {
    SquareArrowRightOutlined,
    StopOutlined,
    EyeOutlined,
+   FolderOutlined,
    FilterOutlined,
    ClockCircleOutlined,
    DatabaseOutlined,
@@ -134,11 +136,6 @@ const ICON_MAP: Record<string, React.ComponentType> = {
    FileChartLineOutlined,
    ChartNoAxesCombinedOutlined
 };
-
-/**
- * Type to represent all available icon names
- */
-export type IconName = keyof typeof ICON_MAP;
 
 /**
  * Creates an Ant Design icon component from its name

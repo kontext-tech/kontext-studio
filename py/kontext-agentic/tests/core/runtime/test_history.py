@@ -257,7 +257,6 @@ def test_snapshot_merges_assistant_messages_and_embeds_delegation_trace() -> Non
         traces=traces,
         system_instructions="system prompt",
         tool_parser=ToolResultParser(),
-        session_id="snapshot-session",
     )
 
     assert snapshot[0].type == ChatMessageType.SYSTEM
@@ -313,7 +312,6 @@ def test_trace_record_round_trips_with_nested_segments_and_usage() -> None:
         messages=member_messages,
         tool_parser=ToolResultParser(),
         parent_id="tc-1",
-        session_id="session-1",
     )
 
     serialized = json.loads(json.dumps(record))
@@ -349,7 +347,6 @@ def test_snapshot_parses_registered_tool_results_into_typed_models() -> None:
         traces={},
         system_instructions=None,
         tool_parser=parser,
-        session_id="typed-snapshot",
     )
 
     tool_segment = next(

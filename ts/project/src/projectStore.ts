@@ -43,9 +43,6 @@ interface ProjectStore {
 
    // Actions
    setCurrentProject: (project: ProjectModel | null) => void;
-   setProjectLoading: (loading: boolean) => void;
-   setProjectNotFound: (notFound: boolean) => void;
-   setError: (error: string | null) => void;
    updateCurrentProject: (
       projectCode: string,
       accessToken?: string,
@@ -74,18 +71,6 @@ const useProjectStore = create<ProjectStore>()(
          // Actions
          setCurrentProject: (project) => {
             set({ currentProject: project });
-         },
-
-         setProjectLoading: (loading) => {
-            set({ isProjectLoading: loading });
-         },
-
-         setProjectNotFound: (notFound) => {
-            set({ projectNotFound: notFound });
-         },
-
-         setError: (error) => {
-            set({ error });
          },
 
          updateCurrentProject: async (

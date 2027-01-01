@@ -11,7 +11,6 @@ rather than shipping one here.
 
 Local-only tables (managed only by ``create_all``):
   - local_profile
-  - local_preferences
   - local_model_connections
 """
 
