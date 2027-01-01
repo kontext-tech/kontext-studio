@@ -6,10 +6,7 @@ from contextlib import suppress
 from uuid import uuid4
 
 from kontext.agentic.core import RuntimeToolContext
-from kontext.common.protocols import (
-    IFileServiceProtocol,
-    IQuerySessionServiceProtocol,
-)
+from kontext.common.protocols import IFileServiceProtocol
 from kontext.common.python_execution.helpers import (
     extract_kontext_load_data_ids,
     is_kontext_data_alias,
@@ -44,7 +41,6 @@ class NotebookCoreMixin(KontextToolkit):
 
     editor: NotebookEditor
     file_service: IFileServiceProtocol | None
-    query_session_service: IQuerySessionServiceProtocol | None
     python_execution_service: PythonExecutionService
     allow_python_blocks: bool
     allow_python_execution_persistence: bool

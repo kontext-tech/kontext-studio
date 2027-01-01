@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from kontext.common.artifacts.sequencing import MonotonicActionSequencer
 from kontext.common.notebook_aliases import normalize_sql_aliases
-from kontext.common.protocols import IFileServiceProtocol, IQuerySessionServiceProtocol
+from kontext.common.protocols import IFileServiceProtocol
 from kontext.schema import (
     ArtifactAction,
     BlockData,
@@ -53,7 +53,6 @@ class NotebookEditor:
         self,
         notebook: NotebookDocument | None = None,
         file_service: IFileServiceProtocol | None = None,
-        query_session_service: IQuerySessionServiceProtocol | None = None,
         logger: logging.Logger | None = None,
         project_id: str | None = None,
     ):
@@ -63,7 +62,6 @@ class NotebookEditor:
         Args:
             notebook: Existing NotebookDocument to manage, or None to create new
             file_service: FileService instance for API operations
-            query_session_service: QuerySessionService instance for SQL execution
             logger: Custom logger instance, defaults to module logger if None
             project_id: Optional project ID for data-table fetching and validation
         """
@@ -75,7 +73,6 @@ class NotebookEditor:
             self.notebook = self._create_new_notebook()
 
         self.file_service = file_service
-        self.query_session_service = query_session_service
         self.project_id = project_id
         self._data_table_cache: dict[str, InlineData] = {}
 
