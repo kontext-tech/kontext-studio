@@ -8,7 +8,6 @@ from uuid import UUID
 
 from kontext.agentic.core.runtime import AgentRuntime
 from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
-from kontext.data import ChatSessionTokenUsageDataService
 from kontext.schema import (
     ChatRequest,
     ChatSessionModel,
@@ -57,7 +56,6 @@ class ChatAgentWorkflowProtocol(Protocol):
         run_id: str | None = None,
         current_execution_run_id: str | None = None,
         chat_session_service: IChatSessionProtocol | None = None,
-        token_usage_service: ChatSessionTokenUsageDataService | None = None,
     ) -> AsyncGenerator[str, None]: ...
 
 

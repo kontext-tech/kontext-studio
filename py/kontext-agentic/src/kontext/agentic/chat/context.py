@@ -20,7 +20,7 @@ from kontext.agentic.core import AgentCreationContext
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.datetime_utils import utc_now
-from kontext.data import AgentRunStateDataService, ChatSessionDataService
+from kontext.data import AgentRunStateDataService
 from kontext.llm import (
     resolve_context_window,
     resolve_default_model_selection,
@@ -38,7 +38,6 @@ from .sessions import load_chat_session
 
 if TYPE_CHECKING:
     from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
-    from kontext.data import ChatSessionTokenUsageDataService
     from kontext.schema import ChatRequest, ChatSessionModel, ProjectModel
 
 
@@ -65,7 +64,6 @@ async def _load_session(
     try:
         return await load_chat_session(
             chat_session_id=chat_request.session_id,
-            project_id=chat_request.project_id,
             chat_session_service=runtime_provider.get_chat_session_service(),
         )
     except Exception as exc:
@@ -92,15 +90,17 @@ def _resolve_model_binding(
 
 
 async def _load_attached_data(
-    project_id: str, session: ChatSessionModel | None, log: logging.Logger
+    session: ChatSessionModel | None,
+    chat_session_service: IChatSessionProtocol | None,
+    log: logging.Logger,
 ) -> tuple[list | None, str | None]:
     """Build the session's attached data sources and their summary."""
     if session is None:
         return None, None
+    if chat_session_service is None:
+        raise RuntimeError("Chat session service is not available in this runtime.")
     try:
-        attachment_context = await ChatSessionDataService(project_id).get_attachment_context_async(
-            session.id
-        )
+        attachment_context = await chat_session_service.get_attachment_context(str(session.id))
         attached_data_sources = build_attached_data_sources(attachment_context)
         return (
             attached_data_sources,
@@ -145,7 +145,9 @@ async def build_agent_creation_context(
         query_session_id = session.query_session_id
 
     attached_data_sources, attached_data_summary = await _load_attached_data(
-        project.id, session, log
+        session,
+        runtime_provider.get_chat_session_service(),
+        log,
     )
 
     return AgentCreationContext(
@@ -177,10 +179,8 @@ async def record_session_token_usage(
     *,
     token_delta: tuple[int, int],
     session_id: str,
-    project_id: str,
     run_id: str | None,
     chat_session_service: IChatSessionProtocol | None,
-    token_usage_service: ChatSessionTokenUsageDataService | None,
     previous_totals: tuple[int, int, int] | None = None,
     model_selection_id: str | None = None,
     last_turn_tokens_inbound: int | None = None,
@@ -195,16 +195,19 @@ async def record_session_token_usage(
     ``previous_totals`` is the baseline loaded once at stream start, so the
     cumulative values, the streamed usage snapshots, and the time-series delta
     are all derived from the same starting point. If the stream-start baseline
-    is unavailable, it is re-resolved here and persistence is skipped when that
-    still fails, rather than overwriting stored totals from a zero baseline.
+    is unavailable, it is re-resolved through the provider service here and
+    persistence is skipped when that fails, rather than overwriting stored
+    totals from a zero baseline.
     """
     log = logger_ or logger
     try:
+        if chat_session_service is None:
+            log.warning("Skipping token usage persistence: chat session service unavailable")
+            return
         if previous_totals is None:
             try:
                 previous_session = await load_chat_session(
                     chat_session_id=session_id,
-                    project_id=project_id,
                     chat_session_service=chat_session_service,
                 )
             except Exception as exc:
@@ -228,34 +231,31 @@ async def record_session_token_usage(
         tokens_outbound = previous_outbound + delta_outbound
         cache_read_tokens = previous_cache_read + cache_read_delta
 
-        # Record time-series entry with delta
-        if token_usage_service is not None:
-            try:
-                await token_usage_service.record_token_usage_delta_async(
-                    chat_session_id=session_id,
-                    project_id=project_id,
-                    previous_inbound=previous_inbound,
-                    previous_outbound=previous_outbound,
-                    current_inbound=tokens_inbound,
-                    current_outbound=tokens_outbound,
-                    model_selection_id=model_selection_id,
-                    job_run_id=run_id,
-                    consumed_at=utc_now(),
-                )
-            except Exception as exc:
-                log.warning("Failed to record token usage time-series entry: %s", exc)
+        # Record time-series entry with delta through the chat-session capability.
+        try:
+            await chat_session_service.record_token_usage_delta(
+                session_id=session_id,
+                previous_inbound=previous_inbound,
+                previous_outbound=previous_outbound,
+                current_inbound=tokens_inbound,
+                current_outbound=tokens_outbound,
+                model_selection_id=model_selection_id,
+                job_run_id=run_id,
+                consumed_at=utc_now(),
+            )
+        except Exception as exc:
+            log.warning("Failed to record token usage time-series entry: %s", exc)
 
         # Update cumulative totals on the chat session.
-        if chat_session_service is not None:
-            await chat_session_service.update_token_usage(
-                session_id=session_id,
-                tokens_inbound=tokens_inbound,
-                tokens_outbound=tokens_outbound,
-                cache_read_tokens=cache_read_tokens,
-                context_tokens=context_tokens,
-                last_turn_tokens_inbound=last_turn_tokens_inbound,
-                last_turn_tokens_outbound=last_turn_tokens_outbound,
-                last_turn_cache_read_tokens=last_turn_cache_read_tokens,
-            )
+        await chat_session_service.update_token_usage(
+            session_id=session_id,
+            tokens_inbound=tokens_inbound,
+            tokens_outbound=tokens_outbound,
+            cache_read_tokens=cache_read_tokens,
+            context_tokens=context_tokens,
+            last_turn_tokens_inbound=last_turn_tokens_inbound,
+            last_turn_tokens_outbound=last_turn_tokens_outbound,
+            last_turn_cache_read_tokens=last_turn_cache_read_tokens,
+        )
     except Exception as exc:
         log.error("Failed to update token usage: %s", exc)

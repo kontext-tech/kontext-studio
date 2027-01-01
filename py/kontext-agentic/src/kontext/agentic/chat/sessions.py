@@ -60,38 +60,17 @@ async def get_chat_session_resource(
 async def load_chat_session(
     *,
     chat_session_id: UUID | str,
-    project_id: UUID | str | None = None,
-    chat_session_service: IChatSessionProtocol | None = None,
+    chat_session_service: IChatSessionProtocol | None,
 ) -> ChatSessionModel | None:
-    """Load a chat session via the runtime service, falling back to storage."""
-    if chat_session_service is not None:
-        try:
-            return await chat_session_service.get_session(str(chat_session_id))
-        except Exception:
-            if project_id is None:
-                raise
-    if project_id is None:
+    """Load a chat session through the runtime provider capability.
+
+    A missing chat-session capability returns ``None``; provider errors
+    propagate to the caller instead of bypassing the provider with local
+    storage access.
+    """
+    if chat_session_service is None:
         return None
-    return await get_chat_session_resource(
-        project_id=UUID(str(project_id)),
-        chat_session_id=UUID(str(chat_session_id)),
-    )
-
-
-async def get_stream_chat_session(
-    *,
-    project_id: UUID | str,
-    session_id: UUID | str,
-    chat_session_data_service: ChatSessionDataService | None = None,
-) -> ChatSessionModel:
-    service = _resolve_chat_session_data_service(
-        project_id=project_id,
-        chat_session_data_service=chat_session_data_service,
-    )
-    session = await service.get_session_by_id_async(UUID(str(session_id)))
-    if not session:
-        raise ChatServiceError(404, f"Chat session {session_id} not found")
-    return session
+    return await chat_session_service.get_session(str(chat_session_id))
 
 
 async def create_chat_session(

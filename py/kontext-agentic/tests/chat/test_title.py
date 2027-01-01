@@ -61,6 +61,10 @@ class _FakeChatSessionService:
     async def list_artifacts(self, session_id: str) -> list:
         return []
 
+    async def get_attachment_context(self, session_id: str):
+        _ = session_id
+        return None
+
     async def create_session(self, request, user_id: str | None):
         raise NotImplementedError
 
@@ -92,6 +96,10 @@ class _FakeChatSessionService:
             updates["title_source"] = request.title_source
         self.session = self.session.model_copy(update=updates)
         return self.session
+
+    async def record_token_usage_delta(self, *args, **kwargs):
+        _ = args, kwargs
+        return None
 
     async def update_token_usage(  # type: ignore[override]
         self,

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Protocol
 
 from kontext.schema import (
     ArtifactType,
+    ChatAttachmentContext,
     ChatSessionArtifactModel,
     ChatSessionModel,
     CreateChatSessionRequest,
@@ -27,6 +29,8 @@ class IChatSessionProtocol(Protocol):
     ) -> ChatSessionModel: ...
 
     async def delete_session(self, session_id: str, user_id: str | None) -> None: ...
+
+    async def get_attachment_context(self, session_id: str) -> ChatAttachmentContext | None: ...
 
     async def list_artifacts(self, session_id: str) -> list[ChatSessionArtifactModel]: ...
 
@@ -54,4 +58,17 @@ class IChatSessionProtocol(Protocol):
         last_turn_tokens_inbound: int | None = None,
         last_turn_tokens_outbound: int | None = None,
         last_turn_cache_read_tokens: int | None = None,
+    ) -> None: ...
+
+    async def record_token_usage_delta(
+        self,
+        session_id: str,
+        *,
+        previous_inbound: int,
+        previous_outbound: int,
+        current_inbound: int,
+        current_outbound: int,
+        model_selection_id: str | None = None,
+        job_run_id: str | None = None,
+        consumed_at: datetime | None = None,
     ) -> None: ...

@@ -29,9 +29,6 @@ from kontext.agentic.chat import (
     get_chat_session_resource as get_chat_session_resource_impl,
 )
 from kontext.agentic.chat import (
-    get_stream_chat_session as get_stream_chat_session_impl,
-)
-from kontext.agentic.chat import (
     list_chat_sessions as list_chat_sessions_impl,
 )
 from kontext.agentic.chat import (
@@ -549,15 +546,24 @@ async def execute_chat_session_python_service(
     code: str,
     auth_context: AuthContext[ChatSessionModel],
 ) -> PythonExecutionResult:
-    chat_session_data_service = ChatSessionDataService(project_id)
     try:
+        runtime_provider = build_authorized_runtime_provider(
+            project_id=str(project_id),
+            access_context=build_query_access_context(auth_context),
+        )
+        chat_session_service = runtime_provider.get_chat_session_service()
+        if chat_session_service is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Chat session service is not available in this runtime.",
+            )
         execution_result = await execute_chat_session_python_impl(
             project_id=str(project_id),
             chat_session_id=str(chat_session_id),
             code=code,
             owner_id=auth_context.user_id,
             triggered_by=chat_session_actor(str(chat_session_id)),
-            chat_session_data_service=chat_session_data_service,
+            chat_session_service=chat_session_service,
         )
     except HTTPException:
         raise
@@ -575,18 +581,6 @@ async def execute_chat_session_python_service(
             detail=f"Python execution failed: {exc!s}",
         ) from exc
     return execution_result.python_result
-
-
-async def get_stream_chat_session_service(
-    *, project_id: UUID | str, session_id: UUID | str
-) -> ChatSessionModel:
-    try:
-        return await get_stream_chat_session_impl(
-            project_id=project_id,
-            session_id=session_id,
-        )
-    except ChatServiceError as exc:
-        raise domain_error_to_http(exc) from exc
 
 
 async def stream_chat_session_service(

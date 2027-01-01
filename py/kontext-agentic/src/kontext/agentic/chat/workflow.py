@@ -16,7 +16,6 @@ from kontext.agentic.core import StreamOptions, get_tool_call_client_policy
 from kontext.agentic.core.runtime import AgentRuntime
 from kontext.common.contracts import ModelUsage
 from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
-from kontext.data import ChatSessionTokenUsageDataService
 from kontext.schema import (
     ChatMessage,
     ChatMessageType,
@@ -156,7 +155,6 @@ async def stream_agent_response(
     run_id: str | None = None,
     current_execution_run_id: str | None = None,
     chat_session_service: IChatSessionProtocol | None = None,
-    token_usage_service: ChatSessionTokenUsageDataService | None = None,
 ) -> AsyncGenerator[str, None]:
     agent.bind_current_execution_run_id(current_execution_run_id)
     known_artifact_ids: set[str] = set()
@@ -168,11 +166,10 @@ async def stream_agent_response(
             known_artifact_ids = {str(artifact.artifact_id) for artifact in session_artifacts}
         except Exception as exc:
             logger.warning("Failed to load initial artifact state for chat stream: %s", exc)
-    if session_id and (project_id is not None or chat_session_service is not None):
+    if session_id and chat_session_service is not None:
         try:
             previous_session = await load_chat_session(
                 chat_session_id=session_id,
-                project_id=project_id,
                 chat_session_service=chat_session_service,
             )
             previous_totals = (
@@ -307,10 +304,8 @@ async def stream_agent_response(
                 ),
                 previous_totals=previous_totals,
                 session_id=session_id,
-                project_id=project_id,
                 run_id=run_id,
                 chat_session_service=chat_session_service,
-                token_usage_service=token_usage_service,
                 model_selection_id=(
                     getattr(previous_session, "model_selection_id", None)
                     if previous_session

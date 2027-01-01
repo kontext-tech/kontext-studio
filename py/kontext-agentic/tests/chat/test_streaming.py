@@ -19,7 +19,12 @@ from kontext.schema import (
     TriggerActorModel,
 )
 
-from ._streaming_helpers import RuntimeFactory, RuntimeProvider, project_model
+from ._streaming_helpers import (
+    ChatSessionServiceStub,
+    RuntimeFactory,
+    RuntimeProvider,
+    project_model,
+)
 
 
 def _chat_session(
@@ -198,7 +203,7 @@ class _ExecutionTracker:
 
 
 @pytest.mark.asyncio
-async def test_stream_chat_session_prepares_and_persists_events(monkeypatch):
+async def test_stream_chat_session_prepares_and_persists_events():
     project_id = uuid.uuid4()
     user_id = uuid.uuid4()
     session_id = uuid.uuid4()
@@ -208,17 +213,7 @@ async def test_stream_chat_session_prepares_and_persists_events(monkeypatch):
         owner_id=user_id,
     )
 
-    async def _get_stream_chat_session(**kwargs) -> ChatSessionModel:
-        assert kwargs["project_id"] == project_id
-        assert kwargs["session_id"] == session_id
-        return session
-
-    monkeypatch.setattr(
-        "kontext.agentic.chat.streaming.get_stream_chat_session",
-        _get_stream_chat_session,
-    )
-
-    runtime_provider = RuntimeProvider(chat_session_service=object())
+    runtime_provider = RuntimeProvider(chat_session_service=ChatSessionServiceStub(session))
     runtime_factory = RuntimeFactory(runtime_provider)
     agent_workflow = _AgentWorkflow(
         [
@@ -267,7 +262,7 @@ async def test_stream_chat_session_prepares_and_persists_events(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_stream_chat_session_resumes_waiting_run(monkeypatch):
+async def test_stream_chat_session_resumes_waiting_run():
     project_id = uuid.uuid4()
     user_id = uuid.uuid4()
     session_id = uuid.uuid4()
@@ -276,15 +271,6 @@ async def test_stream_chat_session_resumes_waiting_run(monkeypatch):
         project_id=project_id,
         session_id=session_id,
         owner_id=user_id,
-    )
-
-    async def _get_stream_chat_session(**kwargs) -> ChatSessionModel:
-        _ = kwargs
-        return session
-
-    monkeypatch.setattr(
-        "kontext.agentic.chat.streaming.get_stream_chat_session",
-        _get_stream_chat_session,
     )
 
     execution_tracker = _ExecutionTracker(waiting_run_id=platform_run_id)
@@ -306,7 +292,9 @@ async def test_stream_chat_session_resumes_waiting_run(monkeypatch):
             ),
             headers={},
         ),
-        runtime_factory=RuntimeFactory(RuntimeProvider()),
+        runtime_factory=RuntimeFactory(
+            RuntimeProvider(chat_session_service=ChatSessionServiceStub(session))
+        ),
         agent_workflow=agent_workflow,
         execution_tracker=execution_tracker,
     )
@@ -319,7 +307,7 @@ async def test_stream_chat_session_resumes_waiting_run(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_stream_delivers_events_when_persistence_fails(monkeypatch):
+async def test_stream_delivers_events_when_persistence_fails():
     """A tracking failure must degrade, never truncate the HTTP stream."""
     project_id = uuid.uuid4()
     user_id = uuid.uuid4()
@@ -328,15 +316,6 @@ async def test_stream_delivers_events_when_persistence_fails(monkeypatch):
         project_id=project_id,
         session_id=session_id,
         owner_id=user_id,
-    )
-
-    async def _get_stream_chat_session(**kwargs) -> ChatSessionModel:
-        _ = kwargs
-        return session
-
-    monkeypatch.setattr(
-        "kontext.agentic.chat.streaming.get_stream_chat_session",
-        _get_stream_chat_session,
     )
 
     execution_tracker = _ExecutionTracker()
@@ -367,7 +346,9 @@ async def test_stream_delivers_events_when_persistence_fails(monkeypatch):
             ),
             headers={},
         ),
-        runtime_factory=RuntimeFactory(RuntimeProvider()),
+        runtime_factory=RuntimeFactory(
+            RuntimeProvider(chat_session_service=ChatSessionServiceStub(session))
+        ),
         agent_workflow=agent_workflow,
         execution_tracker=execution_tracker,
     )

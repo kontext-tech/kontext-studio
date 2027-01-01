@@ -32,7 +32,12 @@ from kontext.schema import (
     TriggerActorModel,
 )
 
-from ._streaming_helpers import RuntimeFactory, RuntimeProvider, project_model
+from ._streaming_helpers import (
+    ChatSessionServiceStub,
+    RuntimeFactory,
+    RuntimeProvider,
+    project_model,
+)
 
 
 class _SlowAgentWorkflow:
@@ -166,16 +171,10 @@ def _harness_events() -> list[str]:
 
 
 @pytest.fixture
-def _fake_session(monkeypatch: Any) -> None:
-    """Make get_stream_chat_session deterministic without the database."""
+def _fake_session() -> tuple[uuid.UUID, uuid.UUID]:
     project_id = uuid.uuid4()
     user_id = uuid.uuid4()
-
-    async def get_stream_chat_session(**kwargs: Any) -> ChatSessionModel:
-        return _session(project_id, user_id)
-
-    monkeypatch.setattr(streaming_module, "get_stream_chat_session", get_stream_chat_session)
-    return project_id, user_id  # type: ignore[return-value]
+    return project_id, user_id
 
 
 async def _wait_until(predicate: Any, interval: float = 0.02, timeout: float = 2.0) -> None:
@@ -191,12 +190,15 @@ async def _wait_until(predicate: Any, interval: float = 0.02, timeout: float = 2
 async def test_disconnect_does_not_kill_tracked_turn(_fake_session: Any) -> None:
     """A cancelled response generator must not cancel the in-flight turn."""
     project_id, user_id = _fake_session
+    provider = RuntimeProvider(
+        chat_session_service=ChatSessionServiceStub(_session(project_id, user_id))
+    )
     harness = _SlowAgentWorkflow(_harness_events(), delay=0.05)
     tracker = _ExecutionTracker()
 
     stream_gen = await stream_chat_session(
         context=_context(project_id, user_id),
-        runtime_factory=RuntimeFactory(RuntimeProvider()),
+        runtime_factory=RuntimeFactory(provider),
         agent_workflow=harness,
         execution_tracker=tracker,
     )
@@ -222,6 +224,9 @@ async def test_disconnected_turn_retains_no_unconsumed_lines(
     and no further lines are enqueued.
     """
     project_id, user_id = _fake_session
+    provider = RuntimeProvider(
+        chat_session_service=ChatSessionServiceStub(_session(project_id, user_id))
+    )
     harness = _SlowAgentWorkflow(_harness_events(), delay=0.01)
     tracker = _ExecutionTracker()
 
@@ -245,7 +250,7 @@ async def test_disconnected_turn_retains_no_unconsumed_lines(
 
     stream_gen = await stream_chat_session(
         context=_context(project_id, user_id),
-        runtime_factory=RuntimeFactory(RuntimeProvider()),
+        runtime_factory=RuntimeFactory(provider),
         agent_workflow=harness,
         execution_tracker=tracker,
     )
@@ -261,12 +266,15 @@ async def test_disconnected_turn_retains_no_unconsumed_lines(
 async def test_tracked_stream_relays_persisted_lines(_fake_session: Any) -> None:
     """Normal completion still relays every event through the tracker."""
     project_id, user_id = _fake_session
+    provider = RuntimeProvider(
+        chat_session_service=ChatSessionServiceStub(_session(project_id, user_id))
+    )
     harness = _SlowAgentWorkflow(_harness_events(), delay=0.0)
     tracker = _ExecutionTracker()
 
     stream_gen = await stream_chat_session(
         context=_context(project_id, user_id),
-        runtime_factory=RuntimeFactory(RuntimeProvider()),
+        runtime_factory=RuntimeFactory(provider),
         agent_workflow=harness,
         execution_tracker=tracker,
     )
@@ -277,19 +285,17 @@ async def test_tracked_stream_relays_persisted_lines(_fake_session: Any) -> None
 
 
 @pytest.mark.asyncio
-async def test_untracked_turn_still_cancels_on_disconnect(monkeypatch: Any) -> None:
+async def test_untracked_turn_still_cancels_on_disconnect() -> None:
     """Untracked turns keep their previous inline semantics."""
     project_id, user_id = uuid.uuid4(), uuid.uuid4()
-
-    async def get_stream_chat_session(**kwargs: Any) -> ChatSessionModel:
-        return _session(project_id, user_id)
-
-    monkeypatch.setattr(streaming_module, "get_stream_chat_session", get_stream_chat_session)
+    provider = RuntimeProvider(
+        chat_session_service=ChatSessionServiceStub(_session(project_id, user_id))
+    )
 
     harness = _SlowAgentWorkflow(_harness_events(), delay=0.05)
     stream_gen = await stream_chat_session(
         context=_context(project_id, user_id),
-        runtime_factory=RuntimeFactory(RuntimeProvider()),
+        runtime_factory=RuntimeFactory(provider),
         agent_workflow=harness,
         execution_tracker=None,
     )
