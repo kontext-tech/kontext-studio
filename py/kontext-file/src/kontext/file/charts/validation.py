@@ -12,6 +12,26 @@ from kontext.schema import (
     InlineData,
 )
 
+_FIELD_ATTRIBUTES = (
+    "x_field",
+    "y_field",
+    "bin_field",
+    "color_field",
+    "size_field",
+    "angle_field",
+    "left_y_field",
+    "right_y_field",
+    "left_color_field",
+    "right_color_field",
+    "compare_field",
+    "series_field",
+    "x_axis_field",
+    "y_axis_field",
+    "value_field",
+    "shape_field",
+    "region_id_field",
+)
+
 
 class ChartFieldValidator:
     """Centralized chart field validation service."""
@@ -31,51 +51,10 @@ class ChartFieldValidator:
         """
         config_root = config.root
         field_names: dict[str, str | list[str] | None] = {}
-
-        # Common fields for most chart types - use getattr to safely access
-        if x_field := getattr(config_root, "x_field", None):
-            field_names["x_field"] = x_field
-        if y_field := getattr(config_root, "y_field", None):
-            field_names["y_field"] = y_field
-        if bin_field := getattr(config_root, "bin_field", None):
-            field_names["bin_field"] = bin_field
-        if color_field := getattr(config_root, "color_field", None):
-            field_names["color_field"] = color_field
-        if size_field := getattr(config_root, "size_field", None):
-            field_names["size_field"] = size_field
-
-        # Pie chart specific fields
-        if angle_field := getattr(config_root, "angle_field", None):
-            field_names["angle_field"] = angle_field
-
-        # Dual axes and funnel specific fields
-        if left_y_field := getattr(config_root, "left_y_field", None):
-            field_names["left_y_field"] = left_y_field
-        if right_y_field := getattr(config_root, "right_y_field", None):
-            field_names["right_y_field"] = right_y_field
-        if left_color_field := getattr(config_root, "left_color_field", None):
-            field_names["left_color_field"] = left_color_field
-        if right_color_field := getattr(config_root, "right_color_field", None):
-            field_names["right_color_field"] = right_color_field
-        if compare_field := getattr(config_root, "compare_field", None):
-            field_names["compare_field"] = compare_field
-        if series_field := getattr(config_root, "series_field", None):
-            field_names["series_field"] = series_field
-
-        # Heatmap specific fields
-        if x_axis_field := getattr(config_root, "x_axis_field", None):
-            field_names["x_axis_field"] = x_axis_field
-        if y_axis_field := getattr(config_root, "y_axis_field", None):
-            field_names["y_axis_field"] = y_axis_field
-        if value_field := getattr(config_root, "value_field", None):
-            field_names["value_field"] = value_field
-        if shape_field := getattr(config_root, "shape_field", None):
-            field_names["shape_field"] = shape_field
-
-        # Map specific fields
-        if region_id_field := getattr(config_root, "region_id_field", None):
-            field_names["region_id_field"] = region_id_field
-
+        for attribute in _FIELD_ATTRIBUTES:
+            value = getattr(config_root, attribute, None)
+            if value is not None:
+                field_names[attribute] = value
         return field_names
 
     @staticmethod
@@ -138,11 +117,11 @@ class ChartFieldValidator:
         for field_type, field_name in field_names.items():
             if isinstance(field_name, list):
                 for index, item in enumerate(field_name):
-                    if item and item not in available_columns:
+                    if not item or item not in available_columns:
                         missing_fields.append(f"{field_type}[{index}]='{item}'")
                 continue
 
-            if field_name and field_name not in available_columns:
+            if not field_name or field_name not in available_columns:
                 missing_fields.append(f"{field_type}='{field_name}'")
 
         if missing_fields:

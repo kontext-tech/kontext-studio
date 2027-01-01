@@ -3,6 +3,7 @@ shared data-table/handle plumbing."""
 
 import asyncio
 from contextlib import suppress
+from typing import Any
 from uuid import uuid4
 
 from kontext.agentic.core import RuntimeToolContext
@@ -13,6 +14,7 @@ from kontext.common.python_execution.helpers import (
 )
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.jobs import PythonExecutionService
+from kontext.jobs.notebook_python_execution import collect_sql_data_table_ids
 from kontext.schema import (
     ArtifactType,
     CodeExecutionOutput,
@@ -20,16 +22,13 @@ from kontext.schema import (
     DataRef,
     InlineData,
     NotebookBlock,
-    NotebookDocument,
+    NotebookBlockResult,
     PythonExecutionTargetType,
     SqlBlock,
     SqlBlockData,
 )
 
 from ..kontext_toolkit import KontextToolkit
-
-type ChartFieldValue = str | list[str]
-type ChartFieldInputs = dict[str, str] | dict[str, ChartFieldValue]
 
 
 class NotebookCoreMixin(KontextToolkit):
@@ -122,6 +121,37 @@ class NotebookCoreMixin(KontextToolkit):
         resolved = next(iter(notebooks))
         return resolved, True, None
 
+    async def _resolve_notebook_id_or_error(
+        self,
+        notebook_id: str | None,
+        run_context: RuntimeToolContext | None,
+        *,
+        message: str,
+        block_id: str | None = None,
+        include_block: bool = False,
+    ) -> tuple[str, bool, str | None]:
+        """Resolve an omitted notebook id, returning a ready tool error result on failure."""
+        resolved_notebook_id, defaulted, resolution_error = await self._resolve_notebook_id(
+            notebook_id, run_context
+        )
+        if resolution_error is None:
+            return resolved_notebook_id, defaulted, None
+        result_kwargs: dict[str, Any] = {"block_id": block_id}
+        if include_block:
+            result_kwargs["block"] = None
+        return (
+            "",
+            defaulted,
+            self._create_result(
+                success=False,
+                result_class=NotebookBlockResult,
+                notebook_id="",
+                error=resolution_error,
+                message=message,
+                **result_kwargs,
+            ),
+        )
+
     async def _handle_operation(
         self,
         operation_name: str,
@@ -166,25 +196,13 @@ class NotebookCoreMixin(KontextToolkit):
                 self.editor.take_actions()
             return None, None, error_msg
 
-    @staticmethod
-    def _collect_notebook_sql_data_table_ids(notebook: NotebookDocument) -> set[str]:
-        data_table_ids: set[str] = set()
-        for block in notebook.blocks:
-            root = block.root
-            if not isinstance(root, SqlBlock):
-                continue
-            data_ref = getattr(root.data, "data_ref", None)
-            data_table_id = getattr(data_ref, "data_id", None)
-            if data_table_id:
-                data_table_ids.add(str(data_table_id))
-        return data_table_ids
-
     async def _build_data_table_block(
         self,
         *,
         data_table_id: str,
         title: str | None = None,
         run_context: RuntimeToolContext | None = None,
+        fallback_sql: str | None = None,
     ) -> NotebookBlock:
         data_table_id = await self.promote_data_table_to_project(data_table_id, run_context)
         descriptor = self.get_artifact_descriptor(data_table_id, run_context)
@@ -209,7 +227,7 @@ class NotebookCoreMixin(KontextToolkit):
         except Exception as e:
             raise ValueError(f"Data table '{data_table_id}' could not be resolved: {e!s}") from e
         if not final_sql:
-            final_sql = f"-- Data table reference: {data_table_id}"
+            final_sql = fallback_sql or f"-- Data table reference: {data_table_id}"
 
         sql_block_data = SqlBlockData(
             code=final_sql,
@@ -228,6 +246,27 @@ class NotebookCoreMixin(KontextToolkit):
         )
         return NotebookBlock(sql_block)
 
+    async def _attach_data_table_block(
+        self,
+        data_table_id: str,
+        *,
+        title: str | None = None,
+        position: int | None = None,
+        run_context: RuntimeToolContext | None = None,
+        fallback_sql: str | None = None,
+    ) -> tuple[NotebookBlock | None, bool]:
+        """Attach a data table's SQL block unless the notebook already references it."""
+        if data_table_id in collect_sql_data_table_ids(self.editor.get_notebook()):
+            return None, False
+        block = await self._build_data_table_block(
+            data_table_id=data_table_id,
+            title=title,
+            run_context=run_context,
+            fallback_sql=fallback_sql,
+        )
+        self.editor.add_block(block, position)
+        return block, True
+
     async def _materialize_python_data_tables(
         self,
         *,
@@ -244,21 +283,24 @@ class NotebookCoreMixin(KontextToolkit):
             return 0
 
         notebook = self.editor.get_notebook()
-        existing_data_table_ids = self._collect_notebook_sql_data_table_ids(notebook)
+        existing_data_table_ids = collect_sql_data_table_ids(notebook)
         next_position = insert_position
         inserted_count = 0
 
         for data_table_id in referenced_data_table_ids:
-            if data_table_id not in existing_data_table_ids:
-                block = await self._build_data_table_block(
-                    data_table_id=data_table_id,
-                    run_context=run_context,
-                )
-                self.editor.add_block(block, next_position)
-                if next_position is not None:
-                    next_position += 1
-                existing_data_table_ids.add(data_table_id)
-                inserted_count += 1
+            if data_table_id in existing_data_table_ids:
+                continue
+            _, attached = await self._attach_data_table_block(
+                data_table_id,
+                position=next_position,
+                run_context=run_context,
+            )
+            if not attached:
+                continue
+            if next_position is not None:
+                next_position += 1
+            existing_data_table_ids.add(data_table_id)
+            inserted_count += 1
 
         return inserted_count
 
@@ -303,24 +345,6 @@ class NotebookCoreMixin(KontextToolkit):
             int(executed_at.timestamp() * 1000),
         )
 
-    async def _validate_chart_fields(
-        self, data_table_id: str, required_fields: ChartFieldInputs
-    ) -> list[str]:
-        """
-        Validate that all required fields are valid for chart creation.
-
-        Args:
-            data_table_id: The data table ID to validate against
-            required_fields: Dictionary of field names to validate
-
-        Returns:
-            List of validation error messages (empty if all valid)
-
-        Raises:
-            ValueError: If the data table is not found
-        """
-        return await self.editor.validate_chart_fields(data_table_id, required_fields)
-
     async def _prepare_chart_data_table(
         self, data_table_id: str
     ) -> tuple[DataRef | None, InlineData | None]:
@@ -358,16 +382,10 @@ class NotebookCoreMixin(KontextToolkit):
         Raises:
             ValueError: If the data table cannot be resolved or materialized.
         """
-        existing_data_table_ids = self._collect_notebook_sql_data_table_ids(
-            self.editor.get_notebook()
-        )
-        if data_table_id in existing_data_table_ids:
-            return data_table_id, False
-
-        block = await self._build_data_table_block(
-            data_table_id=data_table_id,
+        _, inserted = await self._attach_data_table_block(
+            data_table_id,
             title=title,
+            position=position,
             run_context=run_context,
         )
-        self.editor.add_block(block, position)
-        return data_table_id, True
+        return data_table_id, inserted

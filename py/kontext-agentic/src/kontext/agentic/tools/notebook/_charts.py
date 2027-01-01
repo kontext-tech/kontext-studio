@@ -11,6 +11,7 @@ from kontext.agentic.core.tools import (
     updates_artifact,
 )
 from kontext.agentic.utils.guid_validation import validate_guids
+from kontext.file.charts import ChartFieldValidator
 from kontext.schema import (
     ArtifactType,
     BlockData,
@@ -20,11 +21,8 @@ from kontext.schema import (
     ChartType,
     DataRef,
     InlineData,
-    NotebookBlock,
     NotebookBlockResult,
     NotebookMultiBlockResult,
-    SqlBlock,
-    SqlBlockData,
 )
 
 from ..chart_helpers import (
@@ -33,10 +31,7 @@ from ..chart_helpers import (
     describe_chart_config,
     parse_flat_chart_config,
 )
-from ._core import (
-    ChartFieldInputs,
-    NotebookCoreMixin,
-)
+from ._core import NotebookCoreMixin
 
 _ADD_CHART_DESCRIPTION = (
     "Add a chart block to a notebook from a flat camelCase chart config. The linked data "
@@ -117,11 +112,6 @@ class NotebookChartsMixin(NotebookCoreMixin):
                 f"Invalid chart config: {exc}. "
                 f"get_chart_config_schema('{chart_type}') lists the exact fields."
             ) from exc
-        fields: ChartFieldInputs = {
-            key: value
-            for key, value in config_with_title.items()
-            if key.endswith("Field") and isinstance(value, (str, list))
-        }
         resolved_title = str(config_with_title.get("title") or title)
         data_table_title = f"Data for {resolved_title}"
 
@@ -136,11 +126,17 @@ class NotebookChartsMixin(NotebookCoreMixin):
                 position + 1 if data_table_attached and position is not None else position
             )
 
-            validation_errors = await self._validate_chart_fields(effective_data_table_id, fields)
-            if validation_errors:
-                raise ValueError(f"Chart field validation failed: {', '.join(validation_errors)}")
-
             data_ref, data_source = await self._prepare_chart_data_table(effective_data_table_id)
+            if data_source is None or data_source.table is None or not data_source.table.columns:
+                raise ValueError(
+                    f"Data table {effective_data_table_id} has no result set or table content. "
+                    "Ensure the previous SQL block has been executed successfully."
+                )
+            ChartFieldValidator.validate_config_against_data_table(
+                parsed_config,
+                inline_data=data_source,
+                context_name=chart_type,
+            )
 
             return self.editor.add_chart_block(
                 chart_config=parsed_config,
@@ -238,27 +234,21 @@ class NotebookChartsMixin(NotebookCoreMixin):
 
             effective_ds_id = await self.promote_data_table_to_project(effective_ds_id)
 
-            data_table_attached = effective_ds_id in self._collect_notebook_sql_data_table_ids(
-                self.editor.get_notebook()
-            )
-            if not data_table_attached:
-                sql_code = chart.data_ref.code if chart.data_ref else None
-                if not sql_code:
-                    sql_code = (
-                        f"-- Imported from Chart '{chart.name}'\n"
-                        f"-- Original Data Table: {effective_ds_id}"
-                    )
-
-                sql_block_data = SqlBlockData(
-                    code=sql_code,
-                    title=f"Data for {chart.name}",
-                    data_ref=DataRef(data_id=effective_ds_id),
-                    is_executing=False,
+            fallback_sql = chart.data_ref.code if chart.data_ref else None
+            if not fallback_sql:
+                fallback_sql = (
+                    f"-- Imported from Chart '{chart.name}'\n"
+                    f"-- Original Data Table: {effective_ds_id}"
                 )
-
-                sql_block = SqlBlock(id=str(uuid4()), type="sql", data=sql_block_data)
-                self.editor.add_block(NotebookBlock(sql_block), position)
-                blocks_added.append(str(sql_block.id))
+            sql_block, inserted = await self._attach_data_table_block(
+                effective_ds_id,
+                title=f"Data for {chart.name}",
+                position=position,
+                fallback_sql=fallback_sql,
+            )
+            data_table_attached = not inserted
+            if sql_block is not None:
+                blocks_added.append(str(sql_block.root.id))
 
             # 3. Create Chart Block linked to this (new) SQL Block
             chart_config = chart.config

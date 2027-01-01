@@ -6,9 +6,9 @@ import asyncio
 import logging
 import time
 import weakref
-from typing import Any
 from uuid import UUID
 
+from kontext.common.artifacts.sequencing import MonotonicActionSequencer
 from kontext.common.notebook_aliases import normalize_sql_aliases
 from kontext.common.protocols import IFileServiceProtocol
 from kontext.common.python_execution.helpers import extract_kontext_load_data_ids
@@ -34,6 +34,20 @@ from kontext.schema import (
 from .python_execution import PythonExecutionService
 
 logger = logging.getLogger(__name__)
+
+
+def collect_sql_data_table_ids(notebook: NotebookDocument) -> set[str]:
+    """Return the data-table IDs referenced by a notebook's SQL blocks."""
+    data_table_ids: set[str] = set()
+    for block in notebook.blocks:
+        root = block.root
+        if not isinstance(root, SqlBlock):
+            continue
+        data_ref = root.data.data_ref
+        if data_ref and data_ref.data_id:
+            data_table_ids.add(str(data_ref.data_id))
+    return data_table_ids
+
 
 # One lock per (event loop, project, notebook) shared across service instances.
 # Each request builds its own service instance, so an instance-level lock is
@@ -108,7 +122,7 @@ class NotebookPythonExecutionService:
         self.file_service = file_service
         self.python_execution_service = python_execution_service or PythonExecutionService()
         self.logger = logger_ or logger
-        self._next_sequence = int(time.time() * 1_000_000)
+        self._action_sequencer = MonotonicActionSequencer()
 
     async def execute_notebook_code_async(
         self,
@@ -322,7 +336,7 @@ class NotebookPythonExecutionService:
         if not referenced_data_ids:
             return
 
-        notebook_sql_data_ids = self._collect_notebook_sql_data_ids(notebook)
+        notebook_sql_data_ids = collect_sql_data_table_ids(notebook)
         notebook_aliases = self._collect_notebook_sql_aliases(notebook)
         missing_data_ids = sorted(
             referenced_data_ids.difference(notebook_sql_data_ids, set(notebook_aliases))
@@ -400,18 +414,6 @@ class NotebookPythonExecutionService:
                 data_ids.add(str(data_id))
         return data_ids
 
-    def _collect_notebook_sql_data_ids(self, notebook: NotebookDocument) -> set[str]:
-        data_ids: set[str] = set()
-        for block in notebook.blocks:
-            root = block.root
-            if not isinstance(root, SqlBlock):
-                continue
-            data_ref = getattr(root.data, "data_ref", None)
-            data_id = getattr(data_ref, "data_id", None)
-            if data_id:
-                data_ids.add(str(data_id))
-        return data_ids
-
     async def _persist_execution_state(
         self,
         *,
@@ -459,6 +461,29 @@ class NotebookPythonExecutionService:
             )
         ]
 
+    def _build_execution_state_action(
+        self,
+        *,
+        block_id: str,
+        block_index: int,
+        block: CodeBlock,
+    ) -> ArtifactAction:
+        return ArtifactAction(
+            root=NotebookUpsertBlockAction(
+                sequence=self._action_sequencer.next(),
+                action_type="upsertBlock",
+                payload=NotebookUpsertBlockActionPayload(
+                    cid=block_id,
+                    block_type=str(block.type),
+                    data=block.data.model_dump(
+                        by_alias=True,
+                        exclude_none=True,
+                    ),
+                    position=block_index,
+                ),
+            )
+        )
+
     def _build_updated_execution_block(
         self,
         block: CodeBlock,
@@ -479,35 +504,3 @@ class NotebookPythonExecutionService:
         updated_block = block.model_copy(deep=True)
         updated_block.data = updated_data
         return updated_block
-
-    def _build_execution_state_action(
-        self,
-        *,
-        block_id: str,
-        block_index: int,
-        block: CodeBlock,
-    ) -> ArtifactAction:
-        return ArtifactAction(
-            root=NotebookUpsertBlockAction(
-                sequence=self._next_action_sequence(),
-                action_type="upsertBlock",
-                payload=NotebookUpsertBlockActionPayload(
-                    cid=block_id,
-                    block_type=self._block_type_value(block.type),
-                    data=block.data.model_dump(
-                        by_alias=True,
-                        exclude_none=True,
-                    ),
-                    position=block_index,
-                ),
-            )
-        )
-
-    def _next_action_sequence(self) -> int:
-        current_time_seq = int(time.time() * 1_000_000)
-        self._next_sequence = max(self._next_sequence + 1, current_time_seq)
-        return self._next_sequence
-
-    @staticmethod
-    def _block_type_value(block_type: Any) -> str:
-        return block_type.value if hasattr(block_type, "value") else str(block_type)

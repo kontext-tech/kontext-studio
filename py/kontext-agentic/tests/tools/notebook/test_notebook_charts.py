@@ -662,3 +662,58 @@ async def test_add_chart_invalid_config_hint_points_to_schema_tool(sample_projec
             data_table_id="1eb96811-39fe-47a4-7e25-08de0be1d152",
             config={"chartType": "line", "xField": "region"},
         )
+
+
+@pytest.mark.asyncio
+async def test_add_chart_rejects_unknown_field_column(sample_project):
+    """Chart field validation rejects columns missing from the linked data table."""
+    notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
+    data_id = "1eb96811-39fe-47a4-7e25-08de0be1d152"
+
+    editor = NotebookEditor()
+    editor.create_notebook("Notebook")
+    editor.add_block(
+        NotebookBlock(
+            SqlBlock(
+                id="1eb96811-39fe-47a4-7e25-08de0be1d153",
+                type="sql",
+                data=SqlBlockData(
+                    code="SELECT region, revenue FROM sales",
+                    data_ref=DataRef(data_id=data_id, language=CodeLanguage.SQL),
+                ),
+            )
+        )
+    )
+    notebook_json = editor.get_notebook().model_dump_json(exclude_none=True, by_alias=True)
+
+    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
+    file_service_mock.update_notebook = AsyncMock()
+    file_service_mock.get_data_table_file = AsyncMock(
+        return_value=InlineData(
+            title="Sales",
+            table=DataTable(
+                columns=[
+                    DataColumn(name="region", type="string"),
+                    DataColumn(name="revenue", type="number"),
+                ],
+            ),
+        )
+    )
+
+    provider = MagicMock()
+    provider.get_file_service.return_value = file_service_mock
+    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+
+    tools = NotebookTools(project=sample_project, runtime_provider=provider)
+    result_json = await tools.add_chart(
+        notebook_id=notebook_id,
+        data_table_id=data_id,
+        config={"chartType": "line", "xField": "region", "yField": "missing_column"},
+        title="Revenue by Region",
+    )
+
+    payload = json.loads(result_json)
+    assert payload["success"] is False
+    assert "missing_column" in payload["message"]
+    file_service_mock.update_notebook.assert_not_called()

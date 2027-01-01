@@ -14,7 +14,6 @@ from kontext.file.notebook.editor import NotebookEditor
 from kontext.schema import (
     BarChartConfig,
     ChartConfig,
-    CodeLanguage,
     DataColumn,
     DataRef,
     DataTable,
@@ -27,8 +26,6 @@ from kontext.schema import (
     ParagraphBlock,
     ParagraphBlockData,
     PieChartConfig,
-    SqlBlock,
-    SqlBlockData,
 )
 
 
@@ -424,124 +421,7 @@ class TestFileServiceIntegration:
 
 
 class TestChartFieldsValidation:
-    """Test chart field validation."""
-
-    @pytest.mark.asyncio
-    async def test_validate_chart_fields_success(self, sample_notebook):
-        # Setup notebook with a SQL block
-        ds_id = str(uuid4())
-        sql_block = SqlBlock(
-            id=str(uuid4()),
-            type="sql",
-            data=SqlBlockData(
-                code="SELECT * FROM table",
-                data_ref=DataRef(
-                    data_id=ds_id, code="SELECT * FROM table", language=CodeLanguage.SQL
-                ),
-            ),
-        )
-        sample_notebook.blocks.append(NotebookBlock(sql_block))
-
-        # Mock InlineData
-        mock_ds = InlineData(
-            title="Sample InlineData",
-            table=DataTable(
-                columns=[
-                    DataColumn(name="x", type="string"),
-                    DataColumn(name="y", type="number"),
-                ]
-            ),
-        )
-
-        editor = NotebookEditor(sample_notebook)
-        # Manually seed cache
-        editor._data_table_cache[ds_id] = mock_ds
-
-        errors = await editor.validate_chart_fields(ds_id, {"x_field": "x", "y_field": "y"})
-        assert len(errors) == 0
-
-    @pytest.mark.asyncio
-    async def test_validate_chart_fields_missing_column(self, sample_notebook):
-        # Setup notebook with a SQL block
-        ds_id = str(uuid4())
-        sql_block = SqlBlock(
-            id=str(uuid4()),
-            type="sql",
-            data=SqlBlockData(
-                code="SELECT * FROM table",
-                data_ref=DataRef(
-                    data_id=ds_id, code="SELECT * FROM table", language=CodeLanguage.SQL
-                ),
-            ),
-        )
-        sample_notebook.blocks.append(NotebookBlock(sql_block))
-
-        # Mock InlineData
-        mock_ds = InlineData(
-            title="Sample InlineData",
-            table=DataTable(columns=[DataColumn(name="x", type="string")]),
-        )
-
-        editor = NotebookEditor(sample_notebook)
-        editor._data_table_cache[ds_id] = mock_ds
-
-        errors = await editor.validate_chart_fields(
-            ds_id, {"x_field": "x", "y_field": "non_existent"}
-        )
-        assert len(errors) == 1
-        assert "non_existent" in errors[0]
-
-    @pytest.mark.asyncio
-    async def test_validate_chart_fields_empty_field(self, sample_notebook):
-        # Setup notebook with a SQL block
-        ds_id = str(uuid4())
-        sql_block = SqlBlock(
-            id=str(uuid4()),
-            type="sql",
-            data=SqlBlockData(
-                code="SELECT * FROM table",
-                data_ref=DataRef(
-                    data_id=ds_id, code="SELECT * FROM table", language=CodeLanguage.SQL
-                ),
-            ),
-        )
-        sample_notebook.blocks.append(NotebookBlock(sql_block))
-
-        # Seed cache with a valid data table so validation continues to field checks
-        mock_ds = InlineData(
-            title="Sample InlineData",
-            table=DataTable(columns=[DataColumn(name="col1", type="string")]),
-        )
-
-        editor = NotebookEditor(sample_notebook)
-        editor._data_table_cache[ds_id] = mock_ds
-
-        errors = await editor.validate_chart_fields(ds_id, {"x_field": "", "y_field": "  "})
-        assert len(errors) == 2
-        assert "x_field cannot be empty" in errors[0]
-        assert "y_field cannot be empty" in errors[1]
-
-    @pytest.mark.asyncio
-    async def test_validate_chart_fields_no_metadata_error(self, sample_notebook):
-        # Setup notebook with a SQL block but NO cached/stored metadata
-        ds_id = str(uuid4())
-        sql_block = SqlBlock(
-            id=str(uuid4()),
-            type="sql",
-            data=SqlBlockData(
-                code="SELECT * FROM table",
-                data_ref=DataRef(
-                    data_id=ds_id, code="SELECT * FROM table", language=CodeLanguage.SQL
-                ),
-            ),
-        )
-        sample_notebook.blocks.append(NotebookBlock(sql_block))
-
-        editor = NotebookEditor(sample_notebook)
-
-        # Should raise ValueError as we simplified the logic to error out directly
-        with pytest.raises(ValueError, match="has no result set or table content"):
-            await editor.validate_chart_fields(ds_id, {"x_field": "x"})
+    """Test data-table fetching used by chart creation."""
 
     @pytest.mark.asyncio
     async def test_fetch_data_table_caching(self, sample_notebook):
