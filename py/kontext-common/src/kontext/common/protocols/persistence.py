@@ -51,8 +51,8 @@ class SessionPersistence(Protocol):
     ) -> None:
         """Replace the persisted conversation snapshot for a session.
 
-        Full-snapshot writes keep the store idempotent: the runtime persists the
-        authoritative conversation after terminal events, never per delta.
+        Full-snapshot writes keep the store idempotent; implementations may
+        apply them as incremental updates against the stored rows.
         """
         ...
 
