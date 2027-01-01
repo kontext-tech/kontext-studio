@@ -113,8 +113,10 @@ async def build_artifact_stream_events(
             None,
         )
         if artifact is None:
-            logger.warning(
-                "Skipping artifact stream event because artifact %s was not linked to chat session %s",
+            # Working tables are intentionally not linked to the session; keep
+            # this at debug level to avoid log noise on every query.
+            logger.debug(
+                "Skipping artifact stream event; artifact %s is not linked to chat session %s",
                 artifact_id,
                 session_id,
             )

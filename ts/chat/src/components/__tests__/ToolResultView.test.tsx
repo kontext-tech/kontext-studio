@@ -141,4 +141,22 @@ describe("ToolResultView", () => {
          screen.getByRole("button", { name: /raw json/i })
       ).toBeInTheDocument();
    });
+
+   it("hides artifact chips for working tables outside session artifacts", () => {
+      render(
+         <ToolResultView
+            result={{
+               type: "sql_execution",
+               success: true,
+               message: "Query executed",
+               dataRef: { dataId: "working-1" },
+               preview: { title: "Working Table" }
+            }}
+            artifacts={[]}
+            onOpenArtifact={jest.fn()}
+         />
+      );
+
+      expect(screen.queryByText("Working Table")).toBeNull();
+   });
 });

@@ -104,12 +104,14 @@ class FileUploadsMixin(FileServiceCore):
         infer_type_func,
         project_config,
         allowed_file_format_types: Sequence[FileFormatType] | None = None,
+        allow_reserved_prefix: bool = False,
     ) -> FileData:
         file_data = await self._read_upload_file(
             upload_file=upload_file,
             filename=filename,
             prefix=prefix,
             infer_type_func=infer_type_func,
+            allow_reserved_prefix=allow_reserved_prefix,
         )
 
         await self._validate_upload_constraints(
@@ -130,6 +132,7 @@ class FileUploadsMixin(FileServiceCore):
         filename: str,
         prefix: str | None = None,
         infer_type_func,
+        allow_reserved_prefix: bool = False,
     ) -> FileData:
         content = await upload_file.read()
         content_type = upload_file.content_type or "application/octet-stream"
@@ -137,7 +140,8 @@ class FileUploadsMixin(FileServiceCore):
             name=filename,
             prefix=prefix,
         )
-        self._ensure_user_managed_prefix(normalized_prefix)
+        if not allow_reserved_prefix:
+            self._ensure_user_managed_prefix(normalized_prefix)
         file_type = infer_type_func(normalized_name, content_type)
 
         if len(content) == 0:
@@ -494,6 +498,7 @@ class FileUploadsMixin(FileServiceCore):
         ip_address: str | None = None,
         triggered_by: TriggerActorModel | None = None,
         provenance: ArtifactProvenance | None = None,
+        allow_reserved_prefix: bool = False,
     ) -> ProjectFile:
         """Upload a single file and create its DB record."""
         self._validate_project_id(project_id)
@@ -512,6 +517,7 @@ class FileUploadsMixin(FileServiceCore):
             prefix=prefix,
             infer_type_func=infer_file_type,
             project_config=project_config,
+            allow_reserved_prefix=allow_reserved_prefix,
         )
 
         persisted_batch = await self.persist_uploaded_files(

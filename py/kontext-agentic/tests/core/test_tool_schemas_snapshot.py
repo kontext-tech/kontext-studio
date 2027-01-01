@@ -15,7 +15,7 @@ def test_sql_execute_tool_schema_snapshot() -> None:
 
     assert schema["name"] == "execute_sql"
     assert parameters["required"] == ["sql"]
-    assert list(parameters["properties"]) == ["sql", "title", "store_result_threshold_rows"]
+    assert list(parameters["properties"]) == ["sql", "title"]
     assert parameters["properties"]["sql"] == {
         "type": "string",
         "description": "SQL query string.",
@@ -23,10 +23,6 @@ def test_sql_execute_tool_schema_snapshot() -> None:
     assert parameters["properties"]["title"] == {
         "anyOf": [{"type": "string"}, {"type": "null"}],
         "description": "Result title.",
-    }
-    assert parameters["properties"]["store_result_threshold_rows"] == {
-        "anyOf": [{"type": "integer"}, {"type": "null"}],
-        "description": "Auto-persist result if rows exceed this limit.",
     }
 
 

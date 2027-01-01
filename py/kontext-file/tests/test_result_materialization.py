@@ -505,3 +505,120 @@ async def test_generated_image_is_content_addressed_project_file(local_project_i
     storage = get_storage_provider(force_new=True)
     stream = await storage.download_file(first.uri or "")
     assert stream.getvalue() == image_bytes
+
+
+@pytest.mark.asyncio
+async def test_materialize_inline_data_uses_session_workspace_prefix(local_project_id):
+    service = _service(local_project_id)
+    chat_session_id = "550e8400-e29b-41d4-a716-446655440002"
+    inline_data = InlineData(
+        title="Working",
+        table=DataTable(columns=[DataColumn(name="x", type="int")], rows=[[1]], row_count=1),
+    )
+
+    session_file_id = await service.materialize_inline_data(
+        local_project_id,
+        inline_data,
+        chat_session_id=chat_session_id,
+    )
+    assert session_file_id is not None
+    session_file = await service.get_file_details(local_project_id, session_file_id)
+    assert session_file.prefix == f".workspace/{chat_session_id}"
+
+    project_file_id = await service.materialize_inline_data(local_project_id, inline_data)
+    assert project_file_id is not None
+    project_file = await service.get_file_details(local_project_id, project_file_id)
+    assert project_file.prefix == ".dts"
+
+
+@pytest.mark.asyncio
+async def test_promote_workspace_data_table_moves_file_to_project_scope(local_project_id):
+    service = _service(local_project_id)
+    chat_session_id = "550e8400-e29b-41d4-a716-446655440002"
+    file_id = await service.materialize_inline_data(
+        local_project_id,
+        InlineData(
+            title="Working",
+            table=DataTable(columns=[DataColumn(name="x", type="int")], rows=[[1]], row_count=1),
+        ),
+        chat_session_id=chat_session_id,
+    )
+    assert file_id is not None
+
+    promoted_id = await service.promote_workspace_data_table(local_project_id, file_id)
+
+    assert promoted_id == file_id
+    model = await service.get_file_details(local_project_id, promoted_id)
+    assert model.prefix == ".dts"
+
+
+@pytest.mark.asyncio
+async def test_list_files_excludes_session_workspace(local_project_id):
+    from kontext.common.utils.file_storage import build_session_workspace_prefix
+
+    service = _service(local_project_id)
+    chat_session_id = "550e8400-e29b-41d4-a716-446655440002"
+    inline_data = InlineData(
+        title="Table",
+        table=DataTable(columns=[DataColumn(name="x", type="int")], rows=[[1]], row_count=1),
+    )
+    workspace_id = await service.materialize_inline_data(
+        local_project_id, inline_data, chat_session_id=chat_session_id
+    )
+    project_id_file = await service.materialize_inline_data(local_project_id, inline_data)
+    assert workspace_id is not None and project_id_file is not None
+
+    flat = await service.list_files(project_id=local_project_id, page_size=50)
+    assert [item.id for item in flat.items] == [project_id_file]
+    assert flat.total_count == 1
+
+    hidden = await service.list_files(
+        project_id=local_project_id,
+        prefix=build_session_workspace_prefix(chat_session_id),
+        page_size=50,
+    )
+    assert hidden.items == []
+    assert hidden.total_count == 0
+
+
+@pytest.mark.asyncio
+async def test_upload_rejects_session_workspace_prefix(local_project_id):
+    service = _service(local_project_id)
+
+    with pytest.raises(ValueError, match="reserved"):
+        await service.upload_single_file(
+            project_id=local_project_id,
+            upload_file=InMemoryUploadFile("orders.csv", b"a,b\n1,2\n"),
+            prefix=".workspace/550e8400-e29b-41d4-a716-446655440002",
+        )
+
+
+@pytest.mark.asyncio
+async def test_purge_session_workspace_removes_descriptors_and_data_blobs(local_project_id):
+    service = _service(local_project_id)
+    chat_session_id = "550e8400-e29b-41d4-a716-446655440002"
+    file_id = await service.materialize_inline_data(
+        local_project_id,
+        InlineData(
+            title="Large",
+            table=DataTable(
+                columns=[DataColumn(name="x", type="int")],
+                rows=[[i] for i in range(_LARGE)],
+                row_count=_LARGE,
+            ),
+        ),
+        chat_session_id=chat_session_id,
+    )
+    assert file_id is not None
+    model = await service.get_file_details(local_project_id, file_id)
+    descriptor = json.loads(await service.get_file_content(local_project_id, file_id))
+    data_path = descriptor["metadata"]["dataPath"]
+    assert model.uri is not None
+    assert await service._storage_provider.file_exists(model.uri)
+    assert await service._storage_provider.file_exists(data_path)
+
+    purged = await service.purge_session_workspace(local_project_id, chat_session_id)
+
+    assert purged == 1
+    assert not await service._storage_provider.file_exists(model.uri)
+    assert not await service._storage_provider.file_exists(data_path)

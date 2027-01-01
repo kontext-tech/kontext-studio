@@ -67,11 +67,10 @@ class ToolMeta:
     flags), so a tool declares its contract exactly once.
 
     Result contract — receipt plus reference: a tool that produces a durable
-    output persists it (or promotes its local handle) and returns a *typed
-    receipt* — result object with ids/refs, display actions, and at most a
-    bounded preview for the model. Large payloads live in the artifact store
-    and in the session's tool-result sidecar (explicit handles), never inline
-    in the result string.
+    output persists it and returns a *typed receipt* — result object with
+    ids/refs, display actions, and at most a bounded preview for the model.
+    Large payloads live in the artifact store, never inline in the result
+    string.
     """
 
     name: str
@@ -421,9 +420,8 @@ class ToolResultParser:
         result_class = meta.result_class if meta else ToolCallResult
 
         try:
-            # Tool payloads are reconstructed from the returned JSON. Typed
-            # payloads referenced across tool calls live in the session's
-            # sidecar under explicit ids, not here — parse never consults it.
+            # Tool payloads are reconstructed from the returned JSON; parse
+            # never consults shared state.
             result_data = json.loads(result_json)
         except Exception:
             return None

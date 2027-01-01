@@ -5,11 +5,48 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from kontext.schema import ChartConfig, ChartDocument, DataTableSummary
+from pydantic import ValidationError
+
+from kontext.schema import (
+    AreaChartConfig,
+    BarChartConfig,
+    BoxChartConfig,
+    ChartConfig,
+    ChartDocument,
+    ColumnChartConfig,
+    DataTableSummary,
+    DualAxesChartConfig,
+    FunnelChartConfig,
+    HeatmapChartConfig,
+    HistogramChartConfig,
+    LineChartConfig,
+    MapChartConfig,
+    PieChartConfig,
+    RadarChartConfig,
+    ScatterChartConfig,
+)
 
 FLAT_CHART_TYPE_KEYS = (
     "line, bar, column, area, pie, scatter, dualAxes, funnel, heatmap, histogram, box, radar, map"
 )
+
+_CHART_CONFIG_VARIANTS: dict[str, type[Any]] = {
+    "line": LineChartConfig,
+    "bar": BarChartConfig,
+    "column": ColumnChartConfig,
+    "area": AreaChartConfig,
+    "pie": PieChartConfig,
+    "scatter": ScatterChartConfig,
+    "dualAxes": DualAxesChartConfig,
+    "funnel": FunnelChartConfig,
+    "heatmap": HeatmapChartConfig,
+    "histogram": HistogramChartConfig,
+    "box": BoxChartConfig,
+    "radar": RadarChartConfig,
+    "map": MapChartConfig,
+}
+
+_NON_CONFIG_CHART_KEYS = ("dataTableId", "dataRef", "inlineData")
 
 
 def parse_flat_chart_config(config: Mapping[str, Any]) -> ChartConfig:
@@ -19,14 +56,39 @@ def parse_flat_chart_config(config: Mapping[str, Any]) -> ChartConfig:
     ``chartType`` with a default, so pydantic resolves the union by trying the
     variants in order - a payload without an explicit ``chartType`` can
     silently validate another variant's shape (e.g. a bar payload with only
-    ``xField``/``yField`` validating as a line config).
+    ``xField``/``yField`` validating as a line config). The selected variant is
+    validated directly so errors stay concise instead of listing every union
+    member.
     """
     chart_type = config.get("chartType")
     if not isinstance(chart_type, str) or not chart_type.strip():
         raise ValueError(
             f"config must include an explicit, non-empty 'chartType' ({FLAT_CHART_TYPE_KEYS})"
         )
-    return ChartConfig.model_validate(config)
+    normalized_type = chart_type.strip()
+    variant = _CHART_CONFIG_VARIANTS.get(normalized_type)
+    if variant is None:
+        raise ValueError(
+            f"Unknown chartType '{chart_type}'. Expected one of: {FLAT_CHART_TYPE_KEYS}."
+        )
+
+    for key in _NON_CONFIG_CHART_KEYS:
+        if key in config:
+            raise ValueError(
+                f"'{key}' is not a chart config field: the data source is set by the tool's "
+                "data_table_id argument, and updating a chart cannot change it."
+            )
+
+    try:
+        validated = variant.model_validate(dict(config))
+    except ValidationError as exc:
+        details = "; ".join(
+            f"{'.'.join(str(part) for part in error.get('loc', ())) or '<config>'}: "
+            f"{error.get('msg', 'invalid')}"
+            for error in exc.errors()[:4]
+        )
+        raise ValueError(f"Invalid {normalized_type} chart config: {details}") from exc
+    return ChartConfig(validated)
 
 
 def validate_distinct_pie_fields(angle_field: str, color_field: str) -> None:

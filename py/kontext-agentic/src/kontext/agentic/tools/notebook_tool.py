@@ -235,14 +235,14 @@ class NotebookTools(
         """
 
         async def create_block_op():
-            notebook_block, effective_data_table_id = await self._build_data_table_block(
+            notebook_block = await self._build_data_table_block(
                 data_table_id=data_table_id,
                 title=title,
                 run_context=run_context,
             )
             self.editor.add_block(notebook_block, position)
 
-            return notebook_block, effective_data_table_id
+            return notebook_block, data_table_id
 
         result, actions, error = await self._handle_operation(
             "Adding SQL block",

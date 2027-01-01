@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 
 from kontext.common.pagination import PaginatedResult
 from kontext.common.utils.file_storage import normalize_project_file_prefix
@@ -116,6 +116,7 @@ class FileDataService(ProjectDataService):
         prefix: str | None = None,
         file_types: list[FileFormatType] | None = None,
         owner_id: UUID | None = None,
+        exclude_prefixes: Sequence[str] | None = None,
     ) -> PaginatedResult[ProjectFile]:
         """Get paginated files for a project (async wrapper)."""
         return await asyncio.to_thread(
@@ -128,11 +129,20 @@ class FileDataService(ProjectDataService):
             prefix,
             file_types,
             owner_id=owner_id,
+            exclude_prefixes=exclude_prefixes,
         )
 
     async def get_non_deleted_file_count_async(self, project_id: UUID) -> int:
         """Get count of non-deleted files for a project (async wrapper)."""
         return await asyncio.to_thread(self._get_non_deleted_file_count_sync, project_id)
+
+    async def get_non_deleted_files_by_prefix_async(
+        self, project_id: UUID, prefix: str
+    ) -> Sequence[ProjectFile]:
+        """Get non-deleted files matching a prefix or its subtree."""
+        return await asyncio.to_thread(
+            self._get_non_deleted_files_by_prefix_sync, project_id, prefix
+        )
 
     async def get_non_deleted_files_batch_by_cursor_async(
         self, project_id: UUID, cursor: UUID | None = None, batch_size: int = 100
@@ -369,6 +379,7 @@ class FileDataService(ProjectDataService):
         prefix: str | None = None,
         file_types: list[FileFormatType] | None = None,
         owner_id: UUID | None = None,
+        exclude_prefixes: Sequence[str] | None = None,
     ) -> PaginatedResult[ProjectFile]:
         """Get paginated files for a project.
 
@@ -380,6 +391,7 @@ class FileDataService(ProjectDataService):
             filter_string: Optional filter to search by name.
             file_types: Optional list of file types to filter by.
             owner_id: Optional owner user ID filter.
+            exclude_prefixes: Optional prefixes (and subtrees) to exclude.
 
         Returns:
             PaginatedResult containing files and pagination info.
@@ -409,6 +421,17 @@ class FileDataService(ProjectDataService):
                 normalized_prefix = normalize_project_file_prefix(prefix)
                 stmt = stmt.where(ProjectFile.prefix == normalized_prefix)
                 count_stmt = count_stmt.where(ProjectFile.prefix == normalized_prefix)
+
+            for excluded_prefix in exclude_prefixes or ():
+                normalized_excluded = normalize_project_file_prefix(excluded_prefix)
+                if not normalized_excluded:
+                    continue
+                prefix_filter = or_(
+                    ProjectFile.prefix == normalized_excluded,
+                    ProjectFile.prefix.like(f"{normalized_excluded}/%"),
+                )
+                stmt = stmt.where(~prefix_filter)
+                count_stmt = count_stmt.where(~prefix_filter)
 
             # Apply file type filter
             if file_types:
@@ -453,6 +476,24 @@ class FileDataService(ProjectDataService):
                 )
             )
             return result.scalar() or 0
+
+    def _get_non_deleted_files_by_prefix_sync(
+        self, project_id: UUID, prefix: str
+    ) -> Sequence[ProjectFile]:
+        normalized_prefix = normalize_project_file_prefix(prefix)
+        with self._session_scope(commit=False) as session:
+            stmt = select(ProjectFile).where(
+                ProjectFile.project_id == project_id,
+                ProjectFile.is_deleted == False,  # noqa: E712
+                or_(
+                    ProjectFile.prefix == normalized_prefix,
+                    ProjectFile.prefix.like(f"{normalized_prefix}/%"),
+                ),
+            )
+            files = list(session.execute(stmt).scalars().all())
+            for file in files:
+                session.expunge(file)
+            return files
 
     def _get_non_deleted_files_batch_by_cursor_sync(
         self, project_id: UUID, cursor: UUID | None = None, batch_size: int = 100

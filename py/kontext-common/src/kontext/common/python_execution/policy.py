@@ -230,8 +230,9 @@ _SANDBOX_ESCAPE_DUNDERS = frozenset(
 
 def _unlisted_module_message(module: str) -> str:
     return (
-        f"Module '{module}' is not in the whitelist. Install it from "
-        "Python Environment → Managed Packages if the analysis needs it."
+        f"Module '{module}' is not in the whitelist. Only import modules listed under "
+        "Supported libraries in your instructions; install others from Python Environment → "
+        "Managed Packages if the analysis needs it."
     )
 
 

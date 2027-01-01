@@ -14,6 +14,7 @@ Notebook bridges are constructed without ``query_parameters``, which disables
 from __future__ import annotations
 
 import base64
+import inspect
 import io
 import re
 from contextlib import suppress
@@ -23,6 +24,7 @@ from uuid import UUID
 from kontext.common.python_execution.runner import PythonRunnerHostBridge
 from kontext.common.query.engine import QueryEngineRequest, QueryEngineType
 from kontext.common.query.session_compatibility import parse_query_engine_type
+from kontext.common.query.sql_safety import reject_filesystem_sql
 from kontext.common.utils.enum_utils import enum_value
 from kontext.jobs.job_context import JobContext
 from kontext.schema import (
@@ -85,6 +87,7 @@ def normalize_read_only_sql(sql: str) -> str:
             f"containing `{match.group(0).lower()}`."
         )
 
+    reject_filesystem_sql(normalized)
     return normalized
 
 
@@ -266,6 +269,13 @@ class ManagedPythonBridge(PythonRunnerHostBridge):
         )
         if not materialized_id:
             raise RuntimeError("save_table could not materialize a durable data table.")
+
+        promote = getattr(file_service, "promote_workspace_data_table", None)
+        if inspect.iscoroutinefunction(promote):
+            materialized_id = await promote(
+                project_id=self._context.project_id or "",
+                file_id=materialized_id,
+            )
 
         self._saved_tables.append(
             {

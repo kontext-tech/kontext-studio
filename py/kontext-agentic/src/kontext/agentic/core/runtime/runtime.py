@@ -28,7 +28,6 @@ from ..context import (
     agent_context_scope,
 )
 from ..spec import AgentSpec, AgentTool
-from ..tool_result_sidecar import InMemoryToolResultSidecar
 from ..tools import (
     ToolResultParser,
     create_tool_registry_from_callables,
@@ -172,7 +171,6 @@ class AgentRuntime:
         tool_ctx = ToolExecutionContext(
             project_id=action_ctx.project_id,
             session_id=action_ctx.session_id,
-            tool_results=InMemoryToolResultSidecar(),
         )
         try:
             with agent_context_scope(action_ctx, tool_ctx):

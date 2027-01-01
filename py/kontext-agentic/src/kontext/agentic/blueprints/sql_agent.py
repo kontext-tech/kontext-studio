@@ -100,13 +100,16 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
             knowledge_grounding_line(),
             "Use the attached-data mapping first when the user refers to an attached file, and infer likely tables for business concepts through discovery before asking the user.",
             f"Use `sample_records` (e.g. `{default_sample_limit}` rows) to inspect rows and `execute_sql` for queries.",
-            "Reuse an existing `data_table_id` when it fits; persist executed SQL when downstream work needs a reusable result.",
+            "SQL results are reusable working tables in the session workspace; they do not appear in the session artifacts panel.",
+            "Use `show_data_table` to preview a result, and call `publish_data_table` only when the user should keep the table as a deliverable artifact.",
+            "Reuse an existing `data_table_id` when it fits.",
             reliability_line,
         ],
         hard_stops=[
             "Never invent rows, values, or aggregates; report only executed tool results.",
             "Never hand off raw SQL text as if it were executed data.",
             "Use catalog tools instead of `SHOW`, `DESCRIBE`, or `information_schema` when catalog discovery is available.",
+            "Do not query the host filesystem or engine internals (`glob`, `read_parquet`, `read_csv`, `current_setting`); use the catalog tools and project tables/views.",
             configured_connection_hard_stop_line(
                 invalid_scope_clause=(
                     "unless a tool explicitly reports that the configured scope is invalid or missing."

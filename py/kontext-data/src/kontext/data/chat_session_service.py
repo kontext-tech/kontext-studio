@@ -16,11 +16,12 @@ import logging
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import desc, select
+from sqlalchemy import desc, or_, select, update
 
 from kontext.common.catalog.connector_specs import get_catalog_connector_spec
 from kontext.common.utils.datetime_utils import normalize_datetime_utc, utc_now
 from kontext.common.utils.enum_utils import enum_value
+from kontext.common.utils.file_storage import build_session_workspace_prefix
 from kontext.common.utils.json_compat import model_validate_stored
 from kontext.schema import (
     ArtifactType,
@@ -45,6 +46,7 @@ from .models import (
     ChatSession,
     ChatSessionArtifact,
     ChatSessionAttachmentContext,
+    ProjectFile,
 )
 
 
@@ -463,6 +465,23 @@ class ChatSessionDataService(ProjectDataService):
             # Keeping them would resurrect history via the store-first read
             # path after the chat session is gone.
             delete_run_state_rows(session, str(chat_session_id))
+
+            # Session workspace cascade: working files live under the session's
+            # hidden workspace prefix; soft-delete them with the session.
+            workspace_prefix = build_session_workspace_prefix(chat_session_id)
+            if workspace_prefix:
+                session.execute(
+                    update(ProjectFile)
+                    .where(
+                        ProjectFile.project_id == chat_session.project_id,
+                        ProjectFile.is_deleted.is_(False),
+                        or_(
+                            ProjectFile.prefix == workspace_prefix,
+                            ProjectFile.prefix.like(f"{workspace_prefix}/%"),
+                        ),
+                    )
+                    .values(is_deleted=True, date_deleted=utc_now())
+                )
 
     def _get_filtered_sessions_sync(
         self,

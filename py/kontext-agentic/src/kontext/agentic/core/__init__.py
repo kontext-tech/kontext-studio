@@ -20,7 +20,6 @@ from .context import (
     ToolExecutionContext,
     agent_context_scope,
     get_session_state,
-    get_tool_sidecar,
 )
 from .metadata import AgentDescriptor, AgentKind
 from .shared_session_store import (
@@ -37,11 +36,6 @@ from .shared_session_store import (
 from .spec import (
     AgentSpec,
     normalize_agent_kind,
-)
-from .tool_result_sidecar import (
-    InMemoryToolResultSidecar,
-    ToolResultEntry,
-    ToolResultSidecar,
 )
 from .tool_schemas import render_tool_schema
 from .toolkits import (
@@ -61,22 +55,18 @@ __all__ = [
     "AgentDescriptor",
     "AgentKind",
     "AgentSpec",
-    "InMemoryToolResultSidecar",
     "RuntimeToolContext",
     "SharedArtifactDescriptor",
     "SharedSessionStore",
     "StreamOptions",
     "ToolCallable",
     "ToolExecutionContext",
-    "ToolResultEntry",
-    "ToolResultSidecar",
     "Toolkit",
     "agent_context_scope",
     "build_data_identity_key",
     "create_kontext_session_state",
     "get_session_state",
     "get_tool_call_client_policy",
-    "get_tool_sidecar",
     "link_artifact_to_session",
     "normalize_agent_kind",
     "render_tool_schema",

@@ -51,6 +51,7 @@ from kontext.common.query.duckdb_config import (
     get_duckdb_config,
 )
 from kontext.common.query.session_storage import get_session_database_path
+from kontext.common.query.sql_safety import reject_filesystem_sql
 from kontext.common.utils.path_policy import ensure_within_allowed_roots
 from kontext.data import CatalogDataService
 from kontext.engine.storage.duckdb_storage import DuckDBStorageManager
@@ -941,6 +942,7 @@ class DuckDBQueryEngine:
             raise ValueError("Session is not initialized")
 
         try:
+            reject_filesystem_sql(sql)
             self.logger.info(f"Executing query: {sql[:100]}...")
             if self.current_schema:
                 self.logger.debug(f"Using default schema: {self.current_schema}")
@@ -977,6 +979,7 @@ class DuckDBQueryEngine:
             raise ValueError("Session is not initialized")
 
         try:
+            reject_filesystem_sql(sql)
             async with self._get_execution_lock():
                 operators = await self._run_blocking(_explain_plan_operators, self.connection, sql)
         except Exception as e:
@@ -1052,6 +1055,8 @@ class DuckDBQueryEngine:
         """
         if not self.is_initialized or not self.connection:
             raise ValueError("Session is not initialized")
+
+        reject_filesystem_sql(sql)
 
         # Fetch one extra row to detect truncation without scanning everything.
         async with self._get_execution_lock():

@@ -56,3 +56,19 @@ def test_get_project_storage_path_rejects_absolute_sub_path(monkeypatch, tmp_pat
 
     with pytest.raises(PathAccessDeniedError):
         get_project_storage_path("project-123", "/etc/passwd")
+
+
+def test_session_workspace_prefix_helpers() -> None:
+    from kontext.common.utils.file_storage import (
+        build_session_workspace_prefix,
+        is_session_workspace_prefix,
+    )
+
+    session_id = "550e8400-e29b-41d4-a716-446655440002"
+
+    assert build_session_workspace_prefix(None) is None
+    assert build_session_workspace_prefix(session_id) == f".workspace/{session_id}"
+    assert is_session_workspace_prefix(f".workspace/{session_id}")
+    assert is_session_workspace_prefix(".workspace")
+    assert not is_session_workspace_prefix(".dts")
+    assert not is_session_workspace_prefix("reports")

@@ -168,7 +168,11 @@ async def test_sql_spec_instructions_require_durable_reruns_for_downstream_hando
         in instructions
     )
     assert "Use `sample_records`" in instructions
-    assert "persist executed SQL when downstream work needs a reusable result" in instructions
+    assert "SQL results are reusable working tables in the session workspace" in instructions
+    assert (
+        "call `publish_data_table` only when the user should keep the table as a deliverable artifact"
+        in instructions
+    )
     assert "Do not ask the user to manually run SQL, export CSV, or persist results" in instructions
     assert (
         "Ask a clarifying question only after discovery leaves genuine ambiguity." in instructions

@@ -36,6 +36,16 @@ from kontext.schema import (
 
 from ._core import NotebookCoreMixin
 
+
+def _coerce_notebook_metadata(metadata: object) -> NotebookDocumentMetadata | None:
+    """Accept a typed metadata model or the raw dict the tool runtime passes through."""
+    if metadata is None or isinstance(metadata, NotebookDocumentMetadata):
+        return metadata
+    if isinstance(metadata, dict):
+        return NotebookDocumentMetadata.model_validate(metadata)
+    raise ValueError("metadata must be a notebook metadata object")
+
+
 # Block type -> data model. `edit_block` is intentionally generic at the tool
 # boundary; validating against the existing block's type keeps an ambiguous
 # payload (for example, a code object for an SQL block) from corrupting it.
@@ -160,10 +170,11 @@ class NotebookCrudMixin(NotebookCoreMixin):
             # Create a new notebook using the editor
             editor = NotebookEditor(logger=self.logger)
             notebook = editor.create_notebook(title)
+            metadata_model = _coerce_notebook_metadata(metadata)
 
             # Update metadata if provided
-            if metadata:
-                editor.update_metadata(**metadata.model_dump(exclude_none=True))
+            if metadata_model is not None:
+                editor.update_metadata(**metadata_model.model_dump(exclude_none=True))
 
             # Try to create the notebook as a resource with original title
             try:
@@ -207,8 +218,8 @@ class NotebookCrudMixin(NotebookCoreMixin):
                 notebook = editor.create_notebook(unique_title)
 
                 # Update metadata if provided
-                if metadata:
-                    editor.update_metadata(**metadata.model_dump(exclude_none=True))
+                if metadata_model is not None:
+                    editor.update_metadata(**metadata_model.model_dump(exclude_none=True))
 
                 # Create the notebook as a resource with unique title
                 response = await self.file_service.create_notebook(
@@ -277,7 +288,10 @@ class NotebookCrudMixin(NotebookCoreMixin):
 
                 # Apply updates to title and/or metadata
                 updated_title = title if title is not None else current_notebook.title
-                updated_metadata = metadata if metadata is not None else current_notebook.metadata
+                metadata_model = _coerce_notebook_metadata(metadata)
+                updated_metadata = (
+                    metadata_model if metadata_model is not None else current_notebook.metadata
+                )
 
                 # Create updated notebook with only title/metadata changes
                 updated_notebook = current_notebook.model_copy()

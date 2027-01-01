@@ -16,6 +16,7 @@ from kontext.common.constants import QueryConstants
 from kontext.common.utils.file_storage import (
     DATATABLE_PROJECT_FILE_PREFIX,
     RESULT_STORE_PROJECT_FILE_PREFIX,
+    build_session_workspace_prefix,
 )
 from kontext.schema import (
     ArtifactProvenance,
@@ -153,7 +154,7 @@ class FileResultMaterializationMixin(FileUploadsMixin):
     ) -> str | None:
         """Materialize an in-memory ``InlineData`` through the same path.
 
-        Used by the AI toolkit when it promotes a transient result. Routing
+        Used by the AI toolkit when storing a working result table. Routing
         both writers here is what prevents provenance/envelope drift between
         the server and worker processes.
         """
@@ -233,6 +234,7 @@ class FileResultMaterializationMixin(FileUploadsMixin):
             project_id=project_id,
             descriptor=descriptor,
             file_name=self._descriptor_file_name(descriptor_title),
+            prefix=build_session_workspace_prefix(chat_session_id) or DATATABLE_PROJECT_FILE_PREFIX,
             provenance=provenance,
         )
 
@@ -343,6 +345,7 @@ class FileResultMaterializationMixin(FileUploadsMixin):
             project_id=project_id,
             descriptor=descriptor,
             file_name=self._descriptor_file_name(descriptor_title),
+            prefix=build_session_workspace_prefix(chat_session_id) or DATATABLE_PROJECT_FILE_PREFIX,
             provenance=provenance,
         )
 
@@ -352,6 +355,7 @@ class FileResultMaterializationMixin(FileUploadsMixin):
         project_id: UUID | str,
         descriptor: InlineData,
         file_name: str,
+        prefix: str = DATATABLE_PROJECT_FILE_PREFIX,
         provenance: ArtifactProvenance | None = None,
     ) -> str:
         # Distinct results may share a title; de-duplicate the leaf name so a
@@ -359,7 +363,7 @@ class FileResultMaterializationMixin(FileUploadsMixin):
         if await self._data_service.file_exists_async(
             UUID(str(project_id)),
             file_name,
-            DATATABLE_PROJECT_FILE_PREFIX,
+            prefix,
         ):
             name_part, ext = os.path.splitext(file_name)
             file_name = f"{name_part}-{str(uuid4())[:8]}{ext}"
@@ -369,8 +373,9 @@ class FileResultMaterializationMixin(FileUploadsMixin):
             project_id=UUID(str(project_id)),
             upload_file=InMemoryUploadFile(file_name, content),
             name=file_name,
-            prefix=DATATABLE_PROJECT_FILE_PREFIX,
+            prefix=prefix,
             provenance=provenance,
+            allow_reserved_prefix=True,
         )
         return str(result.id)
 
@@ -410,10 +415,11 @@ class FileResultMaterializationMixin(FileUploadsMixin):
             file_name = f"{file_name}.dt"
 
         base_name = file_name
+        prefix = build_session_workspace_prefix(chat_session_id) or DATATABLE_PROJECT_FILE_PREFIX
         if await self._data_service.file_exists_async(
             UUID(str(project_id)),
             file_name,
-            DATATABLE_PROJECT_FILE_PREFIX,
+            prefix,
         ):
             name_part, ext = os.path.splitext(base_name)
             short_id = str(uuid4())[:8]
@@ -424,8 +430,9 @@ class FileResultMaterializationMixin(FileUploadsMixin):
             project_id=UUID(str(project_id)),
             upload_file=InMemoryUploadFile(file_name, content),
             name=file_name,
-            prefix=DATATABLE_PROJECT_FILE_PREFIX,
+            prefix=prefix,
             provenance=provenance,
+            allow_reserved_prefix=True,
         )
         return FileUploadResponse(file=file_to_model(result))
 

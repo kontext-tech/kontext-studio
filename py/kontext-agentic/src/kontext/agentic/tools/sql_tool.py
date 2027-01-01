@@ -6,7 +6,8 @@ from io import StringIO
 from typing import Any
 
 from kontext.agentic.core import RuntimeToolContext, SharedSessionStore, get_session_state
-from kontext.agentic.core.tools import reads_artifact, tool_meta
+from kontext.agentic.core.tools import creates_artifact, reads_artifact, tool_meta
+from kontext.common.artifacts.provenance import provenance_from_document_metadata
 from kontext.common.artifacts.sequencing import MonotonicActionSequencer
 from kontext.common.constants import QueryConstants
 from kontext.common.jobs.trigger_actor import agent_actor, chat_session_actor
@@ -92,6 +93,7 @@ class SqlTools(KontextToolkit):
             self.validate_sql,
             self.validate_sql_batch,
             self.show_data_table,
+            self.publish_data_table,
             self.query_result_slice,
             self.sample_records,
             self.sample_records_batch,
@@ -121,20 +123,18 @@ class SqlTools(KontextToolkit):
         self,
         sql: str,
         title: str | None = None,
-        store_result_threshold_rows: int | None = QueryConstants.EXECUTION_PERSIST_THRESHOLD,
         run_context: RuntimeToolContext | None = None,
     ) -> str:
-        """Execute SQL query to inspect data.
+        """Execute read-only SQL query to inspect data.
 
-        Materialization is policy-driven: a result larger than
-        ``store_result_threshold_rows`` is persisted automatically and returned
-        as a durable ``data_table_id``. Smaller results stream back inline; a durable
-        handle is created lazily if a downstream tool needs one, so the model no
-        longer has to decide whether to reuse a result.
+        Results are stored as reusable working tables in the chat session's
+        workspace and do not appear as session artifacts. Downstream tools can
+        consume the returned ``data_table_id``; charts and notebooks reference it
+        directly. Use ``publish_data_table`` when the result should appear in the
+        session's artifacts panel.
 
         :param sql: SQL query string.
         :param title: Result title.
-        :param store_result_threshold_rows: Auto-persist result if rows exceed this limit.
         :param run_context: runtime context.
         """
         try:
@@ -168,7 +168,7 @@ class SqlTools(KontextToolkit):
                     catalog_connection_id=catalog_connection_id,
                     default_namespace=default_namespace,
                     default_entity_id=default_entity_id,
-                    store_result_threshold_rows=store_result_threshold_rows,
+                    store_result_threshold_rows=QueryConstants.EXECUTION_PERSIST_THRESHOLD,
                     triggered_by=triggered_by,
                     chat_session_id=self.chat_session_id,
                     parent_run_id=parent_run_id,
@@ -205,46 +205,24 @@ class SqlTools(KontextToolkit):
             result = response.result
             data_table_id = response.data_id
 
-            # Extract and convert data
-            data_table = None
             dt_columns: list[DataColumn] = []
+            data_table = None
+            if result.columns:
+                dt_columns = [DataColumn(name=col.name, type=col.type) for col in result.columns]
+            if result.rows:
+                data_table = DataTable(
+                    columns=dt_columns, rows=result.rows, row_count=len(result.rows)
+                )
 
-            if result:
-                # Extract structured columns
-                if result.columns:
-                    dt_columns = [
-                        DataColumn(name=col.name, type=col.type) for col in result.columns
-                    ]
-
-                # Populate data if rows exist
-                if result.rows:
-                    # Create DataTable for new InlineData field
-                    data_table = DataTable(
-                        columns=dt_columns, rows=result.rows, row_count=len(result.rows)
-                    )
-
-            row_count = int(result.row_count or 0) if result else 0
-            # Use total execution time from the response, not individual result
+            row_count = int(result.row_count or len(result.rows or []))
             execution_time_ms = int(response.total_execution_time_ms or 0)
-
             self.logger.info(
                 f"Query executed successfully: {row_count} rows, {execution_time_ms}ms"
             )
 
-            # Handoff Protocol:
-            # 1. Always return a reusable data_ref when rows are available.
-            #    Backend-persisted results are preferred.
-            # 2. If the backend only returned a preview, promote it once and
-            #    reuse the same identity-scoped artifact on later turns.
-            # 3. Always provide a compact preview when rows are available.
-
             data_ref = None
             preview_ds = None
-            actions = []
-            action_sequencer = MonotonicActionSequencer()
-            identity_key = (
-                self.build_data_identity_key(sql) if data_table and row_count > 0 else None
-            )
+            identity_key = self.build_data_identity_key(sql) if row_count > 0 else None
             provenance = ArtifactProvenance(
                 origin=ArtifactOrigin.SQLQUERY,
                 created_by=agent_actor("sql_tool"),
@@ -252,121 +230,50 @@ class SqlTools(KontextToolkit):
                 chat_session_id=str(self.chat_session_id) if self.chat_session_id else None,
             )
 
-            # Generate preview if we have data (limit rows for context window)
             if data_table and data_table.rows:
-                preview_rows = data_table.rows[
-                    : QueryConstants.PREVIEW_ROW_LIMIT
-                ]  # Limit records for model preview
                 preview_dt = DataTable(
-                    columns=data_table.columns, rows=preview_rows, row_count=row_count
+                    columns=data_table.columns,
+                    rows=data_table.rows[: QueryConstants.PREVIEW_ROW_LIMIT],
+                    row_count=row_count,
                 )
                 preview_ds = InlineData(title=title or "Preview", table=preview_dt)
 
-            if data_table_id:
-                # Real persistent file
-                data_ref = DataRef(data_id=data_table_id, code=sql, language=CodeLanguage.SQL)
-                # Link artifact to session if available
-                await self.link_artifact_to_session(
-                    artifact_id=data_table_id,
+            effective_id: str | None = data_table_id
+            if effective_id is None and data_table and row_count > 0:
+                existing_descriptor = (
+                    self.find_data_artifact_by_identity(identity_key, run_context=run_context)
+                    if identity_key
+                    else None
+                )
+                if existing_descriptor is not None:
+                    effective_id = existing_descriptor.artifact_id
+                else:
+                    effective_id = await self._store_working_table(
+                        data_table=data_table,
+                        title=title or "Query Result",
+                        sql=sql,
+                        session_id=effective_session_id,
+                        provenance=provenance,
+                    )
+
+            if effective_id:
+                self.upsert_artifact_descriptor(
+                    artifact_id=effective_id,
                     artifact_type=ArtifactType.DATATABLE,
-                    title=title or f"SQL Result ({data_table_id[:8]})",
-                    meta={"sql": sql},
-                    run_context=run_context,
-                    register_shared_descriptor=True,
+                    title=title or "Query Result",
                     sql=sql,
                     identity_key=identity_key,
                     row_count=row_count,
                     column_names=[column.name for column in dt_columns],
-                    provenance=provenance,
+                    run_context=run_context,
                 )
-
-                # Add open action for the frontend
-                actions.append(
-                    ArtifactAction(
-                        root=DataTableOpenAction(
-                            sequence=action_sequencer.next(),
-                            payload=DataTableOpenActionPayload(
-                                data_id=data_table_id, title=title or "Data Table"
-                            ),
-                        )
-                    )
-                )
-            elif data_table and row_count > 0:
-                existing_descriptor = (
-                    self.find_data_artifact_by_identity(
-                        identity_key,
-                        run_context=run_context,
-                    )
-                    if identity_key
-                    else None
-                )
-
-                if existing_descriptor is not None:
-                    effective_id = existing_descriptor.artifact_id
-                    await self.link_artifact_to_session(
-                        artifact_id=effective_id,
-                        artifact_type=ArtifactType.DATATABLE,
-                        title=title
-                        or existing_descriptor.title
-                        or f"SQL Result ({effective_id[:8]})",
-                        meta={"sql": sql},
-                        run_context=run_context,
-                        register_shared_descriptor=True,
-                        sql=sql,
-                        identity_key=identity_key,
-                        row_count=row_count,
-                        column_names=[column.name for column in dt_columns],
-                        provenance=provenance,
-                    )
-                else:
-                    ds_obj = InlineData(
-                        title=title or f"Transient result {sql[:30]}...",
-                        table=data_table,
-                    )
-                    temp_id = self.register_transient_artifact(
-                        payload=ds_obj,
-                        artifact_type=ArtifactType.DATATABLE,
-                        title=ds_obj.title,
-                        metadata={
-                            "column_names": [column.name for column in dt_columns],
-                            "identity_key": identity_key,
-                            "row_count": row_count,
-                            "sql": sql,
-                        },
-                    )
-                    effective_id = await self.ensure_persistent_artifact(
-                        artifact_id=temp_id,
-                        artifact_type=ArtifactType.DATATABLE,
-                        payload=ds_obj,
-                        run_context=run_context,
-                        promote_artifact=self._promote_inline_data_file,
-                        title=ds_obj.title,
-                        meta={"sql": sql},
-                        register_shared_descriptor=True,
-                        sql=sql,
-                        identity_key=identity_key,
-                        row_count=row_count,
-                        column_names=[column.name for column in dt_columns],
-                        provenance=provenance,
-                    )
-
                 data_ref = DataRef(data_id=effective_id, code=sql, language=CodeLanguage.SQL)
-                actions.append(
-                    ArtifactAction(
-                        root=DataTableOpenAction(
-                            sequence=action_sequencer.next(),
-                            payload=DataTableOpenActionPayload(
-                                data_id=effective_id, title=title or "Data Table"
-                            ),
-                        )
-                    )
-                )
 
             message_parts = [
                 f"Query executed successfully in {execution_time_ms}ms returning {row_count} rows."
             ]
             if data_ref:
-                message_parts.append("Durable `data_table_id` is available for downstream reuse.")
+                message_parts.append("`data_table_id` is available for downstream reuse.")
 
             result_obj = SqlExecutionResult(
                 success=True,
@@ -374,7 +281,6 @@ class SqlTools(KontextToolkit):
                 execution_time_ms=execution_time_ms,
                 data_ref=data_ref,
                 preview=preview_ds,
-                actions=actions if actions else None,
                 provenance=provenance,
             )
 
@@ -391,12 +297,36 @@ class SqlTools(KontextToolkit):
                 execution_time_ms=0,
             )
 
+    async def _store_working_table(
+        self,
+        *,
+        data_table: DataTable,
+        title: str,
+        sql: str,
+        session_id: str | None,
+        provenance: ArtifactProvenance,
+    ) -> str:
+        file_service = self.get_file_service()
+        if file_service is None:
+            raise ValueError("File service is not available to store query results.")
+        file_id = await file_service.materialize_inline_data(
+            project_id=self.project_id,
+            inline_data=InlineData(title=title, table=data_table),
+            name=title,
+            session_id=session_id,
+            chat_session_id=self.chat_session_id,
+            sql=sql,
+            provenance=provenance,
+        )
+        if not file_id:
+            raise ValueError("Query result could not be stored in the session workspace.")
+        return file_id
+
     @tool_meta(SqlExecutionBatchResult, display_name="Query Data (Batch)", emit_tool_call=True)
     async def execute_sql_batch(
         self,
         statements: list[str],
         title: str | None = None,
-        store_result_threshold_rows: int | None = QueryConstants.EXECUTION_PERSIST_THRESHOLD,
         run_context: RuntimeToolContext | None = None,
     ) -> str:
         """Execute several read-only SQL statements in one call.
@@ -404,11 +334,11 @@ class SqlTools(KontextToolkit):
         Prefer this over repeated ``execute_sql`` calls when you already know the
         set of exploratory queries to run. Statements execute in order and each
         result keeps its own ``data_ref``/``preview``, so downstream tools can
-        still reuse any returned ``data_table_id``.
+        still reuse any returned ``data_table_id``. Results are working tables
+        in the session workspace and do not appear as session artifacts.
 
         :param statements: Read-only SQL statements to execute in order.
         :param title: Optional title prefix applied to each result.
-        :param store_result_threshold_rows: Auto-persist a result if rows exceed this limit.
         :param run_context: runtime context.
         """
         input_error = self._batch_input_error(statements, action="execute")
@@ -420,7 +350,6 @@ class SqlTools(KontextToolkit):
             raw = await self.execute_sql(
                 sql=statement,
                 title=f"{title} ({index + 1})" if title else None,
-                store_result_threshold_rows=store_result_threshold_rows,
                 run_context=run_context,
             )
             results.append(self._parse_result_model(raw, SqlExecutionResult))
@@ -567,152 +496,31 @@ class SqlTools(KontextToolkit):
     async def show_data_table(
         self, data_table_id: str, run_context: RuntimeToolContext | None = None
     ) -> str:
-        """Show a data table (transient or persistent) by ID to the user.
-        If data is not persisted, the full table will be included in the result;
-        otherwise, it includes preview records and UI actions to open the artifact tab.
+        """Preview a data table without publishing it as a session artifact.
+
+        Returns up to 50 rows and the reusable ``data_table_id``. Use
+        ``publish_data_table`` when the table should be linked to the session's
+        artifacts panel.
 
         :param data_table_id: ID of the data table to show.
         :param run_context: runtime context.
         """
         try:
             self.logger.info(f"Showing data table for project {self.project_id}: {data_table_id}")
-            durable_id = (
-                self.resolve_shared_artifact_id(data_table_id, run_context=run_context)
-                or data_table_id
+            effective_id, ds_obj = await self._load_data_table(data_table_id, run_context)
+            preview_ds = self._preview_inline_data(
+                ds_obj, QueryConstants.DOCUMENT_EMBEDDING_THRESHOLD
             )
-
-            # 1. Resolve logical data table (might be transient or persistent)
-            ds_obj = self.get_transient_data(data_table_id)
-            is_transient = ds_obj is not None
-
-            if not ds_obj:
-                # Try to load from file service if not transient
-                file_service = self.get_file_service()
-                if file_service:
-                    try:
-                        content = await file_service.get_file_content(self.project_id, durable_id)
-                        ds_obj = InlineData.model_validate_json(content)
-                    except Exception as e:
-                        self.logger.debug(
-                            f"Could not load data table {durable_id} from file service: {e}"
-                        )
-
-            if not ds_obj:
-                raise ValueError(f"Data table with ID '{data_table_id}' not found.")
-
-            # 2. Check size and determine if we should return full data or preview + action
-            row_count = 0
-            if ds_obj.table:
-                # row_count might be missing in some cases if it was just created
-                row_count = ds_obj.table.row_count
-                if row_count is None:
-                    row_count = len(ds_obj.table.rows) if ds_obj.table.rows else 0
-
-            # Use threshold for embedding vs promotion
-            embedding_threshold = QueryConstants.DOCUMENT_EMBEDDING_THRESHOLD
-
-            preview_ds = None
-            actions = None
-            message = ds_obj.title or "Data table details"
-            effective_id = durable_id
-            action_sequencer = MonotonicActionSequencer()
-
-            # Handoff Strategy:
-            # 1. If already persisted: Return ID and preview records in actions immediately.
-            # 2. If transient:
-            #    - <= threshold: Embed full data in result.
-            #    - > threshold: Promote to file and return ID/action.
-            if not is_transient:
-                # Case: Already persistent -> ensure the session link exists and
-                # return an open action. This is a display operation, so it must
-                # not overwrite the descriptive title/provenance recorded when
-                # the table was created by ``execute_sql``.
-                self.logger.info(f"Data table {effective_id} is already persisted.")
-                await self.link_artifact_to_session(
-                    artifact_id=effective_id,
-                    artifact_type=ArtifactType.DATATABLE,
-                    title=None,
-                    meta=None,
-                    run_context=run_context,
-                    register_shared_descriptor=False,
-                )
-
-                # Create limited preview for persisted data
-                if ds_obj.table:
-                    preview_dt = DataTable(
-                        columns=ds_obj.table.columns,
-                        rows=ds_obj.table.rows[: QueryConstants.PREVIEW_ROW_LIMIT]
-                        if ds_obj.table.rows
-                        else [],
-                        row_count=row_count,
-                    )
-                    preview_ds = InlineData(title=ds_obj.title, table=preview_dt)
-
-                # Add Open Action
-                actions = [
-                    ArtifactAction(
-                        root=DataTableOpenAction(
-                            sequence=action_sequencer.next(),
-                            payload=DataTableOpenActionPayload(
-                                data_id=effective_id, title=ds_obj.title or "Data Table"
-                            ),
-                        )
-                    )
-                ]
-                message = (
-                    f"Data table (ID: {effective_id}) is available. Returning preview and UI link."
-                )
-            else:
-                # Case: Transient
-                if row_count <= embedding_threshold:
-                    # Small enough to return fully embedded
-                    self.logger.info(
-                        f"Data table {data_table_id} is transient and small ({row_count} rows), embedding fully."
-                    )
-                    preview_ds = ds_obj
-                else:
-                    # Too large: Promote to file and return ID/action
-                    self.logger.info(
-                        f"Transient data table {data_table_id} exceeds threshold ({row_count} > {embedding_threshold}), promoting..."
-                    )
-                    effective_id = await self.resolve_data_table_id(
-                        data_table_id, run_context=run_context
-                    )
-
-                    # Create limited preview for newly promoted data
-                    if ds_obj.table:
-                        preview_dt = DataTable(
-                            columns=ds_obj.table.columns,
-                            rows=ds_obj.table.rows[: QueryConstants.PREVIEW_ROW_LIMIT]
-                            if ds_obj.table.rows
-                            else [],
-                            row_count=row_count,
-                        )
-                        preview_ds = InlineData(title=ds_obj.title, table=preview_dt)
-
-                    # Add Open Action
-                    actions = [
-                        ArtifactAction(
-                            root=DataTableOpenAction(
-                                sequence=action_sequencer.next(),
-                                payload=DataTableOpenActionPayload(
-                                    data_id=effective_id, title=ds_obj.title or "Data Table"
-                                ),
-                            )
-                        )
-                    ]
-                    message = f"Data table promoted to file (ID: {effective_id}). Returning preview and UI link."
-
-            data_ref = DataRef(data_id=effective_id)
             result_obj = SqlExecutionResult(
                 success=True,
-                message=message,
+                message=(
+                    f"Data table (ID: {effective_id}) preview. "
+                    "Use `publish_data_table` to add it to the session artifacts."
+                ),
                 execution_time_ms=0,
-                data_ref=data_ref,
+                data_ref=DataRef(data_id=effective_id),
                 preview=preview_ds,
-                actions=actions,
             )
-
             return self._wrap_result(result_obj)
 
         except Exception as e:
@@ -727,6 +535,129 @@ class SqlTools(KontextToolkit):
                 execution_time_ms=0,
             )
 
+    @creates_artifact(
+        SqlExecutionResult,
+        artifact_type=ArtifactType.DATATABLE,
+        display_name="Publish Data Table",
+        emit_tool_call=True,
+    )
+    @validate_guids("data_table_id")
+    async def publish_data_table(
+        self,
+        data_table_id: str,
+        title: str | None = None,
+        run_context: RuntimeToolContext | None = None,
+    ) -> str:
+        """Publish a data table as a session artifact shown to the user.
+
+        Only call this when the table is a deliverable the user should keep;
+        charts and notebooks are published automatically when created.
+
+        :param data_table_id: ID of the data table to publish.
+        :param title: Optional display title; defaults to the table's title.
+        :param run_context: runtime context.
+        """
+        try:
+            self.logger.info(
+                f"Publishing data table for project {self.project_id}: {data_table_id}"
+            )
+            effective_id, ds_obj = await self._load_data_table(data_table_id, run_context)
+            effective_id = await self.promote_data_table_to_project(effective_id, run_context)
+            descriptor = self.get_artifact_descriptor(effective_id, run_context)
+            publish_title = (
+                title or ds_obj.title or (descriptor.title if descriptor else None) or "Data Table"
+            )
+            metadata = ds_obj.metadata
+            sql = (
+                descriptor.sql
+                if descriptor and descriptor.sql
+                else (metadata.sql if metadata is not None else None)
+            )
+            identity_key = (
+                descriptor.identity_key
+                if descriptor and descriptor.identity_key
+                else (metadata.identity_key if metadata is not None else None)
+            )
+            row_count = 0
+            columns: list[str] = []
+            if ds_obj.table:
+                row_count = ds_obj.table.row_count or len(ds_obj.table.rows or [])
+                columns = [column.name for column in (ds_obj.table.columns or [])]
+            await self.link_artifact_to_session(
+                artifact_id=effective_id,
+                artifact_type=ArtifactType.DATATABLE,
+                title=publish_title,
+                meta={"sql": sql} if sql else None,
+                run_context=run_context,
+                register_shared_descriptor=True,
+                sql=sql,
+                identity_key=identity_key,
+                row_count=row_count,
+                column_names=columns,
+                provenance=provenance_from_document_metadata(metadata),
+            )
+            action_sequencer = MonotonicActionSequencer()
+            actions = [
+                ArtifactAction(
+                    root=DataTableOpenAction(
+                        sequence=action_sequencer.next(),
+                        payload=DataTableOpenActionPayload(
+                            data_id=effective_id, title=publish_title
+                        ),
+                    )
+                )
+            ]
+            result_obj = SqlExecutionResult(
+                success=True,
+                message=f"Data table (ID: {effective_id}) published as a session artifact.",
+                execution_time_ms=0,
+                data_ref=DataRef(data_id=effective_id),
+                preview=self._preview_inline_data(ds_obj, QueryConstants.PREVIEW_ROW_LIMIT),
+                actions=actions,
+            )
+            return self._wrap_result(result_obj)
+
+        except Exception as e:
+            self.logger.error(
+                f"Failed to publish data table {data_table_id} for project {self.project_id}: {e}"
+            )
+            return self._create_result(
+                success=False,
+                result_class=SqlExecutionResult,
+                message=f"Failed to publish data table: {e!s}",
+                error=str(e),
+                execution_time_ms=0,
+            )
+
+    async def _load_data_table(
+        self, data_table_id: str, run_context: RuntimeToolContext | None
+    ) -> tuple[str, InlineData]:
+        effective_id = (
+            self.resolve_shared_artifact_id(data_table_id, run_context=run_context) or data_table_id
+        )
+        file_service = self.get_file_service()
+        if file_service is None:
+            raise ValueError("File service is not available for data table retrieval.")
+        content = await file_service.get_file_content(self.project_id, effective_id)
+        return effective_id, InlineData.model_validate_json(content)
+
+    @staticmethod
+    def _preview_inline_data(inline_data: InlineData, row_limit: int) -> InlineData:
+        if not inline_data.table:
+            return inline_data
+        rows = inline_data.table.rows or []
+        row_count = inline_data.table.row_count
+        if row_count is None:
+            row_count = len(rows)
+        return InlineData(
+            title=inline_data.title,
+            table=DataTable(
+                columns=inline_data.table.columns,
+                rows=rows[:row_limit],
+                row_count=row_count,
+            ),
+        )
+
     @tool_meta(SqlExecutionResult, display_name="Read Result Slice", emit_tool_call=True)
     @validate_guids("data_table_id")
     async def query_result_slice(
@@ -736,14 +667,12 @@ class SqlTools(KontextToolkit):
         limit: int = 50,
         run_context: RuntimeToolContext | None = None,
     ) -> str:
-        """Read a window of rows from a previously materialized data table.
+        """Read a window of rows from an earlier ``execute_sql`` result.
 
         Prefer this over re-running a query when you only need to inspect more
-        rows of a result you already produced. Large results keep their full
-        rows in a columnar row store; small results are embedded in full in the
-        descriptor. Either way this returns only the requested window.
+        rows of a result you already produced.
 
-        :param data_table_id: Durable data table ID from an earlier ``execute_sql``.
+        :param data_table_id: Data table ID from an earlier ``execute_sql``.
         :param offset: Zero-based row offset to start from.
         :param limit: Maximum number of rows to return.
         :param run_context: runtime context.
@@ -754,7 +683,6 @@ class SqlTools(KontextToolkit):
                 self.resolve_shared_artifact_id(data_table_id, run_context=run_context)
                 or data_table_id
             )
-
             file_service = self.get_file_service()
             if not file_service:
                 raise ValueError("File service is not available for result retrieval.")

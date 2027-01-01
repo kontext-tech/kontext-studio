@@ -22,6 +22,7 @@ from kontext.common.utils.file_storage import (
     build_project_file_path,
     get_project_storage_path,
     get_project_vector_db_path,
+    is_session_workspace_prefix,
     is_system_managed_project_file_prefix,
     normalize_project_file_prefix,
 )
@@ -160,6 +161,8 @@ class FileNavigationService:
         folder_timestamps: dict[str, datetime] = {}
         direct_files: list[ProjectFile] = []
         for project_file in project_files:
+            if normalized_prefix == "" and is_session_workspace_prefix(project_file.prefix):
+                continue
             if not self._matches_file_filters(
                 project_file,
                 owner_id=owner_id,

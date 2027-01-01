@@ -81,7 +81,7 @@ async def build_python_spec(
         workflow.extend(
             [
                 f"Use SQL tools for grounded retrieval; keep exploratory queries small (e.g. `{default_sample_limit}` rows).",
-                "Persist executed SQL when downstream work needs a reusable `data_table_id`.",
+                "SQL results are reusable working tables; reference their `data_table_id` when the result feeds your analysis.",
             ]
         )
     else:

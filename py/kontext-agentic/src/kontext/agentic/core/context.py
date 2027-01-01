@@ -5,10 +5,8 @@ from __future__ import annotations
 import logging
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
-
-from .tool_result_sidecar import InMemoryToolResultSidecar, ToolResultSidecar
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
@@ -22,18 +20,10 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class ToolExecutionContext:
-    """Context for tool execution state within a streaming turn.
-
-    ``tool_results`` holds typed payloads keyed by explicit result identity
-    (transient/durable artifact ids), shared across tool calls of the same
-    session, typed by the :class:`ToolResultSidecar` port. The runtime owns
-    the concrete store and injects it at scope creation; the in-memory default
-    exists for scope helpers and tests.
-    """
+    """Context for tool execution state within a streaming turn."""
 
     project_id: str
     session_id: str | None = None
-    tool_results: ToolResultSidecar = field(default_factory=InMemoryToolResultSidecar)
 
 
 @dataclass
@@ -99,8 +89,8 @@ class RuntimeToolContext(Protocol):
 
 
 # Loop-local contextvars installed for the duration of one streaming turn by
-# `agent_context_scope`; tools resolve the current execution context and sidecar
-# through them (awaited tool calls inherit the context).
+# `agent_context_scope`; tools resolve the current execution context through
+# them (awaited tool calls inherit the context).
 _agent_context_var: ContextVar[AgentContext | None] = ContextVar("agent_context", default=None)
 _tool_context_var: ContextVar[ToolExecutionContext | None] = ContextVar(
     "tool_context", default=None
@@ -111,12 +101,6 @@ def get_tool_context(session_id: str | None = None) -> ToolExecutionContext | No
     """Get the current tool execution context."""
     _ = session_id
     return _tool_context_var.get()
-
-
-def get_tool_sidecar(session_id: str | None = None) -> ToolResultSidecar | None:
-    """Get the current turn's tool-result sidecar, if a tool context exists."""
-    ctx = get_tool_context(session_id)
-    return ctx.tool_results if ctx is not None else None
 
 
 @contextmanager

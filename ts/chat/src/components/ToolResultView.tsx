@@ -57,8 +57,17 @@ const ArtifactChips: React.FC<ArtifactChipsProps> = ({
       }
       return map;
    }, [artifacts]);
+   // Only session artifacts get chips; hidden working tables stay out of the
+   // artifact surface (their preview is still rendered in the tool result).
+   const visibleLinks = useMemo(
+      () =>
+         artifacts
+            ? links.filter((link) => artifactById.has(link.artifactId))
+            : links,
+      [links, artifacts, artifactById]
+   );
 
-   if (links.length === 0) {
+   if (visibleLinks.length === 0) {
       return null;
    }
 
@@ -70,7 +79,7 @@ const ArtifactChips: React.FC<ArtifactChipsProps> = ({
             gap: token.marginXXS
          }}
       >
-         {links.map((link) => {
+         {visibleLinks.map((link) => {
             const artifact = artifactById.get(link.artifactId);
             const type = (artifact?.artifactType ??
                link.artifactType) as ArtifactType;

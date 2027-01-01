@@ -202,3 +202,30 @@ def test_file_to_model_preserves_identity() -> None:
     model = file_to_model(project_file)
     assert model.name == "root.csv"
     assert model.id == str(project_file.id)
+
+
+@pytest.mark.asyncio
+async def test_prefix_navigation_hides_session_workspace_files() -> None:
+    project_id = uuid4()
+    files = [
+        _file("root.csv", "", project_id),
+        _file(
+            "working.dt",
+            ".workspace/550e8400-e29b-41d4-a716-446655440002",
+            project_id,
+        ),
+    ]
+    service = FileNavigationService(project_id, _FakeFileDataService(files))
+
+    result = await service.list_prefix_navigation(
+        project_id=project_id,
+        prefix="",
+        page_index=1,
+        page_size=20,
+        owner_id=None,
+        file_types=None,
+        filter_string=None,
+        include_system_prefixes=False,
+    )
+
+    assert [item.name for item in result.items] == ["root.csv"]
