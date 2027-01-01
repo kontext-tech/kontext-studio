@@ -408,6 +408,33 @@ class NotebookTools(
             validate=missing_code,
         )
 
+    @staticmethod
+    def _parse_list_style(style: str) -> tuple[ListStyle | None, str | None]:
+        style_value = (style or "").lower()
+        if style_value not in ("unordered", "ordered", "checklist"):
+            return (
+                None,
+                f"Invalid list style: {style}. Must be 'unordered', 'ordered', or 'checklist'",
+            )
+        return ListStyle(style_value), None
+
+    @staticmethod
+    def _build_list_block_data(items: list[str], list_style: ListStyle) -> ListBlockData:
+        return ListBlockData(
+            style=list_style,
+            items=[
+                ListItem(
+                    content=item,
+                    meta=ListItemMeta(checked=False)
+                    if list_style == ListStyle.CHECKLIST
+                    else ListItemMeta(),
+                    items=[],
+                )
+                for item in items
+            ],
+            meta=ListBlockMeta(),
+        )
+
     @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
     @validate_guids("notebook_id")
     async def add_list(
@@ -424,63 +451,33 @@ class NotebookTools(
         :param style: unordered/ordered/checklist.
         :param position: Insert position (0-based index).
         """
-        # Validate style
-        list_style_val = (style or "").lower()
-        if list_style_val not in ("unordered", "ordered", "checklist"):
+        list_style, style_error = self._parse_list_style(style)
+        if style_error is not None:
             return self._create_result(
                 success=False,
                 result_class=NotebookBlockResult,
                 notebook_id=notebook_id,
                 block_id=None,
                 block=None,
-                error=f"Invalid list style: {style}. Must be 'unordered', 'ordered', or 'checklist'",
+                error=style_error,
                 message=f"Error adding list to notebook {notebook_id}",
             )
-        list_style = ListStyle(list_style_val)
+        assert list_style is not None
 
-        async def create_and_add_block():
-            # Convert items to the expected format using ListItem
-            list_items = [
-                ListItem(
-                    content=item,
-                    meta=ListItemMeta(checked=False)
-                    if list_style == ListStyle.CHECKLIST
-                    else ListItemMeta(),
-                    items=[],
-                )
-                for item in items
-            ]
-            list_block_data = ListBlockData(
-                style=list_style, items=list_items, meta=ListBlockMeta()
+        def make_block():
+            list_block = ListBlock(
+                id=str(uuid4()),
+                type="list",
+                data=self._build_list_block_data(items, list_style),
             )
-            list_block = ListBlock(id=str(uuid4()), type="list", data=list_block_data)
-            notebook_block = NotebookBlock(list_block)
-            self.editor.add_block(notebook_block, position)
-            return notebook_block
+            return NotebookBlock(list_block)
 
-        block, actions, error = await self._handle_operation(
-            "Adding list", self.project_id, notebook_id, create_and_add_block
-        )
-
-        if error or block is None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id=notebook_id,
-                block_id=None,
-                block=None,
-                error=error,
-                message=f"Error adding list to notebook {notebook_id}",
-            )
-
-        return self._create_result(
-            success=True,
-            result_class=NotebookBlockResult,
-            actions=actions,
+        return await self._add_simple_block(
+            label="list",
+            make_block=make_block,
             notebook_id=notebook_id,
-            block_id=str(block.root.id),
-            error=None,
-            message=f"Successfully added {style} list with {len(items)} items to notebook {notebook_id}",
+            success_message=f"Successfully added {style} list with {len(items)} items to notebook {notebook_id}",
+            position=position,
         )
 
     @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
@@ -780,41 +777,25 @@ class NotebookTools(
         :param style: unordered/ordered/checklist.
         """
 
-        list_style_val = (style or "").lower()
-        if list_style_val not in ("unordered", "ordered", "checklist"):
+        list_style, style_error = self._parse_list_style(style)
+        if style_error is not None:
             return self._create_result(
                 success=False,
                 result_class=NotebookBlockResult,
                 notebook_id=notebook_id,
                 block_id=block_id,
                 block=None,
-                error=f"Invalid list style: {style}. Must be 'unordered', 'ordered', or 'checklist'",
+                error=style_error,
                 message=f"Error editing list block {block_id}",
             )
-        list_style = ListStyle(list_style_val)
+        assert list_style is not None
 
         async def edit_operation():
             block = self.editor.get_block(block_id)
             if not block:
                 raise ValueError(f"Block {block_id} not found")
 
-            list_items = [
-                ListItem(
-                    content=item,
-                    meta=ListItemMeta(checked=False)
-                    if list_style == ListStyle.CHECKLIST
-                    else ListItemMeta(),
-                    items=[],
-                )
-                for item in items
-            ]
-            block_data = BlockData(
-                ListBlockData(
-                    style=list_style,
-                    items=list_items,
-                    meta=ListBlockMeta(),
-                )
-            )
+            block_data = BlockData(self._build_list_block_data(items, list_style))
             self.editor.edit_block(block_id, block_data)
             return self.editor.get_block(block_id)
 

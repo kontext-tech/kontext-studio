@@ -15,6 +15,7 @@ from kontext.file.notebook.editor import NotebookEditor
 from kontext.schema import (
     ArtifactType,
     FileModel,
+    FileUploadResponse,
     NotebookBatchResult,
     NotebookDocumentMetadata,
     NotebookListResult,
@@ -101,6 +102,21 @@ class NotebookCrudMixin(NotebookCoreMixin):
             )
         )
 
+    async def _create_notebook_file(
+        self,
+        editor: NotebookEditor,
+        title: str,
+        metadata: NotebookDocumentMetadata | None,
+    ) -> FileUploadResponse:
+        notebook = editor.create_notebook(title)
+        if metadata is not None:
+            editor.update_metadata(**metadata.model_dump(exclude_none=True))
+        if not self.file_service:
+            raise ValueError("File service is not available")
+        return await self.file_service.create_notebook(
+            project_id=self.project_id, notebook=notebook, name=title
+        )
+
     @creates_artifact(
         NotebookMutationResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True
     )
@@ -117,95 +133,46 @@ class NotebookCrudMixin(NotebookCoreMixin):
         :param run_context: runtime context.
         """
         try:
-            # Try creating with the original title first
             self.logger.info(f"Creating notebook '{title}' in project: {self.project_id}")
-
             if not self.file_service:
                 raise ValueError("File service is not available")
 
-            # Create a new notebook using the editor
             editor = NotebookEditor(logger=self.logger)
-            notebook = editor.create_notebook(title)
             metadata_model = _coerce_notebook_metadata(metadata)
 
-            # Update metadata if provided
-            if metadata_model is not None:
-                editor.update_metadata(**metadata_model.model_dump(exclude_none=True))
-
-            # Try to create the notebook as a resource with original title
             try:
-                response = await self.file_service.create_notebook(
-                    project_id=self.project_id, notebook=notebook, name=title
-                )
-
-                # Actions are now passed through the result
-                actions = editor.take_actions()
-
-                result = NotebookMutationResult(
-                    success=True,
-                    actions=actions,
-                    notebook_id=response.file.id,
-                    name=response.file.name,
-                    message=f"Successfully created notebook '{title}'",
-                )
-
-                self.logger.info(f"Successfully created notebook: {response.file.id}")
-
-                # Register artifact if we have a chat session
-                await self.link_artifact_to_session(
-                    artifact_id=response.file.id,
-                    artifact_type=ArtifactType.NOTEBOOK,
-                    title=response.file.name,
-                    run_context=run_context,
-                )
-
-                return self._wrap_result(result)
-
+                response = await self._create_notebook_file(editor, title, metadata_model)
+                created_title = title
+                unavailable_suffix = ""
             except Exception as naming_error:
-                # If creation fails (likely due to naming conflict), retry with unique name
                 self.logger.info(
-                    f"Original title '{title}' failed, retrying with unique name. Error: {naming_error!s}"
+                    f"Original title '{title}' failed, retrying with unique name. "
+                    f"Error: {naming_error!s}"
                 )
-
                 unique_title = self._generate_unique_notebook_name(title)
                 self.logger.info(f"Retrying notebook creation with unique title '{unique_title}'")
+                editor.take_actions()
+                response = await self._create_notebook_file(editor, unique_title, metadata_model)
+                created_title = unique_title
+                unavailable_suffix = f" (original title '{title}' was unavailable)"
 
-                # Update the notebook with the unique title
-                notebook = editor.create_notebook(unique_title)
+            actions = editor.take_actions()
+            result = NotebookMutationResult(
+                success=True,
+                actions=actions,
+                notebook_id=response.file.id,
+                name=response.file.name,
+                message=f"Successfully created notebook '{created_title}'{unavailable_suffix}",
+            )
 
-                # Update metadata if provided
-                if metadata_model is not None:
-                    editor.update_metadata(**metadata_model.model_dump(exclude_none=True))
-
-                # Create the notebook as a resource with unique title
-                response = await self.file_service.create_notebook(
-                    project_id=self.project_id, notebook=notebook, name=unique_title
-                )
-
-                # Actions are now passed through the result
-                actions = editor.take_actions()
-
-                result = NotebookMutationResult(
-                    success=True,
-                    actions=actions,
-                    notebook_id=response.file.id,
-                    name=response.file.name,
-                    message=f"Successfully created notebook '{unique_title}' (original title '{title}' was unavailable)",
-                )
-
-                self.logger.info(
-                    f"Successfully created notebook with unique title: {response.file.id}"
-                )
-
-                # Register artifact if we have a chat session
-                await self.link_artifact_to_session(
-                    artifact_id=response.file.id,
-                    artifact_type=ArtifactType.NOTEBOOK,
-                    title=response.file.name,
-                    run_context=run_context,
-                )
-
-                return self._wrap_result(result)
+            self.logger.info(f"Successfully created notebook: {response.file.id}")
+            await self.link_artifact_to_session(
+                artifact_id=response.file.id,
+                artifact_type=ArtifactType.NOTEBOOK,
+                title=response.file.name,
+                run_context=run_context,
+            )
+            return self._wrap_result(result)
 
         except Exception as e:
             error_msg = f"Failed to create notebook: {e!s}"

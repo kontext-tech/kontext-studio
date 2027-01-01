@@ -29,12 +29,9 @@ from kontext.schema import (
     NotebookUpdateMetadataActionPayload,
     NotebookUpsertBlockAction,
     NotebookUpsertBlockActionPayload,
-    SqlBlock,
 )
 
 _UNSET = object()
-type ChartFieldValue = str | list[str]
-type ChartFieldInputs = dict[str, str] | dict[str, ChartFieldValue]
 
 
 class NotebookEditor:
@@ -112,10 +109,23 @@ class NotebookEditor:
         """Get the next sequence number and increment."""
         return self._action_sequencer.next()
 
-    @staticmethod
-    def _block_type_value(block_type: Any) -> str:
-        """Normalize block type values for streaming payloads."""
-        return block_type.value if hasattr(block_type, "value") else str(block_type)
+    def _record_upsert_action(self, block: NotebookBlock, position: int) -> None:
+        """Append the upsertBlock action for a block added or edited in place."""
+        root = block.root
+        self._pending_actions.append(
+            ArtifactAction(
+                root=NotebookUpsertBlockAction(
+                    sequence=self._next_action_sequence(),
+                    action_type="upsertBlock",
+                    payload=NotebookUpsertBlockActionPayload(
+                        cid=str(root.id),
+                        block_type=root.type,
+                        data=root.data.model_dump(by_alias=True, exclude_none=True),
+                        position=position,
+                    ),
+                )
+            )
+        )
 
     # Metadata management
     def update_metadata(self, **kwargs) -> None:
@@ -176,32 +186,13 @@ class NotebookEditor:
             # Fallback for safety, though index() should find it
             actual_position = position if position is not None else len(self.notebook.blocks) - 1
 
-        # Record action - block is guaranteed to be wrapped now
-        b = cast(Any, block.root)
+        root = block.root
         self.logger.debug(
-            f"NotebookEditor: Added block {b.id} of type {b.type} "
+            f"NotebookEditor: Added block {root.id} of type {root.type} "
             f"at index {actual_position}. Total blocks: {len(self.notebook.blocks)}"
         )
 
-        # All block data types are Pydantic models
-        # Exclude None to avoid validation errors on frontend
-        payload_data = b.data.model_dump(by_alias=True, exclude_none=True)
-
-        # Use Pydantic model directly for type safety
-        self._pending_actions.append(
-            ArtifactAction(
-                root=NotebookUpsertBlockAction(
-                    sequence=self._next_action_sequence(),
-                    action_type="upsertBlock",
-                    payload=NotebookUpsertBlockActionPayload(
-                        cid=str(b.id),
-                        block_type=self._block_type_value(b.type),
-                        data=payload_data,
-                        position=actual_position,
-                    ),
-                )
-            )
-        )
+        self._record_upsert_action(block, actual_position)
         self._update_modified()
 
     def add_blocks(self, blocks: list[NotebookBlock], position: int | None = None) -> None:
@@ -222,35 +213,18 @@ class NotebookEditor:
 
         # Record actions for each block - all guaranteed to be wrapped now
         for block in wrapped_blocks:
-            b = cast(Any, block.root)
+            root = block.root
             try:
                 actual_idx = self.notebook.blocks.index(block)
             except ValueError:
                 actual_idx = position if position is not None else 0
 
-            # All block data types are Pydantic models
-            payload_data = b.data.model_dump(by_alias=True, exclude_none=True)
-
             self.logger.debug(
-                f"NotebookEditor: Added bulk block {b.id} of type {b.type} "
+                f"NotebookEditor: Added bulk block {root.id} of type {root.type} "
                 f"at index {actual_idx}. Total blocks: {len(self.notebook.blocks)}"
             )
 
-            # Use Pydantic model directly for type safety
-            self._pending_actions.append(
-                ArtifactAction(
-                    root=NotebookUpsertBlockAction(
-                        sequence=self._next_action_sequence(),
-                        action_type="upsertBlock",
-                        payload=NotebookUpsertBlockActionPayload(
-                            cid=str(b.id),
-                            block_type=self._block_type_value(b.type),
-                            data=payload_data,
-                            position=actual_idx,
-                        ),
-                    )
-                )
-            )
+            self._record_upsert_action(block, actual_idx)
         self._update_modified()
 
     def edit_block(self, block_id: str, block_data: BlockData) -> None:
@@ -276,27 +250,12 @@ class NotebookEditor:
                 # Re-wrap in NotebookBlock (original is always wrapped). The
                 # splice is validated (aliases) before it is committed, so a
                 # duplicate alias leaves the notebook documents untouched.
+                wrapped_block = NotebookBlock(new_block)
                 new_block_list = list(self.notebook.blocks)
-                new_block_list[i] = NotebookBlock(new_block)
+                new_block_list[i] = wrapped_block
                 self._commit_blocks_with_aliases(new_block_list)
 
-                # Record action
-                self._pending_actions.append(
-                    ArtifactAction(
-                        root=NotebookUpsertBlockAction(
-                            sequence=self._next_action_sequence(),
-                            action_type="upsertBlock",
-                            payload=NotebookUpsertBlockActionPayload(
-                                cid=block_id,
-                                block_type=self._block_type_value(new_block.type),
-                                data=cast(Any, actual_data).model_dump(
-                                    by_alias=True, exclude_none=True
-                                ),
-                                position=i,
-                            ),
-                        )
-                    )
-                )
+                self._record_upsert_action(wrapped_block, i)
 
                 self._update_modified()
                 return
@@ -335,26 +294,6 @@ class NotebookEditor:
 
     # Data table management (SQL execution)
 
-    def validate_data_table_exists(self, data_table_id: str) -> bool:
-        """
-        Check if a data ID exists in any SQL block in the notebook.
-
-        Args:
-            data_table_id: The data ID to check
-
-        Returns:
-            True if the data ID exists, False otherwise
-        """
-        for block in self.notebook.blocks:
-            # All blocks are guaranteed to be wrapped
-            block_to_check = block.root
-            if isinstance(block_to_check, SqlBlock) and (
-                block_to_check.data.data_ref
-                and block_to_check.data.data_ref.data_id == data_table_id
-            ):
-                return True
-        return False
-
     async def fetch_data_table(self, data_table_id: str) -> InlineData | None:
         """
         Fetch data-table details and cache them.
@@ -390,103 +329,6 @@ class NotebookEditor:
         except Exception as e:
             self.logger.error(f"Failed to fetch data table {data_table_id}: {e!s}")
             return None
-
-    async def get_data_table_columns(self, data_table_id: str) -> list[str]:
-        """
-        Get the available column names from a data table.
-
-        Args:
-            data_table_id: The data table ID to query
-
-        Returns:
-            List of column names available in the data table
-
-        Raises:
-            ValueError: If the data table is not found or has no column information
-        """
-        # First check if the data table is in the notebook
-        if not self.validate_data_table_exists(data_table_id):
-            raise ValueError(f"Data table {data_table_id} not found in notebook")
-
-        # Fetch or refresh data-table details
-        data_source = await self.fetch_data_table(data_table_id)
-
-        if not data_source or not data_source.table:
-            raise ValueError(
-                f"Data table {data_table_id} has no result set or table content. "
-                "Ensure the previous SQL block has been executed successfully."
-            )
-
-        table = data_source.table
-        if not table.columns:
-            raise ValueError(f"Table in data table {data_table_id} has no column definitions.")
-
-        return [col.name for col in table.columns]
-
-    async def validate_chart_fields(
-        self, data_table_id: str, required_fields: ChartFieldInputs
-    ) -> list[str]:
-        """
-        Validate that all required fields exist in a data table.
-
-        Args:
-            data_table_id: The data table ID to validate against
-            required_fields: Dictionary of field names to validate.
-                             Keys are field parameter names (e.g., 'x_field', 'y_field')
-                             Values are either string field names or string lists.
-
-        Returns:
-            List of validation error messages (empty if all valid)
-
-        Raises:
-            ValueError: If the data table is not found
-        """
-        errors = []
-
-        # First check if the data table exists in the notebook
-        if not self.validate_data_table_exists(data_table_id):
-            raise ValueError(f"Data table {data_table_id} not found in notebook")
-
-        # Get available columns - will raise ValueError if none found/accessible
-        available_columns = await self.get_data_table_columns(data_table_id)
-
-        # Create a mapping for case-insensitive lookup
-        col_lookup = {col.lower(): col for col in available_columns}
-
-        normalized_fields = cast(dict[str, ChartFieldValue], required_fields)
-
-        for param_name, field_value in normalized_fields.items():
-            if isinstance(field_value, list):
-                normalized_values: list[str] = []
-                for index, item in enumerate(field_value):
-                    if not item or item.strip() == "":
-                        errors.append(f"{param_name}[{index}] cannot be empty")
-                    elif item.lower() not in col_lookup:
-                        errors.append(
-                            f"Column '{item}' (for {param_name}[{index}]) "
-                            "not found in data table. "
-                            f"Available columns: {', '.join(available_columns)}"
-                        )
-                    else:
-                        normalized_values.append(col_lookup[item.lower()])
-
-                if len(normalized_values) == len(field_value):
-                    normalized_fields[param_name] = normalized_values
-                continue
-
-            if not field_value or field_value.strip() == "":
-                errors.append(f"{param_name} cannot be empty")
-            elif field_value.lower() not in col_lookup:
-                errors.append(
-                    f"Column '{field_value}' (for {param_name}) "
-                    "not found in data table. "
-                    f"Available columns: {', '.join(available_columns)}"
-                )
-            else:
-                # Normalize to the actual column name found in the data table
-                normalized_fields[param_name] = col_lookup[field_value.lower()]
-
-        return errors
 
     # Chart block management
     def add_chart_block(

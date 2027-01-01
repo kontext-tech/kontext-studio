@@ -11,6 +11,7 @@ from kontext.common.python_execution.policy import validate_python_code
 from kontext.schema import (
     ArtifactType,
     CodeBlock,
+    CodeExecutionOutput,
     NotebookBlock,
     NotebookBlockResult,
     PythonExecutionTargetType,
@@ -34,6 +35,92 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         if str(block_language).lower() != "python":
             raise ValueError(f"Block {block_id} is not a Python block")
         return block_root
+
+    def _get_block_index(self, block_id: str) -> int:
+        for index, notebook_block in enumerate(self.editor.get_notebook().blocks):
+            if str(notebook_block.root.id) == block_id:
+                return index
+        raise ValueError(f"Block {block_id} not found in notebook state")
+
+    @staticmethod
+    def _validate_python_code_input(code: str) -> str | None:
+        if not code or not code.strip():
+            return "Python code is required"
+        is_valid, issues = validate_python_code(code)
+        if not is_valid:
+            return f"Python code validation failed: {', '.join(issues)}"
+        return None
+
+    async def _create_or_edit_python_block(
+        self,
+        *,
+        block_id: str | None,
+        code: str,
+        title: str | None,
+        position: int | None,
+        run_context: RuntimeToolContext | None,
+    ) -> NotebookBlock:
+        if block_id is not None:
+            block_root = self._load_python_code_block(block_id)
+            block_index = self._get_block_index(block_id)
+            await self._materialize_python_data_tables(
+                code=code,
+                run_context=run_context,
+                insert_position=block_index,
+            )
+            self.editor.edit_code_block(
+                block_id,
+                code=code,
+                language="python",
+                title=title if title is not None else block_root.data.title,
+            )
+            updated_block = self.editor.get_block(block_id)
+            if updated_block is None:
+                raise ValueError(f"Block {block_id} not found after edit")
+            return updated_block
+
+        inserted_count = await self._materialize_python_data_tables(
+            code=code,
+            run_context=run_context,
+            insert_position=position,
+        )
+        return self.editor.add_code_block(
+            code,
+            language="python",
+            position=(position + inserted_count if position is not None else None),
+            title=title,
+        )
+
+    async def _resolve_managed_execution_or_error(
+        self,
+        *,
+        execution_run_id: str,
+        expected_target_type: PythonExecutionTargetType,
+        notebook_id: str,
+        block_id: str | None,
+        message: str,
+        include_block: bool = False,
+    ) -> tuple[tuple[str, list[CodeExecutionOutput], int] | None, str | None]:
+        try:
+            resolved = await self._resolve_managed_python_execution(
+                execution_run_id=execution_run_id,
+                expected_target_type=expected_target_type,
+            )
+        except Exception as exc:
+            result_kwargs: dict[str, object] = {"block": None} if include_block else {}
+            return (
+                None,
+                self._create_result(
+                    success=False,
+                    result_class=NotebookBlockResult,
+                    notebook_id=notebook_id,
+                    block_id=block_id,
+                    error=str(exc),
+                    message=message,
+                    **result_kwargs,
+                ),
+            )
+        return resolved, None
 
     async def _add_simple_block(
         self,
@@ -122,19 +209,14 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         :param position: Insert position (0-based index).
         :param run_context: runtime context.
         """
-        notebook_id, _defaulted, resolution_error = await self._resolve_notebook_id(
-            notebook_id, run_context
+        notebook_id, _defaulted, resolution_error = await self._resolve_notebook_id_or_error(
+            notebook_id,
+            run_context,
+            message="Error adding Python block",
+            include_block=True,
         )
         if resolution_error is not None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id="",
-                block_id=None,
-                block=None,
-                error=resolution_error,
-                message="Error adding Python block",
-            )
+            return resolution_error
 
         if not self.allow_python_blocks:
             return self._create_result(
@@ -147,45 +229,27 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
                 message=f"Error adding Python block to notebook {notebook_id}",
             )
 
-        if not code or not code.strip():
+        validation_error = self._validate_python_code_input(code)
+        if validation_error is not None:
             return self._create_result(
                 success=False,
                 result_class=NotebookBlockResult,
                 notebook_id=notebook_id,
                 block_id=None,
                 block=None,
-                error="Python code is required",
-                message=f"Error adding Python block to notebook {notebook_id}",
-            )
-
-        # Validate code before adding
-        is_valid, issues = validate_python_code(code)
-        if not is_valid:
-            error_msg = f"Python code validation failed: {', '.join(issues)}"
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id=notebook_id,
-                block_id=None,
-                block=None,
-                error=error_msg,
+                error=validation_error,
                 message=f"Error adding Python block to notebook {notebook_id}",
             )
 
         async def create_and_add_block():
             self.logger.info(f"Adding Python block to notebook: {notebook_id}")
-            inserted_count = await self._materialize_python_data_tables(
+            return await self._create_or_edit_python_block(
+                block_id=None,
                 code=code,
-                run_context=run_context,
-                insert_position=position,
-            )
-            notebook_block = self.editor.add_code_block(
-                code,
-                language="python",
-                position=(position + inserted_count if position is not None else None),
                 title=title,
+                position=position,
+                run_context=run_context,
             )
-            return notebook_block
 
         block, actions, error = await self._handle_operation(
             "Adding Python block",
@@ -253,19 +317,15 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         :param last_executed: Optional execution timestamp override in milliseconds.
         :param run_context: runtime context.
         """
-        notebook_id, _defaulted, resolution_error = await self._resolve_notebook_id(
-            notebook_id, run_context
+        notebook_id, _defaulted, resolution_error = await self._resolve_notebook_id_or_error(
+            notebook_id,
+            run_context,
+            message="Error importing executed Python",
+            block_id=block_id,
+            include_block=True,
         )
         if resolution_error is not None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id="",
-                block_id=block_id,
-                block=None,
-                error=resolution_error,
-                message="Error importing executed Python",
-            )
+            return resolution_error
 
         if not self.allow_python_blocks or not self.allow_python_execution_persistence:
             return self._create_result(
@@ -281,84 +341,42 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         if block_id is not None:
             validate_guid(block_id, "block_id")
 
-        try:
-            (
-                resolved_code,
-                resolved_outputs,
-                resolved_last_executed,
-            ) = await self._resolve_managed_python_execution(
-                execution_run_id=execution_run_id,
-                expected_target_type=PythonExecutionTargetType.SESSION,
-            )
-        except Exception as exc:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id=notebook_id,
-                block_id=block_id,
-                block=None,
-                error=str(exc),
-                message=f"Error importing executed Python into notebook {notebook_id}",
-            )
+        resolved_execution, execution_error = await self._resolve_managed_execution_or_error(
+            execution_run_id=execution_run_id,
+            expected_target_type=PythonExecutionTargetType.SESSION,
+            notebook_id=notebook_id,
+            block_id=block_id,
+            message=f"Error importing executed Python into notebook {notebook_id}",
+            include_block=True,
+        )
+        if execution_error is not None:
+            return execution_error
+        assert resolved_execution is not None
+        resolved_code, resolved_outputs, resolved_last_executed = resolved_execution
 
-        is_valid, issues = validate_python_code(resolved_code)
-        if not is_valid:
-            error_msg = f"Python code validation failed: {', '.join(issues)}"
+        validation_error = self._validate_python_code_input(resolved_code)
+        if validation_error is not None:
             return self._create_result(
                 success=False,
                 result_class=NotebookBlockResult,
                 notebook_id=notebook_id,
                 block_id=block_id,
                 block=None,
-                error=error_msg,
+                error=validation_error,
                 message=f"Error importing executed Python into notebook {notebook_id}",
             )
 
         async def import_operation():
             effective_last_executed = last_executed or resolved_last_executed
-
-            if block_id is not None:
-                block_root = self._load_python_code_block(block_id)
-
-                block_index = next(
-                    (
-                        index
-                        for index, notebook_block in enumerate(self.editor.get_notebook().blocks)
-                        if str(notebook_block.root.id) == block_id
-                    ),
-                    None,
-                )
-                if block_index is None:
-                    raise ValueError(f"Block {block_id} not found in notebook state")
-
-                await self._materialize_python_data_tables(
-                    code=resolved_code,
-                    run_context=run_context,
-                    insert_position=block_index,
-                )
-                self.editor.edit_code_block(
-                    block_id,
-                    code=resolved_code,
-                    language="python",
-                    title=title if title is not None else block_root.data.title,
-                )
-                target_block_id = block_id
-            else:
-                inserted_count = await self._materialize_python_data_tables(
-                    code=resolved_code,
-                    run_context=run_context,
-                    insert_position=position,
-                )
-                created_block = self.editor.add_code_block(
-                    resolved_code,
-                    language="python",
-                    position=(position + inserted_count if position is not None else None),
-                    title=title,
-                )
-                target_block_id = str(created_block.root.id)
-
+            target_block = await self._create_or_edit_python_block(
+                block_id=block_id,
+                code=resolved_code,
+                title=title,
+                position=position,
+                run_context=run_context,
+            )
             return self.editor.update_code_block_execution(
-                target_block_id,
+                str(target_block.root.id),
                 outputs=resolved_outputs,
                 is_executing=False,
                 last_executed=effective_last_executed,
@@ -423,18 +441,14 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         :param last_executed: Optional execution timestamp override in milliseconds.
         :param run_context: runtime context.
         """
-        notebook_id, _defaulted, resolution_error = await self._resolve_notebook_id(
-            notebook_id, run_context
+        notebook_id, _defaulted, resolution_error = await self._resolve_notebook_id_or_error(
+            notebook_id,
+            run_context,
+            message="Error persisting Python execution state",
+            block_id=block_id,
         )
         if resolution_error is not None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id="",
-                block_id=block_id,
-                error=resolution_error,
-                message="Error persisting Python execution state",
-            )
+            return resolution_error
 
         if not self.allow_python_execution_persistence:
             return self._create_result(
@@ -446,24 +460,20 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
                 message=f"Error persisting Python execution state for block {block_id} in notebook {notebook_id}",
             )
 
-        try:
-            (
-                resolved_code,
-                resolved_outputs,
-                resolved_last_executed,
-            ) = await self._resolve_managed_python_execution(
-                execution_run_id=execution_run_id,
-                expected_target_type=PythonExecutionTargetType.NOTEBOOK,
-            )
-        except Exception as exc:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id=notebook_id,
-                block_id=block_id,
-                error=str(exc),
-                message=f"Error persisting Python execution state for block {block_id} in notebook {notebook_id}",
-            )
+        resolved_execution, execution_error = await self._resolve_managed_execution_or_error(
+            execution_run_id=execution_run_id,
+            expected_target_type=PythonExecutionTargetType.NOTEBOOK,
+            notebook_id=notebook_id,
+            block_id=block_id,
+            message=(
+                f"Error persisting Python execution state for block {block_id} "
+                f"in notebook {notebook_id}"
+            ),
+        )
+        if execution_error is not None:
+            return execution_error
+        assert resolved_execution is not None
+        resolved_code, resolved_outputs, resolved_last_executed = resolved_execution
 
         async def persist_operation():
             block_root = self._load_python_code_block(block_id)
@@ -552,18 +562,14 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         :param title: Optional new title.
         :param run_context: runtime context.
         """
-        notebook_id, _defaulted, resolution_error = await self._resolve_notebook_id(
-            notebook_id, run_context
+        notebook_id, _defaulted, resolution_error = await self._resolve_notebook_id_or_error(
+            notebook_id,
+            run_context,
+            message=f"Error editing Python block {block_id}",
+            block_id=block_id,
         )
         if resolution_error is not None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id="",
-                block_id=block_id,
-                error=resolution_error,
-                message=f"Error editing Python block {block_id}",
-            )
+            return resolution_error
 
         if not self.allow_python_blocks:
             return self._create_result(
@@ -575,55 +581,26 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
                 message=f"Error editing Python block {block_id} in notebook {notebook_id}",
             )
 
-        if not code or not code.strip():
+        validation_error = self._validate_python_code_input(code)
+        if validation_error is not None:
             return self._create_result(
                 success=False,
                 result_class=NotebookBlockResult,
                 notebook_id=notebook_id,
                 block_id=block_id,
-                error="Python code is required",
-                message=f"Error editing Python block {block_id} in notebook {notebook_id}",
-            )
-
-        # Validate code before adding
-        is_valid, issues = validate_python_code(code)
-        if not is_valid:
-            error_msg = f"Python code validation failed: {', '.join(issues)}"
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id=notebook_id,
-                block_id=block_id,
-                error=error_msg,
+                error=validation_error,
                 message=f"Error editing Python block {block_id} in notebook {notebook_id}",
             )
 
         async def edit_operation():
             self.logger.info(f"Editing Python block {block_id} in notebook: {notebook_id}")
-            block_root = self._load_python_code_block(block_id)
-
-            block_index = next(
-                (
-                    index
-                    for index, notebook_block in enumerate(self.editor.get_notebook().blocks)
-                    if str(notebook_block.root.id) == block_id
-                ),
-                None,
-            )
-            if block_index is None:
-                raise ValueError(f"Block {block_id} not found in notebook state")
-            await self._materialize_python_data_tables(
+            return await self._create_or_edit_python_block(
+                block_id=block_id,
                 code=code,
+                title=title,
+                position=None,
                 run_context=run_context,
-                insert_position=block_index,
             )
-            self.editor.edit_code_block(
-                block_id,
-                code=code,
-                language="python",
-                title=title if title is not None else block_root.data.title,
-            )
-            return self.editor.get_block(block_id)
 
         block, actions, error = await self._handle_operation(
             f"Editing Python block {block_id}",
