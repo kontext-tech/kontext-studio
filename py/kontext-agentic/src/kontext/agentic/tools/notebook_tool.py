@@ -35,7 +35,6 @@ from kontext.schema import (
     MermaidBlockData,
     NotebookBlock,
     NotebookBlockBatchResult,
-    NotebookBlockListResult,
     NotebookBlockResult,
     NotebookBlockType,
     NotebookMultiBlockResult,
@@ -142,7 +141,6 @@ class NotebookTools(
             self.add_paragraph,
             self.add_mermaid_diagram,
             self.add_list,
-            self.edit_list_block,
             self.add_quote,
             self.add_table,
             self.add_header,
@@ -150,7 +148,6 @@ class NotebookTools(
             self.edit_block,
             self.delete_block,
             self.delete_blocks,
-            self.list_blocks,
             self.get_notebook_outline,
             self.inspect_notebook_python_state,
             self.get_block,
@@ -664,8 +661,9 @@ class NotebookTools(
         ``add_*`` tools). Examples: ``{"text": "..."}`` for a paragraph,
         ``{"code": "...", "language": "python"}`` for a code block,
         ``{"withHeadings": true, "content": [["a"], ["b"]]}`` for a table, or a
-        chart spec with ``config``/``dataRef`` for a chart block. Use
-        ``edit_list_block`` for list blocks.
+        chart spec with ``config``/``dataRef`` for a chart block, or
+        ``{"style": "unordered", "items": [{"content": "..."}], "meta": {}}``
+        for a list block.
 
         :param notebook_id: Notebook ID.
         :param block_id: Block ID.
@@ -754,75 +752,6 @@ class NotebookTools(
             block_id=block_id,
             error=None,
             message=f"Successfully edited block {block_id}",
-        )
-
-    @updates_artifact(NotebookBlockResult, artifact_type=ArtifactType.NOTEBOOK, emit_tool_call=True)
-    @validate_guids("notebook_id", "block_id")
-    async def edit_list_block(
-        self,
-        notebook_id: str,
-        block_id: str,
-        items: list[str],
-        style: str = "unordered",
-    ) -> str:
-        """Edit a list block's items.
-
-        ``edit_block`` cannot accept list payloads (its schema intentionally
-        excludes the recursive ListBlockData), so list/summary blocks have this
-        dedicated editing tool instead.
-
-        :param notebook_id: Notebook ID.
-        :param block_id: Block ID of the list block to edit.
-        :param items: Replacement list items.
-        :param style: unordered/ordered/checklist.
-        """
-
-        list_style, style_error = self._parse_list_style(style)
-        if style_error is not None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id=notebook_id,
-                block_id=block_id,
-                block=None,
-                error=style_error,
-                message=f"Error editing list block {block_id}",
-            )
-        assert list_style is not None
-
-        async def edit_operation():
-            block = self.editor.get_block(block_id)
-            if not block:
-                raise ValueError(f"Block {block_id} not found")
-
-            block_data = BlockData(self._build_list_block_data(items, list_style))
-            self.editor.edit_block(block_id, block_data)
-            return self.editor.get_block(block_id)
-
-        block, actions, error = await self._handle_operation(
-            f"Editing list block {block_id}", self.project_id, notebook_id, edit_operation
-        )
-
-        if error or block is None:
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockResult,
-                notebook_id=notebook_id,
-                block_id=block_id,
-                block=None,
-                error=error,
-                message=f"Error editing list block {block_id}",
-            )
-
-        return self._create_result(
-            success=True,
-            result_class=NotebookBlockResult,
-            actions=actions,
-            notebook_id=notebook_id,
-            block_id=block_id,
-            block=block,
-            error=None,
-            message=f"Successfully edited list block {block_id} with {len(items)} items",
         )
 
     @deletes_artifact(
@@ -935,49 +864,14 @@ class NotebookTools(
             ),
         )
 
-    @reads_artifact(NotebookBlockListResult, artifact_type=ArtifactType.NOTEBOOK)
-    @validate_guids("notebook_id")
-    async def list_blocks(self, notebook_id: str) -> str:
-        """List blocks in notebook.
-
-        :param notebook_id: Notebook ID.
-        """
-        try:
-            self.logger.info(f"Listing blocks in notebook: {notebook_id}")
-            async with self._editor_lock:
-                await self.editor.load_notebook_from_file(self.project_id, notebook_id)
-                blocks = self.editor.list_blocks()
-            self.logger.info(f"Successfully retrieved {len(blocks)} blocks")
-            return self._create_result(
-                success=True,
-                result_class=NotebookBlockListResult,
-                notebook_id=notebook_id,
-                blocks=blocks,
-                blocks_count=len(blocks),
-                error=None,
-                message=f"Successfully retrieved {len(blocks)} blocks from notebook {notebook_id}",
-            )
-        except Exception as e:
-            error_msg = f"Failed to list blocks in notebook {notebook_id}: {e!s}"
-            self.logger.error(error_msg, exc_info=True)
-            return self._create_result(
-                success=False,
-                result_class=NotebookBlockListResult,
-                notebook_id=notebook_id,
-                blocks=[],
-                error=error_msg,
-                message=f"Error listing blocks in notebook {notebook_id}",
-            )
-
     @tool_meta(display_name="Get Notebook Outline", emit_tool_call=True)
     @validate_guids("notebook_id")
     async def get_notebook_outline(self, notebook_id: str) -> str:
         """Return a compact outline of notebook blocks without their payloads.
 
-        Use this instead of ``list_blocks`` when you only need to know which
-        blocks exist and where (id/type/title). ``list_blocks`` returns full
-        block data, which is large; follow up with ``get_block``/``get_blocks``
-        for the specific blocks whose contents you need.
+        Use this when you only need to know which blocks exist and where
+        (id/type/title); follow up with ``get_block``/``get_blocks`` for the
+        specific blocks whose contents you need.
 
         :param notebook_id: Notebook ID.
         """

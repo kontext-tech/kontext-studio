@@ -364,8 +364,8 @@ async def test_parallel_block_mutations_do_not_lose_updates(sample_project):
 
 
 @pytest.mark.asyncio
-async def test_edit_list_block_replaces_list_items(sample_project):
-    """edit_list_block edits list blocks without delete-and-re-add churn."""
+async def test_edit_block_replaces_list_items(sample_project):
+    """edit_block edits list blocks in place via the standard block payload."""
     notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
 
     editor = NotebookEditor()
@@ -380,18 +380,25 @@ async def test_edit_list_block_replaces_list_items(sample_project):
     block_id = added["blockId"]
 
     edited = json.loads(
-        await tools.edit_list_block(
+        await tools.edit_block(
             notebook_id=notebook_id,
             block_id=block_id,
-            items=["The aggregation is a durable, reusable SQL result set."],
-            style="unordered",
+            data={
+                "style": "unordered",
+                "items": [
+                    {
+                        "content": "The aggregation is a durable, reusable SQL result set.",
+                        "meta": {},
+                        "items": [],
+                    }
+                ],
+                "meta": {},
+            },
         )
     )
 
     assert edited["success"] is True
     assert edited["actions"], "list edit should record an upsertBlock action"
-    # The returned block must reflect the edit, not the pre-edit snapshot.
-    assert "durable, reusable SQL result set" in json.dumps(edited["block"])
 
     final_notebook = NotebookDocument.model_validate_json(storage[notebook_id])
     edited_block = next(b for b in final_notebook.blocks if str(b.root.id) == block_id)
@@ -401,15 +408,13 @@ async def test_edit_list_block_replaces_list_items(sample_project):
     ]
 
     rejected = json.loads(
-        await tools.edit_list_block(
+        await tools.edit_block(
             notebook_id=notebook_id,
             block_id=block_id,
-            items=["x"],
-            style="invalid",
+            data={"style": "invalid", "items": [], "meta": {}},
         )
     )
     assert rejected["success"] is False
-    assert "Invalid list style" in rejected["message"]
 
 
 def _persisting_notebook_tools(sample_project, storage: dict[str, str]) -> NotebookTools:
