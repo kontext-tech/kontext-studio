@@ -161,3 +161,53 @@ async def test_runtime_state_document_roundtrip(service) -> None:
     assert await svc.load_runtime_state(_SESSION_ID) == document
     await svc.save_runtime_state(_SESSION_ID, "{}")  # overwrite
     assert await svc.load_runtime_state(_SESSION_ID) == "{}"
+
+
+@pytest.mark.asyncio
+async def test_message_snapshot_updates_only_changed_rows(service) -> None:
+    svc, session_scope = service
+    await svc.replace_session_messages(
+        _SESSION_ID,
+        [
+            MessageRecord(session_id=_SESSION_ID, message_json="a", seq=0),
+            MessageRecord(session_id=_SESSION_ID, message_json="b", seq=1),
+            MessageRecord(session_id=_SESSION_ID, message_json="c", seq=2),
+        ],
+    )
+    from kontext.data.models import AgentRunMessage
+
+    with session_scope() as session:
+        before = {
+            int(row.seq): row.id
+            for row in session.query(AgentRunMessage)
+            .filter(AgentRunMessage.session_id == _SESSION_ID)
+            .all()
+        }
+
+    await svc.replace_session_messages(
+        _SESSION_ID,
+        [
+            MessageRecord(session_id=_SESSION_ID, message_json="a", seq=0),
+            MessageRecord(session_id=_SESSION_ID, message_json="b2", seq=1),
+            MessageRecord(session_id=_SESSION_ID, message_json="d", seq=3),
+        ],
+    )
+
+    stored = await svc.list_messages(_SESSION_ID)
+    assert [(record.seq, record.message_json) for record in stored] == [
+        (0, "a"),
+        (1, "b2"),
+        (3, "d"),
+    ]
+    with session_scope() as session:
+        after = {
+            int(row.seq): (row.id, row.message_json)
+            for row in session.query(AgentRunMessage)
+            .filter(AgentRunMessage.session_id == _SESSION_ID)
+            .all()
+        }
+    assert after[0][0] == before[0]
+    assert after[1][0] == before[1]
+    assert after[1][1] == "b2"
+    assert 2 not in after
+    assert 3 in after

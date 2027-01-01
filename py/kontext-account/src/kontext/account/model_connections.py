@@ -481,6 +481,13 @@ def _serialize_secret_values(
     return None, _dumps_json_blob(secret_values)
 
 
+def _validate_context_window(context_window: int | None) -> None:
+    if context_window is not None and (isinstance(context_window, bool) or context_window <= 0):
+        raise ModelConnectionValidationError(
+            {"contextWindow": ["Context window must be a positive integer."]}
+        )
+
+
 def _build_connection_config(
     *,
     provider_config: ModelConnectionProviderConfig | None,
@@ -572,6 +579,7 @@ def get_model_connection(connection_id: str) -> ModelConnection | None:
 
 def create_model_connection(data: ModelConnection) -> ModelConnection:
     """Persist a new model connection; raw secrets are masked on reads."""
+    _validate_context_window(data.context_window)
     with get_sync_db_session() as session:
         new_id = data.id if data.id else str(uuid4())
         source_type = _require_enum_value(data.source_type, field_name="source_type")
@@ -644,6 +652,7 @@ def update_model_connection(connection_id: str, data: ModelConnection) -> ModelC
         if row is None:
             return None
 
+        _validate_context_window(data.context_window)
         preserve_existing_secret = bool(
             data.secret_configured and not _has_any_credential_input(data)
         )

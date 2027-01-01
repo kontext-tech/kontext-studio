@@ -477,7 +477,6 @@ class Conversation:
                         ),
                     )
                 )
-                await self._checkpoint()
             if not tool_call_parts:
                 self.status = "completed"
                 self.final_text = text
@@ -496,6 +495,7 @@ class Conversation:
                 yield event
             if self.paused or self.status == "error":
                 return
+            await self._checkpoint()
 
     # ------------------------------------------------------------------
     # Resume
@@ -1049,7 +1049,6 @@ class Conversation:
                 ),
             )
         )
-        await self._checkpoint()
         if self.emit_tool_call_events and events.should_emit_tool_name(part.tool_name):
             wire_tool = events.tool_call_for_wire(
                 tool_parser=self.tool_parser,

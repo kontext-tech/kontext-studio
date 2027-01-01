@@ -416,3 +416,27 @@ def test_model_connection_context_window_override_and_catalog_fallback(tmp_path)
         fallback_catalog = client.get("/models/catalog", headers=headers)
         assert fallback_catalog.status_code == 200
         assert fallback_catalog.json()[0]["contextWindow"] == 131072
+
+
+def test_model_connection_rejects_non_positive_context_window(tmp_path):
+    with _local_client(tmp_path) as (client, headers):
+        for invalid in (0, -1):
+            response = client.post(
+                "/model-connections",
+                headers=headers,
+                json={
+                    "sourceType": "user_managed",
+                    "adapterType": "openai_compatible",
+                    "connectionKind": "lm_studio",
+                    "canonicalModelId": "google/gemma-4-26b-a4b",
+                    "displayName": "LM Studio Gemma",
+                    "providerConfig": {"endpointBaseUrl": "http://localhost:1234/v1"},
+                    "contextWindow": invalid,
+                    "enabled": True,
+                    "isDefault": False,
+                    "validationState": "unknown",
+                },
+            )
+
+            assert response.status_code == 400
+            assert "contextWindow" in response.json()["detail"]

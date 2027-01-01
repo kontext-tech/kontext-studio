@@ -134,12 +134,12 @@ implemented by `kontext-data`'s `AgentRunStateDataService`:
 The state document carries canonical messages (with opaque provider
 continuation), pause state (flat agent or delegation checkpoint), delegation
 traces, the shared session state (`SharedSessionStore`), usage snapshot, and
-compaction/summary state. Writes follow the persist-before-surface rule: a
-checkpoint writes the state document and snapshot after the assistant message
-and after each tool result (including incrementally updated delegated member
-traces), the state document is durable before `run_paused` is yielded, and the
-snapshot plus state document are written after every terminal event. History
-reads use the wire snapshot only.
+compaction/summary state. A checkpoint writes the state document and snapshot
+after each completed tool turn (including incrementally updated delegated member
+traces); the state document is durable before `run_paused` is yielded, and the
+snapshot plus state document are written after every terminal event. Snapshot
+writes update only changed message rows. History reads use the wire snapshot
+only.
 
 Legacy session-state blobs (the retired `agent_harness_states` table) are not
 migrated; the local SQLite migration drops that table and `create_all` creates

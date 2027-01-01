@@ -50,16 +50,32 @@ class AgentRunStateDataService(ProjectDataService):
 
     def _replace_messages_sync(self, session_id: str, records: Sequence[MessageRecord]) -> None:
         with self._session_scope() as session:
-            session.query(AgentRunMessage).filter(AgentRunMessage.session_id == session_id).delete()
-            for index, record in enumerate(records):
-                session.add(
-                    AgentRunMessage(
-                        id=uuid4(),
-                        session_id=session_id,
-                        seq=record.seq if record.seq is not None else index,
-                        message_json=record.message_json,
+            existing = {
+                int(row.seq): row
+                for row in session.query(AgentRunMessage)
+                .filter(AgentRunMessage.session_id == session_id)
+                .all()
+            }
+            desired = {
+                record.seq if record.seq is not None else index: record.message_json
+                for index, record in enumerate(records)
+            }
+            for seq, row in existing.items():
+                if seq not in desired:
+                    session.delete(row)
+            for seq, message_json in desired.items():
+                row = existing.get(seq)
+                if row is None:
+                    session.add(
+                        AgentRunMessage(
+                            id=uuid4(),
+                            session_id=session_id,
+                            seq=seq,
+                            message_json=message_json,
+                        )
                     )
-                )
+                elif row.message_json != message_json:
+                    row.message_json = message_json
 
     def _list_messages_sync(self, session_id: str) -> list[MessageRecord]:
         with self._session_scope() as session:
