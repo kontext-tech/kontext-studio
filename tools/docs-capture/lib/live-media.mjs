@@ -295,6 +295,31 @@ async function exportNotebook(server) {
 }
 
 /**
+ * Scroll the artifact notebook so a numbered block sits near the top of the
+ * visible editor, used to hold the SQL and Python blocks on screen.
+ */
+async function scrollNotebookToBlock(page, index, margin = 20) {
+   const content = page
+      .locator(".ant-layout-content")
+      .filter({ has: page.locator("#editorjs-container") })
+      .last();
+   await content.evaluate(
+      (element, { index, margin }) => {
+         const blocks = element.querySelectorAll("#editorjs-container [data-id]");
+         const target = blocks[index];
+         if (!target) return;
+         const top =
+            target.getBoundingClientRect().top -
+            element.getBoundingClientRect().top +
+            element.scrollTop -
+            margin;
+         element.scrollTop = Math.max(0, top);
+      },
+      { index, margin }
+   );
+}
+
+/**
  * Record one theme. Returns the clip metadata and the session it recorded.
  */
 async function recordTheme({
@@ -368,14 +393,21 @@ async function recordTheme({
          startedAt,
          timeoutMs: 300_000
       });
-      const introStart = Math.max(0, panelOpenedAt - 1.2);
-      const introLimit = introStart + 5;
+      // Start the intro when the first block appears rather than when the
+      // editor paints empty, so no frames wait on an empty notebook.
+      await page
+         .locator("#editorjs-container [data-id]")
+         .first()
+         .waitFor({ state: "visible", timeout: 300_000 });
+      const blocksVisibleAt = secondsSince(startedAt);
+      const introStart = Math.max(0, blocksVisibleAt - 0.3);
+      const introLimit = introStart + 3.5;
       // The wander guard rejects anything slower than this once the map is up,
       // so a run that has not drawn one by now cannot become a clip worth
       // keeping: stop waiting instead of letting it spend more model time.
       const mapBudgetMs = Math.max(
          30_000,
-         (WANDER_LIMIT_SECONDS - (panelOpenedAt - introStart)) * 1_000
+         (WANDER_LIMIT_SECONDS - (blocksVisibleAt - introStart)) * 1_000
       );
       await waitForMap(page, { timeoutMs: mapBudgetMs });
       const mapReadyAt = secondsSince(startedAt);
@@ -385,31 +417,66 @@ async function recordTheme({
       // before the clip shows the palette being changed.
       await page.waitForTimeout(2_500);
       const mapHoldEndAt = secondsSince(startedAt);
-      // Let the turn settle before opening the chart modal: a late artifact
-      // update can remount the chart block and close it under the recording.
+      // Let the turn settle before recording the review frames: a late
+      // artifact update can remount blocks or close the chart modal.
       await waitForTurnEnd(page, { timeoutMs: 60_000 });
-      // The idle wait above is cut out of the clip; the palette segment starts
-      // just before the modal opens so the edit click is included.
+      await page
+         .waitForFunction(
+            () =>
+               document.querySelectorAll("#editorjs-container [data-id]").length >= 2,
+            { timeout: 15_000 }
+         )
+         .catch(() => {
+            console.log(
+               `  ${theme}: fewer than two notebook blocks rendered; skipping the block review frames`
+            );
+         });
+      const blockCount = await page.evaluate(
+         () => document.querySelectorAll("#editorjs-container [data-id]").length
+      );
+
+      // Hold the finished SQL and Python blocks separately so the code and
+      // outputs behind the map are readable; the scroll moves are cut out.
+      const reviewSegments = [];
+      if (blockCount >= 1) {
+         await scrollNotebookToBlock(page, 0);
+         await page.waitForTimeout(350);
+         const start = secondsSince(startedAt);
+         await page.waitForTimeout(2_200);
+         reviewSegments.push({ start, end: secondsSince(startedAt) });
+      }
+      if (blockCount >= 2) {
+         await scrollNotebookToBlock(page, 1);
+         await page.waitForTimeout(350);
+         const start = secondsSince(startedAt);
+         await page.waitForTimeout(2_400);
+         reviewSegments.push({ start, end: secondsSince(startedAt) });
+      }
+
+      // Bring the map back into view before the palette segment starts so the
+      // edit click is included and the scroll move is cut out.
+      await page.locator(".kontext-map-svg").first().scrollIntoViewIfNeeded();
+      await page.waitForTimeout(700);
       const paletteStartAt = Math.max(0, secondsSince(startedAt) - 0.5);
       await switchPaletteToViridis(page);
       await page.waitForTimeout(3_500);
       const paletteEndAt = secondsSince(startedAt);
       recordingEndAt = paletteEndAt;
 
-      // Three key moments joined at real speed: the notebook streaming in
-      // after it opens, the finished map on the default ramp, and the palette
-      // switch through to the final map.
+      // Key moments joined at real speed: the notebook streaming in, the SQL
+      // block, the Python block, the finished map on the default ramp, and
+      // the palette switch through to the final map.
       const introEnd = Math.min(
          introLimit,
          Math.max(introStart + 2, mapReadyAt - 0.3)
       );
       const mapStart = Math.max(introEnd, mapReadyAt - 0.5);
       const mapEnd = Math.max(mapStart + 2, mapHoldEndAt + 0.2);
-      const paletteStart = Math.max(mapEnd, paletteStartAt);
       clipSegments = [
          { start: introStart, end: introEnd },
+         ...reviewSegments,
          { start: mapStart, end: mapEnd },
-         { start: paletteStart, end: paletteEndAt }
+         { start: paletteStartAt, end: paletteEndAt }
       ].filter((segment) => segment.end - segment.start >= 0.3);
       console.log(
          `  ${theme} clip segments: ` +
