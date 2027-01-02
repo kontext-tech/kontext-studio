@@ -20,8 +20,8 @@ from kontext.catalog import CatalogManagementService, LakehouseService
 from kontext.common.utils.path_policy import PathAccessDeniedError
 from kontext.data.database import get_engine, get_session_factory, get_sync_db_session
 from kontext.data.models import Project
-from kontext.file.helpers import InMemoryUploadFile
 from kontext.file.service import FileService
+from kontext.file.upload import InMemoryUploadFile
 from kontext.runtime.local.bootstrap import initialize_local_mode
 from kontext.runtime.providers.local import LocalRuntimeProvider
 from kontext.schema import (

@@ -5,7 +5,7 @@ import json
 from typing import Any
 from uuid import uuid4
 
-from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core import RuntimeToolContextProtocol
 from kontext.agentic.core.tools import (
     deletes_artifact,
     reads_artifact,
@@ -42,13 +42,13 @@ from kontext.schema import (
 
 from .kontext_toolkit import ToolkitScope
 from .markdown_parser import parse_markdown, validate_header_level
+from .notebook._base import NotebookCoreMixin
 from .notebook._charts import NotebookChartsMixin
-from .notebook._core import NotebookCoreMixin
-from .notebook._inspection import (
-    inspect_notebook_python_state as inspect_notebook_python_state_payload,
-)
 from .notebook._notebook_crud import NotebookCrudMixin
 from .notebook._python_blocks import NotebookPythonBlocksMixin
+from .notebook.inspection import (
+    inspect_notebook_python_state as inspect_notebook_python_state_payload,
+)
 
 # Block type -> data model. `edit_block` is intentionally generic at the tool
 # boundary; validating against the existing block's type keeps an ambiguous
@@ -195,7 +195,7 @@ class NotebookTools(
         data_table_id: str,
         title: str | None = None,
         position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Add a persistent SQL-backed block to the notebook.
 
@@ -263,7 +263,7 @@ class NotebookTools(
         notebook_id: str,
         text: str,
         position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Add paragraph(s) to notebook. Supports Markdown.
 
@@ -419,7 +419,7 @@ class NotebookTools(
         notebook_id: str,
         block_id: str,
         data: dict[str, Any],
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Edit block content in place.
 

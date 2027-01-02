@@ -1,6 +1,6 @@
 """One-shot kernel-backed Python runner.
 
-Implements the ``PythonRunnerBackend`` surface: executes code in a fresh kernel
+Implements the ``PythonRunnerBackendProtocol`` surface: executes code in a fresh kernel
 process over the socket protocol. A one-shot kernel runs a single request and is
 torn down afterwards; see :mod:`kontext.kernel.session_runner` for the
 long-lived session variant.
@@ -15,7 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from kontext.kernel.contracts import (
+from kontext.common.python_execution.runner import (
     PythonRunnerRequest,
     PythonRunnerResult,
 )

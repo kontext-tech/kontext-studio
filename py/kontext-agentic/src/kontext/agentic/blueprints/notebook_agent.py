@@ -20,8 +20,8 @@ from kontext.common.constants import AgentTaskProfile
 from kontext.common.python_execution.policy import whitelisted_modules
 
 from ..tools.kontext_toolkit import ToolkitScope
-from ..tools.notebook_tool import NotebookTools
-from ..tools.python_tool import NotebookPythonTools
+from ..tools.notebook_tools import NotebookTools
+from ..tools.python_tools import NotebookPythonTools
 from ..utils import AgentConfigBuilder
 from ..utils.project_helpers import generate_project_summary
 from .instructions import (
@@ -74,14 +74,14 @@ async def build_notebook_spec(
     # Shared by block mutation and execution so concurrent tool calls cannot
     # load/mutate/save the same notebook document at the same time.
     editor_lock = asyncio.Lock()
-    notebook_tool = NotebookTools(
+    notebook_tools = NotebookTools(
         scope=scope,
         allow_python_blocks=allow_python,
         allow_python_execution_persistence=allow_python,
         allow_charts=allow_charts,
         editor_lock=editor_lock,
     )
-    tool_list: list[Toolkit] = [notebook_tool]
+    tool_list: list[Toolkit] = [notebook_tools]
     if allow_python:
         # Execution is composed as its own toolkit: the notebook agent runs the
         # blocks it owns without gaining the standalone agent's session-scoped

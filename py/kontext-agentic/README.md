@@ -17,7 +17,7 @@ agent blueprints, domain tools, and chat workflows.
 - `kontext.agentic.chat` — chat-session orchestration, streaming, agent
   workflow functions, context assembly, artifact events, model runtime
   resolution, and Python execution
-- `kontext.agentic.composition` — static `AgentKind -> blueprint` map and
+- `kontext.agentic.composition` — coordinator spec construction and
   `create_agentic_system`
 - `kontext.agentic.utils` — configuration and small AI-specific helpers
 
@@ -29,7 +29,7 @@ agent blueprints, domain tools, and chat workflows.
 pydantic/docstring-parser, `kontext-common`, `kontext-schema`, and sibling core
 modules — never `kontext-llm`, `kontext-data`, or the application layer.
 Provider model clients live in `kontext-llm` (`kontext.llm.model_clients`) behind
-the `ModelClient` port in `kontext-common` and are the only code importing
+the `ModelClientProtocol` port in `kontext-common` and are the only code importing
 provider SDKs. Both rules are enforced by
 `py/kontext-common/tests/test_architecture_boundaries.py`.
 

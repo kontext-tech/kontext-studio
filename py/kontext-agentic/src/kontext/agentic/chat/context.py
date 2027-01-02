@@ -38,14 +38,14 @@ from .attachments import (
     build_attached_data_summary,
 )
 from .errors import ChatServiceError
-from .model_runtime import build_model_runtime
+from .model_runtime_resolver import build_model_runtime
 from .sessions import load_chat_session
 
 if TYPE_CHECKING:
     from kontext.common.protocols import (
-        IChatSessionProtocol,
+        ChatSessionServiceProtocol,
         RuntimeProviderProtocol,
-        SessionPersistence,
+        SessionPersistenceProtocol,
     )
     from kontext.schema import ChatRequest, ChatSessionModel, ProjectModel
 
@@ -53,7 +53,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def resolve_run_state_store(runtime_provider: RuntimeProviderProtocol) -> SessionPersistence:
+def resolve_run_state_store(
+    runtime_provider: RuntimeProviderProtocol,
+) -> SessionPersistenceProtocol:
     """Resolve the provider-owned run-state store for the project."""
     store = runtime_provider.get_agent_run_state_service()
     if store is None:
@@ -99,7 +101,7 @@ def _resolve_model_binding(
 
 async def _load_attached_data(
     session: ChatSessionModel | None,
-    chat_session_service: IChatSessionProtocol | None,
+    chat_session_service: ChatSessionServiceProtocol | None,
     log: logging.Logger,
 ) -> tuple[list | None, str | None]:
     """Build the session's attached data sources and their summary."""
@@ -144,8 +146,8 @@ async def _load_data_sources(
 
 async def _load_working_tables_summary(
     session: ChatSessionModel | None,
-    chat_session_service: IChatSessionProtocol | None,
-    session_persistence: SessionPersistence | None,
+    chat_session_service: ChatSessionServiceProtocol | None,
+    session_persistence: SessionPersistenceProtocol | None,
     log: logging.Logger,
 ) -> str | None:
     """Build a compact summary of the chat's reusable working tables.
@@ -265,7 +267,7 @@ async def record_session_token_usage(
     token_delta: tuple[int, int],
     session_id: str,
     run_id: str | None,
-    chat_session_service: IChatSessionProtocol | None,
+    chat_session_service: ChatSessionServiceProtocol | None,
     previous_totals: tuple[int, int, int] | None = None,
     model_selection_id: str | None = None,
     last_turn_tokens_inbound: int | None = None,

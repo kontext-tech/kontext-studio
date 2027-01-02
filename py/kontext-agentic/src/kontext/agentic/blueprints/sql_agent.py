@@ -15,10 +15,10 @@ from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec, create_k
 from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.schema import QueryEngineType
 
-from ..tools.catalog_tool import CatalogTools
-from ..tools.knowledge_tool import KnowledgeTools
+from ..tools.catalog_tools import CatalogTools
+from ..tools.knowledge_tools import KnowledgeTools
 from ..tools.kontext_toolkit import ToolkitScope
-from ..tools.sql_tool import SqlTools
+from ..tools.sql_tools import SqlTools
 from ..utils.project_helpers import generate_data_sources_summary
 from .instructions import (
     build_role_instructions,
@@ -84,9 +84,9 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
         else ""
     )
 
-    catalog_tool = CatalogTools(scope=scope)
-    sql_tool = SqlTools(scope=scope, default_sample_limit=default_sample_limit)
-    knowledge_tool = KnowledgeTools(scope=scope)
+    catalog_tools = CatalogTools(scope=scope)
+    sql_tools = SqlTools(scope=scope, default_sample_limit=default_sample_limit)
+    knowledge_tools = KnowledgeTools(scope=scope)
 
     logger.info(f"Using pre-loaded project context for {project_id}")
 
@@ -135,7 +135,7 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
         ],
     )
 
-    tools = (catalog_tool, sql_tool, knowledge_tool)
+    tools = (catalog_tools, sql_tools, knowledge_tools)
     session_state = (
         create_kontext_session_state(context.attached_data_sources)
         if context.attached_data_sources

@@ -8,7 +8,7 @@ Organised into two cohesive subpackages plus the job definitions:
 | --- | --- |
 | `indexing/` | Knowledge index (`catalog_index.py`), document extraction/indexing (`document_extractor.py`, `document_index.py`), embeddings (`embedding.py`), LanceDB backend (`lancedb_index.py`), storage paths (`storage_paths.py`) |
 | `connections/` | Connection management (`management.py`), provider registry (`providers.py`), internal Iceberg lakehouse (`lakehouse.py`) |
-| `jobs/` | Catalog-owned background jobs (external sync, OKF enrichment) |
+| `jobs/` | Catalog-owned background jobs (external connection initial sync) |
 | `sync_dispatch.py` | Queued dispatch helpers for catalog sync work |
 
 Import concrete symbols from the subpackage that owns them

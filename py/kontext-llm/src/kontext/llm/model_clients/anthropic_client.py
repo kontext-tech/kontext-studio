@@ -22,8 +22,8 @@ from kontext.common.contracts import (
     ToolResultPart,
 )
 
-from .base import ModelClientSettings, parse_tool_arguments
 from .errors import failed_from_exception
+from .settings import ModelClientSettings, parse_tool_arguments
 from .stop_reasons import map_stop_reason
 
 if TYPE_CHECKING:
@@ -270,7 +270,7 @@ class AnthropicStreamTranslator:
 
 
 class AnthropicClient:
-    """``ModelClient`` for Anthropic's Messages API."""
+    """``ModelClientProtocol`` for Anthropic's Messages API."""
 
     def __init__(self, settings: ModelClientSettings) -> None:
         self.settings = settings

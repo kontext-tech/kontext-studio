@@ -7,9 +7,10 @@ from typing import Protocol
 from uuid import UUID
 
 from kontext.agentic.core.runtime import AgentRuntime
-from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
+from kontext.common.protocols import ChatSessionServiceProtocol, RuntimeProviderProtocol
 from kontext.schema import (
     ChatRequest,
+    ChatSessionArtifactModel,
     ChatSessionModel,
     ProjectModel,
     SimpleRunEvent,
@@ -55,7 +56,7 @@ class ChatAgentWorkflowProtocol(Protocol):
         tool_outputs: list[ToolCall] | None = None,
         run_id: str | None = None,
         current_execution_run_id: str | None = None,
-        chat_session_service: IChatSessionProtocol | None = None,
+        chat_session_service: ChatSessionServiceProtocol | None = None,
         runtime_provider: RuntimeProviderProtocol | None = None,
     ) -> AsyncGenerator[str, None]: ...
 
@@ -99,3 +100,14 @@ class ChatExecutionTrackerProtocol(Protocol):
         chat_session_id: UUID,
         event: SimpleRunEvent,
     ) -> SimpleRunEvent: ...
+
+
+class ArtifactSessionServiceProtocol(Protocol):
+    """Narrow artifact-read port for chat artifact stream events.
+
+    Deliberately kept minimal (not the full ``ChatSessionServiceProtocol``) so
+    test doubles and alternative chat persistence implementations only need to
+    satisfy the single operation used here.
+    """
+
+    async def list_artifacts(self, session_id: str) -> list[ChatSessionArtifactModel]: ...

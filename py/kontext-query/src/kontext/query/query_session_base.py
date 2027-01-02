@@ -13,7 +13,7 @@ import asyncio
 from uuid import UUID
 
 from kontext.common.catalog.catalog_aliases import composite_catalog_revision
-from kontext.common.protocols import IQuerySessionServiceProtocol
+from kontext.common.protocols import QuerySessionServiceProtocol
 from kontext.common.query.session_compatibility import (
     is_session_compatible,
     sort_sessions_by_preference,
@@ -22,7 +22,7 @@ from kontext.data import CatalogDataService, QuerySessionDataService
 from kontext.schema import QuerySessionModel, QuerySessionStatus
 
 
-class BaseQuerySessionService(IQuerySessionServiceProtocol):
+class BaseQuerySessionService(QuerySessionServiceProtocol):
     """Shared session resolution for runtime query-session services."""
 
     _project_id: str

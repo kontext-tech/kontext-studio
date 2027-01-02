@@ -6,7 +6,7 @@ because it is referenced by the job/execution caller, the runtime provider that
 
 * :class:`PythonRunnerRequest` / :class:`PythonRunnerResult` — the execution
   contract (code, data, limits, outputs).
-* :class:`PythonRunnerHostBridge` / :class:`PythonRunnerBackend` — the protocols
+* :class:`PythonRunnerHostBridgeProtocol` / :class:`PythonRunnerBackendProtocol` — the protocols
   a backend and its platform bridge implement.
 """
 
@@ -21,7 +21,7 @@ from typing import Any, Protocol
 DEFAULT_RUNTIME_PROFILE = "ml-default"
 
 
-class PythonRunnerHostBridge(Protocol):
+class PythonRunnerHostBridgeProtocol(Protocol):
     async def execute_sql(
         self, sql: str, title: str | None = None, connection: str | None = None
     ) -> Any: ...
@@ -40,7 +40,7 @@ class PythonRunnerHostBridge(Protocol):
 class PythonRunnerRequest:
     code: str
     data_payloads: dict[str, str]
-    host_bridge: PythonRunnerHostBridge | None = None
+    host_bridge: PythonRunnerHostBridgeProtocol | None = None
     timeout_seconds: int = 300
     memory_limit_mb: int = 8192
     stdout_limit_bytes: int = 131072
@@ -60,18 +60,18 @@ class PythonRunnerResult:
     stderr: str
 
 
-class PythonRunnerBackend(Protocol):
+class PythonRunnerBackendProtocol(Protocol):
     async def run(self, request: PythonRunnerRequest) -> PythonRunnerResult: ...
 
 
-class PythonSessionRunner(Protocol):
+class PythonSessionRunnerProtocol(Protocol):
     """Run code in a process-shared, namespace-reusing session kernel.
 
     When a supervisor (worker) owns session kernels it exposes a runner
     through this protocol so consecutive cells of the same session share
     state. Providers return ``None`` when no supervisor is installed in the
     current process (e.g. a one-shot CLI run), and callers must fall back to
-    the single-use :class:`PythonRunnerBackend`.
+    the single-use :class:`PythonRunnerBackendProtocol`.
     """
 
     async def run(
@@ -79,7 +79,7 @@ class PythonSessionRunner(Protocol):
         *,
         session_id: str,
         code: str,
-        host_bridge: PythonRunnerHostBridge | None = None,
+        host_bridge: PythonRunnerHostBridgeProtocol | None = None,
         data_payloads: dict[str, str] | None = None,
         timeout_seconds: int = 300,
         stdout_limit_bytes: int | None = None,

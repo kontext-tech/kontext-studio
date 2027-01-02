@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 
-from kontext.common.protocols import IFileServiceProtocol
+from kontext.common.protocols import FileServiceProtocol
 from kontext.file.charts import ChartService
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.schema import (
@@ -80,7 +80,7 @@ class TestNotebookEditorInitialization:
     async def test_load_notebook_from_file_rejects_non_notebook_content(self):
         """A data-table file id must fail with a clear message, not schema noise."""
         editor = NotebookEditor()
-        file_service = Mock(spec=IFileServiceProtocol)
+        file_service = Mock(spec=FileServiceProtocol)
         file_service.get_file_content = AsyncMock(
             return_value='{"title": "counts", "table": {"columns": [], "rows": []}}'
         )
@@ -342,7 +342,7 @@ def example_notebook_json():
 @pytest.fixture
 def mock_file_service(example_notebook_json):
     """Create a mock FileService for testing."""
-    mock_service = Mock(spec=IFileServiceProtocol)
+    mock_service = Mock(spec=FileServiceProtocol)
     mock_service.get_file_content = AsyncMock(return_value=example_notebook_json)
     return mock_service
 
@@ -429,7 +429,7 @@ class TestChartFieldsValidation:
         project_id = str(uuid4())
 
         # Mock FileService
-        file_service = Mock(spec=IFileServiceProtocol)
+        file_service = Mock(spec=FileServiceProtocol)
         mock_ds = InlineData(
             title="Sample InlineData",
             table=DataTable(columns=[DataColumn(name="col1", type="string")]),

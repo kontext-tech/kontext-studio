@@ -12,25 +12,25 @@ from uuid import UUID
 from kontext.common.project_scoped import ProjectIdMismatchError
 from kontext.common.protocols import (
     AgentRuntimeStorageProtocol,
-    ICatalogIndexServiceProtocol,
-    ICatalogManagementServiceProtocol,
-    IChatSessionProtocol,
-    IDataProfilingProtocol,
-    IExecutionRunContextServiceProtocol,
-    IFileServiceProtocol,
-    IJobRunServiceProtocol,
-    IKnowledgeServiceProtocol,
-    ILanguageModelProtocol,
-    IProjectServiceProtocol,
-    IQuerySessionServiceProtocol,
+    CatalogIndexServiceProtocol,
+    CatalogManagementServiceProtocol,
+    ChatSessionServiceProtocol,
+    DataProfilingServiceProtocol,
+    ExecutionRunContextServiceProtocol,
+    FileServiceProtocol,
+    JobRunServiceProtocol,
+    KnowledgeServiceProtocol,
+    LanguageModelServiceProtocol,
+    ProjectServiceProtocol,
+    QuerySessionServiceProtocol,
     RuntimeProviderProtocol,
-    SessionPersistence,
+    SessionPersistenceProtocol,
 )
 from kontext.common.python_execution.runner import DEFAULT_RUNTIME_PROFILE
 from kontext.common.query.engine import (
     QueryEngineRequest,
     QueryEngineType,
-    QueryExecutionEngine,
+    QueryExecutionEngineProtocol,
 )
 from kontext.jobs.job_run_dispatch import handle_run_status_change_hook
 from kontext.jobs.local_adapters import (
@@ -49,7 +49,10 @@ from kontext.runtime.services.agent_runtime_storage_service import (
 from kontext.storage.providers.base import BaseStorageProvider
 
 if TYPE_CHECKING:
-    from kontext.common.python_execution.runner import PythonRunnerBackend, PythonSessionRunner
+    from kontext.common.python_execution.runner import (
+        PythonRunnerBackendProtocol,
+        PythonSessionRunnerProtocol,
+    )
 
 
 class LocalRuntimeProvider(RuntimeProviderProtocol):
@@ -70,27 +73,27 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
         project_id: str,
         *,
         storage_provider: BaseStorageProvider | None = None,
-        query_session_service: IQuerySessionServiceProtocol | None = None,
+        query_session_service: QuerySessionServiceProtocol | None = None,
     ) -> None:
         from kontext.storage import get_storage_provider
 
         self._project_id = str(project_id)
         self._storage_provider: BaseStorageProvider = storage_provider or get_storage_provider()
-        self._catalog_service: ICatalogManagementServiceProtocol | None = None
-        self._file_service: IFileServiceProtocol | None = None
-        self._query_session_service: IQuerySessionServiceProtocol | None = query_session_service
-        self._project_service: IProjectServiceProtocol | None = None
-        self._job_run_service: IJobRunServiceProtocol | None = None
-        self._execution_run_context_service: IExecutionRunContextServiceProtocol | None = None
-        self._chat_session_service: IChatSessionProtocol | None = None
-        self._language_model_service: ILanguageModelProtocol | None = None
+        self._catalog_service: CatalogManagementServiceProtocol | None = None
+        self._file_service: FileServiceProtocol | None = None
+        self._query_session_service: QuerySessionServiceProtocol | None = query_session_service
+        self._project_service: ProjectServiceProtocol | None = None
+        self._job_run_service: JobRunServiceProtocol | None = None
+        self._execution_run_context_service: ExecutionRunContextServiceProtocol | None = None
+        self._chat_session_service: ChatSessionServiceProtocol | None = None
+        self._language_model_service: LanguageModelServiceProtocol | None = None
         self._agent_runtime_storage_service: AgentRuntimeStorageProtocol | None = None
-        self._agent_run_state_service: SessionPersistence | None = None
-        self._data_profiling_service: IDataProfilingProtocol | None = None
-        self._catalog_index_services: dict[str | None, ICatalogIndexServiceProtocol] = {}
-        self._knowledge_service: IKnowledgeServiceProtocol | None = None
+        self._agent_run_state_service: SessionPersistenceProtocol | None = None
+        self._data_profiling_service: DataProfilingServiceProtocol | None = None
+        self._catalog_index_services: dict[str | None, CatalogIndexServiceProtocol] = {}
+        self._knowledge_service: KnowledgeServiceProtocol | None = None
 
-    def get_catalog_service(self) -> ICatalogManagementServiceProtocol | None:
+    def get_catalog_service(self) -> CatalogManagementServiceProtocol | None:
         if self._catalog_service is None:
             from kontext.catalog import CatalogManagementService
 
@@ -100,7 +103,7 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
             )
         return self._catalog_service
 
-    def get_file_service(self) -> IFileServiceProtocol | None:
+    def get_file_service(self) -> FileServiceProtocol | None:
         if self._file_service is None:
             from kontext.file import FileService
 
@@ -110,7 +113,7 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
             )
         return self._file_service
 
-    def get_query_session_service(self) -> IQuerySessionServiceProtocol | None:
+    def get_query_session_service(self) -> QuerySessionServiceProtocol | None:
         if self._query_session_service is None:
             self._query_session_service = InProcessQuerySessionService(
                 project_id=self._project_id,
@@ -118,12 +121,12 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
             )
         return self._query_session_service
 
-    def get_project_service(self) -> IProjectServiceProtocol | None:
+    def get_project_service(self) -> ProjectServiceProtocol | None:
         if self._project_service is None:
             self._project_service = ProjectService(project_id=UUID(self._project_id))
         return self._project_service
 
-    def get_job_run_service(self) -> IJobRunServiceProtocol | None:
+    def get_job_run_service(self) -> JobRunServiceProtocol | None:
         if self._job_run_service is None:
             self._job_run_service = LocalJobRunService(
                 self._project_id,
@@ -133,17 +136,17 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
 
     def get_execution_run_context_service(
         self,
-    ) -> IExecutionRunContextServiceProtocol | None:
+    ) -> ExecutionRunContextServiceProtocol | None:
         if self._execution_run_context_service is None:
             self._execution_run_context_service = LocalExecutionRunContextService(self._project_id)
         return self._execution_run_context_service
 
-    def get_chat_session_service(self) -> IChatSessionProtocol | None:
+    def get_chat_session_service(self) -> ChatSessionServiceProtocol | None:
         if self._chat_session_service is None:
             self._chat_session_service = LocalChatSessionService(project_id=self._project_id)
         return self._chat_session_service
 
-    def get_language_model_service(self) -> ILanguageModelProtocol | None:
+    def get_language_model_service(self) -> LanguageModelServiceProtocol | None:
         if self._language_model_service is None:
             self._language_model_service = LanguageModelService()
         return self._language_model_service
@@ -155,14 +158,14 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
             self._agent_runtime_storage_service = AgentRuntimeStorageService()
         return self._agent_runtime_storage_service
 
-    def get_agent_run_state_service(self) -> SessionPersistence | None:
+    def get_agent_run_state_service(self) -> SessionPersistenceProtocol | None:
         if self._agent_run_state_service is None:
             from kontext.data import AgentRunStateDataService
 
             self._agent_run_state_service = AgentRunStateDataService(self._project_id)
         return self._agent_run_state_service
 
-    def get_data_profiling_service(self) -> IDataProfilingProtocol | None:
+    def get_data_profiling_service(self) -> DataProfilingServiceProtocol | None:
         if self._data_profiling_service is None:
             from kontext.file.profiling import DefaultDataProfilingService
 
@@ -174,7 +177,7 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
         backend_name: str = "kernel",
         *,
         runtime_profile: str = DEFAULT_RUNTIME_PROFILE,
-    ) -> PythonRunnerBackend:
+    ) -> PythonRunnerBackendProtocol:
         """Select the managed Python runner backend (composition concern)."""
         from kontext.runtime import create_python_runner_backend
 
@@ -183,7 +186,7 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
             runtime_profile=runtime_profile,
         )
 
-    def create_python_session_runner(self) -> PythonSessionRunner | None:
+    def create_python_session_runner(self) -> PythonSessionRunnerProtocol | None:
         """Expose the supervisor's session kernels when they are installed."""
         from kontext.kernel.session_runner import get_session_runner
 
@@ -192,7 +195,7 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
     def get_catalog_index_service(
         self,
         catalog_connection_id: str | None = None,
-    ) -> ICatalogIndexServiceProtocol | None:
+    ) -> CatalogIndexServiceProtocol | None:
         cached = self._catalog_index_services.get(catalog_connection_id)
         if cached is None:
             from kontext.catalog import CatalogIndexService
@@ -207,7 +210,7 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
 
     def get_knowledge_service(
         self,
-    ) -> IKnowledgeServiceProtocol | None:
+    ) -> KnowledgeServiceProtocol | None:
         if self._knowledge_service is None:
             from kontext.catalog.knowledge_service import OKFKnowledgeService
 
@@ -222,8 +225,8 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
         engine_type: QueryEngineType,
         request: QueryEngineRequest,
         *,
-        query_session_service: IQuerySessionServiceProtocol | None = None,
-    ) -> QueryExecutionEngine | None:
+        query_session_service: QuerySessionServiceProtocol | None = None,
+    ) -> QueryExecutionEngineProtocol | None:
         if str(request.project_id) != self._project_id:
             raise ProjectIdMismatchError(
                 service_project_id=self._project_id,

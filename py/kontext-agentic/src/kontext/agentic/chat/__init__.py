@@ -1,7 +1,7 @@
 """Chat-session application services for Kontext."""
 
+from .chat_context import ChatAccessContext, ChatStreamContext
 from .errors import ChatServiceError
-from .models import ChatAccessContext, ChatStreamContext
 from .protocols import (
     ChatAgentWorkflowProtocol,
     ChatExecutionTrackerProtocol,

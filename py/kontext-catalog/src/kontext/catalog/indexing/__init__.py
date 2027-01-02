@@ -12,7 +12,7 @@ from .document_index import (
     DocumentSearchResult,
 )
 from .embedding import (
-    EmbeddingProvider,
+    EmbeddingProviderProtocol,
     FastEmbedEmbedding,
     LocalHashEmbedding,
     get_default_embedding_provider,
@@ -30,7 +30,7 @@ __all__ = [
     "DocumentIndexService",
     "DocumentIndexingOutcome",
     "DocumentSearchResult",
-    "EmbeddingProvider",
+    "EmbeddingProviderProtocol",
     "ExtractionResult",
     "FastEmbedEmbedding",
     "LanceDBKnowledgeIndex",

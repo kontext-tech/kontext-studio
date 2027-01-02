@@ -24,7 +24,7 @@ from kontext.common.catalog.catalog_aliases import (
     resolve_data_source_reference,
     resolve_data_source_scopes,
 )
-from kontext.common.python_execution.runner import PythonRunnerHostBridge
+from kontext.common.python_execution.runner import PythonRunnerHostBridgeProtocol
 from kontext.common.query.engine import QueryEngineRequest, QueryEngineType, WorkingTable
 from kontext.common.query.sql_safety import normalize_read_only_sql
 from kontext.jobs.job_context import JobContext
@@ -42,14 +42,14 @@ _SAVE_TABLE_MAX_ROWS = 200_000
 _SAVE_TABLE_MAX_PARQUET_BYTES = 48 * 1024 * 1024
 
 
-class QueryContext(Protocol):
+class _QueryHostContext(Protocol):
     """Query-scope fields the bridge needs to serve ``execute_sql``."""
 
     query_session_id: str | None
     working_table_ids: list[str] | None
 
 
-class ManagedPythonBridge(PythonRunnerHostBridge):
+class ManagedPythonBridge(PythonRunnerHostBridgeProtocol):
     """Serve kernel host calls for one managed Python execution."""
 
     def __init__(
@@ -60,7 +60,7 @@ class ManagedPythonBridge(PythonRunnerHostBridge):
         origin: ArtifactOrigin,
         triggered_by: TriggerActorModel | None,
         block_id: str | None = None,
-        query_parameters: QueryContext | None = None,
+        query_parameters: _QueryHostContext | None = None,
     ) -> None:
         self._context = context
         self._chat_session_id = chat_session_id

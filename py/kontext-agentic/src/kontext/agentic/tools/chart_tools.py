@@ -4,7 +4,7 @@ import asyncio
 import os
 from typing import Any
 
-from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core import RuntimeToolContextProtocol
 from kontext.agentic.core.tools import creates_artifact, reads_artifact, tool_meta, updates_artifact
 from kontext.common.jobs.trigger_actor import agent_actor
 from kontext.common.protocols import AIToolkitServiceProviderProtocol
@@ -106,7 +106,7 @@ class ChartTools(KontextToolkit):
         return f"{base_url.rstrip('/')}/project/{project_ref}/file/{chart_id}"
 
     async def _resolve_chart_data_table(
-        self, data_table_id: str, run_context: RuntimeToolContext | None = None
+        self, data_table_id: str, run_context: RuntimeToolContextProtocol | None = None
     ) -> tuple[InlineData | None, DataRef, str | None]:
         """Resolve a data table ID to a durable reference plus optional validation data.
 
@@ -222,7 +222,7 @@ class ChartTools(KontextToolkit):
         config: ChartConfig,
         data_table_id: str,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a chart from data.
 
@@ -327,7 +327,7 @@ class ChartTools(KontextToolkit):
         name: str | None = None,
         config: dict[str, Any] | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Update an existing chart.
 
@@ -427,7 +427,7 @@ class ChartTools(KontextToolkit):
         config: ChartConfig,
         data_table_id: str,
         description: str | None,
-        run_context: RuntimeToolContext | None,
+        run_context: RuntimeToolContextProtocol | None,
     ) -> str:
         """Create a chart from a typed config built by a specialized tool."""
         return await self.create_chart(
@@ -454,7 +454,7 @@ class ChartTools(KontextToolkit):
         color_field: str | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a line chart."""
         config = ChartService.create_line_chart_config(
@@ -480,7 +480,7 @@ class ChartTools(KontextToolkit):
         stack: bool | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a bar chart from a data table.
 
@@ -523,7 +523,7 @@ class ChartTools(KontextToolkit):
         data_table_id: str,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a pie chart."""
         try:
@@ -554,7 +554,7 @@ class ChartTools(KontextToolkit):
         size_field: str | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a scatter chart."""
         config = ChartService.create_scatter_chart_config(
@@ -584,7 +584,7 @@ class ChartTools(KontextToolkit):
         stack: bool | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create an area chart from a data table.
 
@@ -629,7 +629,7 @@ class ChartTools(KontextToolkit):
         stack: bool | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a column chart from a data table.
 
@@ -677,7 +677,7 @@ class ChartTools(KontextToolkit):
         right_color_field: str | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a dual axes chart."""
         config = ChartService.create_dual_axes_chart_config(
@@ -709,7 +709,7 @@ class ChartTools(KontextToolkit):
         compare_field: str | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a funnel chart."""
         config = ChartService.create_funnel_chart_config(
@@ -734,7 +734,7 @@ class ChartTools(KontextToolkit):
         color_field: str | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a heatmap chart."""
         config = ChartService.create_heatmap_chart_config(
@@ -764,7 +764,7 @@ class ChartTools(KontextToolkit):
         bin_number: int | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a histogram chart."""
         config = ChartService.create_histogram_chart_config(
@@ -794,7 +794,7 @@ class ChartTools(KontextToolkit):
         box_type: BoxChartType | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a box chart."""
         config = ChartService.create_box_chart_config(
@@ -824,7 +824,7 @@ class ChartTools(KontextToolkit):
         coordinate_type: RadarCoordinateType | None = None,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a radar chart."""
         config = ChartService.create_radar_chart_config(
@@ -854,7 +854,7 @@ class ChartTools(KontextToolkit):
         data_table_id: str,
         title: str | None = None,
         description: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a choropleth map chart.
 

@@ -5,7 +5,7 @@ payloads (``kontext.schema``) and not ORM rows (``kontext.data.models``).
 """
 
 from .agent_config import AgentConfig, CompactionSettings
-from .model_client import (
+from .model_messages import (
     ModelCompleted,
     ModelContentPart,
     ModelErrorKind,

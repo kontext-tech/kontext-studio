@@ -15,12 +15,9 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .helpers import (
-    register_exception_handlers,
-    register_local_platform_routers,
-    register_standard_api_routers,
-)
+from .exception_handlers import register_exception_handlers
 from .middleware import LocalRequestGuard
+from .routing import register_local_platform_routers, register_standard_api_routers
 
 logger = logging.getLogger(__name__)
 

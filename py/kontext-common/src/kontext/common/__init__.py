@@ -46,7 +46,7 @@ _EXPORTS: dict[str, str] = {
     "normalize_locale": "i18n",
     # cross-cutting infrastructure
     "configure_structured_logging": "logging",
-    "IQueueClient": "messaging",
+    "QueueClientProtocol": "messaging",
     "QueueMessage": "messaging",
     "PaginatedResult": "pagination",
     "ProjectIdMismatchError": "project_scoped",
@@ -61,7 +61,7 @@ _EXPORTS: dict[str, str] = {
     # query contracts
     "QueryEngineRequest": "query.engine",
     "QueryEngineType": "query.engine",
-    "QueryExecutionEngine": "query.engine",
+    "QueryExecutionEngineProtocol": "query.engine",
     # trigger actors
     "agent_actor": "jobs.trigger_actor",
     "chat_session_actor": "jobs.trigger_actor",
@@ -119,11 +119,11 @@ if TYPE_CHECKING:
         user_actor,
     )
     from .logging import configure_structured_logging
-    from .messaging import IQueueClient, QueueMessage
+    from .messaging import QueueClientProtocol, QueueMessage
     from .pagination import PaginatedResult
     from .project_scoped import ProjectIdMismatchError, ProjectScopedService
     from .pydantic import CamelCaseModel, KontextBaseModel, PascalModel
-    from .query.engine import QueryEngineRequest, QueryEngineType, QueryExecutionEngine
+    from .query.engine import QueryEngineRequest, QueryEngineType, QueryExecutionEngineProtocol
 
 
 def __getattr__(name: str):

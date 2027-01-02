@@ -3,11 +3,11 @@
 import asyncio
 
 from kontext.agentic.chat import execute_chat_session_python_script
-from kontext.agentic.core import RuntimeToolContext, ToolCallable
+from kontext.agentic.core import RuntimeToolContextProtocol, ToolCallable
 from kontext.agentic.core.tools import ToolAction, tool_meta
 from kontext.agentic.utils.guid_validation import validate_guids
 from kontext.common.jobs.trigger_actor import agent_actor
-from kontext.common.protocols import AIToolkitServiceProviderProtocol, IFileServiceProtocol
+from kontext.common.protocols import AIToolkitServiceProviderProtocol, FileServiceProtocol
 from kontext.common.python_execution.policy import validate_python_code, whitelisted_modules
 from kontext.jobs import (
     NotebookPythonExecutionError,
@@ -45,7 +45,7 @@ class PythonExecutionMixin(KontextToolkit):
     python_execution_actor: str = "python_tool"
 
     # Set by ``_PythonToolkitBase.__init__`` on the concrete toolkits.
-    file_service: IFileServiceProtocol | None
+    file_service: FileServiceProtocol | None
     python_execution_service: PythonExecutionService
     _editor_lock: asyncio.Lock
 
@@ -81,7 +81,7 @@ class PythonExecutionMixin(KontextToolkit):
 
     async def _resolve_notebook_data_sources(
         self,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> dict[str, str]:
         scoped_sources: dict[str, str] = {}
 
@@ -148,7 +148,7 @@ class PythonExecutionMixin(KontextToolkit):
         self,
         notebook_id: str,
         block_id: str,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Execute an existing notebook Python block and record its state.
 
@@ -225,7 +225,7 @@ class PythonExecutionMixin(KontextToolkit):
     async def _register_saved_tables(
         self,
         python_result: PythonExecutionResult,
-        run_context: RuntimeToolContext | None,
+        run_context: RuntimeToolContextProtocol | None,
     ) -> None:
         """Share ``kontext.save_table`` outputs with the other specialist agents.
 
@@ -370,7 +370,7 @@ class PythonTools(_PythonToolkitBase):
     async def execute_python_script(
         self,
         code: str,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Validate and execute session-scoped Python code."""
         if not code.strip():
@@ -451,7 +451,7 @@ class NotebookPythonTools(_PythonToolkitBase):
     Exposes only block execution, so the Notebook agent can run the blocks it
     owns without gaining the standalone agent's session-scoped execution or the
     Notebook structure/editor tools. Attribution is recorded as
-    ``notebook_tool`` rather than ``python_tool``.
+    ``notebook_tools`` rather than ``python_tools``.
     """
 
     python_execution_actor = "notebook_tool"

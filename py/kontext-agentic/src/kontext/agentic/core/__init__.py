@@ -14,7 +14,7 @@ from .client_policy import (
 )
 from .context import (
     AgentCreationContext,
-    RuntimeToolContext,
+    RuntimeToolContextProtocol,
     StreamOptions,
     get_session_state,
 )
@@ -48,7 +48,7 @@ __all__ = [
     "AgentDescriptor",
     "AgentKind",
     "AgentSpec",
-    "RuntimeToolContext",
+    "RuntimeToolContextProtocol",
     "SharedArtifactDescriptor",
     "SharedSessionStore",
     "StreamOptions",

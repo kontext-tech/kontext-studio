@@ -6,7 +6,7 @@ from .connection_test import ModelConnectionTestResult, test_model_connection
 from .context_window import resolve_context_window
 from .model_clients import create_model_client
 from .model_connection_store import (
-    ModelConnectionStore,
+    ModelConnectionStoreProtocol,
     register_local_model_store,
     reset_model_resolution_hooks,
 )
@@ -29,7 +29,7 @@ from .service import LanguageModelService
 
 __all__ = [
     "LanguageModelService",
-    "ModelConnectionStore",
+    "ModelConnectionStoreProtocol",
     "ModelConnectionTestResult",
     "ResolvedModelConfig",
     "create_model_client",

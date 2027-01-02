@@ -4,7 +4,7 @@ These are in-process contracts between the agent runtime (``kontext.agentic.core
 and the provider clients (``kontext-llm``). They are not wire payloads: the
 runtime maps them to ``SimpleRunEvent``/``RunEvent`` at the boundary.
 
-Provider differences live in the concrete ``ModelClient`` implementations:
+Provider differences live in the concrete ``ModelClientProtocol`` implementations:
 
 - an assistant turn may carry several tool calls;
 - provider-native continuation data (Anthropic thinking blocks with

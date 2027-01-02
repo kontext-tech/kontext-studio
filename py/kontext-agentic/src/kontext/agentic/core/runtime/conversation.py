@@ -58,7 +58,7 @@ from .usage import UsageAccumulator
 
 if TYPE_CHECKING:
     from kontext.common.contracts import AgentConfig
-    from kontext.common.protocols import ModelClient
+    from kontext.common.protocols import ModelClientProtocol
 
     from ..context import AgentCreationContext
     from ..spec import AgentSpec
@@ -86,7 +86,7 @@ class Conversation:
         *,
         spec: AgentSpec,
         context: AgentCreationContext,
-        model_client: ModelClient,
+        model_client: ModelClientProtocol,
         tool_parser: ToolResultParser,
         messages: list[StateMessage],
         session_state: dict[str, Any],

@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from kontext.common.constants import max_consecutive_kernel_failures
-from kontext.common.protocols import IChatSessionProtocol
+from kontext.common.protocols import ChatSessionServiceProtocol
 from kontext.jobs import PythonExecutionService, PythonExecutionServiceResult
 from kontext.schema import (
     ArtifactType,
@@ -115,7 +115,7 @@ def _as_uuid(value: UUID | str) -> UUID:
 async def _get_chat_session(
     *,
     chat_session_id: UUID,
-    chat_session_service: IChatSessionProtocol | None = None,
+    chat_session_service: ChatSessionServiceProtocol | None = None,
 ) -> ChatSessionModel | None:
     if chat_session_service is None:
         raise ValueError(
@@ -127,7 +127,7 @@ async def _get_chat_session(
 async def _get_chat_session_artifacts(
     *,
     chat_session_id: UUID,
-    chat_session_service: IChatSessionProtocol | None = None,
+    chat_session_service: ChatSessionServiceProtocol | None = None,
 ) -> list[ChatSessionArtifactModel]:
     if chat_session_service is None:
         raise ValueError(
@@ -153,7 +153,7 @@ async def execute_chat_session_python_script(
     code: str,
     owner_id: UUID | str | None = None,
     triggered_by: TriggerActorModel | None = None,
-    chat_session_service: IChatSessionProtocol | None = None,
+    chat_session_service: ChatSessionServiceProtocol | None = None,
     python_execution_service: PythonExecutionService | None = None,
     working_table_ids: Sequence[str] | None = None,
 ) -> PythonExecutionServiceResult:

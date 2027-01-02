@@ -15,29 +15,30 @@ from kontext.schema import (
 
 if TYPE_CHECKING:
     from kontext.common.python_execution.runner import (
-        PythonRunnerBackend,
-        PythonSessionRunner,
+        PythonRunnerBackendProtocol,
+        PythonSessionRunnerProtocol,
     )
-    from kontext.common.query.engine import QueryEngineRequest, QueryExecutionEngine
+    from kontext.common.query.engine import QueryEngineRequest, QueryExecutionEngineProtocol
 from kontext.common.python_execution.runner import DEFAULT_RUNTIME_PROFILE
 
-from .agent import AgentRuntimeStorageProtocol, ILanguageModelProtocol
-from .catalog import ICatalogIndexServiceProtocol, ICatalogManagementServiceProtocol
-from .chat import IChatSessionProtocol
-from .execution import IExecutionRunContextServiceProtocol
-from .files import IFileServiceProtocol
-from .jobs import IJobRunServiceProtocol
-from .knowledge import IKnowledgeServiceProtocol
-from .persistence import SessionPersistence
-from .profiling import IDataProfilingProtocol
-from .project import IProjectServiceProtocol
-from .query import IQuerySessionServiceProtocol
+from .agent import AgentRuntimeStorageProtocol
+from .catalog import CatalogIndexServiceProtocol, CatalogManagementServiceProtocol
+from .chat import ChatSessionServiceProtocol
+from .execution import ExecutionRunContextServiceProtocol
+from .file import FileServiceProtocol
+from .jobs import JobRunServiceProtocol
+from .knowledge import KnowledgeServiceProtocol
+from .language_model import LanguageModelServiceProtocol
+from .persistence import SessionPersistenceProtocol
+from .profiling import DataProfilingServiceProtocol
+from .project import ProjectServiceProtocol
+from .query import QuerySessionServiceProtocol
 
 
 class CatalogManagementServiceProviderProtocol(Protocol):
     """Provider capable of resolving the catalog management service."""
 
-    def get_catalog_service(self) -> ICatalogManagementServiceProtocol | None: ...
+    def get_catalog_service(self) -> CatalogManagementServiceProtocol | None: ...
 
 
 class AgentRuntimeStorageProviderProtocol(Protocol):
@@ -47,7 +48,7 @@ class AgentRuntimeStorageProviderProtocol(Protocol):
         self,
     ) -> AgentRuntimeStorageProtocol | None: ...
 
-    def get_agent_run_state_service(self) -> SessionPersistence | None: ...
+    def get_agent_run_state_service(self) -> SessionPersistenceProtocol | None: ...
 
 
 def resolve_agent_runtime_storage_provider(
@@ -71,7 +72,7 @@ def resolve_agent_runtime_storage_provider(
 class LanguageModelServiceProviderProtocol(Protocol):
     """Provider capable of resolving language-model services."""
 
-    def get_language_model_service(self) -> ILanguageModelProtocol | None: ...
+    def get_language_model_service(self) -> LanguageModelServiceProtocol | None: ...
 
 
 class QueryEngineResolverProtocol(Protocol):
@@ -82,14 +83,14 @@ class QueryEngineResolverProtocol(Protocol):
         engine_type: QueryEngineType,
         request: QueryEngineRequest,
         *,
-        query_session_service: IQuerySessionServiceProtocol | None = None,
-    ) -> QueryExecutionEngine | None:
+        query_session_service: QuerySessionServiceProtocol | None = None,
+    ) -> QueryExecutionEngineProtocol | None:
         """Build an engine for *engine_type* from the typed *request*.
 
-        The request carries the session shape (project, session id, catalog
-        connection, namespace/entity defaults, owner, shadow mode); providers
-        map it onto their concrete session config. Returns ``None`` when the
-        engine type is unsupported by this provider.
+        The request carries the session shape (project, session id, target
+        connection, user, session name, shadow mode, and working tables);
+        providers map it onto their concrete session config. Returns ``None``
+        when the engine type is unsupported by this provider.
         """
         ...
 
@@ -101,7 +102,7 @@ class QueryRuntimeProviderProtocol(
 ):
     """Minimum provider surface required for query runtime composition."""
 
-    def get_query_session_service(self) -> IQuerySessionServiceProtocol | None: ...
+    def get_query_session_service(self) -> QuerySessionServiceProtocol | None: ...
 
 
 class AIToolkitServiceProviderProtocol(
@@ -111,28 +112,28 @@ class AIToolkitServiceProviderProtocol(
 ):
     """Provider surface needed by AI toolkits and tool execution."""
 
-    def get_file_service(self) -> IFileServiceProtocol | None: ...
+    def get_file_service(self) -> FileServiceProtocol | None: ...
 
-    def get_query_session_service(self) -> IQuerySessionServiceProtocol | None: ...
+    def get_query_session_service(self) -> QuerySessionServiceProtocol | None: ...
 
-    def get_project_service(self) -> IProjectServiceProtocol | None: ...
+    def get_project_service(self) -> ProjectServiceProtocol | None: ...
 
-    def get_chat_session_service(self) -> IChatSessionProtocol | None: ...
+    def get_chat_session_service(self) -> ChatSessionServiceProtocol | None: ...
 
     def get_catalog_index_service(
         self,
         catalog_connection_id: str | None = None,
-    ) -> ICatalogIndexServiceProtocol | None: ...
+    ) -> CatalogIndexServiceProtocol | None: ...
 
-    def get_knowledge_service(self) -> IKnowledgeServiceProtocol | None: ...
+    def get_knowledge_service(self) -> KnowledgeServiceProtocol | None: ...
 
     def get_query_execution_engine(
         self,
         engine_type: QueryEngineType,
         request: QueryEngineRequest,
         *,
-        query_session_service: IQuerySessionServiceProtocol | None = None,
-    ) -> QueryExecutionEngine | None:
+        query_session_service: QuerySessionServiceProtocol | None = None,
+    ) -> QueryExecutionEngineProtocol | None:
         """Build an engine for *engine_type* from the typed *request*."""
         ...
 
@@ -140,7 +141,7 @@ class AIToolkitServiceProviderProtocol(
 class DataProfilingCapableProviderProtocol(Protocol):
     """Provider capable of resolving data-profiling services."""
 
-    def get_data_profiling_service(self) -> IDataProfilingProtocol | None: ...
+    def get_data_profiling_service(self) -> DataProfilingServiceProtocol | None: ...
 
 
 class JobRuntimeProviderProtocol(
@@ -152,26 +153,26 @@ class JobRuntimeProviderProtocol(
 ):
     """Provider surface needed by Python job execution and job contexts."""
 
-    def get_file_service(self) -> IFileServiceProtocol | None: ...
+    def get_file_service(self) -> FileServiceProtocol | None: ...
 
-    def get_query_session_service(self) -> IQuerySessionServiceProtocol | None: ...
+    def get_query_session_service(self) -> QuerySessionServiceProtocol | None: ...
 
-    def get_job_run_service(self) -> IJobRunServiceProtocol | None: ...
+    def get_job_run_service(self) -> JobRunServiceProtocol | None: ...
 
     def get_execution_run_context_service(
         self,
-    ) -> IExecutionRunContextServiceProtocol | None: ...
+    ) -> ExecutionRunContextServiceProtocol | None: ...
 
-    def get_chat_session_service(self) -> IChatSessionProtocol | None: ...
+    def get_chat_session_service(self) -> ChatSessionServiceProtocol | None: ...
 
     def create_python_runner_backend(
         self,
         backend_name: str = "kernel",
         *,
         runtime_profile: str = DEFAULT_RUNTIME_PROFILE,
-    ) -> PythonRunnerBackend: ...
+    ) -> PythonRunnerBackendProtocol: ...
 
-    def create_python_session_runner(self) -> PythonSessionRunner | None:
+    def create_python_session_runner(self) -> PythonSessionRunnerProtocol | None:
         """Return the process-shared session-kernel runner, when installed."""
         ...
 
@@ -194,21 +195,21 @@ class RuntimeProviderProtocol(
 ):
     """Full runtime-provider surface used by the platform."""
 
-    def get_project_service(self) -> IProjectServiceProtocol | None: ...
+    def get_project_service(self) -> ProjectServiceProtocol | None: ...
 
-    def get_job_run_service(self) -> IJobRunServiceProtocol | None: ...
+    def get_job_run_service(self) -> JobRunServiceProtocol | None: ...
 
     def get_execution_run_context_service(
         self,
-    ) -> IExecutionRunContextServiceProtocol | None: ...
+    ) -> ExecutionRunContextServiceProtocol | None: ...
 
     def create_python_runner_backend(
         self,
         backend_name: str = "kernel",
         *,
         runtime_profile: str = DEFAULT_RUNTIME_PROFILE,
-    ) -> PythonRunnerBackend: ...
+    ) -> PythonRunnerBackendProtocol: ...
 
-    def create_python_session_runner(self) -> PythonSessionRunner | None:
+    def create_python_session_runner(self) -> PythonSessionRunnerProtocol | None:
         """Return the process-shared session-kernel runner, when installed."""
         ...

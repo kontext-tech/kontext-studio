@@ -10,7 +10,7 @@ from pathlib import Path
 
 from kontext.common.constants import AgentTaskProfile, ModelEnvVars
 from kontext.common.contracts import AgentConfig
-from kontext.common.protocols import ILanguageModelProtocol
+from kontext.common.protocols import LanguageModelServiceProtocol
 from kontext.common.utils.enum_utils import enum_value
 from kontext.common.utils.file_storage import get_file_storage_path
 from kontext.schema import (
@@ -91,7 +91,7 @@ def _parse_int(value: str | None) -> int | None:
         return None
 
 
-class LanguageModelService(ILanguageModelProtocol):
+class LanguageModelService(LanguageModelServiceProtocol):
     """Resolves models and agent configuration from environment defaults."""
 
     def __init__(self, models: list[CuratedModel] | None = None) -> None:

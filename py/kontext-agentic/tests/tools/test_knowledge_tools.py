@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from kontext.agentic.core.tools import get_declared_tool_meta
-from kontext.agentic.tools.knowledge_tool import KnowledgeTools
+from kontext.agentic.tools.knowledge_tools import KnowledgeTools
 from kontext.common.protocols import KnowledgeSearchReport
 from kontext.okf import concept_view
 from kontext.schema import (

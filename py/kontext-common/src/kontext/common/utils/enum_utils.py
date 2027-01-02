@@ -1,9 +1,9 @@
+"""Enum utilities for safe conversion and manipulation."""
+
 from __future__ import annotations
 
 from enum import Enum
 from typing import Any, overload
-
-"""Enum utilities for safe conversion and manipulation."""
 
 
 def enum_value(value: object | None) -> str | None:

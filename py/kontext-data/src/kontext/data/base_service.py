@@ -1,3 +1,16 @@
+"""Base data service for consistent session management patterns.
+
+This module provides base classes for data services that manage their own
+database sessions internally. This ensures thread-safe session handling
+and atomic transactions.
+
+Architecture:
+- Services receive a project_id and create sessions internally
+- Each operation creates, uses, and closes a session within to_thread()
+- Sessions are never passed between threads
+- Transactions are atomic and self-contained
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -12,18 +25,6 @@ from .database import get_sync_session_for_project
 if TYPE_CHECKING:
     from kontext.schema import ProjectConfiguration
 
-"""Base data service for consistent session management patterns.
-
-This module provides base classes for data services that manage their own
-database sessions internally. This ensures thread-safe session handling
-and atomic transactions.
-
-Architecture:
-- Services receive a project_id and create sessions internally
-- Each operation creates, uses, and closes a session within to_thread()
-- Sessions are never passed between threads
-- Transactions are atomic and self-contained
-"""
 
 # Type variable for entities
 T = TypeVar("T")

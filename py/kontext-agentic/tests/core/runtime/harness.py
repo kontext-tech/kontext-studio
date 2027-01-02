@@ -10,10 +10,8 @@ from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec
 from kontext.agentic.core.runtime import AgentCreationContext, AgentRuntime
 from kontext.agentic.core.spec import AgentTool
 from kontext.common.contracts import AgentConfig, ModelRuntime, ModelUsage, ResolvedModelConfig
-from kontext.common.protocols import (
-    AgentRuntimeProviderProtocol,
-    InMemorySessionPersistence,
-)
+from kontext.common.protocols import AgentRuntimeProviderProtocol
+from kontext.common.testing import InMemorySessionPersistence
 
 from .scenarios import ModelStep, Scenario
 from .scripted_model import ScriptedModelClient

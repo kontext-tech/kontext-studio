@@ -16,7 +16,7 @@ from kontext.catalog.indexing.document_index import (
     DocumentSearchResult,
     _chunk_text,
 )
-from kontext.common.knowledge.index import KnowledgeIndex, KnowledgeSearchHit
+from kontext.common.knowledge.index import KnowledgeIndexProtocol, KnowledgeSearchHit
 from kontext.common.protocols import (
     AgentRuntimeStorageConfig,
     AgentRuntimeStorageProviderProtocol,
@@ -124,7 +124,7 @@ class TestDocumentIndexService:
             embedding_provider=LocalHashEmbedding(),
         )
         svc._knowledge_index = cast(
-            KnowledgeIndex,
+            KnowledgeIndexProtocol,
             SimpleNamespace(
                 search=lambda query, limit, filters: [
                     KnowledgeSearchHit(

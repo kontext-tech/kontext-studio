@@ -15,7 +15,7 @@ from collections.abc import AsyncGenerator
 from kontext.agentic.core import StreamOptions, get_tool_call_client_policy
 from kontext.agentic.core.runtime import AgentRuntime
 from kontext.common.contracts import ModelUsage
-from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
+from kontext.common.protocols import ChatSessionServiceProtocol, RuntimeProviderProtocol
 from kontext.schema import (
     ChatMessage,
     ChatMessageType,
@@ -154,7 +154,7 @@ async def stream_agent_response(
     tool_outputs: list[ToolCall] | None = None,
     run_id: str | None = None,
     current_execution_run_id: str | None = None,
-    chat_session_service: IChatSessionProtocol | None = None,
+    chat_session_service: ChatSessionServiceProtocol | None = None,
     runtime_provider: RuntimeProviderProtocol | None = None,
 ) -> AsyncGenerator[str, None]:
     agent.bind_current_execution_run_id(current_execution_run_id)

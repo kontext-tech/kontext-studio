@@ -8,7 +8,7 @@ from kontext.schema import ProjectModel, ProjectResult
 
 from ..utils.guid_validation import validate_guids
 from .kontext_toolkit import KontextToolkit, ToolkitScope
-from .notebook._inspection import (
+from .notebook.inspection import (
     inspect_notebook_python_state as inspect_notebook_python_state_payload,
 )
 

@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from kontext.agentic.core.tools import get_declared_tool_meta
-from kontext.agentic.tools.python_tool import NotebookPythonTools, PythonTools
+from kontext.agentic.tools.python_tools import NotebookPythonTools, PythonTools
 from kontext.common.jobs.trigger_actor import agent_actor
-from kontext.common.protocols import IFileServiceProtocol
+from kontext.common.protocols import FileServiceProtocol
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.jobs import PythonExecutionServiceResult
 from kontext.schema import (
@@ -89,7 +89,7 @@ async def test_execute_python_code_runs_persisted_execution(
     )
     stored_content = {"value": notebook.model_dump_json(exclude_none=True, by_alias=True)}
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=stored_content["value"])
     file_service_mock.update_notebook = AsyncMock()
 
@@ -228,7 +228,7 @@ async def test_execute_python_script_runs_managed_session_execution(
         )
     )
     monkeypatch.setattr(
-        "kontext.agentic.tools.python_tool.execute_chat_session_python_script",
+        "kontext.agentic.tools.python_tools.execute_chat_session_python_script",
         execute_chat_session_python_script,
     )
 
@@ -306,7 +306,7 @@ async def test_execute_python_script_registers_saved_tables_in_shared_state(
         saved_tables=[PythonSavedTable(data_table_id="file-77", title="Res", row_count=3)],
     )
     monkeypatch.setattr(
-        "kontext.agentic.tools.python_tool.execute_chat_session_python_script",
+        "kontext.agentic.tools.python_tools.execute_chat_session_python_script",
         AsyncMock(
             return_value=PythonExecutionServiceResult(
                 execution_run=ExecutionRunModel.model_construct(

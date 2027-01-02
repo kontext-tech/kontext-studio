@@ -440,9 +440,9 @@ def test_tool_result_parser_accepts_result_class_tuple() -> None:
 def _reload_notebook_tools() -> None:
     import importlib
 
-    from kontext.agentic.tools import notebook_tool
+    from kontext.agentic.tools import notebook_tools
 
-    importlib.reload(notebook_tool)
+    importlib.reload(notebook_tools)
 
 
 def test_add_paragraph_registers_multiple_result_classes() -> None:

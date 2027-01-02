@@ -7,8 +7,8 @@ from typing import Any, Literal, cast
 from uuid import uuid4
 
 from kontext.common.artifacts.sequencing import MonotonicActionSequencer
-from kontext.common.notebook_aliases import normalize_sql_aliases
-from kontext.common.protocols import IFileServiceProtocol
+from kontext.common.notebook.aliases import normalize_sql_aliases
+from kontext.common.protocols import FileServiceProtocol
 from kontext.schema import (
     ArtifactAction,
     BlockData,
@@ -49,7 +49,7 @@ class NotebookEditor:
     def __init__(
         self,
         notebook: NotebookDocument | None = None,
-        file_service: IFileServiceProtocol | None = None,
+        file_service: FileServiceProtocol | None = None,
         logger: logging.Logger | None = None,
         project_id: str | None = None,
     ):

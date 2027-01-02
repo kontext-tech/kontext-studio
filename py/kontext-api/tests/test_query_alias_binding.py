@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 
 from kontext.api.services.query_execution import bind_notebook_sql_block_alias
-from kontext.common.notebook_aliases import normalize_sql_aliases
+from kontext.common.notebook.aliases import normalize_sql_aliases
 from kontext.schema import (
     CodeBlock,
     CodeBlockData,

@@ -7,7 +7,7 @@ store in ``kontext-account``. Keeping this in ``kontext-runtime`` means
 ``kontext-runtime``.
 
 Kontext is local-first; a hosted platform would register a different
-``ModelConnectionStore`` implementation here at bootstrap.
+``ModelConnectionStoreProtocol`` implementation here at bootstrap.
 """
 
 from __future__ import annotations

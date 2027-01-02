@@ -22,7 +22,7 @@ from kontext.schema import (
 from ..pagination import PaginatedResult
 
 
-class IFileServiceProtocol(Protocol):
+class FileServiceProtocol(Protocol):
     """Protocol defining the interface for file operations."""
 
     async def get_data_table_file(

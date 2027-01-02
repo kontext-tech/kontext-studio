@@ -14,10 +14,10 @@ from kontext.jobs.image_outputs import persist_image_outputs
 from kontext.jobs.job_context import JobContext
 from kontext.jobs.job_result import JobResult
 from kontext.jobs.python_data_hydration import hydrate_data_payloads
+from kontext.jobs.python_host_bridge import ManagedPythonBridge
 from kontext.schema import ArtifactOrigin, JobCategory, TriggerActorModel
 
 from ._validators import validate_uuid_string
-from .python_host_bridge import ManagedPythonBridge
 
 
 class ExecuteNotebookPythonParams(BaseJobParams):

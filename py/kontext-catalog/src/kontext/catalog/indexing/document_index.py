@@ -7,11 +7,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from kontext.common.knowledge.index import KnowledgeDocument, KnowledgeIndex
+from kontext.common.knowledge.index import KnowledgeDocument, KnowledgeIndexProtocol
 from kontext.common.protocols import AgentRuntimeStorageProviderProtocol
 
 from .document_extractor import DocumentExtractor, is_indexable_document_upload
-from .embedding import EmbeddingProvider
+from .embedding import EmbeddingProviderProtocol
 from .lancedb_index import LanceDBKnowledgeIndex
 from .storage_paths import resolve_project_knowledge_storage_paths
 
@@ -78,7 +78,7 @@ class DocumentIndexService:
         *,
         extractor: DocumentExtractor | None = None,
         runtime_provider: AgentRuntimeStorageProviderProtocol | None = None,
-        embedding_provider: EmbeddingProvider | None = None,
+        embedding_provider: EmbeddingProviderProtocol | None = None,
     ) -> None:
         self.project_id = str(project_id)
         storage_paths = resolve_project_knowledge_storage_paths(
@@ -86,7 +86,7 @@ class DocumentIndexService:
             runtime_provider=runtime_provider,
         )
         self.vector_db_path = storage_paths.semantic_index_dir
-        self._knowledge_index: KnowledgeIndex = LanceDBKnowledgeIndex(
+        self._knowledge_index: KnowledgeIndexProtocol = LanceDBKnowledgeIndex(
             self.vector_db_path,
             embedding_provider=embedding_provider,
         )

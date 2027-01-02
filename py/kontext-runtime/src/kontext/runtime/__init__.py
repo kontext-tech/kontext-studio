@@ -6,7 +6,7 @@ the managed virtualenv a kernel runs in lives in
 :mod:`kontext.runtime.python_environment`.
 """
 
-from kontext.kernel.contracts import DEFAULT_RUNTIME_PROFILE
+from kontext.common.python_execution.runner import DEFAULT_RUNTIME_PROFILE
 
 from .python_environment import (
     get_managed_python_environment_info,

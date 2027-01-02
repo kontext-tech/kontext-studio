@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from kontext.common.python_execution.policy import validate_python_code
-from kontext.kernel.contracts import PythonRunnerRequest, PythonRunnerResult
+from kontext.common.python_execution.runner import PythonRunnerRequest, PythonRunnerResult
 from kontext.runtime import create_python_runner_backend
 from kontext.runtime.python_environment import (
     ManagedEnvironment,

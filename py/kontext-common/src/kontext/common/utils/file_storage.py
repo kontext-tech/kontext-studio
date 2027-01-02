@@ -112,7 +112,7 @@ def is_session_workspace_prefix(prefix: str | None) -> bool:
 
 def get_file_storage_path() -> str:
     """
-    Get the base file storage path for database and session files.
+    Get the base file storage path for uploaded files and artifacts.
 
     This function checks the FILE_STORAGE_PATH environment variable first,
     and falls back to the shared ``~/.kontext/storage`` directory used by

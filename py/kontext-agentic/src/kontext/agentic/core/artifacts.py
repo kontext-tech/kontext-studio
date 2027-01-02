@@ -8,7 +8,7 @@ from typing import Any
 from kontext.agentic.core.shared_session_store import (
     SharedSessionStore,
 )
-from kontext.common.protocols import IChatSessionProtocol
+from kontext.common.protocols import ChatSessionServiceProtocol
 from kontext.schema import ArtifactProvenance, ArtifactType
 
 logger = logging.getLogger(__name__)
@@ -39,7 +39,7 @@ async def link_artifact_to_session(
     title: str | None = None,
     meta: dict[str, Any] | None = None,
     session_state: dict[str, Any] | None = None,
-    chat_session_service: IChatSessionProtocol | None = None,
+    chat_session_service: ChatSessionServiceProtocol | None = None,
     register_shared_descriptor: bool = False,
     provenance: ArtifactProvenance | None = None,
 ) -> bool:

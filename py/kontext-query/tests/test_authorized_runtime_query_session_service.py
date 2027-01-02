@@ -6,10 +6,10 @@ from uuid import uuid4
 
 import pytest
 
-from kontext.query.context import QueryAccessContext
-from kontext.query.runtime_query_session_service import (
+from kontext.query.authorized_runtime_query_session_service import (
     AuthorizedRuntimeQuerySessionService,
 )
+from kontext.query.context import QueryAccessContext
 from kontext.schema import (
     QueryResponse,
     QuerySessionModel,
@@ -57,7 +57,7 @@ async def test_get_or_create_session_reuses_compatible_session() -> None:
     catalog_data_service.list_connections_async = AsyncMock(return_value=[])
 
     with patch(
-        "kontext.query.runtime_query_session_service.QuerySessionDataService",
+        "kontext.query.authorized_runtime_query_session_service.QuerySessionDataService",
         return_value=data_service,
     ):
         service = AuthorizedRuntimeQuerySessionService(access_context=access_context)
@@ -68,11 +68,11 @@ async def test_get_or_create_session_reuses_compatible_session() -> None:
             return_value=catalog_data_service,
         ),
         patch(
-            "kontext.query.runtime_query_session_service.create_query_session",
+            "kontext.query.authorized_runtime_query_session_service.create_query_session",
             new=AsyncMock(),
         ) as create_session_mock,
         patch(
-            "kontext.query.runtime_query_session_service.initialize_session_sync",
+            "kontext.query.authorized_runtime_query_session_service.initialize_session_sync",
             new=AsyncMock(),
         ) as init_mock,
     ):
@@ -92,7 +92,7 @@ async def test_execute_sql_with_session_management_uses_canonical_execution_path
     data_service = MagicMock()
 
     with patch(
-        "kontext.query.runtime_query_session_service.QuerySessionDataService",
+        "kontext.query.authorized_runtime_query_session_service.QuerySessionDataService",
         return_value=data_service,
     ):
         service = AuthorizedRuntimeQuerySessionService(access_context=access_context)
@@ -109,7 +109,7 @@ async def test_execute_sql_with_session_management_uses_canonical_execution_path
             new=AsyncMock(return_value="550e8400-e29b-41d4-a716-446655440000"),
         ),
         patch(
-            "kontext.query.runtime_query_session_service.execute_query_sync",
+            "kontext.query.authorized_runtime_query_session_service.execute_query_sync",
             new=AsyncMock(return_value=expected_response),
         ) as execute_mock,
     ):
@@ -135,7 +135,7 @@ async def test_execute_sql_targets_native_connection_via_targeted_path() -> None
     data_service = MagicMock()
 
     with patch(
-        "kontext.query.runtime_query_session_service.QuerySessionDataService",
+        "kontext.query.authorized_runtime_query_session_service.QuerySessionDataService",
         return_value=data_service,
     ):
         service = AuthorizedRuntimeQuerySessionService(access_context=access_context)
@@ -150,7 +150,7 @@ async def test_execute_sql_targets_native_connection_via_targeted_path() -> None
             new=AsyncMock(),
         ) as get_or_create_mock,
         patch(
-            "kontext.query.runtime_query_session_service.execute_targeted_query_sync",
+            "kontext.query.authorized_runtime_query_session_service.execute_targeted_query_sync",
             new=AsyncMock(return_value=expected_response),
         ) as targeted_mock,
     ):

@@ -6,7 +6,6 @@ Concrete in-process compute implementations for Kontext.
 
 - DuckDB-backed query engines (`DuckDBQueryEngine`)
 - Native live-SQL pushdown engines (`LiveSqlQueryEngine`)
-- In-process chat and job-run adapters, and the in-process task dispatcher
 
 The provider chosen at runtime is `LocalRuntimeProvider`, which lives in
 `kontext-runtime` (this package no longer ships a provider class).
@@ -21,12 +20,12 @@ The provider chosen at runtime is `LocalRuntimeProvider`, which lives in
 
 ## Dependencies
 
-`kontext-engine` depends only on compute **contracts** plus `kontext-query`'s
-engine-resolution seam (`resolve_engine_for_session`). It must **not** import
-query orchestration internals: query resolves engines through the
-`QueryRuntimeProviderProtocol.get_query_execution_engine` port, which keeps the
-engine swappable (including for a future remote/cloud engine). The
-`test_architecture_boundaries.py` suite enforces this.
+`kontext-engine` depends only on shared contracts (`kontext-common`,
+`kontext-schema`) and storage/data helpers. It must **not** import
+`kontext-query` or `kontext-catalog`: query orchestration resolves engines
+through the `QueryRuntimeProviderProtocol.get_query_execution_engine` port,
+which keeps the engine swappable (including for a future remote/cloud engine).
+The `test_architecture_boundaries.py` suite enforces this.
 
 ## Related Packages
 

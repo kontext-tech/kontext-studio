@@ -9,8 +9,8 @@ from kontext.common.constants import MAX_PYTHON_CODE_CHARS
 from kontext.common.jobs.trigger_actor import agent_actor
 from kontext.common.python_execution.helpers import uses_kontext_execute_sql
 from kontext.common.python_execution.runner import (
-    PythonRunnerBackend,
-    PythonRunnerHostBridge,
+    PythonRunnerBackendProtocol,
+    PythonRunnerHostBridgeProtocol,
     PythonRunnerRequest,
     PythonRunnerResult,
 )
@@ -20,13 +20,10 @@ from kontext.jobs.image_outputs import persist_image_outputs
 from kontext.jobs.job_context import JobContext
 from kontext.jobs.job_result import JobResult
 from kontext.jobs.python_data_hydration import hydrate_data_payloads
+from kontext.jobs.python_host_bridge import ManagedPythonBridge
 from kontext.schema import ArtifactOrigin, JobCategory, TriggerActorModel
 
 from ._validators import validate_uuid_string
-
-# Re-exported for the bridge tests and for callers that cap payloads.
-from .python_host_bridge import _SAVE_TABLE_MAX_ROWS as _SAVE_TABLE_MAX_ROWS
-from .python_host_bridge import ManagedPythonBridge
 
 
 class ExecutePythonScriptParams(BaseJobParams):
@@ -222,9 +219,9 @@ async def _run_python_script(
     context: JobContext,
     parameters: ExecutePythonScriptParams,
     data_payloads: dict[str, str],
-    host_bridge: PythonRunnerHostBridge | None,
+    host_bridge: PythonRunnerHostBridgeProtocol | None,
     session_id: str | None,
-    backend: PythonRunnerBackend,
+    backend: PythonRunnerBackendProtocol,
 ) -> PythonRunnerResult:
     """Run a session-scoped script in a session kernel when it has a session.
 

@@ -20,7 +20,7 @@ from kontext.schema import (
 )
 
 
-class ICatalogManagementServiceProtocol(Protocol):
+class CatalogManagementServiceProtocol(Protocol):
     """Project-scoped catalog management service contract."""
 
     async def list_provider_definitions(self) -> list[CatalogProviderDefinition]: ...
@@ -79,7 +79,7 @@ class ICatalogManagementServiceProtocol(Protocol):
     async def get_entity_stats(self, entity_id: UUID | str) -> dict[str, Any] | None: ...
 
 
-class ICatalogIndexServiceProtocol(Protocol):
+class CatalogIndexServiceProtocol(Protocol):
     """Protocol defining the interface for catalog indexing and search."""
 
     async def search(

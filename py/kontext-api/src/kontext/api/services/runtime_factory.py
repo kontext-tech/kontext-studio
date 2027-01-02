@@ -9,7 +9,7 @@ from kontext.agentic.chat import ChatRuntimeProviderFactoryProtocol
 from kontext.auth import AuthManager
 from kontext.common.protocols import RuntimeProviderProtocol
 from kontext.query import QueryAccessContext
-from kontext.query.runtime_query_session_service import (
+from kontext.query.authorized_runtime_query_session_service import (
     AuthorizedRuntimeQuerySessionService,
 )
 from kontext.runtime.providers.local import LocalRuntimeProvider

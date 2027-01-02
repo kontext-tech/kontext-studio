@@ -9,8 +9,8 @@ import weakref
 from uuid import UUID
 
 from kontext.common.artifacts.sequencing import MonotonicActionSequencer
-from kontext.common.notebook_aliases import normalize_sql_aliases
-from kontext.common.protocols import IFileServiceProtocol
+from kontext.common.notebook.aliases import normalize_sql_aliases
+from kontext.common.protocols import FileServiceProtocol
 from kontext.common.python_execution.helpers import extract_kontext_load_data_ids
 from kontext.common.python_execution.policy import validate_python_code
 from kontext.schema import (
@@ -115,7 +115,7 @@ class NotebookPythonExecutionService:
     def __init__(
         self,
         *,
-        file_service: IFileServiceProtocol,
+        file_service: FileServiceProtocol,
         python_execution_service: PythonExecutionService | None = None,
         logger_: logging.Logger | None = None,
     ) -> None:

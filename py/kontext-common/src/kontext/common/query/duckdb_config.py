@@ -9,7 +9,7 @@ from typing import Protocol
 from kontext.common.constants import QueryConstants
 
 
-class _ExecutableConnection(Protocol):
+class _ExecutableConnectionProtocol(Protocol):
     def execute(self, query: str) -> object: ...
 
 
@@ -44,7 +44,7 @@ def get_duckdb_config() -> dict:
     return config
 
 
-def configure_duckdb_engine(connection: _ExecutableConnection) -> None:
+def configure_duckdb_engine(connection: _ExecutableConnectionProtocol) -> None:
     """Apply the common threads/memory/spill guards to a DuckDB connection."""
     connection.execute(f"SET threads={QueryConstants.DUCKDB_MAX_THREADS}")
     connection.execute(f"SET memory_limit='{QueryConstants.DUCKDB_MEMORY_LIMIT}'")

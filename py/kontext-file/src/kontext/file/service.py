@@ -15,7 +15,7 @@ from kontext.common.artifacts.provenance import (
     provenance_from_document_metadata,
 )
 from kontext.common.jobs.trigger_actor import system_actor as make_system_actor
-from kontext.common.notebook_aliases import normalize_sql_aliases
+from kontext.common.notebook.aliases import normalize_sql_aliases
 from kontext.common.pagination import PaginatedResult
 from kontext.common.utils.enum_utils import safe_enum_conversion
 from kontext.common.utils.file_storage import (
@@ -45,12 +45,10 @@ from kontext.schema import (
     TriggerActorModel,
 )
 
-from .helpers import (
-    InMemoryUploadFile,
-    file_to_model,
-    should_trigger_profiling_job,
-)
+from .file_types import should_trigger_profiling_job
+from .mapping import file_to_model
 from .result_materialization import FileResultMaterializationMixin
+from .upload import InMemoryUploadFile
 
 logger = logging.getLogger(__name__)
 

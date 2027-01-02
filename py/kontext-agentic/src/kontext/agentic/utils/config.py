@@ -2,7 +2,7 @@
 
 from kontext.common.contracts import AgentConfig
 from kontext.common.protocols import (
-    ILanguageModelProtocol,
+    LanguageModelServiceProtocol,
     LanguageModelServiceProviderProtocol,
 )
 from kontext.schema import ModelReasoningEffort
@@ -14,7 +14,7 @@ class AgentConfigBuilder:
     @staticmethod
     def _language_model_service(
         runtime_provider: LanguageModelServiceProviderProtocol,
-    ) -> ILanguageModelProtocol:
+    ) -> LanguageModelServiceProtocol:
         language_model_service = runtime_provider.get_language_model_service()
         if language_model_service is None:
             raise RuntimeError("Language model service is not available")
@@ -22,7 +22,7 @@ class AgentConfigBuilder:
 
     @staticmethod
     def _resolve_reasoning_effort(
-        language_model_service: ILanguageModelProtocol,
+        language_model_service: LanguageModelServiceProtocol,
         task_profile: str | None,
         reasoning_effort: ModelReasoningEffort | str | None = None,
     ) -> ModelReasoningEffort:

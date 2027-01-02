@@ -66,7 +66,7 @@ def resolve_model_selection(selection_id: str) -> ResolvedModelConfig:
     if local_store is None:
         raise LookupError(
             "No local model store is registered. Call "
-            "kontext.runtime.model_connection_store.configure_model_resolution() at startup."
+            "kontext.runtime.model_resolution.configure_model_resolution() at startup."
         )
 
     connection = local_store.get_model_connection(selection_id)

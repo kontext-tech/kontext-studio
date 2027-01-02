@@ -12,7 +12,7 @@ from kontext.schema import DataColumn, DataTable, QueryEngineType
 __all__ = [
     "QueryEngineRequest",
     "QueryEngineType",
-    "QueryExecutionEngine",
+    "QueryExecutionEngineProtocol",
     "WorkingTable",
 ]
 
@@ -51,7 +51,7 @@ class QueryEngineRequest:
     working_tables: tuple[WorkingTable, ...] = ()
 
 
-class QueryExecutionEngine(Protocol):
+class QueryExecutionEngineProtocol(Protocol):
     """
     Protocol defining the interface for all query execution engines.
     """

@@ -8,8 +8,8 @@ any text editor, and the folder is hidden from the file browser UI via the
 ``SYSTEM_MANAGED_PROJECT_FILE_PREFIXES`` convention (alongside ``.lakehouse``
 and ``.knowledge``).
 
-This is the single durable home for all OKF concepts — both machine-generated
-(from the enrichment job) and human-authored (from the knowledge editor UI).
+This is the single durable home for all OKF concepts — both agent-saved
+(through conversation tools) and human-authored (from the knowledge editor UI).
 Both paths write here and both are projected into the unified knowledge index
 via :meth:`CatalogIndexService.index_okf_concepts`.
 
@@ -39,7 +39,7 @@ class OkfConceptStore:
     by its OKF concept id (the file path within the bundle, sans ``.md``).
     Upserts write only the changed concept files and then regenerate the index
     files, so unrelated files (including ones that failed to parse) survive.
-    The store is safe for single-writer access (the enrichment job and the API);
+    The store is safe for single-writer access (the agent workflow and the API);
     concurrent writers are not synchronized by design.
     """
 

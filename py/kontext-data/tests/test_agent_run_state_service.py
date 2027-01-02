@@ -1,6 +1,6 @@
 """Tests for the neutral run-state persistence service.
 
-`AgentRunStateDataService` implements `kontext.common.protocols.SessionPersistence`
+`AgentRunStateDataService` implements `kontext.common.protocols.SessionPersistenceProtocol`
 .
 """
 
@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from kontext.common.protocols import MessageRecord, SessionPersistence
+from kontext.common.protocols import MessageRecord, SessionPersistenceProtocol
 from kontext.data.agent_run_state_service import AgentRunStateDataService
 from kontext.data.database import Base
 from kontext.schema import ChatMessage, ChatMessageStatus, ChatMessageType
@@ -57,7 +57,7 @@ def service(
 
 def test_service_complies_with_neutral_persistence_protocol(service) -> None:
     svc, _ = service
-    assert isinstance(svc, SessionPersistence)
+    assert isinstance(svc, SessionPersistenceProtocol)
 
 
 @pytest.mark.asyncio

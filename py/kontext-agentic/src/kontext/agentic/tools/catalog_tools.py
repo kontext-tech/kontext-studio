@@ -6,7 +6,7 @@ import asyncio
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core import RuntimeToolContextProtocol
 from kontext.agentic.core.tools import tool_meta
 from kontext.common.catalog.catalog_aliases import DataSourceScope, resolve_data_source_reference
 from kontext.schema import (
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from kontext.catalog.indexing.document_index import DocumentSearchResult
     from kontext.common.protocols import (
         AIToolkitServiceProviderProtocol,
-        ICatalogManagementServiceProtocol,
+        CatalogManagementServiceProtocol,
     )
     from kontext.schema import (
         CatalogEntityDetail,
@@ -97,7 +97,7 @@ class CatalogTools(KontextToolkit):
         # (connection, namespace) pair so repeated lookups do not re-list.
         self._entities_cache: dict[tuple[str, str | None], list[CatalogEntitySummary]] = {}
 
-    def _catalog_service(self) -> ICatalogManagementServiceProtocol:
+    def _catalog_service(self) -> CatalogManagementServiceProtocol:
         if self.runtime_provider is None:
             raise RuntimeError(
                 "Catalog metadata is unavailable in this runtime: "
@@ -373,7 +373,7 @@ class CatalogTools(KontextToolkit):
         ),
     )
     async def search_catalog(
-        self, query: str, limit: int = 5, run_context: RuntimeToolContext | None = None
+        self, query: str, limit: int = 5, run_context: RuntimeToolContextProtocol | None = None
     ) -> str:
         """Search the semantic catalog index for relevant entities across all data sources."""
         try:

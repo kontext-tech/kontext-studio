@@ -37,7 +37,9 @@ from kontext.common.python_execution.policy import (
     BLACKLISTED_MODULES,
     set_user_installed_modules,
 )
-from kontext.kernel.contracts import DEFAULT_RUNTIME_PROFILE as _DEFAULT_RUNTIME_PROFILE
+from kontext.common.python_execution.runner import (
+    DEFAULT_RUNTIME_PROFILE as _DEFAULT_RUNTIME_PROFILE,
+)
 from kontext.runtime.local.config import get_local_data_dir
 from kontext.schema import (
     PythonEnvironmentInfo,

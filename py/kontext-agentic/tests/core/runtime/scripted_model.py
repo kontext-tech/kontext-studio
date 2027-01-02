@@ -1,4 +1,4 @@
-"""Deterministic scripted ``ModelClient`` for runtime tests."""
+"""Deterministic scripted ``ModelClientProtocol`` for runtime tests."""
 
 from __future__ import annotations
 

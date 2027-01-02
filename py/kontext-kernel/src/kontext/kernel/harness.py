@@ -14,7 +14,7 @@ cost of the parent polling for the file.
 * control thread reads ``control`` (interrupt/shutdown + host-call replies)
 * beat thread    echoes ``heartbeat`` pings
 
-Kept in sync with :mod:`kontext.kernel.protocol`; the protocol module is
+Kept in sync with :mod:`kontext.kernel.wire_protocol`; the protocol module is
 the source of truth for message names and framing.
 """
 

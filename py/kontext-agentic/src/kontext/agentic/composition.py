@@ -3,7 +3,7 @@
 The chat entrypoint always builds the coordinator :class:`AgentSpec` (whose
 members are the specialist specs). This module builds that spec and constructs
 the in-repo :class:`~kontext.agentic.core.runtime.AgentRuntime` with the
-provider ``ModelClient`` resolved from the run's model binding.
+provider ``ModelClientProtocol`` resolved from the run's model binding.
 """
 
 from __future__ import annotations

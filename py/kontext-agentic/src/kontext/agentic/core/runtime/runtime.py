@@ -2,7 +2,7 @@
 
 One async-native loop owns model calls, tool execution, delegation, compaction,
 and the neutral run-event stream. State persists through the platform
-``SessionPersistence`` port: the wire ``ChatMessage`` snapshot and the runtime's
+``SessionPersistenceProtocol`` port: the wire ``ChatMessage`` snapshot and the runtime's
 own versioned state document.
 """
 
@@ -17,7 +17,7 @@ from kontext.agentic.core.shared_session_store import (
     SharedSessionStore,
     create_kontext_session_state,
 )
-from kontext.common.protocols import MessageRecord, ModelClient, SessionPersistence
+from kontext.common.protocols import MessageRecord, ModelClientProtocol, SessionPersistenceProtocol
 from kontext.schema import RunEvent, RunTokenUsage, SimpleRunEvent
 
 from ..context import (
@@ -80,7 +80,7 @@ class AgentRuntime:
         self,
         spec: AgentSpec,
         context: AgentCreationContext,
-        model_client: ModelClient,
+        model_client: ModelClientProtocol,
     ) -> None:
         definition = spec.descriptor
         self.spec = spec
@@ -237,7 +237,9 @@ class AgentRuntime:
     # Persistence
     # ------------------------------------------------------------------
 
-    async def _load_state(self, session_id: str, store: SessionPersistence | None) -> RuntimeState:
+    async def _load_state(
+        self, session_id: str, store: SessionPersistenceProtocol | None
+    ) -> RuntimeState:
         raw: str | None = None
         if store is not None and session_id:
             try:
@@ -270,7 +272,7 @@ class AgentRuntime:
         SharedSessionStore(state.session_state).bind_current_execution_run_id(run_id)
 
     async def _persist_state(
-        self, session_id: str, store: SessionPersistence | None, state: RuntimeState
+        self, session_id: str, store: SessionPersistenceProtocol | None, state: RuntimeState
     ) -> None:
         if store is None or not session_id:
             return
@@ -284,7 +286,7 @@ class AgentRuntime:
     async def _persist_snapshot(
         self,
         session_id: str,
-        store: SessionPersistence | None,
+        store: SessionPersistenceProtocol | None,
         state: RuntimeState,
         conversation: Conversation,
     ) -> None:

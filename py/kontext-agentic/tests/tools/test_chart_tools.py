@@ -9,7 +9,7 @@ import pytest
 from kontext.agentic.core import (
     render_tool_schema,
 )
-from kontext.agentic.tools.chart_tool import ChartTools
+from kontext.agentic.tools.chart_tools import ChartTools
 from kontext.file.charts import ChartEditor, ChartService
 from kontext.schema import (
     ArtifactOrigin,
@@ -115,14 +115,14 @@ async def test_create_chart_references_working_data_table(sample_project):
     provider.get_query_session_service.return_value = MagicMock()
     provider.get_chat_session_service.return_value = None
 
-    chart_tool = ChartTools(
+    chart_tools = ChartTools(
         project=sample_project,
         runtime_provider=provider,
         chat_session_id="550e8400-e29b-41d4-a716-446655440000",
     )
-    chart_tool.editor = FakeChartEditor()
+    chart_tools.editor = FakeChartEditor()
 
-    result_json = await chart_tool.create_bar_chart(
+    result_json = await chart_tools.create_bar_chart(
         name="Customers by Country",
         x_field="country",
         y_field="count",
@@ -134,7 +134,7 @@ async def test_create_chart_references_working_data_table(sample_project):
     assert result["success"] is True
     assert result["chartId"] == "3eb96811-39fe-47a4-7e25-08de0be1d151"
 
-    created_chart = chart_tool.editor.chart
+    created_chart = chart_tools.editor.chart
     assert created_chart is not None
     assert created_chart.inline_data is None
     assert created_chart.data_ref == DataRef(
@@ -227,14 +227,14 @@ async def test_create_new_chart_types(sample_project, method_name, kwargs, expec
     provider.get_query_session_service.return_value = MagicMock()
     provider.get_chat_session_service.return_value = None
 
-    chart_tool = ChartTools(
+    chart_tools = ChartTools(
         project=sample_project,
         runtime_provider=provider,
         chat_session_id="550e8400-e29b-41d4-a716-446655440000",
     )
-    chart_tool.editor = FakeChartEditor()
+    chart_tools.editor = FakeChartEditor()
 
-    result_json = await getattr(chart_tool, method_name)(
+    result_json = await getattr(chart_tools, method_name)(
         name=f"Test {expected_chart_type.value.title()} Chart",
         data_table_id=data_table_id,
         run_context=TestRuntimeContext(session_state={}),
@@ -244,7 +244,7 @@ async def test_create_new_chart_types(sample_project, method_name, kwargs, expec
     result = json.loads(result_json)
     assert result["success"] is True
 
-    created_chart = chart_tool.editor.chart
+    created_chart = chart_tools.editor.chart
     assert created_chart is not None
     assert created_chart.config is not None
     config_root = created_chart.config.root
@@ -289,13 +289,13 @@ def _bar_chart_tool(sample_project, file_service: MagicMock | None = None) -> Ch
     provider.get_query_session_service.return_value = MagicMock()
     provider.get_chat_session_service.return_value = None
 
-    chart_tool = ChartTools(
+    chart_tools = ChartTools(
         project=sample_project,
         runtime_provider=provider,
         chat_session_id="550e8400-e29b-41d4-a716-446655440000",
     )
-    chart_tool.editor = FakeChartEditor()
-    return chart_tool
+    chart_tools.editor = FakeChartEditor()
+    return chart_tools
 
 
 def _series_inline_data() -> InlineData:
@@ -348,10 +348,10 @@ def _update_chart_tool(sample_project) -> tuple[ChartTools, _UpdateChartEditor]:
     provider.get_query_session_service.return_value = MagicMock()
     provider.get_chat_session_service.return_value = None
 
-    chart_tool = ChartTools(project=sample_project, runtime_provider=provider)
+    chart_tools = ChartTools(project=sample_project, runtime_provider=provider)
     editor = _UpdateChartEditor()
-    chart_tool.editor = editor
-    return chart_tool, editor
+    chart_tools.editor = editor
+    return chart_tools, editor
 
 
 @pytest.mark.asyncio
@@ -367,9 +367,9 @@ async def test_create_bar_chart_stack_default_and_override(
     file_service = MagicMock()
     file_service.exists_by_id = AsyncMock(return_value=True)
     file_service.get_data_table_file = AsyncMock(return_value=inline_data)
-    chart_tool = _bar_chart_tool(sample_project, file_service)
+    chart_tools = _bar_chart_tool(sample_project, file_service)
 
-    result_json = await chart_tool.create_bar_chart(
+    result_json = await chart_tools.create_bar_chart(
         name="Revenue by Region",
         x_field="region",
         y_field="revenue",
@@ -380,7 +380,7 @@ async def test_create_bar_chart_stack_default_and_override(
     )
 
     assert json.loads(result_json)["success"] is True
-    created_chart = chart_tool.editor.chart
+    created_chart = chart_tools.editor.chart
     assert created_chart is not None
     config_root = created_chart.config.root
     assert config_root.chart_type == ChartType.BAR
@@ -395,14 +395,14 @@ def test_chart_tool_documents_stacking_in_tool_schema(sample_project):
     provider.get_query_session_service.return_value = MagicMock()
     provider.get_chat_session_service.return_value = None
 
-    chart_tool = ChartTools(project=sample_project, runtime_provider=provider)
+    chart_tools = ChartTools(project=sample_project, runtime_provider=provider)
 
     for method_name, non_stacked_word in (
         ("create_bar_chart", "side by side"),
         ("create_column_chart", "side by side"),
         ("create_area_chart", "overlays"),
     ):
-        schema = render_tool_schema(getattr(chart_tool, method_name), strict=False)
+        schema = render_tool_schema(getattr(chart_tools, method_name), strict=False)
         stack_description = (
             schema["parameters"]["properties"]["stack"]["description"].lower().replace("\n", " ")
         )
@@ -423,21 +423,21 @@ def test_chart_tool_exposes_enum_choices_in_tool_schema(sample_project):
     provider.get_query_session_service.return_value = MagicMock()
     provider.get_chat_session_service.return_value = None
 
-    chart_tool = ChartTools(project=sample_project, runtime_provider=provider)
+    chart_tools = ChartTools(project=sample_project, runtime_provider=provider)
 
-    box_schema = render_tool_schema(chart_tool.create_box_chart, strict=False)["parameters"]
+    box_schema = render_tool_schema(chart_tools.create_box_chart, strict=False)["parameters"]
     assert box_schema["properties"]["box_type"]["anyOf"][0]["enum"] == [
         BoxChartType.BOX.value,
         BoxChartType.BOXPLOT.value,
     ]
 
-    radar_schema = render_tool_schema(chart_tool.create_radar_chart, strict=False)["parameters"]
+    radar_schema = render_tool_schema(chart_tools.create_radar_chart, strict=False)["parameters"]
     assert radar_schema["properties"]["coordinate_type"]["anyOf"][0]["enum"] == [
         RadarCoordinateType.RADAR.value,
         RadarCoordinateType.POLAR.value,
     ]
 
-    dual_axes_schema = render_tool_schema(chart_tool.create_dual_axes_chart, strict=False)[
+    dual_axes_schema = render_tool_schema(chart_tools.create_dual_axes_chart, strict=False)[
         "parameters"
     ]
     assert dual_axes_schema["properties"]["left_chart_type"]["enum"] == [
@@ -497,14 +497,14 @@ async def test_create_chart_propagates_source_identity_key(sample_project):
     provider.get_query_session_service.return_value = MagicMock()
     provider.get_chat_session_service.return_value = None
 
-    chart_tool = ChartTools(
+    chart_tools = ChartTools(
         project=sample_project,
         runtime_provider=provider,
         chat_session_id="550e8400-e29b-41d4-a716-446655440000",
     )
-    chart_tool.editor = FakeChartEditor()
+    chart_tools.editor = FakeChartEditor()
 
-    result_json = await chart_tool.create_bar_chart(
+    result_json = await chart_tools.create_bar_chart(
         name="Customers by Country",
         x_field="country",
         y_field="count",
@@ -513,7 +513,7 @@ async def test_create_chart_propagates_source_identity_key(sample_project):
     )
 
     assert json.loads(result_json)["success"] is True
-    provenance = chart_tool.editor.last_provenance
+    provenance = chart_tools.editor.last_provenance
     assert provenance is not None
     assert provenance.origin == ArtifactOrigin.CHARTCOMPOSE
     assert provenance.identity_key == "a" * 64
@@ -522,12 +522,12 @@ async def test_create_chart_propagates_source_identity_key(sample_project):
 @pytest.mark.asyncio
 async def test_update_chart_requires_explicit_chart_type(sample_project):
     """A flat config without `chartType` must not silently match another variant."""
-    chart_tool, editor = _update_chart_tool(sample_project)
+    chart_tools, editor = _update_chart_tool(sample_project)
 
     # Shape-valid for a bar config but missing the explicit chartType: the
     # LineChartConfig variant could otherwise consume it (line and bar share
     # xField/yField and chartType carries a default).
-    result_json = await chart_tool.update_chart(
+    result_json = await chart_tools.update_chart(
         chart_id="3eb96811-39fe-47a4-7e25-08de0be1d151",
         config={"title": "New", "height": 400, "xField": "region", "yField": "revenue"},
     )
@@ -541,9 +541,9 @@ async def test_update_chart_requires_explicit_chart_type(sample_project):
 @pytest.mark.asyncio
 async def test_update_chart_accepts_flat_config_and_validates_on_server(sample_project):
     """The tool schema stays small; the flat config is validated server-side."""
-    chart_tool, editor = _update_chart_tool(sample_project)
+    chart_tools, editor = _update_chart_tool(sample_project)
 
-    result_json = await chart_tool.update_chart(
+    result_json = await chart_tools.update_chart(
         chart_id="3eb96811-39fe-47a4-7e25-08de0be1d151",
         config={
             "chartType": "bar",
@@ -562,9 +562,9 @@ async def test_update_chart_accepts_flat_config_and_validates_on_server(sample_p
 
 @pytest.mark.asyncio
 async def test_update_chart_rejects_invalid_flat_config(sample_project):
-    chart_tool, _editor = _update_chart_tool(sample_project)
+    chart_tools, _editor = _update_chart_tool(sample_project)
 
-    result_json = await chart_tool.update_chart(
+    result_json = await chart_tools.update_chart(
         chart_id="3eb96811-39fe-47a4-7e25-08de0be1d151",
         config={"chartType": "bar"},
     )

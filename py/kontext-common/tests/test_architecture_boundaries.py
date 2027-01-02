@@ -73,7 +73,7 @@ def _files_importing_package(package_name: str, top_level: str) -> set[str]:
 
 
 # Provider SDKs are confined to the model-client implementations behind the
-# neutral `ModelClient` port; runtime and domain code never import them.
+# neutral `ModelClientProtocol` port; runtime and domain code never import them.
 PROVIDER_SDK_ROOTS = ("openai", "anthropic", "google.genai", "boto3", "botocore")
 _MODEL_CLIENT_DIR = PY_ROOT / "kontext-llm" / "src" / "kontext" / "llm" / "model_clients"
 _MODEL_CLIENT_TEST_DIR = PY_ROOT / "kontext-llm" / "tests" / "model_clients"
@@ -140,9 +140,10 @@ def test_job_package_does_not_depend_on_file_package() -> None:
 #   exception handlers; shared so every entrypoint localizes errors the same way.
 # - ``knowledge``: the neutral knowledge contract projected both by catalog
 #   and OKF (OKF must not import catalog).
+# - ``notebook``: notebook alias helpers shared by file, job, and API tests.
 # - ``python_execution``: python-run policy shared by the kernel, which depends
 #   only on ``kontext-common``, plus agentic/execution/runtime.
-# - ``query``: session storage/compatibility helpers used by query, the
+# - ``query``: session compatibility and lock helpers used by query, the
 #   engine (which may not import query), execution, and runtime.
 COMMON_SUBPACKAGES = frozenset(
     {
@@ -153,6 +154,7 @@ COMMON_SUBPACKAGES = frozenset(
         "i18n",
         "jobs",
         "knowledge",
+        "notebook",
         "protocols",
         "python_execution",
         "query",
@@ -321,7 +323,7 @@ def test_kontext_agentic_does_not_depend_on_the_composition_layer() -> None:
     """The neutral AI layer must not import the runtime composition layer.
 
     Deployment-profile composition (e.g. the local provider built from raw
-    headers in ``kontext.api.services.runtime``) belongs to the composition
+    headers in ``kontext.api.services.runtime_factory``) belongs to the composition
     roots. ``kontext-agentic`` consumes providers only through the neutral
     provider protocols.
     """
@@ -424,7 +426,7 @@ def test_only_model_clients_import_provider_sdks() -> None:
     """Provider SDKs are confined to ``kontext-llm/model_clients``.
 
     The runtime loop, tools, and the wire-contract layers speak only the neutral
-    ``ModelClient`` port; swapping or adding a provider is a client change, not
+    ``ModelClientProtocol`` port; swapping or adding a provider is a client change, not
     a runtime change.
     """
     offenders = {str(path.relative_to(REPO_ROOT)) for path in _provider_sdk_importing_files()}

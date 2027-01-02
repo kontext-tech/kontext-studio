@@ -1,4 +1,4 @@
-"""Utility functions for handling tool results, serialization, and side-loading."""
+"""Utility functions for serializing tool results for the LLM."""
 
 import json
 import logging

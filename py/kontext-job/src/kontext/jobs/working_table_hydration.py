@@ -16,7 +16,7 @@ from kontext.common.query.engine import WorkingTable
 from kontext.schema import ArtifactType
 
 if TYPE_CHECKING:
-    from kontext.common.protocols import IChatSessionProtocol, IFileServiceProtocol
+    from kontext.common.protocols import ChatSessionServiceProtocol, FileServiceProtocol
 
 
 def working_table_name(artifact_id: str) -> str:
@@ -29,8 +29,8 @@ async def load_chat_working_tables(
     *,
     project_id: str,
     chat_session_id: str | None,
-    chat_session_service: IChatSessionProtocol | None,
-    file_service: IFileServiceProtocol | None,
+    chat_session_service: ChatSessionServiceProtocol | None,
+    file_service: FileServiceProtocol | None,
     working_table_ids: Sequence[str] | None = None,
 ) -> tuple[WorkingTable, ...]:
     """Load the chat's working tables as engine working tables.

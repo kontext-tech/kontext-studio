@@ -11,8 +11,8 @@ import pytest
 from kontext.agentic.core import render_tool_schema
 from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.chart_helpers import chart_config_guide, describe_chart_config
-from kontext.agentic.tools.notebook_tool import NotebookTools
-from kontext.common.protocols import IFileServiceProtocol, IQuerySessionServiceProtocol
+from kontext.agentic.tools.notebook_tools import NotebookTools
+from kontext.common.protocols import FileServiceProtocol, QuerySessionServiceProtocol
 from kontext.file.charts import ChartService
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.schema import (
@@ -30,7 +30,7 @@ from kontext.schema import (
 )
 
 if TYPE_CHECKING:
-    from kontext.agentic.core import RuntimeToolContext
+    from kontext.agentic.core import RuntimeToolContextProtocol
 
 from .conftest import TestRuntimeContext
 
@@ -55,7 +55,7 @@ async def test_add_chart_auto_attaches_missing_data_table(sample_project):
         ),
     )
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
     file_service_mock.exists_by_id = AsyncMock(return_value=True)
@@ -63,10 +63,10 @@ async def test_add_chart_auto_attaches_missing_data_table(sample_project):
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
-    run_context: RuntimeToolContext = TestRuntimeContext(
+    run_context: RuntimeToolContextProtocol = TestRuntimeContext(
         session_state={
             "kontext": {
                 "version": 1,
@@ -131,7 +131,7 @@ async def test_add_chart_reuses_existing_data_table_block(sample_project):
     )
     notebook_json = editor.get_notebook().model_dump_json(exclude_none=True, by_alias=True)
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
     file_service_mock.get_data_table_file = AsyncMock(
@@ -148,7 +148,7 @@ async def test_add_chart_reuses_existing_data_table_block(sample_project):
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
 
@@ -179,14 +179,14 @@ async def test_add_chart_errors_when_data_table_unresolvable(sample_project):
     notebook = editor.create_notebook("Notebook")
     notebook_json = notebook.model_dump_json(exclude_none=True, by_alias=True)
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
     file_service_mock.exists_by_id = AsyncMock(return_value=False)
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
 
@@ -230,17 +230,17 @@ async def test_edit_block_chart_auto_attaches_missing_data_table(sample_project)
     )
     notebook_json = editor.get_notebook().model_dump_json(exclude_none=True, by_alias=True)
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
     file_service_mock.exists_by_id = AsyncMock(return_value=True)
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
-    run_context: RuntimeToolContext = TestRuntimeContext(
+    run_context: RuntimeToolContextProtocol = TestRuntimeContext(
         session_state={
             "kontext": {
                 "version": 1,
@@ -305,14 +305,14 @@ def _chart_notebook_editor(block_id: str, data_id: str) -> NotebookEditor:
 
 
 def _chart_notebook_tools(sample_project, notebook_json: str) -> tuple[NotebookTools, MagicMock]:
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
     file_service_mock.exists_by_id = AsyncMock(return_value=True)
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
     return NotebookTools(project=sample_project, runtime_provider=provider), file_service_mock
 
 
@@ -437,7 +437,7 @@ async def test_add_chart_adds_map_chart_block_with_region_fields(sample_project)
     )
     notebook_json = editor.get_notebook().model_dump_json(exclude_none=True, by_alias=True)
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
     file_service_mock.exists_by_id = AsyncMock(return_value=True)
@@ -457,7 +457,7 @@ async def test_add_chart_adds_map_chart_block_with_region_fields(sample_project)
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
 
@@ -510,7 +510,7 @@ async def test_add_chart_accepts_flat_camel_case_config(sample_project):
     )
     notebook_json = editor.get_notebook().model_dump_json(exclude_none=True, by_alias=True)
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
     file_service_mock.get_data_table_file = AsyncMock(
@@ -527,7 +527,7 @@ async def test_add_chart_accepts_flat_camel_case_config(sample_project):
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
 
@@ -552,8 +552,8 @@ async def test_add_chart_accepts_flat_camel_case_config(sample_project):
 @pytest.mark.asyncio
 async def test_add_chart_requires_explicit_chart_type(sample_project):
     provider = MagicMock()
-    provider.get_file_service.return_value = MagicMock(spec=IFileServiceProtocol)
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_file_service.return_value = MagicMock(spec=FileServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
 
     with pytest.raises(ValueError, match="chartType"):
@@ -566,8 +566,8 @@ async def test_add_chart_requires_explicit_chart_type(sample_project):
 
 def _chart_tools(sample_project) -> NotebookTools:
     provider = MagicMock()
-    provider.get_file_service.return_value = MagicMock(spec=IFileServiceProtocol)
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_file_service.return_value = MagicMock(spec=FileServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
     return NotebookTools(project=sample_project, runtime_provider=provider)
 
 
@@ -695,7 +695,7 @@ async def test_add_chart_rejects_unknown_field_column(sample_project):
     )
     notebook_json = editor.get_notebook().model_dump_json(exclude_none=True, by_alias=True)
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
     file_service_mock.get_data_table_file = AsyncMock(
@@ -712,7 +712,7 @@ async def test_add_chart_rejects_unknown_field_column(sample_project):
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
     result_json = await tools.add_chart(

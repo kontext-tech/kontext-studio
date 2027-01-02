@@ -10,8 +10,8 @@ from uuid import UUID
 from kontext.common.jobs.trigger_actor import user_actor
 from kontext.schema import SimpleRunEvent
 
+from .chat_context import ChatStreamContext
 from .errors import ChatServiceError
-from .models import ChatStreamContext
 from .protocols import (
     ChatAgentWorkflowProtocol,
     ChatExecutionTrackerProtocol,

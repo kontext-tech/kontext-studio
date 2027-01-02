@@ -5,7 +5,7 @@ import re
 from io import StringIO
 from typing import Any
 
-from kontext.agentic.core import RuntimeToolContext, SharedSessionStore, get_session_state
+from kontext.agentic.core import RuntimeToolContextProtocol, SharedSessionStore, get_session_state
 from kontext.agentic.core.tools import creates_artifact, reads_artifact, tool_meta
 from kontext.common.artifacts.provenance import provenance_from_document_metadata
 from kontext.common.artifacts.sequencing import MonotonicActionSequencer
@@ -118,7 +118,7 @@ class SqlTools(KontextToolkit):
             working_table_ids=working_table_ids,
         )
 
-    def _working_table_ids(self, run_context: RuntimeToolContext | None) -> list[str]:
+    def _working_table_ids(self, run_context: RuntimeToolContextProtocol | None) -> list[str]:
         """Return the chat's unpublished working-table artifact ids from session state."""
         return [
             descriptor.artifact_id
@@ -133,7 +133,7 @@ class SqlTools(KontextToolkit):
         sql: str,
         title: str | None = None,
         connection: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Execute read-only SQL query to inspect data.
 
@@ -357,7 +357,7 @@ class SqlTools(KontextToolkit):
         self,
         sql: str,
         connection: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Validate SQL query against the project's data sources.
 
@@ -447,7 +447,7 @@ class SqlTools(KontextToolkit):
     )
     @validate_guids("data_table_id")
     async def show_data_table(
-        self, data_table_id: str, run_context: RuntimeToolContext | None = None
+        self, data_table_id: str, run_context: RuntimeToolContextProtocol | None = None
     ) -> str:
         """Preview a data table without publishing it as a session artifact.
 
@@ -499,7 +499,7 @@ class SqlTools(KontextToolkit):
         self,
         data_table_id: str,
         title: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Publish a data table as a session artifact shown to the user.
 
@@ -583,7 +583,7 @@ class SqlTools(KontextToolkit):
             )
 
     async def _load_data_table(
-        self, data_table_id: str, run_context: RuntimeToolContext | None
+        self, data_table_id: str, run_context: RuntimeToolContextProtocol | None
     ) -> tuple[str, InlineData]:
         effective_id = (
             self.resolve_shared_artifact_id(data_table_id, run_context=run_context) or data_table_id
@@ -618,7 +618,7 @@ class SqlTools(KontextToolkit):
         data_table_id: str,
         offset: int = 0,
         limit: int = 50,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Read a window of rows from an earlier ``execute_sql`` result.
 
@@ -680,7 +680,7 @@ class SqlTools(KontextToolkit):
         sql: str,
         limit: int | None = None,
         connection: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Peek at rows of a table or view inline as CSV.
 
@@ -711,7 +711,7 @@ class SqlTools(KontextToolkit):
         *,
         limit: int,
         budget: int,
-        run_context: RuntimeToolContext | None,
+        run_context: RuntimeToolContextProtocol | None,
         connection: str | None = None,
     ) -> str:
         """Execute one read-only statement and return an inline CSV block.
@@ -913,7 +913,9 @@ class SqlTools(KontextToolkit):
         except Exception as e:
             self.logger.warning(f"Failed to link query session to chat session: {e}")
 
-    def _get_current_execution_run_id(self, run_context: RuntimeToolContext | None) -> str | None:
+    def _get_current_execution_run_id(
+        self, run_context: RuntimeToolContextProtocol | None
+    ) -> str | None:
         """Read the current execution run ID from shared session state."""
         session_state = get_session_state(run_context)
         store = SharedSessionStore.from_session_state(session_state)

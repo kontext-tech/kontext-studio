@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core import RuntimeToolContextProtocol
 from kontext.agentic.core.tools import (
     updates_artifact,
 )
@@ -17,7 +17,7 @@ from kontext.schema import (
     PythonExecutionTargetType,
 )
 
-from ._core import NotebookCoreMixin
+from ._base import NotebookCoreMixin
 
 
 class NotebookPythonBlocksMixin(NotebookCoreMixin):
@@ -58,7 +58,7 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         code: str,
         title: str | None,
         position: int | None,
-        run_context: RuntimeToolContext | None,
+        run_context: RuntimeToolContextProtocol | None,
     ) -> NotebookBlock:
         if block_id is not None:
             block_root = self._load_python_code_block(block_id)
@@ -130,7 +130,7 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         notebook_id: str,
         success_message: str,
         position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
         validate: Callable[[], str | None] | None = None,
     ) -> str:
         """Shared create-and-add pipeline for simple single-block tools.
@@ -197,7 +197,7 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         code: str = "",
         title: str | None = None,
         position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Add a Python code block to the notebook.
 
@@ -300,7 +300,7 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         block_id: str | None = None,
         position: int | None = None,
         last_executed: int | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create or update a notebook Python block from a managed execution run.
 
@@ -427,7 +427,7 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         title: str | None = None,
         is_executing: bool = False,
         last_executed: int | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Persist managed notebook Python execution state back onto a notebook block.
 
@@ -544,7 +544,7 @@ class NotebookPythonBlocksMixin(NotebookCoreMixin):
         code: str,
         notebook_id: str | None = None,
         title: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Edit an existing Python code block in the notebook.
 

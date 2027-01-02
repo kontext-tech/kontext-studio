@@ -15,7 +15,7 @@ from importlib import import_module
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .base import BasePythonJob, IPythonJob
+    from .base import BasePythonJob, PythonJob
     from .decorators import job, params_model_to_job_params
     from .events import EventService
     from .job_execution_service import JobExecutionService
@@ -71,7 +71,7 @@ if TYPE_CHECKING:
 _EXPORTS = {
     # Framework (job classes, registry, execution).
     "BasePythonJob": "kontext.jobs.base",
-    "IPythonJob": "kontext.jobs.base",
+    "PythonJob": "kontext.jobs.base",
     "job": "kontext.jobs.decorators",
     "params_model_to_job_params": "kontext.jobs.decorators",
     "JobExecutionService": "kontext.jobs.job_execution_service",
@@ -129,7 +129,6 @@ __all__ = [
     "ExecutionLifecycleService",
     "ExecutionRunInputValidationError",
     "ExecutionRunService",
-    "IPythonJob",
     "JobExecutionService",
     "JobRequiredPermissions",
     "JobRunPollingResult",
@@ -137,6 +136,7 @@ __all__ = [
     "NotebookPythonExecutionService",  # pyright: ignore[reportUnsupportedDunderAll]
     "PythonExecutionService",  # pyright: ignore[reportUnsupportedDunderAll]
     "PythonExecutionServiceResult",  # pyright: ignore[reportUnsupportedDunderAll]
+    "PythonJob",
     "ResolvedExecutionRunInput",
     "WorkflowJobStepDefinition",
     "WorkflowOrchestrationService",

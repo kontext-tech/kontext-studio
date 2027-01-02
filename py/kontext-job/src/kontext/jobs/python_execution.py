@@ -1,4 +1,4 @@
-"""Notebook-oriented Python execution orchestration."""
+"""Execution-result orchestration for notebook and script Python runs."""
 
 from __future__ import annotations
 

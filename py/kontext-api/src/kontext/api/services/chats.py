@@ -41,7 +41,7 @@ from kontext.agentic.chat import workflow as chat_workflow
 from kontext.common.constants import DataLakeConstants
 from kontext.common.jobs.trigger_actor import chat_session_actor
 from kontext.common.jobs.trigger_actor import system_actor as make_system_actor
-from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
+from kontext.common.protocols import ChatSessionServiceProtocol, RuntimeProviderProtocol
 from kontext.data import (
     ExecutionRunContextDataService,
     JobRunDataService,
@@ -77,7 +77,6 @@ from ..transport_adapters import (
     build_query_access_context,
     domain_error_to_http,
 )
-from .agent_run_tracking import EXECUTION_RUN_TRACKER
 from .chat_upload_preparation import (
     CHAT_UPLOAD_PREPARATION_WORKFLOW_KEY,
     ChatUploadPreparationMetadata,
@@ -91,7 +90,8 @@ from .chat_upload_preparation import (
     to_chat_upload_accepted_file,
     upsert_chat_upload_preparation_metadata_json,
 )
-from .runtime import build_authorized_runtime_provider, build_project_runtime_provider
+from .execution_run_tracker import EXECUTION_RUN_TRACKER
+from .runtime_factory import build_authorized_runtime_provider, build_project_runtime_provider
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +112,7 @@ class _RuntimeFactory(ChatRuntimeProviderFactoryProtocol):
         return self._runtime_provider
 
 
-def _chat_session_service_or_503(project_id: UUID | str) -> IChatSessionProtocol:
+def _chat_session_service_or_503(project_id: UUID | str) -> ChatSessionServiceProtocol:
     runtime_provider = build_project_runtime_provider(project_id=str(project_id))
     chat_session_service = runtime_provider.get_chat_session_service()
     if chat_session_service is None:

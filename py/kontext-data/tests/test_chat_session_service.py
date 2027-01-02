@@ -115,7 +115,7 @@ def test_update_token_usage_persists_latest_turn_and_context_fields():
     assert session.last_turn_cache_read_tokens == 12
 
 
-def test_create_session_starts_without_query_scope():
+def test_create_session_starts_without_query_scope_fields():
     project_id = "c1658a20-3558-4f89-b719-9573ef5e271b"
     service = ChatSessionDataService(project_id)
 

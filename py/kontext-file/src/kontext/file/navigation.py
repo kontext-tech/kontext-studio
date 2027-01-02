@@ -29,10 +29,10 @@ from kontext.common.utils.file_storage import (
 from kontext.data.models import ProjectFile
 from kontext.schema import FileFormatType, FileModel
 
-from .helpers import file_to_model
+from .mapping import file_to_model
 
 
-class FilePageSource(Protocol):
+class FilePageSourceProtocol(Protocol):
     """Minimal data-source capability required for navigation."""
 
     async def get_non_deleted_files_batch_by_cursor_async(
@@ -46,7 +46,7 @@ class FilePageSource(Protocol):
 class FileNavigationService:
     """Read-only navigation over project files and virtual system prefixes."""
 
-    def __init__(self, project_id: UUID | str, data_service: FilePageSource) -> None:
+    def __init__(self, project_id: UUID | str, data_service: FilePageSourceProtocol) -> None:
         self._project_id = project_id
         self._data_service = data_service
 

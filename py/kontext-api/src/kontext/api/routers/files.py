@@ -27,6 +27,7 @@ from kontext.jobs import (
 from kontext.schema import (
     ArtifactOrigin,
     ArtifactProvenance,
+    CreateFileRequest,
     CreateMultipleFilesResponse,
     FileFormatType,
     FileModel,
@@ -34,6 +35,8 @@ from kontext.schema import (
     InlineData,
     PaginatedFileResponse,
     PythonExecutionResult,
+    UpdateFileRequest,
+    UpdateFileSchemaRequest,
 )
 
 from ..dependencies import (
@@ -46,11 +49,6 @@ from ..dependencies import (
     create_auth_dependency,
     extract_path_param,
     get_client_ip,
-)
-from ..validators import (
-    CreateFileRequest,
-    UpdateFileRequest,
-    UpdateFileSchemaRequest,
 )
 
 logger = logging.getLogger(__name__)

@@ -21,7 +21,7 @@ class JobRunLogEntry:
     data: dict[str, Any] | None = None
 
 
-class IJobRunServiceProtocol(Protocol):
+class JobRunServiceProtocol(Protocol):
     """Protocol defining the interface for job run services.
 
     This is the worker's view of a job run: status, progress, worker

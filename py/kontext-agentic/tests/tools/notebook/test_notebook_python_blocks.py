@@ -14,10 +14,10 @@ from kontext.agentic.core import (
     create_kontext_session_state,
 )
 from kontext.agentic.core.tools import get_declared_tool_meta
-from kontext.agentic.tools.notebook_tool import NotebookTools
-from kontext.agentic.tools.python_tool import NotebookPythonTools
+from kontext.agentic.tools.notebook_tools import NotebookTools
+from kontext.agentic.tools.python_tools import NotebookPythonTools
 from kontext.common.jobs.trigger_actor import agent_actor
-from kontext.common.protocols import IFileServiceProtocol, IQuerySessionServiceProtocol
+from kontext.common.protocols import FileServiceProtocol, QuerySessionServiceProtocol
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.jobs import PythonExecutionServiceResult
 from kontext.schema import (
@@ -38,7 +38,7 @@ from kontext.schema import (
 )
 
 if TYPE_CHECKING:
-    from kontext.agentic.core import RuntimeToolContext
+    from kontext.agentic.core import RuntimeToolContextProtocol
 
 
 from .conftest import TestRuntimeContext
@@ -127,7 +127,7 @@ async def test_persist_python_execution_state_updates_code_and_outputs(
     )
     stored_content = {"value": notebook.model_dump_json(exclude_none=True, by_alias=True)}
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
 
     async def get_file_content(*args, **kwargs):
         _ = args, kwargs
@@ -143,7 +143,7 @@ async def test_persist_python_execution_state_updates_code_and_outputs(
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(
         project=sample_project,
@@ -233,7 +233,7 @@ async def test_import_executed_python_updates_existing_block_and_materializes_da
     )
     stored_content = {"value": notebook.model_dump_json(exclude_none=True, by_alias=True)}
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
 
     async def get_file_content(*args, **kwargs):
         _ = args, kwargs
@@ -249,7 +249,7 @@ async def test_import_executed_python_updates_existing_block_and_materializes_da
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(
         project=sample_project,
@@ -270,7 +270,7 @@ async def test_import_executed_python_updates_existing_block_and_materializes_da
             )
         )
     )
-    run_context: RuntimeToolContext = TestRuntimeContext(
+    run_context: RuntimeToolContextProtocol = TestRuntimeContext(
         session_state={
             "kontext": {
                 "version": 1,
@@ -326,8 +326,8 @@ async def test_import_executed_python_rejects_notebook_target_runs(
     execution_run_id = "1eb96811-39fe-47a4-7e25-08de0be1d154"
 
     provider = MagicMock()
-    provider.get_file_service.return_value = MagicMock(spec=IFileServiceProtocol)
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_file_service.return_value = MagicMock(spec=FileServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(
         project=sample_project,
@@ -366,8 +366,8 @@ async def test_persist_python_execution_state_rejects_session_target_runs(
     execution_run_id = "1eb96811-39fe-47a4-7e25-08de0be1d156"
 
     provider = MagicMock()
-    provider.get_file_service.return_value = MagicMock(spec=IFileServiceProtocol)
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_file_service.return_value = MagicMock(spec=FileServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(
         project=sample_project,
@@ -408,13 +408,13 @@ async def test_add_python_returns_created_block_id(
     notebook = editor.create_notebook("Python Notebook")
     notebook_json = notebook.model_dump_json(exclude_none=True, by_alias=True)
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(
         project=sample_project,
@@ -445,20 +445,20 @@ async def test_add_python_materializes_missing_data_table_blocks(
     notebook = editor.create_notebook("Python Notebook")
     notebook_json = notebook.model_dump_json(exclude_none=True, by_alias=True)
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
 
     provider = MagicMock()
     provider.get_file_service.return_value = file_service_mock
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
 
     tools = NotebookTools(
         project=sample_project,
         runtime_provider=provider,
         allow_python_blocks=True,
     )
-    run_context: RuntimeToolContext = TestRuntimeContext(
+    run_context: RuntimeToolContextProtocol = TestRuntimeContext(
         session_state={
             "kontext": {
                 "version": 1,
@@ -542,7 +542,7 @@ def _managed_python_execution_result(
 
 @pytest.mark.asyncio
 async def test_notebook_python_execution_attributes_runs_to_notebook_actor(sample_project):
-    """Notebook-triggered block execution is attributed `notebook_tool`."""
+    """Notebook-triggered block execution is attributed `notebook_tools`."""
     notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
 
     editor = NotebookEditor()
@@ -550,7 +550,7 @@ async def test_notebook_python_execution_attributes_runs_to_notebook_actor(sampl
     code_block = editor.add_code_block("print('draft')", language="python", title="Draft code")
     notebook_json = notebook.model_dump_json(exclude_none=True, by_alias=True)
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.get_file_content = AsyncMock(return_value=notebook_json)
     file_service_mock.update_notebook = AsyncMock()
 
@@ -619,8 +619,8 @@ async def test_add_python_omitted_notebook_id_resolves_single_linked_notebook(
     editor = NotebookEditor()
     editor.create_notebook("Python Notebook")
     provider = MagicMock()
-    provider.get_file_service.return_value = MagicMock(spec=IFileServiceProtocol)
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_file_service.return_value = MagicMock(spec=FileServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
     tools = NotebookTools(
         project=sample_project,
         runtime_provider=provider,
@@ -642,8 +642,8 @@ async def test_add_python_omitted_notebook_id_without_linked_notebook_fails_reco
 ):
     """No linked notebook produces guidance naming the sanctioned recovery paths."""
     provider = MagicMock()
-    provider.get_file_service.return_value = MagicMock(spec=IFileServiceProtocol)
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_file_service.return_value = MagicMock(spec=FileServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
     tools = NotebookTools(
         project=sample_project,
         runtime_provider=provider,
@@ -667,8 +667,8 @@ async def test_add_python_omitted_notebook_id_with_multiple_notebooks_lists_them
     first = "1eb96811-39fe-47a4-7e25-08de0be1d149"
     second = "1eb96811-39fe-47a4-7e25-08de0be1d150"
     provider = MagicMock()
-    provider.get_file_service.return_value = MagicMock(spec=IFileServiceProtocol)
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_file_service.return_value = MagicMock(spec=FileServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
     tools = NotebookTools(
         project=sample_project,
         runtime_provider=provider,
@@ -692,8 +692,8 @@ async def test_notebook_id_resolution_passthrough_and_empty_state(
     editor = NotebookEditor()
     editor.create_notebook("Python Notebook")
     provider = MagicMock()
-    provider.get_file_service.return_value = MagicMock(spec=IFileServiceProtocol)
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_file_service.return_value = MagicMock(spec=FileServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
     tools = NotebookTools(
         project=sample_project,
         runtime_provider=provider,

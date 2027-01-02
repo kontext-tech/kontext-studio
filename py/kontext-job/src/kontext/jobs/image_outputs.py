@@ -14,7 +14,7 @@ import base64
 import logging
 from typing import Any
 
-from kontext.common.protocols import IFileServiceProtocol
+from kontext.common.protocols import FileServiceProtocol
 from kontext.schema import ArtifactProvenance
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,7 @@ __all__ = ["persist_image_outputs"]
 async def persist_image_outputs(
     outputs: list[dict[str, Any]],
     *,
-    file_service: IFileServiceProtocol | None,
+    file_service: FileServiceProtocol | None,
     project_id: str,
     provenance: ArtifactProvenance | None = None,
 ) -> list[dict[str, Any]]:

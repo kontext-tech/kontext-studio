@@ -40,7 +40,7 @@ async def test_execute_job_run_skips_when_cancelled_after_worker_assignment():
 
 
 def _make_service_backend(*, job_type: str = "python.jobs.NoopJob") -> MagicMock:
-    """Build a fully-mocked IJobRunServiceProtocol backend for a happy path."""
+    """Build a fully-mocked JobRunServiceProtocol backend for a happy path."""
     backend = MagicMock()
     job_run = MagicMock(
         status=JobRunStatus.QUEUED,

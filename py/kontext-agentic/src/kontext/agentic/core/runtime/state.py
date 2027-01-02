@@ -1,6 +1,6 @@
 """Versioned runtime session-state document.
 
-The runtime owns this JSON document; ``SessionPersistence`` stores it opaquely
+The runtime owns this JSON document; ``SessionPersistenceProtocol`` stores it opaquely
 (`agent_runtime_states`). Payloads that cannot be parsed or carry an older
 schema version are treated as absent state; legacy blobs are not migrated.
 """

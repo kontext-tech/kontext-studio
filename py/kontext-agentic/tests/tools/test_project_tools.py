@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from kontext.agentic.core.tools import get_declared_tool_meta
-from kontext.agentic.tools.project_tool import ProjectTools
-from kontext.common.protocols import IFileServiceProtocol
+from kontext.agentic.tools.project_tools import ProjectTools
+from kontext.common.protocols import FileServiceProtocol
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.schema import (
     CodeBlock,
@@ -74,7 +74,7 @@ async def test_inspect_notebook_python_state_flags_unexecuted_blocks(
     unexecuted_block_id = "1eb96811-39fe-47a4-7e25-08de0be1d151"
     executing_block_id = "1eb96811-39fe-47a4-7e25-08de0be1d152"
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.exists_by_id = AsyncMock(return_value=True)
     file_service_mock.get_file_content = AsyncMock(
         return_value=_editor_notebook_json(
@@ -113,7 +113,7 @@ async def test_inspect_notebook_python_state_all_executed(sample_project, mock_s
     notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
     executed_block_id = "1eb96811-39fe-47a4-7e25-08de0be1d150"
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.exists_by_id = AsyncMock(return_value=True)
     file_service_mock.get_file_content = AsyncMock(
         return_value=_editor_notebook_json(
@@ -144,7 +144,7 @@ async def test_inspect_notebook_python_state_reports_load_failure(
 ):
     notebook_id = "1eb96811-39fe-47a4-7e25-08de0be1d149"
 
-    file_service_mock = MagicMock(spec=IFileServiceProtocol)
+    file_service_mock = MagicMock(spec=FileServiceProtocol)
     file_service_mock.exists_by_id = AsyncMock(return_value=False)
     file_service_mock.get_file_content = AsyncMock(return_value=None)
     tools = _project_tools(sample_project, file_service_mock)

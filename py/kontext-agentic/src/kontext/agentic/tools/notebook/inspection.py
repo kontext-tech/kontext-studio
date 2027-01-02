@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from uuid import UUID
 
-from kontext.common.protocols import IFileServiceProtocol
+from kontext.common.protocols import FileServiceProtocol
 from kontext.file.notebook.editor import NotebookEditor
 from kontext.jobs import ExecutionRunService
 from kontext.schema import CodeBlock
@@ -13,7 +13,7 @@ from kontext.schema import CodeBlock
 
 async def inspect_notebook_python_state(
     *,
-    file_service: IFileServiceProtocol,
+    file_service: FileServiceProtocol,
     project_id: str,
     notebook_id: str,
     logger: logging.Logger,

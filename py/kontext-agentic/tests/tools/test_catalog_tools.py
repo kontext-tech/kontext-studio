@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from kontext.agentic.core.tools import get_declared_tool_meta
-from kontext.agentic.tools.catalog_tool import CatalogTools
+from kontext.agentic.tools.catalog_tools import CatalogTools
 from kontext.agentic.tools.kontext_toolkit import ToolkitScope
 from kontext.common.catalog.catalog_aliases import DataSourceScope
 from kontext.schema import (

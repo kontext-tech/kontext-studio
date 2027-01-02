@@ -6,8 +6,8 @@ from contextlib import suppress
 from typing import Any
 from uuid import uuid4
 
-from kontext.agentic.core import RuntimeToolContext
-from kontext.common.protocols import IFileServiceProtocol
+from kontext.agentic.core import RuntimeToolContextProtocol
+from kontext.common.protocols import FileServiceProtocol
 from kontext.common.python_execution.helpers import (
     extract_kontext_load_data_ids,
     is_kontext_data_alias,
@@ -39,7 +39,7 @@ class NotebookCoreMixin(KontextToolkit):
     """
 
     editor: NotebookEditor
-    file_service: IFileServiceProtocol | None
+    file_service: FileServiceProtocol | None
     python_execution_service: PythonExecutionService
     allow_python_blocks: bool
     allow_python_execution_persistence: bool
@@ -48,7 +48,7 @@ class NotebookCoreMixin(KontextToolkit):
     async def _resolve_notebook_id(
         self,
         notebook_id: str | None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> tuple[str, bool, str | None]:
         """Resolve an omitted ``notebook_id`` against the chat session's linked notebooks.
 
@@ -124,7 +124,7 @@ class NotebookCoreMixin(KontextToolkit):
     async def _resolve_notebook_id_or_error(
         self,
         notebook_id: str | None,
-        run_context: RuntimeToolContext | None,
+        run_context: RuntimeToolContextProtocol | None,
         *,
         message: str,
         block_id: str | None = None,
@@ -158,7 +158,7 @@ class NotebookCoreMixin(KontextToolkit):
         project_id: str,
         notebook_id: str,
         operation_func,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ):
         """Handle notebook operations with persistence and action context management."""
         try:
@@ -201,7 +201,7 @@ class NotebookCoreMixin(KontextToolkit):
         *,
         data_table_id: str,
         title: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
         fallback_sql: str | None = None,
     ) -> NotebookBlock:
         data_table_id = await self.promote_data_table_to_project(data_table_id, run_context)
@@ -252,7 +252,7 @@ class NotebookCoreMixin(KontextToolkit):
         *,
         title: str | None = None,
         position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
         fallback_sql: str | None = None,
     ) -> tuple[NotebookBlock | None, bool]:
         """Attach a data table's SQL block unless the notebook already references it."""
@@ -271,7 +271,7 @@ class NotebookCoreMixin(KontextToolkit):
         self,
         *,
         code: str,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
         insert_position: int | None = None,
     ) -> int:
         # Aliases resolve per notebook at execution; only durable table ids
@@ -356,7 +356,7 @@ class NotebookCoreMixin(KontextToolkit):
         self,
         data_table_id: str,
         *,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
         title: str | None = None,
         position: int | None = None,
     ) -> tuple[str, bool]:

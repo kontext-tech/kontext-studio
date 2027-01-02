@@ -17,10 +17,10 @@ from kontext.common.catalog.catalog_aliases import (
 )
 from kontext.common.protocols import (
     AIToolkitServiceProviderProtocol,
-    ICatalogManagementServiceProtocol,
-    IFileServiceProtocol,
-    IProjectServiceProtocol,
-    IQuerySessionServiceProtocol,
+    CatalogManagementServiceProtocol,
+    FileServiceProtocol,
+    ProjectServiceProtocol,
+    QuerySessionServiceProtocol,
 )
 
 from ..utils.tool_result_utils import tool_result_to_str
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound=BaseModel)
 
 
-class _HasSuccess(Protocol):
+class _HasSuccessProtocol(Protocol):
     """Minimal contract shared by every generated tool-result model."""
 
     @property
@@ -131,7 +131,7 @@ class ToolkitBase(Toolkit):
         self._query_session_hydration_attempted = False
 
     def _create_result(self, success: bool, result_class: type[BaseModel], **kwargs) -> str:
-        """Create a standardized tool result string (JSON with side-loading).
+        """Create a standardized tool result string (JSON).
 
         Args:
             success: Whether the operation succeeded
@@ -148,23 +148,23 @@ class ToolkitBase(Toolkit):
         res = result_class(success=success, **kwargs)
         return self._wrap_result(res)
 
-    def get_file_service(self) -> IFileServiceProtocol | None:
+    def get_file_service(self) -> FileServiceProtocol | None:
         """Resolve the appropriate file service (local or client)."""
         service = self.runtime_provider.get_file_service() if self.runtime_provider else None
         return service
 
-    def get_project_service(self) -> IProjectServiceProtocol | None:
+    def get_project_service(self) -> ProjectServiceProtocol | None:
         """Resolve the appropriate project service (local or client)."""
         return self.runtime_provider.get_project_service() if self.runtime_provider else None
 
-    def get_query_session_service(self) -> IQuerySessionServiceProtocol | None:
+    def get_query_session_service(self) -> QuerySessionServiceProtocol | None:
         """Resolve the query session service."""
         service = (
             self.runtime_provider.get_query_session_service() if self.runtime_provider else None
         )
         return service
 
-    def get_catalog_service(self) -> ICatalogManagementServiceProtocol | None:
+    def get_catalog_service(self) -> CatalogManagementServiceProtocol | None:
         """Resolve the catalog management service when the runtime exposes one."""
         if self.runtime_provider is None:
             return None
@@ -268,7 +268,7 @@ class ToolkitBase(Toolkit):
         return collected
 
     @staticmethod
-    def _failed_count(items: Sequence[_HasSuccess]) -> int:
+    def _failed_count(items: Sequence[_HasSuccessProtocol]) -> int:
         """Number of per-item results that report ``success=False``."""
         return sum(1 for item in items if item.success is False)
 

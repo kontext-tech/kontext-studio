@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec
 
-from ..tools.chart_tool import ChartTools
+from ..tools.chart_tools import ChartTools
 from ..tools.kontext_toolkit import ToolkitScope
 from ..utils.project_helpers import generate_project_summary
 from .instructions import (
@@ -45,7 +45,7 @@ async def build_chart_spec(context: AgentCreationContext) -> AgentSpec:
     logger.info(f"Using pre-loaded project context for {project_id}")
     project_context_summary = generate_project_summary(project)
 
-    chart_tool = ChartTools(scope=ToolkitScope.from_context(context))
+    chart_tools = ChartTools(scope=ToolkitScope.from_context(context))
 
     instructions = build_role_instructions(
         intro=f"Visualization specialist for project `{project_id}`.",
@@ -75,7 +75,7 @@ async def build_chart_spec(context: AgentCreationContext) -> AgentSpec:
         ],
     )
 
-    tools = (chart_tool,)
+    tools = (chart_tools,)
 
     logger.info(f"Chart agent spec built successfully for project {project_id}")
     return AgentSpec(

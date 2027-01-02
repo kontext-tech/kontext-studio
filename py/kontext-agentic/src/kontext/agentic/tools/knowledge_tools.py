@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core import RuntimeToolContextProtocol
 from kontext.agentic.core.tools import tool_meta
 from kontext.schema import (
     KnowledgeSaveResult,
@@ -62,7 +62,7 @@ class KnowledgeTools(KontextToolkit):
         self,
         query: str,
         limit: int = 5,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Search curated business knowledge (metric definitions, join rules, business rules).
 
@@ -123,7 +123,7 @@ class KnowledgeTools(KontextToolkit):
     async def get_knowledge_concept(
         self,
         concept_id: str,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Read one curated concept by its exact id.
 
@@ -169,7 +169,7 @@ class KnowledgeTools(KontextToolkit):
         concept_id: str | None = None,
         resource: str | None = None,
         sources: list[str] | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Save a curated knowledge concept as a draft for human review.
 

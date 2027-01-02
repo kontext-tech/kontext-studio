@@ -18,7 +18,7 @@ from kontext.agentic.core import (
     create_kontext_session_state,
 )
 from kontext.agentic.tools.kontext_toolkit import ToolkitScope
-from kontext.agentic.tools.sql_tool import (
+from kontext.agentic.tools.sql_tools import (
     DEFAULT_SAMPLE_ROWS,
     SAMPLE_CELL_CHARS,
     SqlTools,
@@ -64,7 +64,7 @@ def _native_scope(*, engine_type: QueryEngineType, alias: str = "warehouse") -> 
 
 
 if TYPE_CHECKING:
-    from kontext.agentic.core import RuntimeToolContext
+    from kontext.agentic.core import RuntimeToolContextProtocol
 
 
 class TestRuntimeContext:
@@ -85,13 +85,13 @@ class TestSqlToolsBasic:
     @pytest.mark.asyncio
     async def test_execute_sql_query_placeholder(self, mock_service_provider, sample_project):
         """Test SQL query execution returns result."""
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",  # Provide session_id to skip session creation
         )
 
-        result_json = await sql_tool.execute_sql(sql="SELECT * FROM test_table")
+        result_json = await sql_tools.execute_sql(sql="SELECT * FROM test_table")
 
         result = json.loads(result_json)
         assert result["success"] is True
@@ -113,13 +113,13 @@ class TestSqlToolsBasic:
         self, mock_service_provider, mock_query_session_service, sample_project
     ):
         """Toolkit should pass explicit session context to the shared resolver."""
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
         )
 
-        await sql_tool.execute_sql(sql="SELECT 1")
+        await sql_tools.execute_sql(sql="SELECT 1")
 
         mock_query_session_service.get_or_create_session.assert_called_once_with(
             project_id=sample_project.id,
@@ -133,7 +133,7 @@ class TestSqlToolsBasic:
         self, mock_service_provider, mock_query_session_service, sample_project
     ):
         working_table_id = "8b9e2545-1e90-49ec-a1a1-dd19515ad3ca"
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
@@ -145,9 +145,9 @@ class TestSqlToolsBasic:
             artifact_type=ArtifactType.DATATABLE,
             title="Orders",
         )
-        run_context: RuntimeToolContext = TestRuntimeContext(session_state=session_state)
+        run_context: RuntimeToolContextProtocol = TestRuntimeContext(session_state=session_state)
 
-        await sql_tool.execute_sql(sql="SELECT 1", run_context=run_context)
+        await sql_tools.execute_sql(sql="SELECT 1", run_context=run_context)
 
         execute_kwargs = (
             mock_query_session_service.execute_sql_with_session_management.await_args.kwargs
@@ -159,7 +159,7 @@ class TestSqlToolsBasic:
     async def test_execute_sql_forwards_chat_and_parent_run_linkage(
         self, mock_service_provider, mock_query_session_service, sample_project
     ):
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
@@ -169,9 +169,9 @@ class TestSqlToolsBasic:
         session_state[KONTEXT_SESSION_NAMESPACE]["current_execution_run_id"] = (
             "550e8400-e29b-41d4-a716-446655440002"
         )
-        run_context: RuntimeToolContext = TestRuntimeContext(session_state=session_state)
+        run_context: RuntimeToolContextProtocol = TestRuntimeContext(session_state=session_state)
 
-        await sql_tool.execute_sql(sql="SELECT 1", run_context=run_context)
+        await sql_tools.execute_sql(sql="SELECT 1", run_context=run_context)
 
         mock_query_session_service.execute_sql_with_session_management.assert_awaited_once()
         execute_kwargs = (
@@ -203,13 +203,13 @@ class TestSqlToolsBasic:
             return_value="550e8400-e29b-41d4-a716-446655440011"
         )
 
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             chat_session_id="550e8400-e29b-41d4-a716-446655440010",
         )
 
-        await sql_tool.execute_sql(sql="SELECT 1")
+        await sql_tools.execute_sql(sql="SELECT 1")
 
         mock_query_session_service.get_or_create_session.assert_called_once_with(
             project_id=sample_project.id,
@@ -249,13 +249,13 @@ class TestSqlToolsBasic:
         chat_session_service.update_session = AsyncMock()
         mock_service_provider.get_chat_session_service.return_value = chat_session_service
 
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             chat_session_id="550e8400-e29b-41d4-a716-446655440010",
         )
 
-        await sql_tool.execute_sql(sql="SELECT 1")
+        await sql_tools.execute_sql(sql="SELECT 1")
 
         chat_session_service.update_session.assert_awaited_once()
         update_kwargs = chat_session_service.update_session.await_args.kwargs
@@ -272,8 +272,8 @@ class TestSqlToolsBasic:
         mock_engine.validate_sql.return_value = (True, None)
         mock_service_provider.get_query_execution_engine.return_value = mock_engine
 
-        sql_tool = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
-        result_json = await sql_tool.validate_sql(sql="SELECT * FROM valid_table")
+        sql_tools = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
+        result_json = await sql_tools.validate_sql(sql="SELECT * FROM valid_table")
 
         result = json.loads(result_json)
         assert result["success"] is True
@@ -312,10 +312,10 @@ class TestSqlToolsBasic:
             artifact_type=ArtifactType.DATATABLE,
             title="Orders",
         )
-        run_context: RuntimeToolContext = TestRuntimeContext(session_state=session_state)
-        sql_tool = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
+        run_context: RuntimeToolContextProtocol = TestRuntimeContext(session_state=session_state)
+        sql_tools = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
 
-        result_json = await sql_tool.validate_sql(
+        result_json = await sql_tools.validate_sql(
             sql="SELECT * FROM workspace.main.dt_8b9e25451e90",
             run_context=run_context,
         )
@@ -338,7 +338,7 @@ class TestSqlToolsBasic:
             alias="warehouse",
         )
 
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             scope=ToolkitScope(
@@ -348,7 +348,7 @@ class TestSqlToolsBasic:
             ),
         )
 
-        result_json = await sql_tool.validate_sql(sql="SELECT 1", connection="warehouse")
+        result_json = await sql_tools.validate_sql(sql="SELECT 1", connection="warehouse")
         result = json.loads(result_json)
 
         assert result["success"] is True
@@ -382,12 +382,12 @@ class TestSqlToolsBasic:
         catalog_service.list_connections = AsyncMock(return_value=[connection])
         mock_service_provider.get_catalog_service.return_value = catalog_service
 
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
         )
 
-        result_json = await sql_tool.validate_sql(sql="SELECT 1", connection="warehouse")
+        result_json = await sql_tools.validate_sql(sql="SELECT 1", connection="warehouse")
         result = json.loads(result_json)
 
         assert result["success"] is True
@@ -407,9 +407,9 @@ class TestSqlToolsBasic:
         mock_engine.validate_sql.return_value = (False, "Table 'invalid_table' does not exist")
         mock_service_provider.get_query_execution_engine.return_value = mock_engine
 
-        sql_tool = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
+        sql_tools = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
 
-        result_json = await sql_tool.validate_sql(sql="SELECT * FROM invalid_table")
+        result_json = await sql_tools.validate_sql(sql="SELECT * FROM invalid_table")
 
         result = json.loads(result_json)
 
@@ -428,9 +428,9 @@ class TestSqlToolsBasic:
         mock_engine.validate_sql.side_effect = Exception("Validation setup failed")
         mock_service_provider.get_query_execution_engine.return_value = mock_engine
 
-        sql_tool = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
+        sql_tools = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
 
-        result_json = await sql_tool.validate_sql(sql="SELECT * FROM test_table")
+        result_json = await sql_tools.validate_sql(sql="SELECT * FROM test_table")
 
         result = json.loads(result_json)
 
@@ -442,12 +442,12 @@ class TestSqlToolsBasic:
     @pytest.mark.asyncio
     def test_sql_tool_does_not_expose_search_schema(self, mock_service_provider, sample_project):
         """SQL tool surface should not duplicate catalog search tooling."""
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
         )
 
-        tool_names = [tool.__name__ for tool in sql_tool.get_tool_callables()]
+        tool_names = [tool.__name__ for tool in sql_tools.get_tool_callables()]
 
         assert "search_schema" not in tool_names
         assert tool_names == [
@@ -465,13 +465,13 @@ class TestSqlToolsBasic:
         self, mock_service_provider, mock_query_session_service, sample_project
     ):
         """The tool title should name the persisted result file, not fall back to query-result."""
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
         )
 
-        await sql_tool.execute_sql(sql="SELECT 1", title="Transactions by type")
+        await sql_tools.execute_sql(sql="SELECT 1", title="Transactions by type")
 
         execute_kwargs = (
             mock_query_session_service.execute_sql_with_session_management.await_args.kwargs
@@ -503,14 +503,14 @@ class TestSqlToolsBasic:
         chat_session_service.upsert_artifact = AsyncMock()
         mock_service_provider.get_chat_session_service.return_value = chat_session_service
 
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
             chat_session_id="550e8400-e29b-41d4-a716-446655440001",
         )
 
-        result = json.loads(await sql_tool.show_data_table(data_table_id=data_id))
+        result = json.loads(await sql_tools.show_data_table(data_table_id=data_id))
 
         assert result["success"] is True
         assert result["dataRef"]["dataId"] == data_id
@@ -550,16 +550,16 @@ class TestSqlToolsBasic:
         chat_session_service.upsert_artifact = AsyncMock()
         mock_service_provider.get_chat_session_service.return_value = chat_session_service
 
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440001",
             chat_session_id="550e8400-e29b-41d4-a716-446655440001",
         )
-        run_context: RuntimeToolContext = TestRuntimeContext(session_state={})
+        run_context: RuntimeToolContextProtocol = TestRuntimeContext(session_state={})
 
         result = json.loads(
-            await sql_tool.publish_data_table(
+            await sql_tools.publish_data_table(
                 data_table_id=data_id,
                 run_context=run_context,
             )
@@ -599,13 +599,13 @@ class TestSqlToolsBasic:
         file_service.exists_by_id = AsyncMock(return_value=True)
         file_service.get_inline_data_rows = AsyncMock(return_value=window)
 
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
         )
 
-        result_json = await sql_tool.query_result_slice(data_table_id=data_id, offset=3, limit=2)
+        result_json = await sql_tools.query_result_slice(data_table_id=data_id, offset=3, limit=2)
         result = json.loads(result_json)
 
         assert result["success"] is True
@@ -626,14 +626,14 @@ class TestSqlToolsBasic:
             "1eb96811-39fe-47a4-7e25-08de0be1d151"
         )
 
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
         )
-        run_context: RuntimeToolContext = TestRuntimeContext(session_state={})
+        run_context: RuntimeToolContextProtocol = TestRuntimeContext(session_state={})
 
-        result_json = await sql_tool.execute_sql(
+        result_json = await sql_tools.execute_sql(
             sql="SELECT * FROM transactions",
             run_context=run_context,
         )
@@ -659,16 +659,16 @@ class TestSqlToolsBasic:
         chat_session_service = MagicMock()
         chat_session_service.upsert_artifact = AsyncMock()
         mock_service_provider.get_chat_session_service.return_value = chat_session_service
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
             chat_session_id="550e8400-e29b-41d4-a716-446655440001",
         )
-        run_context: RuntimeToolContext = TestRuntimeContext(session_state={})
+        run_context: RuntimeToolContextProtocol = TestRuntimeContext(session_state={})
 
         result = json.loads(
-            await sql_tool.execute_sql(
+            await sql_tools.execute_sql(
                 sql="SELECT * FROM transactions",
                 title="Transactions",
                 run_context=run_context,
@@ -698,13 +698,13 @@ class TestSqlToolsBasic:
     async def test_execute_sql_uses_internal_persist_threshold(
         self, mock_service_provider, mock_query_session_service, sample_project
     ):
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
         )
 
-        await sql_tool.execute_sql(sql="SELECT 1")
+        await sql_tools.execute_sql(sql="SELECT 1")
 
         execute_kwargs = (
             mock_query_session_service.execute_sql_with_session_management.await_args.kwargs
@@ -719,14 +719,14 @@ class TestSqlToolsBasic:
     async def test_execute_sql_without_reuse_reuses_existing_identity_artifact(
         self, mock_service_provider, sample_project
     ):
-        sql_tool = SqlTools(
+        sql_tools = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
         )
         session_state = create_kontext_session_state()
         store = SharedSessionStore(session_state)
-        identity_key = sql_tool.build_data_identity_key(
+        identity_key = sql_tools.build_data_identity_key(
             "SELECT * FROM transactions", engine_type="DuckDB"
         )
         store.upsert_artifact_descriptor(
@@ -738,9 +738,9 @@ class TestSqlToolsBasic:
             row_count=1,
             column_names=["placeholder"],
         )
-        run_context: RuntimeToolContext = TestRuntimeContext(session_state=session_state)
+        run_context: RuntimeToolContextProtocol = TestRuntimeContext(session_state=session_state)
 
-        result_json = await sql_tool.execute_sql(
+        result_json = await sql_tools.execute_sql(
             sql="SELECT * FROM transactions",
             run_context=run_context,
         )
@@ -759,9 +759,9 @@ async def test_validate_sql_reports_valid_statement(mock_service_provider, sampl
     mock_engine.validate_sql.return_value = (True, None)
     mock_service_provider.get_query_execution_engine.return_value = mock_engine
 
-    sql_tool = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
+    sql_tools = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
 
-    payload = json.loads(await sql_tool.validate_sql(sql="SELECT 1"))
+    payload = json.loads(await sql_tools.validate_sql(sql="SELECT 1"))
 
     assert payload["success"] is True
     assert payload["type"] == "sql_validation"
@@ -829,9 +829,9 @@ class TestSampleRecordsTools:
                 ],
             )
         )
-        sql_tool = self._tool(mock_service_provider, sample_project)
+        sql_tools = self._tool(mock_service_provider, sample_project)
 
-        result = await sql_tool.sample_records(sql="SELECT * FROM customers")
+        result = await sql_tools.sample_records(sql="SELECT * FROM customers")
 
         lines = result.splitlines()
         assert lines[0] == "-- sampled 2 of 2 rows in 12ms"
@@ -858,9 +858,9 @@ class TestSampleRecordsTools:
                 columns=[DataColumn(name="id", type="integer")],
             )
         )
-        sql_tool = self._tool(mock_service_provider, sample_project)
+        sql_tools = self._tool(mock_service_provider, sample_project)
 
-        result = await sql_tool.sample_records(sql="SELECT id FROM big_table", limit=3)
+        result = await sql_tools.sample_records(sql="SELECT id FROM big_table", limit=3)
 
         assert result.startswith("-- sampled 3 of 10 rows")
         assert "-- 7 of 10 rows not shown (sample limit)" in result
@@ -880,9 +880,9 @@ class TestSampleRecordsTools:
                 columns=[DataColumn(name="id", type="integer")],
             )
         )
-        sql_tool = self._tool(mock_service_provider, sample_project)
+        sql_tools = self._tool(mock_service_provider, sample_project)
 
-        result = await sql_tool.sample_records(sql="SELECT id FROM t")
+        result = await sql_tools.sample_records(sql="SELECT id FROM t")
 
         assert result.startswith(f"-- sampled {DEFAULT_SAMPLE_ROWS} of 40 rows")
         assert f"-- {40 - DEFAULT_SAMPLE_ROWS} of 40 rows not shown (sample limit)" in result
@@ -903,9 +903,9 @@ class TestSampleRecordsTools:
                 ],
             )
         )
-        sql_tool = self._tool(mock_service_provider, sample_project)
+        sql_tools = self._tool(mock_service_provider, sample_project)
 
-        result = await sql_tool.sample_records(sql="SELECT id, blob FROM t")
+        result = await sql_tools.sample_records(sql="SELECT id, blob FROM t")
 
         assert "x" * SAMPLE_CELL_CHARS in result
         assert long_value not in result
@@ -923,9 +923,9 @@ class TestSampleRecordsTools:
                 columns=[DataColumn(name="a", type="string"), DataColumn(name="b", type="string")],
             )
         )
-        sql_tool = self._tool(mock_service_provider, sample_project)
+        sql_tools = self._tool(mock_service_provider, sample_project)
 
-        result = await sql_tool.sample_records(sql="SELECT a, b FROM wide", limit=30)
+        result = await sql_tools.sample_records(sql="SELECT a, b FROM wide", limit=30)
 
         assert "-- truncated:" in result
         assert result.count("\n") < 12  # fewer rows than requested, budget stopped early
@@ -939,9 +939,9 @@ class TestSampleRecordsTools:
         service.execute_sql_with_session_management = AsyncMock(
             return_value=self._response(rows=[], columns=[DataColumn(name="id", type="integer")])
         )
-        sql_tool = self._tool(mock_service_provider, sample_project)
+        sql_tools = self._tool(mock_service_provider, sample_project)
 
-        result = await sql_tool.sample_records(sql="SELECT id FROM empty_table")
+        result = await sql_tools.sample_records(sql="SELECT id FROM empty_table")
 
         assert result.startswith("-- sampled 0 of 0 rows")
         assert "id" in result
@@ -955,8 +955,8 @@ class TestSampleRecordsTools:
         service.execute_sql_with_session_management = AsyncMock(
             return_value=self._response(success=False, error_message="relation does not exist")
         )
-        sql_tool = self._tool(mock_service_provider, sample_project)
+        sql_tools = self._tool(mock_service_provider, sample_project)
 
-        result = await sql_tool.sample_records(sql="SELECT * FROM missing")
+        result = await sql_tools.sample_records(sql="SELECT * FROM missing")
 
         assert result == "-- error: relation does not exist"

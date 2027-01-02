@@ -1,7 +1,7 @@
 """Session-kernel execution for notebook/chat Python jobs.
 
 Turns a :class:`~kontext.kernel.sessions.SessionKernelManager` plus a
-platform bridge into the same :class:`~kontext.kernel.contracts.PythonRunnerResult`
+platform bridge into the same :class:`~kontext.common.python_execution.runner.PythonRunnerResult`
 shape callers already consume, keyed by a session id so that consecutive cells
 share a namespace.
 
@@ -13,8 +13,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 
-from kontext.kernel.contracts import (
-    PythonRunnerHostBridge,
+from kontext.common.python_execution.runner import (
+    PythonRunnerHostBridgeProtocol,
     PythonRunnerResult,
 )
 
@@ -57,7 +57,7 @@ class SessionRunner:
         *,
         session_id: str,
         code: str,
-        host_bridge: PythonRunnerHostBridge | None = None,
+        host_bridge: PythonRunnerHostBridgeProtocol | None = None,
         data_payloads: dict[str, str] | None = None,
         timeout_seconds: int = _DEFAULT_TIMEOUT_SECONDS,
         stdout_limit_bytes: int | None = None,

@@ -1,14 +1,14 @@
 """In-process query-session adapter.
 
 This is the local/direct-access implementation of
-:class:`~kontext.common.protocols.IQuerySessionServiceProtocol`. It lives in
+:class:`~kontext.common.protocols.QuerySessionServiceProtocol`. It lives in
 ``kontext-query`` (the orchestration layer) rather than ``kontext-engine`` so
 that the engine package stays pure compute: the engine depends only on the
-``QueryExecutionEngine`` port and orchestration depends on the engine resolver,
+``QueryExecutionEngineProtocol`` port and orchestration depends on the engine resolver,
 never the other way around.
 
 A future cloud deployment can provide a different
-``IQuerySessionServiceProtocol`` implementation (for example one backed by a
+``QuerySessionServiceProtocol`` implementation (for example one backed by a
 remote query service) without touching either layer.
 """
 
