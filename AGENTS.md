@@ -105,7 +105,7 @@ A system map (processes, layers, data flow, and technology) lives in
   application layer (blueprints, chat handling, domain tools). The core imports
   only `kontext-common`, `kontext-schema`, and shared dependencies — never
   `kontext-llm`, `kontext-data`, or the application layer. Model provider
-  clients (`kontext.llm.model_clients`) sit behind the `ModelClient` port in
+  clients (`kontext.llm.model_clients`) sit behind the `ModelClientProtocol` port in
   `kontext-common` and are the only code importing provider SDKs.
 - `py/kontext-runtime` selects the deployment profile (local-first; cloud is a
   documented extension point behind the seams, see

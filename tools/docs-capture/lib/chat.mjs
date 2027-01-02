@@ -25,7 +25,6 @@ import { repoRoot, toolsDir } from "./paths.mjs";
 
 const MODEL_DISPLAY_NAME = "DeepSeek V4.1 Flash (Ollama Cloud)";
 const MODEL_CANONICAL_ID = "ollama_cloud/deepseek-v4.1-flash";
-const MODEL_ADAPTER = "ollama_native";
 const MODEL_CONNECTION_KIND = "ollama_cloud";
 const DEFAULT_BASE_URL = "https://ollama.com";
 
@@ -82,13 +81,11 @@ export async function ensureModelConnection(
       method: "POST",
       body: JSON.stringify({
          sourceType: "user_managed",
-         adapterType: MODEL_ADAPTER,
          connectionKind: MODEL_CONNECTION_KIND,
          canonicalModelId: MODEL_CANONICAL_ID,
          displayName: MODEL_DISPLAY_NAME,
          providerConfig: { endpointBaseUrl: baseUrl },
          credentialRefs: { apiKeyRef: apiKey },
-         endpointBaseUrl: baseUrl,
          isDefault: true,
          enabled: true,
          secretConfigured: true,

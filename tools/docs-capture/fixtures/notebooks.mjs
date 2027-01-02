@@ -177,7 +177,7 @@ export const featureTourNotebook = {
          "data": {
             "title": "Revenue by country",
             "alias": "revenue_by_country",
-            "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
+            "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom chinook.main.Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
             "showResults": true,
             "lastExecuted": 1771232400000,
             "inlineData": {
@@ -386,7 +386,7 @@ export const revenueNotebook = {
          "data": {
             "title": "Revenue by country",
             "alias": "revenue_by_country",
-            "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
+            "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom chinook.main.Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
             "showResults": true,
             "lastExecuted": 1771232400000,
             "inlineData": {
@@ -2847,7 +2847,7 @@ export const pythonWorkflowNotebook = {
          "data": {
             "title": "Revenue by country",
             "alias": "revenue_by_country",
-            "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
+            "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom chinook.main.Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
             "showResults": true,
             "lastExecuted": 1771232400000,
             "inlineData": {

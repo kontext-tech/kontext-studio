@@ -8,10 +8,8 @@ check how a result was made.
 ## Start a conversation
 
 Select **New Chat** in the sidebar, or **New Chat** on the Chats page. Before you
-send the first message, check the three controls under the composer:
+send the first message, check the two controls under the composer:
 
-- **Data source** chooses the catalog the agent should query. Without a choice, it
-  uses the session's default connection.
 - **Model** chooses which model answers. The list comes from the model
   providers you have connected.
 - **Ask first** is the Python approval mode. The agent pauses before running
@@ -20,13 +18,17 @@ send the first message, check the three controls under the composer:
   from **Settings → Python Environment**. Changing it here applies only to
   this chat.
 
-**Attach files** stages a data file for the conversation. The agent can query the
-attachment alongside the selected data source, and the question is sent with the
-files in one turn.
+Every chat can query the lakehouse and every enabled data source in the project
+using catalog-qualified table names such as `chinook.main.Invoice` (see
+[Connect a data source](03-connect-a-data-source.md)).
 
-<!-- docs:capture 08-chat-with-an-agent#3 hash=52e3efd81082 -->
-1. **New Chat** opens an empty conversation. The composer chooses the data source, the model, and the Python approval mode before the first message.
-   ![New Chat opens an empty conversation. The composer chooses the data source, the model, and the Python approval mode before the first message.](assets/08-chat-with-an-agent/new-chat.png)
+**Attach files** stages a data file for the conversation. The agent can query the
+attachment alongside the project data, and the question is sent with the files
+in one turn.
+
+<!-- docs:capture 08-chat-with-an-agent#3 hash=a4f0da30cf5b -->
+1. **New Chat** opens an empty conversation. The composer chooses the model and the Python approval mode before the first message; every chat can query all project data sources.
+   ![New Chat opens an empty conversation. The composer chooses the model and the Python approval mode before the first message; every chat can query all project data sources.](assets/08-chat-with-an-agent/new-chat.png)
 2. **Attach files** stages a data file for the conversation so the agent can query it alongside the project data.
    ![Attach files stages a data file for the conversation so the agent can query it alongside the project data.](assets/08-chat-with-an-agent/chat-attachment.png)
 <!-- /docs:capture -->

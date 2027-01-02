@@ -107,20 +107,26 @@ async function typeQuestion(page, question) {
  * the failure message reports what tabs are actually open.
  */
 async function openNotebookPanel(page, { startedAt, timeoutMs }) {
-   const tab = page.getByRole("tab", { name: /population|sa3/i }).first();
+   const showArtifacts = page.getByTitle("Show artifacts");
+   if (await showArtifacts.isVisible().catch(() => false)) {
+      await showArtifacts.click();
+   }
+   const notebook = page
+      .getByRole("button", { name: /population|sa3/i })
+      .first();
    try {
-      await tab.waitFor({ state: "visible", timeout: timeoutMs });
+      await notebook.waitFor({ state: "visible", timeout: timeoutMs });
    } catch {
-      const names = await page
-         .getByRole("tab")
-         .allTextContents()
+      const titles = await page
+         .locator("button[title]")
+         .evaluateAll((buttons) => buttons.map((button) => button.title))
          .catch(() => []);
       throw new Error(
-         `No notebook tab matched /population|sa3/. Tabs: ${names.join(", ") || "(none)"}`
+         `No notebook artifact matched /population|sa3/. Artifacts: ${titles.join(", ") || "(none)"}`
       );
    }
    const openedAt = secondsSince(startedAt);
-   await tab.click();
+   await notebook.click();
    return openedAt;
 }
 

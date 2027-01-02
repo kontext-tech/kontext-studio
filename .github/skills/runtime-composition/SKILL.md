@@ -8,8 +8,8 @@ description: Runtime provider, protocol, and profile composition conventions in 
 ## Ports and protocols
 
 - Operation-level contracts live in
-  `py/kontext-common/src/kontext/common/protocols/services.py`
-  (`IFileServiceProtocol`, `IQuerySessionServiceProtocol`, ...); provider
+  `py/kontext-common/src/kontext/common/protocols/` in one module per domain
+  (`FileServiceProtocol`, `QuerySessionServiceProtocol`, ...); provider
   capability surfaces in `providers.py`, composed into
   `RuntimeProviderProtocol` (full platform surface) and narrower role protocols
   (`QueryRuntimeProviderProtocol`, `JobRuntimeProviderProtocol`,
@@ -41,14 +41,14 @@ description: Runtime provider, protocol, and profile composition conventions in 
   backend) and `create_python_session_runner` (process-shared session kernels,
   `None` when no supervisor owns them). Job code must ask its provider, never
   import `kontext-kernel` directly. Kernel *policy* / session identity live in
-  `kontext.common.python` and are shared contracts, not kernel topology.
+  `kontext.common.python_execution` and are shared contracts, not kernel topology.
 - Route service construction through provider getters; constructing services
   directly in routers is only acceptable when the concrete class belongs to
   the same package.
 
 ## Auth composition split
 
-- `kontext.api.services.runtime.build_authorized_runtime_provider` injects an
+- `kontext.api.services.runtime_factory.build_authorized_runtime_provider` injects an
   `AuthorizedRuntimeQuerySessionService` bound to the request's auth context —
   required for every path that can execute user SQL (streaming, execution
   runs, session-state reads).
@@ -64,8 +64,8 @@ description: Runtime provider, protocol, and profile composition conventions in 
   `cloud` is a contract placeholder that fails fast on `initialize()`/site
   config. Cloud backends (PostgreSQL, object storage, remote workers, remote
   engines) must be added behind these same seams (`RuntimeProfile`,
-  `BaseStorageProvider`, `IQueueClient`, provider getters) rather than shipped
-  unverified. `IQueueClient` is currently a contract only; local mode persists
+  `BaseStorageProvider`, `QueueClientProtocol`, provider getters) rather than shipped
+  unverified. `QueueClientProtocol` is currently a contract only; local mode persists
   queued runs and the embedded worker claims them from the database.
 - `local` = deployment profile, `inprocess` = execution topology. They usually
   appear together but are not interchangeable.

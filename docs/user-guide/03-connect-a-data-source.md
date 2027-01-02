@@ -29,15 +29,21 @@ DuckDB source named **Synthetic Banking Test Dataset**. It points at the bundled
 ## What the page shows
 
 **Data Sources** lists every connection with its provider, readiness, and
-connection details. External sources can be validated, synced, edited, or
-removed. Syncing reads the source's schema so the query editor and agents know
-which tables and columns exist.
+connection details. Each card also shows the **SQL alias** — the name agents and
+SQL queries use for its tables, for example `chinook.main.Invoice`. External
+sources can be validated, synced, edited, or removed. Syncing reads the source's
+schema so the query editor and agents know which tables and columns exist.
+
+Every chat and notebook can query the lakehouse and every enabled source using
+catalog-qualified names: `lakehouse.<namespace>.<table>` for the lakehouse,
+`<alias>.<schema>.<table>` for an external source (for example
+`chinook.main.Invoice`), and `workspace.main.<name>` for chat working tables.
 
 ## Add an external source
 
-<!-- docs:capture 03-connect-a-data-source hash=0a2f7ec2caad -->
-1. Each connected source shows its provider, readiness, and connection details. **Sync Now** refreshes its schema.
-   ![Each connected source shows its provider, readiness, and connection details. Sync Now refreshes its schema.](assets/03-connect-a-data-source/connection-list.png)
+<!-- docs:capture 03-connect-a-data-source hash=b18239577730 -->
+1. Each connected source shows its provider, readiness, SQL alias, and connection details. **Sync Now** refreshes its schema.
+   ![Each connected source shows its provider, readiness, SQL alias, and connection details. Sync Now refreshes its schema.](assets/03-connect-a-data-source/connection-list.png)
 2. Select **New Data Source** to add another connection.
    ![Select New Data Source to add another connection.](assets/03-connect-a-data-source/open-wizard.png)
 3. Choose a provider and enter its connection settings in the same form.

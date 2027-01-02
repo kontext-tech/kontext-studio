@@ -374,7 +374,7 @@ def main() -> None:
             "data": {
                 "title": "Revenue by country",
                 "alias": "revenue_by_country",
-                "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
+                "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom chinook.main.Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
                 "showResults": True,
                 "lastExecuted": EPOCH,
                 "inlineData": revenue_alias_data,
@@ -505,7 +505,7 @@ def main() -> None:
             "data": {
                 "title": "Revenue by country",
                 "alias": "revenue_by_country",
-                "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
+                "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom chinook.main.Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
                 "showResults": True,
                 "lastExecuted": EPOCH,
                 "inlineData": revenue_alias_data,

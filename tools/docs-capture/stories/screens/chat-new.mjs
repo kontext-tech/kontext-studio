@@ -14,7 +14,7 @@ export default {
          steps: {
             "new-chat": {
                caption:
-                  "**新建对话**会打开一个空对话。在发送第一条消息前，可在输入框中选择数据源、模型和 Python 执行审批模式。"
+                  "**新建对话**会打开一个空对话。在发送第一条消息前，可在输入框中选择模型和 Python 执行审批模式；每个对话都可以查询项目的所有数据源。"
             },
             "chat-attachment": {
                caption:
@@ -34,7 +34,7 @@ export default {
       {
          id: "new-chat",
          caption:
-            "**New Chat** opens an empty conversation. The composer chooses the data source, the model, and the Python approval mode before the first message.",
+            "**New Chat** opens an empty conversation. The composer chooses the model and the Python approval mode before the first message; every chat can query all project data sources.",
          before: async (page) => {
             await page.getByText("Ask your data", { exact: true }).waitFor();
             await page.waitForTimeout(800);
