@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kontext-llm"
-version = "0.271.2"
+version = "0.272.0"
 description = "Language model registry and configuration services for Kontext"
 readme = "README.md"
 requires-python = ">=3.12"
