@@ -26,7 +26,7 @@ import {
 import { readDocsEnv } from "./env.mjs";
 import { seedFixtures } from "./fixtures.mjs";
 import {
-   encodeMp4,
+   encodeMp4Segments,
    installPointer,
    makeHelpers,
    probeVideo,
@@ -125,9 +125,14 @@ async function openNotebookPanel(page, { startedAt, timeoutMs }) {
          `No notebook artifact matched /customer|state/. Artifacts: ${titles.join(", ") || "(none)"}`
       );
    }
-   const openedAt = secondsSince(startedAt);
    await notebook.click();
-   return openedAt;
+   // The artifact entry can appear before the notebook viewer paints; start the
+   // intro segment when the editor and its streaming blocks are visible.
+   await page
+      .locator("#editorjs-container, .kontext-notebook-editor")
+      .first()
+      .waitFor({ state: "visible", timeout: timeoutMs });
+   return secondsSince(startedAt);
 }
 
 async function waitForMap(page, { timeoutMs }) {
@@ -338,8 +343,8 @@ async function recordTheme({
    const video = page.video();
    const helpers = makeHelpers(page);
 
-   let trimStart = 0;
-   let trimEnd = null;
+   let clipSegments = [];
+   let recordingEndAt = 0;
    try {
       const startedAt = Date.now();
       await page.goto(
@@ -355,8 +360,6 @@ async function recordTheme({
          await collapse.click();
          await page.waitForTimeout(500);
       }
-      // The clip opens on a ready composer; drop the route's first paint.
-      trimStart = secondsSince(startedAt) - 0.4;
 
       await typeQuestion(page, scenario.question);
       // From here the clip is the agent building the notebook: open the
@@ -365,26 +368,56 @@ async function recordTheme({
          startedAt,
          timeoutMs: 300_000
       });
-      trimStart = Math.max(0, panelOpenedAt - 1.5);
+      const introStart = Math.max(0, panelOpenedAt - 1.2);
+      const introLimit = introStart + 5;
       // The wander guard rejects anything slower than this once the map is up,
       // so a run that has not drawn one by now cannot become a clip worth
       // keeping: stop waiting instead of letting it spend more model time.
       const mapBudgetMs = Math.max(
          30_000,
-         (WANDER_LIMIT_SECONDS - (panelOpenedAt - trimStart)) * 1_000
+         (WANDER_LIMIT_SECONDS - (panelOpenedAt - introStart)) * 1_000
       );
       await waitForMap(page, { timeoutMs: mapBudgetMs });
+      const mapReadyAt = secondsSince(startedAt);
       await page.waitForTimeout(600);
       await helpers.moveTo(page.locator(".kontext-map-svg").first()).catch(() => {});
       // Hold on the default ramp long enough to read as the starting state
       // before the clip shows the palette being changed.
       await page.waitForTimeout(2_500);
+      const mapHoldEndAt = secondsSince(startedAt);
       // Let the turn settle before opening the chart modal: a late artifact
       // update can remount the chart block and close it under the recording.
       await waitForTurnEnd(page, { timeoutMs: 60_000 });
+      // The idle wait above is cut out of the clip; the palette segment starts
+      // just before the modal opens so the edit click is included.
+      const paletteStartAt = Math.max(0, secondsSince(startedAt) - 0.5);
       await switchPaletteToViridis(page);
       await page.waitForTimeout(3_500);
-      trimEnd = secondsSince(startedAt);
+      const paletteEndAt = secondsSince(startedAt);
+      recordingEndAt = paletteEndAt;
+
+      // Three key moments joined at real speed: the notebook streaming in
+      // after it opens, the finished map on the default ramp, and the palette
+      // switch through to the final map.
+      const introEnd = Math.min(
+         introLimit,
+         Math.max(introStart + 2, mapReadyAt - 0.3)
+      );
+      const mapStart = Math.max(introEnd, mapReadyAt - 0.5);
+      const mapEnd = Math.max(mapStart + 2, mapHoldEndAt + 0.2);
+      const paletteStart = Math.max(mapEnd, paletteStartAt);
+      clipSegments = [
+         { start: introStart, end: introEnd },
+         { start: mapStart, end: mapEnd },
+         { start: paletteStart, end: paletteEndAt }
+      ].filter((segment) => segment.end - segment.start >= 0.3);
+      console.log(
+         `  ${theme} clip segments: ` +
+            clipSegments
+               .map((segment) => `${(segment.end - segment.start).toFixed(1)}s`)
+               .join(" + ")
+      );
+
       await waitForTurnEnd(page);
    } finally {
       await context.close();
@@ -392,34 +425,34 @@ async function recordTheme({
 
    const webm = await video.path();
    if (!webm) throw new Error(`Playwright produced no video for the ${theme} take.`);
+   const totalSeconds = clipSegments.reduce(
+      (total, segment) => total + Math.max(0.2, segment.end - segment.start),
+      0
+   );
    // A clean run reaches the map in well under a minute; a run this long spent
-   // its time on failed blocks and retries, and no speed-up makes that a hero
-   // clip. Fail before encoding so the next take starts sooner.
-   if (trimEnd - trimStart > WANDER_LIMIT_SECONDS) {
+   // its time on failed blocks and retries, and no cut makes that a hero clip.
+   if (totalSeconds > WANDER_LIMIT_SECONDS) {
       throw new Error(
-         `The ${theme} take wandered for ${Math.round(trimEnd - trimStart)}s before the map. ` +
+         `The ${theme} take wandered for ${Math.round(totalSeconds)}s of clip before the map. ` +
             `Recording kept for inspection: ${webm}`
       );
    }
-   await waitForRecording(webm, { durationSeconds: trimEnd });
+   await waitForRecording(webm, { durationSeconds: recordingEndAt });
 
    fs.mkdirSync(SITE_MEDIA, { recursive: true });
    const mp4 = path.join(SITE_MEDIA, `map-notebook-${theme}.mp4`);
    const poster = path.join(SITE_MEDIA, `map-notebook-${theme}-poster.png`);
-   // A live run takes as long as the model does, and most of that is the agent
-   // thinking between steps, which the clip shows as a still frame. Carry it to
-   // the length of the scripted takes so the hero still loops like a short
-   // demo, and so the map — the thing the clip is about — arrives before the
-   // last few seconds.
-   const span = trimEnd - trimStart;
-   const speed = Math.min(4, Math.max(1, Number((span / 20).toFixed(1))));
-   encodeMp4(webm, mp4, { fps: FPS, width: VIEWPORT.width, trimStart, trimEnd, speed });
+   encodeMp4Segments(webm, mp4, {
+      fps: FPS,
+      width: VIEWPORT.width,
+      segments: clipSegments
+   });
    const info = probeVideo(mp4);
    if (!info.width) {
       throw new Error(`Encoding wrote no video stream for the ${theme} take: ${mp4}`);
    }
    // The poster is the finished map, a moment before the clip ends.
-   writePoster(mp4, poster, Math.max(0, span / speed - 1.2));
+   writePoster(mp4, poster, Math.max(0, info.durationSeconds - 1));
    if (process.env.DOCS_KEEP_MEDIA === "1") {
       console.log(`Kept recording: ${webm}`);
    } else {
@@ -431,7 +464,6 @@ async function recordTheme({
       mp4,
       poster,
       sessionId: session.id,
-      speed,
       durationSeconds: Number(info.durationSeconds.toFixed(2)),
       width: info.width,
       height: info.height
@@ -502,7 +534,7 @@ export async function captureLive({ theme = "light", scenarioName = "au-map" } =
       const notebook = await exportNotebook(server);
       for (const record of records) {
          console.log(
-            `  map-notebook-${record.theme}: ${record.durationSeconds}s at ${record.speed}x, ` +
+            `  map-notebook-${record.theme}: ${record.durationSeconds}s, ` +
                `${record.width}x${record.height}`
          );
       }
