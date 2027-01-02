@@ -8,6 +8,7 @@ import type {
    BarChartConfig,
    BoxChartConfig,
    ChartConfig,
+   ChartStackConfig,
    ColumnChartConfig,
    DualAxesChartConfig,
    FunnelChartConfig,
@@ -118,6 +119,39 @@ function valueTooltipItems(...fields: (string | undefined)[]) {
 }
 
 /**
+ * G2 stacks series in the row order encountered within each x category.
+ * Data ordered per-category (for example by value) therefore stacks each
+ * group in a different series order. Sort the stack by the series' global
+ * first-seen order so every group matches the legend and color scale.
+ */
+function withConsistentStackOrder(
+   stack: ChartStackConfig | undefined,
+   seriesField: string | undefined,
+   data: unknown
+): ChartStackConfig | undefined {
+   if (!stack || !seriesField || !Array.isArray(data)) return stack;
+
+   const seriesRank = new Map<unknown, number>();
+   for (const row of data) {
+      if (!row || typeof row !== "object") continue;
+      const value = (row as Record<string, unknown>)[seriesField];
+      if (!seriesRank.has(value)) {
+         seriesRank.set(value, seriesRank.size);
+      }
+   }
+   if (seriesRank.size <= 1) return stack;
+
+   const orderBy = (datum: Record<string, unknown>) =>
+      seriesRank.get(datum?.[seriesField]) ?? Number.MAX_SAFE_INTEGER;
+
+   if (stack === true) return { orderBy };
+   if (typeof stack === "object" && stack !== null && !Array.isArray(stack)) {
+      return stack.orderBy === undefined ? { ...stack, orderBy } : stack;
+   }
+   return stack;
+}
+
+/**
  * G2 axis ticks are formatted by `axis.<channel>.labelFormatter`; the scale
  * `formatter` option is not consulted for axis labels in G2 5.x.
  */
@@ -161,6 +195,14 @@ function convertCartesianChartConfig(
    extras: Record<string, unknown> = {}
 ) {
    const data = getChartAggregatedData(config, config.data || []);
+   const normalizedExtras = { ...extras };
+   if ("stack" in normalizedExtras) {
+      normalizedExtras.stack = withConsistentStackOrder(
+         normalizedExtras.stack as ChartStackConfig | undefined,
+         config.colorField,
+         data
+      );
+   }
 
    return {
       ...convertBaseConfig(config),
@@ -168,7 +210,7 @@ function convertCartesianChartConfig(
       xField: config.xField,
       yField: config.yField,
       colorField: config.colorField,
-      ...extras,
+      ...normalizedExtras,
       scale: createNumberScale(
          [{ channel: "y", field: config.yField }],
          config.numberFormat,
@@ -325,7 +367,13 @@ function convertDualAxesChartConfig(config: DualAxesChartConfig) {
          ...(config.leftStack &&
          (config.leftChartType === "interval" ||
             config.leftChartType === "area")
-            ? { stack: config.leftStack }
+            ? {
+                 stack: withConsistentStackOrder(
+                    config.leftStack,
+                    config.leftColorField,
+                    leftData
+                 )
+              }
             : {}),
          axis: {
             y: {
@@ -348,7 +396,13 @@ function convertDualAxesChartConfig(config: DualAxesChartConfig) {
          ...(config.rightStack &&
          (config.rightChartType === "interval" ||
             config.rightChartType === "area")
-            ? { stack: config.rightStack }
+            ? {
+                 stack: withConsistentStackOrder(
+                    config.rightStack,
+                    config.rightColorField,
+                    rightData
+                 )
+              }
             : {}),
          axis: {
             y: {
@@ -473,7 +527,7 @@ function convertHistogramChartConfig(config: HistogramChartConfig) {
       binWidth: config.binWidth,
       binNumber: config.binNumber,
       channel: config.channel,
-      stack: config.stack,
+      stack: withConsistentStackOrder(config.stack, config.colorField, data),
       style: config.style,
       scale: createNumberScale(
          [{ channel: "x", field: config.binField }],
