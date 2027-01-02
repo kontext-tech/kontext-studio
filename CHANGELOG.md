@@ -1,3 +1,34 @@
+## ts-packages-v0.272.0 (2027-01-02)
+
+### Feat
+
+- **chat**: unify chat data sources with in-memory DuckDB sessions (#182)
+- **agentic**: add chart config schema tool and prune notebook dead code (#174)
+- **chat**: make scope modal schema/table only (#170)
+- **chat**: add data source picker and simplify project sidebar
+- **chat**: simplify transcript and artifact UX (#169)
+
+### Fix
+
+- **models**: resolve custom model ids from live connections (#180)
+- reduce checkpoint writes and validate context window
+- **chat**: clear working state when a run errors
+- **agentic**: avoid false-positive truncation detection
+- **agentic**: guard context loops and persist session checkpoints
+
+### Refactor
+
+- **agentic**: route remaining chat services through provider
+- **agentic**: require provider chat-session capability
+- simplify notebook and agentic flows
+- **agentic**: simplify compaction to provider-reported usage
+- **agentic**: remove duplicate notebook tool paths (#177)
+- **notebook**: deduplicate Python notebook tool code (#176)
+- **agentic**: remove dead code in Python notebook tools (#175)
+- remove dead code and consolidate duplication (#173)
+- **agentic**: replace ephemeral tables with session workspace (#172)
+- **notebook**: simplify settings to a single drawer (#171)
+
 ## ts-packages-v0.271.2 (2026-12-31)
 
 ### Fix
