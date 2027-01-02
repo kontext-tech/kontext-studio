@@ -406,13 +406,7 @@ def test_kernel_imports_stay_confined_to_composition_layers() -> None:
 
 # Transitional allowlist for direct query -> catalog imports. It must only
 # ever shrink: route the access through a provider port and delete the entry.
-KNOWN_QUERY_CATALOG_OFFENDERS: frozenset[str] = frozenset(
-    {
-        # query_session_service.py imports the concrete LakehouseService to
-        # resolve lakehouse table URIs; it should move behind a port.
-        "py/kontext-query/src/kontext/query/query_session_service.py",
-    }
-)
+KNOWN_QUERY_CATALOG_OFFENDERS: frozenset[str] = frozenset()
 
 
 def test_query_depends_on_catalog_only_through_documented_seams() -> None:

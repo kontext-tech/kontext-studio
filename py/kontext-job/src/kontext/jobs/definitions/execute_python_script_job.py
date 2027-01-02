@@ -38,28 +38,16 @@ class ExecutePythonScriptParams(BaseJobParams):
         default=None,
         description="Existing query session ID for managed SQL access",
     )
-    catalog_connection_id: str | None = Field(
-        default=None,
-        description="Default catalog connection for managed SQL access",
-    )
-    default_namespace: str | None = Field(
-        default=None,
-        description="Default namespace for managed SQL access",
-    )
-    default_entity_id: str | None = Field(
-        default=None,
-        description="Default entity ID for managed SQL access",
-    )
-    engine_type: str | None = Field(
-        default=None,
-        description="Sticky query engine type for managed SQL access",
-    )
     code: str = Field(
         ..., min_length=1, max_length=MAX_PYTHON_CODE_CHARS, description="Python code"
     )
     data_sources: dict[str, str] = Field(
         default_factory=dict,
         description="Scoped data IDs mapped to persisted inline-data file IDs",
+    )
+    working_table_ids: list[str] | None = Field(
+        default=None,
+        description="Unpublished working-table artifact IDs to expose in the workspace catalog",
     )
     triggered_by: TriggerActorModel | None = Field(
         default=None,
@@ -107,9 +95,8 @@ class ExecutePythonScriptJob(BasePythonJob[ExecutePythonScriptParams]):
         requires_python_sql = uses_kontext_execute_sql(parameters.code)
         if requires_python_sql and not _has_python_sql_query_context(parameters):
             error_message = (
-                "Managed Python SQL execution requires an active query context. "
-                "Run SQL first in this chat session or select a catalog scope before "
-                "using `kontext.execute_sql(...)`."
+                "Managed Python SQL execution requires an active query context: run it "
+                "from a chat session before using `kontext.execute_sql(...)`."
             )
             await context.log_warning(
                 "Managed Python SQL execution rejected because query context is missing",
@@ -206,14 +193,7 @@ class ExecutePythonScriptJob(BasePythonJob[ExecutePythonScriptParams]):
 
 
 def _has_python_sql_query_context(parameters: ExecutePythonScriptParams) -> bool:
-    return any(
-        [
-            parameters.query_session_id,
-            parameters.catalog_connection_id,
-            parameters.default_namespace,
-            parameters.default_entity_id,
-        ]
-    )
+    return bool(parameters.chat_session_id or parameters.query_session_id)
 
 
 def _script_session_id(

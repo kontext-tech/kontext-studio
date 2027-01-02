@@ -165,11 +165,7 @@ export function createQuerySessionActions(
             const initRequest: SessionInitRequest = {
                sessionId: session.id || sessionId, // Use session.id if available, fallback to parameter
                projectId: session.projectId,
-               catalogConnectionId: session.catalogConnectionId || undefined,
-               defaultNamespace: session.defaultNamespace || undefined,
-               defaultEntityId: session.defaultEntityId || undefined,
-               userId: undefined, // User ID is now determined server-side from auth context
-               persistent: true // Assuming sessions are persistent by default
+               userId: undefined // User ID is now determined server-side from auth context
             };
 
             // Server now handles polling - this call blocks until session is ready

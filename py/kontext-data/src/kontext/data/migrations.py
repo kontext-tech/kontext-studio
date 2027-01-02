@@ -76,6 +76,7 @@ def _upgrade_local_sqlite_schema(engine) -> None:
         _drop_sqlite_agent_harness_state_table(conn)
         _drop_sqlite_chat_session_resolved_model_config(conn)
         _drop_sqlite_local_model_connection_adapter_type(conn)
+        _drop_sqlite_session_scope_columns(conn)
 
         local_profile_columns = _get_sqlite_table_columns(conn, "local_profile")
         if local_profile_columns:
@@ -99,24 +100,6 @@ def _upgrade_local_sqlite_schema(engine) -> None:
                 table_name="chat_sessions",
                 column_name="model_selection_id",
                 column_sql="model_selection_id VARCHAR(255)",
-            )
-            _ensure_sqlite_column(
-                conn,
-                table_name="chat_sessions",
-                column_name="default_catalog_connection_id",
-                column_sql="default_catalog_connection_id UUID",
-            )
-            _ensure_sqlite_column(
-                conn,
-                table_name="chat_sessions",
-                column_name="default_namespace",
-                column_sql="default_namespace VARCHAR(255)",
-            )
-            _ensure_sqlite_column(
-                conn,
-                table_name="chat_sessions",
-                column_name="default_entity_id",
-                column_sql="default_entity_id UUID",
             )
             _ensure_sqlite_column(
                 conn,
@@ -180,38 +163,8 @@ def _upgrade_local_sqlite_schema(engine) -> None:
             _ensure_sqlite_column(
                 conn,
                 table_name="query_sessions",
-                column_name="catalog_connection_id",
-                column_sql="catalog_connection_id UUID",
-            )
-            _ensure_sqlite_column(
-                conn,
-                table_name="query_sessions",
-                column_name="default_namespace",
-                column_sql="default_namespace VARCHAR(255)",
-            )
-            _ensure_sqlite_column(
-                conn,
-                table_name="query_sessions",
-                column_name="default_entity_id",
-                column_sql="default_entity_id UUID",
-            )
-            _ensure_sqlite_column(
-                conn,
-                table_name="query_sessions",
                 column_name="catalog_revision",
                 column_sql="catalog_revision VARCHAR(64)",
-            )
-            _ensure_sqlite_index(
-                conn,
-                index_name="ix_query_sessions_catalog_connection_id",
-                table_name="query_sessions",
-                columns=["catalog_connection_id"],
-            )
-            _ensure_sqlite_index(
-                conn,
-                index_name="ix_query_sessions_default_entity_id",
-                table_name="query_sessions",
-                columns=["default_entity_id"],
             )
 
         job_run_columns = _get_sqlite_table_columns(conn, "job_runs")
@@ -440,6 +393,38 @@ def _drop_sqlite_agent_skill_schema(conn) -> None:
 
     conn.execute(text('DROP TABLE IF EXISTS "agent_skill_versions"'))
     conn.execute(text('DROP TABLE IF EXISTS "agent_skills"'))
+
+
+def _drop_sqlite_session_scope_columns(conn) -> None:
+    """Drop retired chat/query session scope columns from local SQLite DBs.
+
+    Chat and query sessions now expose every project data source, so the
+    per-session catalog/namespace/entity/engine columns are no longer read or
+    written. The legacy ``query_sessions.engine_type`` column is ``NOT NULL``
+    without a server default, so keeping it would reject every query-session
+    insert; indexed columns are removed via SQLite's table-rebuild procedure.
+    """
+    _rebuild_sqlite_table(
+        conn,
+        "chat_sessions",
+        drop_columns={
+            "default_catalog_connection_id",
+            "default_namespace",
+            "default_entity_id",
+            "engine_type",
+        },
+    )
+    _rebuild_sqlite_table(
+        conn,
+        "query_sessions",
+        drop_columns={
+            "catalog_connection_id",
+            "default_namespace",
+            "default_entity_id",
+            "engine_type",
+            "database_size_bytes",
+        },
+    )
 
 
 def _rebuild_sqlite_table(conn, table_name: str, *, drop_columns: set[str]) -> None:

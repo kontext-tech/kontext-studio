@@ -11,7 +11,6 @@ from kontext.query.runtime_query_session_service import (
     AuthorizedRuntimeQuerySessionService,
 )
 from kontext.schema import (
-    QueryEngineType,
     QueryResponse,
     QuerySessionModel,
     QuerySessionStatus,
@@ -33,10 +32,6 @@ def _session(
     project_id: str,
     session_id: str | None = None,
     status: QuerySessionStatus = QuerySessionStatus.ACTIVE,
-    engine_type: QueryEngineType = QueryEngineType("DuckDB"),
-    catalog_connection_id: str | None = None,
-    default_namespace: str | None = None,
-    default_entity_id: str | None = None,
 ) -> QuerySessionModel:
     return QuerySessionModel.model_construct(
         id=session_id or str(uuid4()),
@@ -44,10 +39,6 @@ def _session(
         owner_id=str(uuid4()),
         session_name="Session",
         status=status,
-        engine_type=engine_type,
-        catalog_connection_id=catalog_connection_id,
-        default_namespace=default_namespace,
-        default_entity_id=default_entity_id,
         created_at=datetime.now(UTC),
     )
 
@@ -56,19 +47,14 @@ def _session(
 async def test_get_or_create_session_reuses_compatible_session() -> None:
     access_context = _access_context()
     session_id = str(uuid4())
-    connection_id = str(uuid4())
-    entity_id = str(uuid4())
     session = _session(
         project_id=str(access_context.project_id),
         session_id=session_id,
-        engine_type=QueryEngineType("DuckDB"),
-        catalog_connection_id=connection_id,
-        default_namespace="sales",
-        default_entity_id=entity_id,
     )
     data_service = MagicMock()
     data_service.get_session.return_value = session
-    data_service.get_catalog_revision_async = AsyncMock(return_value=None)
+    catalog_data_service = MagicMock()
+    catalog_data_service.list_connections_async = AsyncMock(return_value=[])
 
     with patch(
         "kontext.query.runtime_query_session_service.QuerySessionDataService",
@@ -77,6 +63,10 @@ async def test_get_or_create_session_reuses_compatible_session() -> None:
         service = AuthorizedRuntimeQuerySessionService(access_context=access_context)
 
     with (
+        patch(
+            "kontext.query.query_session_base.CatalogDataService",
+            return_value=catalog_data_service,
+        ),
         patch(
             "kontext.query.runtime_query_session_service.create_query_session",
             new=AsyncMock(),
@@ -89,10 +79,6 @@ async def test_get_or_create_session_reuses_compatible_session() -> None:
         result = await service.get_or_create_session(
             project_id=access_context.project_id,
             session_id=session_id,
-            catalog_connection_id=connection_id,
-            default_namespace="sales",
-            default_entity_id=entity_id,
-            engine_type="DuckDB",
         )
 
     assert result == session_id
@@ -141,3 +127,40 @@ async def test_execute_sql_with_session_management_uses_canonical_execution_path
     assert execute_request.chat_session_id == "550e8400-e29b-41d4-a716-446655440001"
     assert execute_request.parent_run_id == "550e8400-e29b-41d4-a716-446655440002"
     assert execute_request.session_id == "550e8400-e29b-41d4-a716-446655440000"
+
+
+@pytest.mark.asyncio
+async def test_execute_sql_targets_native_connection_via_targeted_path() -> None:
+    access_context = _access_context()
+    data_service = MagicMock()
+
+    with patch(
+        "kontext.query.runtime_query_session_service.QuerySessionDataService",
+        return_value=data_service,
+    ):
+        service = AuthorizedRuntimeQuerySessionService(access_context=access_context)
+
+    expected_response = QueryResponse(success=True, data_id="550e8400-e29b-41d4-a716-446655440099")
+    target_connection_id = str(uuid4())
+
+    with (
+        patch.object(
+            service,
+            "get_or_create_session",
+            new=AsyncMock(),
+        ) as get_or_create_mock,
+        patch(
+            "kontext.query.runtime_query_session_service.execute_targeted_query_sync",
+            new=AsyncMock(return_value=expected_response),
+        ) as targeted_mock,
+    ):
+        response = await service.execute_sql_with_session_management(
+            project_id=access_context.project_id,
+            sql_query="SELECT 1",
+            target_connection_id=target_connection_id,
+        )
+
+    assert response is expected_response
+    get_or_create_mock.assert_not_awaited()
+    assert targeted_mock.await_args is not None
+    assert targeted_mock.await_args.kwargs["target_connection_id"] == target_connection_id

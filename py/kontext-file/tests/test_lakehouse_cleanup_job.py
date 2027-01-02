@@ -37,11 +37,8 @@ async def test_cleanup_job_uses_single_catalog_refresh_path():
             raise AssertionError(f"sync_connection should not be called again: {connection_id}")
 
     class FakeQuerySessionService:
-        async def invalidate_sessions_for_catalog_connection(
-            self, project_id, connection_id, *, reason
-        ):
+        async def invalidate_reusable_sessions(self, project_id, *, reason):
             assert project_id == expected_project_id
-            assert connection_id == "internal-connection"
             assert reason == "Lakehouse tables changed"
             return [invalidated_session_id]
 

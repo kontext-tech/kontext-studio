@@ -1479,6 +1479,11 @@ export interface components {
             connectionKind: components["schemas"]["CatalogConnectionKind"];
             /** Displayname */
             displayName: string;
+            /**
+             * Catalogalias
+             * @description SQL catalog alias for this connection; tables are referenced as catalog.schema.table
+             */
+            catalogAlias?: string | null;
             /** Description */
             description?: string | null;
             /**
@@ -1852,8 +1857,6 @@ export interface components {
              * @description Error details if any
              */
             error?: string | null;
-            /** Catalogconnectionid */
-            catalogConnectionId?: string | null;
             /**
              * Objectscount
              * @default 0
@@ -1944,6 +1947,16 @@ export interface components {
             connectionId?: string | null;
             /** Connectionname */
             connectionName?: string | null;
+            /**
+             * Catalog
+             * @description SQL catalog alias the table is exposed under
+             */
+            catalog?: string | null;
+            /**
+             * Qualifiedname
+             * @description Fully qualified catalog.schema.table name
+             */
+            qualifiedName?: string | null;
             /** Entityid */
             entityId?: string | null;
             /** Entitytype */
@@ -2572,26 +2585,6 @@ export interface components {
              */
             querySessionId?: string | null;
             /**
-             * Defaultcatalogconnectionid
-             * @description Default catalog connection ID for this chat session
-             */
-            defaultCatalogConnectionId?: string | null;
-            /**
-             * Defaultnamespace
-             * @description Default namespace for this chat session
-             */
-            defaultNamespace?: string | null;
-            /**
-             * Defaultentityid
-             * @description Default entity ID for this chat session
-             */
-            defaultEntityId?: string | null;
-            /**
-             * Enginetype
-             * @description Sticky query engine type for this chat session
-             */
-            engineType?: string | null;
-            /**
              * @description Session policy for Python execution approval
              * @default always_ask
              */
@@ -3141,26 +3134,6 @@ export interface components {
              * @description Executable model selection for the chat session
              */
             modelSelectionId?: string | null;
-            /**
-             * Defaultcatalogconnectionid
-             * @description Default catalog connection ID for the chat session
-             */
-            defaultCatalogConnectionId?: string | null;
-            /**
-             * Defaultnamespace
-             * @description Default namespace for the chat session
-             */
-            defaultNamespace?: string | null;
-            /**
-             * Defaultentityid
-             * @description Default entity ID for the chat session
-             */
-            defaultEntityId?: string | null;
-            /**
-             * Enginetype
-             * @description Sticky query engine type for the chat session
-             */
-            engineType?: string | null;
             /** @description Default Python execution approval policy for the chat session. Defaults to always_ask when omitted. */
             pythonExecutionApprovalMode?: components["schemas"]["PythonExecutionApprovalMode"] | null;
         };
@@ -3194,18 +3167,8 @@ export interface components {
         CreateQuerySessionRequest: {
             /** Projectid */
             projectId: string;
-            /** Catalogconnectionid */
-            catalogConnectionId?: string | null;
-            /** Defaultnamespace */
-            defaultNamespace?: string | null;
-            /** Defaultentityid */
-            defaultEntityId?: string | null;
             /** Sessionname */
             sessionName?: string | null;
-            /** @description Execution engine type for this session. If omitted, project default is used. */
-            engineType?: components["schemas"]["QueryEngineType"] | null;
-            /** Ispersistent */
-            isPersistent?: boolean | null;
         };
         /**
          * DataColumn
@@ -5944,20 +5907,9 @@ export interface components {
             sessionName: string;
             /** Projectid */
             projectId: string;
-            /** Catalogconnectionid */
-            catalogConnectionId?: string | null;
-            /** Defaultnamespace */
-            defaultNamespace?: string | null;
-            /** Defaultentityid */
-            defaultEntityId?: string | null;
             /** Ownerid */
             ownerId?: string | null;
             status?: components["schemas"]["QuerySessionStatus"] | null;
-            /**
-             * @description Execution engine type for this session
-             * @default DuckDB
-             */
-            engineType: components["schemas"]["QueryEngineType"];
             /**
              * Jobrunid
              * @description Job run ID for tracking initialization status
@@ -5981,10 +5933,6 @@ export interface components {
              * @description ISO 8601 datetime string with timezone
              */
             lastAccessedAt?: string | null;
-            /** Ispersistent */
-            isPersistent?: boolean | null;
-            /** Databasesizebytes */
-            databaseSizeBytes?: number | null;
             /**
              * Catalogrevision
              * @description Catalog content revision this session materialized; used to detect stale sessions
@@ -6268,21 +6216,6 @@ export interface components {
              */
             projectId: string;
             /**
-             * Catalogconnectionid
-             * @description Optional catalog connection ID
-             */
-            catalogConnectionId?: string | null;
-            /**
-             * Defaultnamespace
-             * @description Optional default namespace
-             */
-            defaultNamespace?: string | null;
-            /**
-             * Defaultentityid
-             * @description Optional default entity ID
-             */
-            defaultEntityId?: string | null;
-            /**
              * Sessionid
              * @description Session ID
              */
@@ -6292,12 +6225,6 @@ export interface components {
              * @description User ID
              */
             userId?: string | null;
-            /**
-             * Persistent
-             * @description Whether session is persistent
-             * @default true
-             */
-            persistent: boolean | null;
         };
         /**
          * SessionInitResponse
@@ -6756,26 +6683,6 @@ export interface components {
              * @description Updated query session ID
              */
             querySessionId?: string | null;
-            /**
-             * Defaultcatalogconnectionid
-             * @description Updated default catalog connection ID
-             */
-            defaultCatalogConnectionId?: string | null;
-            /**
-             * Defaultnamespace
-             * @description Updated default namespace
-             */
-            defaultNamespace?: string | null;
-            /**
-             * Defaultentityid
-             * @description Updated default entity ID
-             */
-            defaultEntityId?: string | null;
-            /**
-             * Enginetype
-             * @description Updated sticky query engine type
-             */
-            engineType?: string | null;
             /** @description Updated Python execution approval policy */
             pythonExecutionApprovalMode?: components["schemas"]["PythonExecutionApprovalMode"] | null;
         };
@@ -6847,11 +6754,6 @@ export interface components {
             status?: components["schemas"]["QuerySessionStatus"] | null;
             /** Metadata */
             metadata?: string | null;
-            /**
-             * Databasesizebytes
-             * @description Database size in bytes
-             */
-            databaseSizeBytes?: number | null;
         };
         /** ValidationError */
         ValidationError: {

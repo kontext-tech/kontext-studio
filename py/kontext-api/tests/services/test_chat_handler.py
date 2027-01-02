@@ -481,10 +481,8 @@ class TestCreateAgent:
             assert context.user_id == user_id
             assert not hasattr(context, "model_id")
             assert context.query_session_id is None
-            assert context.catalog_connection_id is None
-            assert context.default_namespace is None
-            assert context.default_entity_id is None
-            assert context.engine_type is None
+            assert context.data_sources == []
+            assert context.working_tables_summary is None
 
     @pytest.mark.asyncio
     async def test_creates_agent_with_attached_data_context(

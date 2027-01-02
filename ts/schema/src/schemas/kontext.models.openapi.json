@@ -1941,6 +1941,12 @@
       "type": "string",
       "maxLength": 255
      },
+     "catalogAlias": {
+      "description": "SQL catalog alias for this connection; tables are referenced as catalog.schema.table",
+      "nullable": true,
+      "type": "string",
+      "maxLength": 63
+     },
      "description": {
       "nullable": true,
       "type": "string",
@@ -5144,25 +5150,6 @@
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
       "description": "Project ID"
      },
-     "catalogConnectionId": {
-      "description": "Optional catalog connection ID",
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "defaultNamespace": {
-      "description": "Optional default namespace",
-      "nullable": true,
-      "type": "string"
-     },
-     "defaultEntityId": {
-      "description": "Optional default entity ID",
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
      "sessionId": {
       "type": "string",
       "format": "uuid",
@@ -5174,11 +5161,6 @@
       "type": "string",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "persistent": {
-      "default": true,
-      "description": "Whether session is persistent",
-      "type": "boolean"
      }
     },
     "required": [
@@ -5323,22 +5305,6 @@
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
      },
-     "catalogConnectionId": {
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "defaultNamespace": {
-      "nullable": true,
-      "type": "string"
-     },
-     "defaultEntityId": {
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
      "ownerId": {
       "nullable": true,
       "type": "string",
@@ -5347,15 +5313,6 @@
      },
      "status": {
       "$ref": "#/components/schemas/QuerySessionStatus"
-     },
-     "engineType": {
-      "default": "DuckDB",
-      "description": "Execution engine type for this session",
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/QueryEngineType"
-       }
-      ]
      },
      "jobRunId": {
       "description": "Job run ID for tracking initialization status",
@@ -5381,15 +5338,6 @@
       "format": "date-time",
       "description": "ISO 8601 datetime string with timezone"
      },
-     "isPersistent": {
-      "nullable": true,
-      "type": "boolean"
-     },
-     "databaseSizeBytes": {
-      "nullable": true,
-      "type": "integer",
-      "format": "int64"
-     },
      "catalogRevision": {
       "description": "Catalog content revision this session materialized; used to detect stale sessions",
       "nullable": true,
@@ -5403,8 +5351,7 @@
     },
     "required": [
      "sessionName",
-     "projectId",
-     "engineType"
+     "projectId"
     ],
     "additionalProperties": false,
     "description": "Query session model"
@@ -5458,38 +5405,11 @@
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
      },
-     "catalogConnectionId": {
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "defaultNamespace": {
-      "nullable": true,
-      "type": "string"
-     },
-     "defaultEntityId": {
-      "nullable": true,
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
      "sessionName": {
       "nullable": true,
       "type": "string",
       "minLength": 0,
       "maxLength": 255
-     },
-     "engineType": {
-      "description": "Execution engine type for this session. If omitted, project default is used.",
-      "allOf": [
-       {
-        "$ref": "#/components/schemas/QueryEngineType"
-       }
-      ]
-     },
-     "isPersistent": {
-      "type": "boolean"
      }
     },
     "required": [
@@ -5526,10 +5446,6 @@
       "type": "string",
       "minLength": 0,
       "maxLength": 2000
-     },
-     "databaseSizeBytes": {
-      "type": "integer",
-      "description": "Database size in bytes"
      }
     },
     "additionalProperties": false,
@@ -5684,6 +5600,16 @@
      },
      "connectionName": {
       "nullable": true,
+      "type": "string"
+     },
+     "catalog": {
+      "nullable": true,
+      "description": "SQL catalog alias the table is exposed under",
+      "type": "string"
+     },
+     "qualifiedName": {
+      "nullable": true,
+      "description": "Fully qualified catalog.schema.table name",
       "type": "string"
      },
      "entityId": {
@@ -6532,30 +6458,6 @@
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
      },
-     "defaultCatalogConnectionId": {
-      "nullable": true,
-      "description": "Default catalog connection ID for this chat session",
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "defaultNamespace": {
-      "nullable": true,
-      "description": "Default namespace for this chat session",
-      "type": "string"
-     },
-     "defaultEntityId": {
-      "nullable": true,
-      "description": "Default entity ID for this chat session",
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "engineType": {
-      "nullable": true,
-      "description": "Sticky query engine type for this chat session",
-      "type": "string"
-     },
      "pythonExecutionApprovalMode": {
       "default": "always_ask",
       "description": "Session policy for Python execution approval",
@@ -6641,30 +6543,6 @@
       "description": "Executable model selection for the chat session",
       "type": "string"
      },
-     "defaultCatalogConnectionId": {
-      "nullable": true,
-      "description": "Default catalog connection ID for the chat session",
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "defaultNamespace": {
-      "nullable": true,
-      "description": "Default namespace for the chat session",
-      "type": "string"
-     },
-     "defaultEntityId": {
-      "nullable": true,
-      "description": "Default entity ID for the chat session",
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "engineType": {
-      "nullable": true,
-      "description": "Sticky query engine type for the chat session",
-      "type": "string"
-     },
      "pythonExecutionApprovalMode": {
       "description": "Default Python execution approval policy for the chat session. Defaults to always_ask when omitted.",
       "allOf": [
@@ -6707,26 +6585,6 @@
       "type": "string",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "defaultCatalogConnectionId": {
-      "description": "Updated default catalog connection ID",
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "defaultNamespace": {
-      "description": "Updated default namespace",
-      "type": "string"
-     },
-     "defaultEntityId": {
-      "description": "Updated default entity ID",
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
-     },
-     "engineType": {
-      "description": "Updated sticky query engine type",
-      "type": "string"
      },
      "pythonExecutionApprovalMode": {
       "description": "Updated Python execution approval policy",
@@ -9810,10 +9668,6 @@
      },
      "error": {
       "description": "Error details if any",
-      "nullable": true,
-      "type": "string"
-     },
-     "catalogConnectionId": {
       "nullable": true,
       "type": "string"
      },

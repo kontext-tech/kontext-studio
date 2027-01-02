@@ -24,6 +24,8 @@ dependencies = [
     "kontext-data",
     "kontext-storage",
     "duckdb>=2.0.0",
+    # Working tables are staged into DuckDB through Arrow tables.
+    "pyarrow>=27.0.0",
     # DuckDB requires pytz to return TIMESTAMPTZ values (e.g. current_timestamp);
     # without it queries raise "Required module 'pytz' failed to import".
     "pytz>=2026.6",

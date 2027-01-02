@@ -1,7 +1,8 @@
 """Helper utilities for working with project models and summaries."""
 
-import json
+from collections.abc import Sequence
 
+from kontext.common.catalog.catalog_aliases import DataSourceScope, format_data_source_line
 from kontext.schema import ProjectModel, ProjectNavModel
 
 
@@ -31,26 +32,26 @@ def generate_project_summary(project: ProjectModel, exclude_none: bool = True) -
         return nav.model_dump_json(by_alias=True, indent=None, exclude_none=exclude_none)
 
 
-def generate_sql_scope_summary(
+def generate_data_sources_summary(
     project: ProjectModel,
     *,
-    query_session_id: str | None = None,
-    catalog_connection_id: str | None = None,
-    default_namespace: str | None = None,
-    default_entity_id: str | None = None,
-    engine_type: str | None = None,
+    data_sources: Sequence[DataSourceScope] | None = None,
+    working_tables_summary: str | None = None,
 ) -> str:
-    """Generate project context plus the active SQL execution scope."""
-
-    summary = generate_project_summary(project)
-    scope = {
-        "querySessionId": query_session_id,
-        "defaultCatalogConnectionId": catalog_connection_id,
-        "defaultNamespace": default_namespace,
-        "defaultEntityId": default_entity_id,
-        "engineType": engine_type,
-    }
-    active_scope = {key: value for key, value in scope.items() if value is not None}
-    if not active_scope:
-        return summary
-    return f"{summary}\n\nActive SQL Scope:\n{json.dumps(active_scope, ensure_ascii=True)}"
+    """Generate project context plus available data sources and working tables."""
+    sections = [generate_project_summary(project)]
+    if data_sources:
+        lines = ["**Available Data Sources** (reference tables as `catalog.schema.table`):"]
+        lines.extend(format_data_source_line(scope) for scope in data_sources)
+        lines.append(
+            "Federated sources and the lakehouse share one DuckDB session, so they can be "
+            "joined directly with DuckDB SQL. Native pushdown sources use their own dialect "
+            'and must be queried by passing `connection="<alias>"` to the SQL tools.'
+        )
+        sections.append("\n".join(lines))
+    if working_tables_summary:
+        sections.append(
+            "**Working Tables** (current chat results, queryable from `execute_sql`):\n"
+            f"{working_tables_summary}"
+        )
+    return "\n\n".join(sections)

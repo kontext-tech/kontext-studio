@@ -49,30 +49,6 @@ class UpdateChatSessionRequest(OmitOnlyUpdateModel):
             pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
         ),
     ] = None
-    default_catalog_connection_id: Annotated[
-        str | None,
-        Field(
-            alias="defaultCatalogConnectionId",
-            description="Updated default catalog connection ID",
-            pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
-    default_namespace: Annotated[
-        str | None,
-        Field(alias="defaultNamespace", description="Updated default namespace"),
-    ] = None
-    default_entity_id: Annotated[
-        str | None,
-        Field(
-            alias="defaultEntityId",
-            description="Updated default entity ID",
-            pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
-    engine_type: Annotated[
-        str | None,
-        Field(alias="engineType", description="Updated sticky query engine type"),
-    ] = None
     python_execution_approval_mode: Annotated[
         PythonExecutionApprovalMode | None,
         Field(

@@ -25,7 +25,3 @@ class UpdateQuerySessionRequest(SchemaModel):
     ] = None
     status: QuerySessionStatus | None = None
     metadata: Annotated[str | None, Field(max_length=2000, min_length=0)] = None
-    database_size_bytes: Annotated[
-        int | None,
-        Field(alias="databaseSizeBytes", description="Database size in bytes"),
-    ] = None

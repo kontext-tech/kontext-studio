@@ -22,6 +22,5 @@ class CatalogListingResult(SchemaModel):
     success: Annotated[bool, Field(description="Whether the operation succeeded")]
     message: Annotated[str, Field(description="Operation result message")]
     error: Annotated[str | None, Field(description="Error details if any")] = None
-    catalog_connection_id: Annotated[str | None, Field(alias="catalogConnectionId")] = None
     objects_count: Annotated[int, Field(alias="objectsCount")] = 0
     objects: str = ""

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
@@ -12,12 +11,7 @@ from kontext.query.execution import (
     _create_query_execution_run,
     _upsert_query_execution_context,
 )
-from kontext.schema import (
-    QueryEngineType,
-    QueryExecRequest,
-    QuerySessionModel,
-    QuerySessionStatus,
-)
+from kontext.schema import QueryExecRequest
 
 
 @pytest.mark.asyncio
@@ -82,12 +76,10 @@ async def test_upsert_query_execution_context_falls_back_to_parent_as_root() -> 
 
 
 @pytest.mark.asyncio
-async def test_create_query_execution_run_includes_session_scope() -> None:
+async def test_create_query_execution_run_forwards_execution_parameters() -> None:
     project_id = uuid4()
     user_id = uuid4()
     session_id = uuid4()
-    catalog_connection_id = uuid4()
-    default_entity_id = uuid4()
     created_job = SimpleNamespace(id=uuid4())
     created_run = SimpleNamespace(id=uuid4())
     job_service = SimpleNamespace(
@@ -109,25 +101,14 @@ async def test_create_query_execution_run_includes_session_scope() -> None:
                 store_result_as_resource=False,
             ),
             project_id=project_id,
-            session=QuerySessionModel.model_construct(
-                id=str(session_id),
-                session_name="Session",
-                project_id=str(project_id),
-                catalog_connection_id=str(catalog_connection_id),
-                default_namespace="sales",
-                default_entity_id=str(default_entity_id),
-                engine_type=QueryEngineType("DuckDB"),
-                status=QuerySessionStatus.ACTIVE,
-                created_at=datetime.now(UTC),
-            ),
-            engine_type="DuckDB",
             user_id=user_id,
             actor_label=None,
         )
 
     create_run_kwargs = job_run_service.create_run_async.await_args.kwargs
     payload = json.loads(create_run_kwargs["parameters"])
-    assert payload["catalogConnectionId"] == str(catalog_connection_id)
-    assert payload["defaultNamespace"] == "sales"
-    assert payload["defaultEntityId"] == str(default_entity_id)
-    assert payload["engineType"] == "DuckDB"
+    assert payload["sql"] == "SELECT 1"
+    assert payload["sessionId"] == str(session_id)
+    assert payload["queryTimeoutSeconds"] == 30
+    assert "catalogConnectionId" not in payload
+    assert "engineType" not in payload

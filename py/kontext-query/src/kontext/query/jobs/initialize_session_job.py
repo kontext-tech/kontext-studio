@@ -1,9 +1,7 @@
 """
 Initialize Session Job
 
-Initializes a query session with catalog context, creates cloud storage
-connections, and sets up Iceberg-backed relations for data querying.
-Executes a query session initialization for the DuckDB engine.
+Initializes a DuckDB query session with the project's federated data sources.
 """
 
 import logging
@@ -11,7 +9,6 @@ import logging
 from pydantic import Field
 
 from kontext.common.query.engine import QueryEngineRequest
-from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.jobs.base import BaseJobParams, BasePythonJob
 from kontext.jobs.decorators import job
 from kontext.jobs.job_context import JobContext
@@ -28,23 +25,13 @@ class InitializeSessionParams(BaseJobParams):
 
     session_id: str = Field(..., description="Session ID to initialize")
     project_id: str = Field(..., description="Project ID for the session")
-    catalog_connection_id: str | None = Field(
-        default=None, description="Optional default catalog connection ID"
-    )
-    default_namespace: str | None = Field(default=None, description="Optional default namespace")
-    default_entity_id: str | None = Field(default=None, description="Optional default entity ID")
     user_id: str | None = Field(default=None, description="User ID who owns the session")
-    persistent: bool = Field(default=True, description="Whether the session is persistent")
-    engine_type: QueryEngineType = Field(
-        default=QueryEngineType("DuckDB"),
-        description="The query engine type",
-    )
 
 
 @job(
     job_type="python.jobs.InitializeSessionJob",
     name="Initialize Session",
-    description="Initializes a query session with project and catalog context",
+    description="Initializes a query session with the project's data sources",
     category=JobCategory.SYSTEMMAINTENANCE,
     params_model=InitializeSessionParams,
     required_permissions=JobRequiredPermissions.SYSTEM_INTERNAL,
@@ -61,20 +48,15 @@ class InitializeSessionJob(BasePythonJob[InitializeSessionParams]):
         """Execute session initialization."""
         session_id = parameters.session_id
         project_id = parameters.project_id
-        catalog_connection_id = parameters.catalog_connection_id
-        default_namespace = parameters.default_namespace
-        default_entity_id = parameters.default_entity_id
         user_id = parameters.user_id
-        persistent = parameters.persistent
 
         try:
             await context.log_info(
-                f"Starting to initialize {parameters.engine_type} session "
+                f"Starting to initialize {QueryEngineType.DUCKDB} session "
                 f"{session_id}, project {project_id}",
                 {
                     "session_id": session_id,
                     "project_id": project_id,
-                    "engine_type": parameters.engine_type,
                 },
             )
 
@@ -84,51 +66,33 @@ class InitializeSessionJob(BasePythonJob[InitializeSessionParams]):
                 session_id=session_id, project_id=project_id
             )
             session_name = session_vm.session_name if session_vm else session_id
-            if session_vm is not None:
-                catalog_connection_id = catalog_connection_id or (
-                    str(session_vm.catalog_connection_id)
-                    if session_vm.catalog_connection_id
-                    else None
-                )
-                default_namespace = default_namespace or session_vm.default_namespace
-                default_entity_id = default_entity_id or (
-                    str(session_vm.default_entity_id) if session_vm.default_entity_id else None
-                )
-            engine_type = parse_query_engine_type(session_vm.engine_type) if session_vm else None
-            engine_type = engine_type or parameters.engine_type
 
             engine = await resolve_engine_for_session(
-                engine_type=engine_type,
+                engine_type=QueryEngineType.DUCKDB,
                 runtime_provider=runtime_provider,
                 request=QueryEngineRequest(
                     project_id=str(project_id),
                     session_id=session_id,
-                    catalog_connection_id=catalog_connection_id,
-                    default_namespace=default_namespace,
-                    default_entity_id=default_entity_id,
                     user_id=user_id,
-                    persistent=persistent,
                 ),
             )
-            await engine.connect()
-
-            database_size = None
-            if hasattr(engine, "get_session_file_size"):
-                database_size = engine.get_session_file_size()  # type: ignore[attr-defined]
+            try:
+                await engine.connect()
+            finally:
+                if hasattr(engine, "dispose"):
+                    await engine.dispose()
 
             await self._update_session_status(
                 context,
                 session_id,
                 project_id,
                 QuerySessionStatus.ACTIVE,
-                database_size,
             )
 
             await context.log_info(
                 f"Session {session_id} initialized successfully: {session_name}",
                 {
                     "session_name": session_name,
-                    "database_size_bytes": database_size,
                     "session_status": QuerySessionStatus.ACTIVE,
                 },
             )
@@ -137,7 +101,6 @@ class InitializeSessionJob(BasePythonJob[InitializeSessionParams]):
                 f"Session initialized successfully: {session_name}",
                 data={
                     "session_name": session_name,
-                    "database_size_bytes": database_size,
                     "session_id": session_id,
                 },
             )
@@ -168,7 +131,6 @@ class InitializeSessionJob(BasePythonJob[InitializeSessionParams]):
         session_id: str,
         project_id: str,
         status: QuerySessionStatus,
-        database_size: int | None = None,
     ) -> None:
         """Update session status via API."""
         query_session_service = context.get_query_session_service()
@@ -176,5 +138,4 @@ class InitializeSessionJob(BasePythonJob[InitializeSessionParams]):
             session_id=session_id,
             project_id=project_id,
             status=status,
-            database_size_bytes=database_size,
         )

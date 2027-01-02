@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from kontext.agentic.core import RuntimeToolContext
 from kontext.agentic.core.tools import tool_meta
+from kontext.common.catalog.catalog_aliases import DataSourceScope, resolve_data_source_reference
 from kontext.schema import (
     CatalogEntityStatsResult,
     CatalogListingResult,
@@ -57,10 +58,6 @@ class CatalogTools(KontextToolkit):
         runtime_provider: AIToolkitServiceProviderProtocol | None = None,
         session_id: str | None = None,
         chat_session_id: str | None = None,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: str | None = None,
-        engine_type: str | None = None,
         include_catalog_search: bool | None = None,
         include_catalog_listing_tools: bool | None = None,
         scope: ToolkitScope | None = None,
@@ -91,18 +88,14 @@ class CatalogTools(KontextToolkit):
             runtime_provider=runtime_provider,
             session_id=session_id,
             chat_session_id=chat_session_id,
-            catalog_connection_id=catalog_connection_id,
-            default_namespace=default_namespace,
-            default_entity_id=default_entity_id,
-            engine_type=engine_type,
             scope=scope,
             tools=tools,
         )
         validate_guid(self.project_id, "project_id")
 
-        # Entity summaries are stable within a run; cache them per namespace so
-        # repeated lookups do not re-list the catalog.
-        self._entities_cache: dict[str | None, list[CatalogEntitySummary]] = {}
+        # Entity summaries are stable within a run; cache them per
+        # (connection, namespace) pair so repeated lookups do not re-list.
+        self._entities_cache: dict[tuple[str, str | None], list[CatalogEntitySummary]] = {}
 
     def _catalog_service(self) -> ICatalogManagementServiceProtocol:
         if self.runtime_provider is None:
@@ -115,32 +108,30 @@ class CatalogTools(KontextToolkit):
             raise RuntimeError("Catalog metadata is unavailable in this runtime.")
         return service
 
-    async def _resolve_connection_id(self) -> str:
-        await self.hydrate_query_scope_from_chat_session()
+    async def _ready_scopes(self) -> list[DataSourceScope]:
+        scopes = await self.ensure_data_sources()
+        return [scope for scope in scopes if scope.is_ready]
 
-        if self.catalog_connection_id:
-            return str(self.catalog_connection_id)
-
-        connections = await self._catalog_service().list_connections()
-        enabled = [connection for connection in connections if connection.enabled]
-        if not enabled:
-            raise ValueError("No enabled catalog connections found for this project.")
-        connection_id = enabled[0].id
+    async def _scope_by_connection_id(self, connection_id: str | None) -> DataSourceScope | None:
         if not connection_id:
-            raise ValueError("Enabled catalog connection is missing an ID.")
-        self.catalog_connection_id = connection_id
-        return connection_id
+            return None
+        scopes = await self.ensure_data_sources()
+        return next(
+            (scope for scope in scopes if scope.connection_id == str(connection_id)),
+            None,
+        )
 
     async def _list_entities_cached(
         self, connection_id: str, namespace_name: str | None
     ) -> list[CatalogEntitySummary]:
-        """List entities for a namespace once per run, then serve from cache."""
-        if namespace_name not in self._entities_cache:
-            self._entities_cache[namespace_name] = await self._catalog_service().list_entities(
+        """List entities for a connection/namespace once per run, then serve from cache."""
+        cache_key = (connection_id, namespace_name)
+        if cache_key not in self._entities_cache:
+            self._entities_cache[cache_key] = await self._catalog_service().list_entities(
                 connection_id=connection_id,
                 namespace_name=namespace_name,
             )
-        return self._entities_cache[namespace_name]
+        return self._entities_cache[cache_key]
 
     @staticmethod
     def _build_column_stats(detail: CatalogEntityDetail) -> list[ColumnStatsModel]:
@@ -163,33 +154,38 @@ class CatalogTools(KontextToolkit):
 
     @tool_meta(CatalogListingResult, display_name="List Namespaces", emit_tool_call=True)
     async def list_namespaces(self) -> str:
-        """List namespaces in the active catalog connection."""
+        """List namespaces across all available data sources."""
         try:
-            connection_id = await self._resolve_connection_id()
-            namespaces = await self._catalog_service().list_namespaces(connection_id=connection_id)
-            rows = [
-                {
-                    "id": namespace.id,
-                    "name": namespace.name,
-                    "display_name": namespace.display_name,
-                    "entity_count": namespace.entity_count,
-                }
-                for namespace in namespaces
-            ]
+            catalog = self._catalog_service()
+            scopes = await self._ready_scopes()
+            rows: list[dict[str, Any]] = []
+            for scope in scopes:
+                namespaces = await catalog.list_namespaces(connection_id=scope.connection_id)
+                for namespace in namespaces:
+                    rows.append(
+                        {
+                            "catalog": scope.alias,
+                            "schema": namespace.name,
+                            "qualified_schema": f"{scope.alias}.{namespace.name}",
+                            "connection": scope.display_name,
+                            "entity_count": namespace.entity_count,
+                        }
+                    )
             return self._wrap_result(
                 CatalogListingResult(
                     success=True,
-                    catalog_connection_id=connection_id,
                     objects_count=len(rows),
-                    objects=self.format_as_table(rows, format="csv"),
-                    message=f"Found {len(rows)} namespaces in the active catalog connection.",
+                    objects=self.format_as_table(rows, format="csv", max_items=None),
+                    message=(
+                        f"Found {len(rows)} namespaces across {len(scopes)} data source(s). "
+                        "Reference tables as `catalog.schema.table`."
+                    ),
                 )
             )
         except Exception as exc:
             return self._wrap_result(
                 CatalogListingResult(
                     success=False,
-                    catalog_connection_id=self.catalog_connection_id,
                     objects_count=0,
                     objects="",
                     message=f"Failed to list namespaces: {exc}",
@@ -198,41 +194,58 @@ class CatalogTools(KontextToolkit):
 
     @tool_meta(CatalogListingResult, display_name="List Catalog Entities", emit_tool_call=True)
     async def list_entities(
-        self, namespace_id: str | None = None, namespace_name: str | None = None
+        self,
+        namespace_name: str | None = None,
+        catalog: str | None = None,
     ) -> str:
-        """List entities in a namespace."""
+        """List entities across available data sources, optionally filtered by catalog or namespace.
+
+        :param namespace_name: Optional namespace/schema to filter by across data sources.
+        :param catalog: Optional catalog alias to filter to one data source.
+        """
         try:
-            connection_id = await self._resolve_connection_id()
-            resolved_namespace = namespace_name or namespace_id or self.default_namespace
-            entities = await self._list_entities_cached(connection_id, resolved_namespace)
-            rows = [
-                {
-                    "id": entity.id,
-                    "namespace": entity.namespace_name,
-                    "entity_name": entity.entity_name,
-                    "entity_type": entity.entity_type.value
-                    if hasattr(entity.entity_type, "value")
-                    else str(entity.entity_type),
-                    "column_count": entity.column_count,
-                    "row_count": entity.row_count,
-                }
-                for entity in entities
-            ]
-            scope_label = resolved_namespace or "all namespaces"
+            self._catalog_service()
+            scopes = await self._ready_scopes()
+            if catalog:
+                selected = resolve_data_source_reference(await self.ensure_data_sources(), catalog)
+                scopes = [selected]
+
+            rows: list[dict[str, Any]] = []
+            for scope in scopes:
+                entities = await self._list_entities_cached(scope.connection_id, namespace_name)
+                for entity in entities:
+                    rows.append(
+                        {
+                            "catalog": scope.alias,
+                            "qualified_name": scope.qualified_name(
+                                entity.namespace_name, entity.entity_name
+                            ),
+                            "namespace": entity.namespace_name,
+                            "entity_name": entity.entity_name,
+                            "entity_type": entity.entity_type.value
+                            if hasattr(entity.entity_type, "value")
+                            else str(entity.entity_type),
+                            "column_count": entity.column_count,
+                            "row_count": entity.row_count,
+                            "connection": scope.display_name,
+                        }
+                    )
+            scope_label = namespace_name or "all namespaces"
             return self._wrap_result(
                 CatalogListingResult(
                     success=True,
-                    catalog_connection_id=connection_id,
                     objects_count=len(rows),
-                    objects=self.format_as_table(rows, format="csv"),
-                    message=f"Found {len(rows)} catalog entities in {scope_label}.",
+                    objects=self.format_as_table(rows, format="csv", max_items=None),
+                    message=(
+                        f"Found {len(rows)} catalog entities in {scope_label} "
+                        f"across {len(scopes)} data source(s)."
+                    ),
                 )
             )
         except Exception as exc:
             return self._wrap_result(
                 CatalogListingResult(
                     success=False,
-                    catalog_connection_id=self.catalog_connection_id,
                     objects_count=0,
                     objects="",
                     message=f"Failed to list catalog entities: {exc}",
@@ -244,28 +257,62 @@ class CatalogTools(KontextToolkit):
         display_name="Inspect Entity Columns",
         emit_tool_call=False,
     )
-    async def inspect_entity_columns(self, namespace_name: str, object_name: str) -> str:
-        """Inspect normalized catalog columns for a namespace/entity pair."""
+    async def inspect_entity_columns(
+        self,
+        namespace_name: str,
+        object_name: str,
+        catalog: str | None = None,
+    ) -> str:
+        """Inspect normalized catalog columns for a namespace/entity pair.
+
+        :param namespace_name: Namespace/schema of the entity.
+        :param object_name: Entity/table name.
+        :param catalog: Optional catalog alias to disambiguate when several data sources share a name.
+        """
         try:
-            connection_id = await self._resolve_connection_id()
-            entities = await self._list_entities_cached(connection_id, namespace_name)
-            entity = next(
-                (item for item in entities if item.entity_name == object_name),
-                None,
-            )
-            if entity is None:
-                raise ValueError(f"Catalog entity '{namespace_name}.{object_name}' not found")
+            scopes = await self._ready_scopes()
+            if catalog:
+                scopes = [resolve_data_source_reference(await self.ensure_data_sources(), catalog)]
+
+            matches: list[tuple[DataSourceScope, Any]] = []
+            for scope in scopes:
+                entities = await self._list_entities_cached(scope.connection_id, namespace_name)
+                entity = next(
+                    (item for item in entities if item.entity_name == object_name),
+                    None,
+                )
+                if entity is not None:
+                    matches.append((scope, entity))
+
+            if not matches:
+                raise ValueError(
+                    f"Catalog entity '{namespace_name}.{object_name}' not found in any "
+                    "available data source."
+                )
+            if len(matches) > 1:
+                aliases = ", ".join(scope.alias for scope, _ in matches)
+                raise ValueError(
+                    f"Catalog entity '{namespace_name}.{object_name}' exists in multiple "
+                    f"data sources ({aliases}); pass `catalog` to choose one."
+                )
+
+            scope, entity = matches[0]
             detail = await self._catalog_service().get_entity_detail(entity.id)
             if detail is None:
                 raise ValueError(f"Catalog detail for '{namespace_name}.{object_name}' not found")
 
+            qualified_name = scope.qualified_name(namespace_name, object_name)
             column_stats = self._build_column_stats(detail)
             return self._wrap_result(
                 CatalogEntityStatsResult(
                     success=True,
-                    message=f"Found {len(column_stats)} columns for {namespace_name}.{object_name}",
-                    catalog_connection_id=connection_id,
+                    message=(
+                        f"Found {len(column_stats)} columns for {qualified_name} "
+                        f"(catalog `{scope.alias}`)."
+                    ),
+                    catalog_connection_id=scope.connection_id,
                     namespace_name=namespace_name,
+                    object_id=entity.id,
                     object_name=object_name,
                     column_stats=column_stats,
                     stats_count=len(column_stats),
@@ -275,7 +322,6 @@ class CatalogTools(KontextToolkit):
             return self._wrap_result(
                 CatalogEntityStatsResult(
                     success=False,
-                    catalog_connection_id=self.catalog_connection_id,
                     namespace_name=namespace_name,
                     object_name=object_name,
                     message=f"Failed to inspect entity columns: {exc}",
@@ -285,21 +331,35 @@ class CatalogTools(KontextToolkit):
     async def _search_catalog_items(self, query: str, limit: int) -> list[CatalogSearchItem]:
         if not self.runtime_provider:
             raise ValueError("Runtime provider is required for catalog search")
-        connection_id = await self._resolve_connection_id()
-        service = self.runtime_provider.get_catalog_index_service(
-            catalog_connection_id=connection_id,
-        )
+        service = self.runtime_provider.get_catalog_index_service(catalog_connection_id=None)
         if service is None:
             raise RuntimeError(
                 "Catalog search is unavailable in this runtime. "
                 "Use in-process/server runtime with vector dependencies enabled."
             )
-        return await service.search(
+        items = await service.search(
             query=query,
-            engine_type=self.engine_type or QueryEngineType("DuckDB"),
+            engine_type=QueryEngineType("DuckDB"),
             limit=limit,
-            catalog_connection_id=connection_id,
+            catalog_connection_id=None,
         )
+        decorated: list[CatalogSearchItem] = []
+        for item in items:
+            scope = await self._scope_by_connection_id(item.connection_id)
+            if scope is not None:
+                item = item.model_copy(
+                    update={
+                        "catalog": scope.alias,
+                        "qualified_name": scope.qualified_name(item.schema_name, item.table_name),
+                        "connection_name": scope.display_name,
+                    }
+                )
+            else:
+                item = item.model_copy(
+                    update={"qualified_name": f"{item.schema_name}.{item.table_name}"}
+                )
+            decorated.append(item)
+        return decorated
 
     @tool_meta(
         CatalogSearchResult,
@@ -315,7 +375,7 @@ class CatalogTools(KontextToolkit):
     async def search_catalog(
         self, query: str, limit: int = 5, run_context: RuntimeToolContext | None = None
     ) -> str:
-        """Search the semantic catalog index for relevant entities."""
+        """Search the semantic catalog index for relevant entities across all data sources."""
         try:
             found_tables = await self._search_catalog_items(query, limit)
             message = (

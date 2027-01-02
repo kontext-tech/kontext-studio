@@ -104,26 +104,6 @@ export const ChatSessionModelSchema = z
          .optional()
          .nullable()
          .describe("Associated query session ID (DuckDB session)"),
-      defaultCatalogConnectionId: z
-         .guid()
-         .optional()
-         .nullable()
-         .describe("Default catalog connection ID for this chat session"),
-      defaultNamespace: z
-         .string()
-         .optional()
-         .nullable()
-         .describe("Default namespace for this chat session"),
-      defaultEntityId: z
-         .guid()
-         .optional()
-         .nullable()
-         .describe("Default entity ID for this chat session"),
-      engineType: z
-         .string()
-         .optional()
-         .nullable()
-         .describe("Sticky query engine type for this chat session"),
       pythonExecutionApprovalMode: PythonExecutionApprovalModeSchema.default(
          "always_ask"
       ).describe("Session policy for Python execution approval"),
@@ -153,26 +133,6 @@ export const CreateChatSessionRequestSchema = z
          .optional()
          .nullable()
          .describe("Executable model selection for the chat session"),
-      defaultCatalogConnectionId: z
-         .guid()
-         .optional()
-         .nullable()
-         .describe("Default catalog connection ID for the chat session"),
-      defaultNamespace: z
-         .string()
-         .optional()
-         .nullable()
-         .describe("Default namespace for the chat session"),
-      defaultEntityId: z
-         .guid()
-         .optional()
-         .nullable()
-         .describe("Default entity ID for the chat session"),
-      engineType: z
-         .string()
-         .optional()
-         .nullable()
-         .describe("Sticky query engine type for the chat session"),
       pythonExecutionApprovalMode:
          PythonExecutionApprovalModeSchema.optional().describe(
             "Default Python execution approval policy for the chat session. Defaults to always_ask when omitted."
@@ -196,22 +156,6 @@ export const UpdateChatSessionRequestSchema = z
          .optional()
          .describe("Updated executable model selection"),
       querySessionId: z.guid().optional().describe("Updated query session ID"),
-      defaultCatalogConnectionId: z
-         .guid()
-         .optional()
-         .describe("Updated default catalog connection ID"),
-      defaultNamespace: z
-         .string()
-         .optional()
-         .describe("Updated default namespace"),
-      defaultEntityId: z
-         .guid()
-         .optional()
-         .describe("Updated default entity ID"),
-      engineType: z
-         .string()
-         .optional()
-         .describe("Updated sticky query engine type"),
       pythonExecutionApprovalMode:
          PythonExecutionApprovalModeSchema.optional().describe(
             "Updated Python execution approval policy"

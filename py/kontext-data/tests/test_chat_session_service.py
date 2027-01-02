@@ -115,26 +115,13 @@ def test_update_token_usage_persists_latest_turn_and_context_fields():
     assert session.last_turn_cache_read_tokens == 12
 
 
-def test_create_session_infers_engine_type_from_catalog_connection():
+def test_create_session_starts_without_query_scope():
     project_id = "c1658a20-3558-4f89-b719-9573ef5e271b"
-    connection_id = "c5dcdeff-aba0-43e0-95a4-b60074a01381"
     service = ChatSessionDataService(project_id)
-
-    class FakeResult:
-        def __init__(self, value):
-            self._value = value
-
-        def scalar_one_or_none(self):
-            return self._value
 
     class FakeSession:
         def __init__(self):
             self.created = None
-
-        def execute(self, stmt):
-            if "catalog_connections" in str(stmt):
-                return FakeResult("postgresql_external")
-            return FakeResult(None)
 
         def add(self, entity):
             if entity.id is None:
@@ -147,24 +134,26 @@ def test_create_session_infers_engine_type_from_catalog_connection():
         def expunge(self, _entity):
             return None
 
+    fake_session = FakeSession()
+
     @contextmanager
     def fake_session_scope(*, commit: bool = True):
         _ = commit
-        yield FakeSession()
+        yield fake_session
 
     service._session_scope = fake_session_scope  # type: ignore[method-assign]
 
     session = service._create_session_sync(
         CreateChatSessionRequest(
             project_id=project_id,
-            session_name="PostgreSQL chat",
-            default_catalog_connection_id=connection_id,
+            session_name="New chat",
         ),
         user_id=None,
     )
 
-    assert session.engine_type == "DuckDB"
     assert session.title_source == ChatSessionTitleSource.SEED
+    assert session.query_session_id is None
+    assert fake_session.created is not None
 
 
 def test_update_session_records_title_source_for_renames():
@@ -221,58 +210,10 @@ def test_update_session_records_title_source_for_renames():
     persisted.title_source = "user"
     untouched = service._update_session_sync(
         chat_session_id,
-        UpdateChatSessionRequest(default_namespace="finance"),
+        UpdateChatSessionRequest(model_selection_id="model-2"),
         user_id=None,
     )
     assert untouched.title_source == ChatSessionTitleSource.USER
-
-
-def test_update_session_infers_engine_type_when_connection_changes():
-    project_id = "c1658a20-3558-4f89-b719-9573ef5e271b"
-    chat_session_id = "c5dcdeff-aba0-43e0-95a4-b60074a01381"
-    connection_id = "8b86be1f-31d9-4d5f-9cd9-b174542fab6d"
-    service = ChatSessionDataService(project_id)
-    persisted = ChatSession(
-        id=UUID(chat_session_id),
-        project_id=UUID(project_id),
-        session_name="Existing",
-        engine_type="DuckDB",
-        is_deleted=False,
-    )
-
-    class FakeResult:
-        def __init__(self, value):
-            self._value = value
-
-        def scalar_one_or_none(self):
-            return self._value
-
-    class FakeSession:
-        def execute(self, stmt):
-            if "catalog_connections" in str(stmt):
-                return FakeResult("mysql_external")
-            return FakeResult(persisted)
-
-        def flush(self):
-            return None
-
-        def expunge(self, _entity):
-            return None
-
-    @contextmanager
-    def fake_session_scope(*, commit: bool = True):
-        _ = commit
-        yield FakeSession()
-
-    service._session_scope = fake_session_scope  # type: ignore[method-assign]
-
-    updated = service._update_session_sync(
-        chat_session_id,
-        UpdateChatSessionRequest(default_catalog_connection_id=connection_id),
-        user_id=None,
-    )
-
-    assert updated.engine_type == "DuckDB"
 
 
 def _artifact_upsert_service(existing: ChatSessionArtifact):

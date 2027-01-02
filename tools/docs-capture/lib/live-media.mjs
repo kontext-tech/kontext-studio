@@ -284,7 +284,6 @@ async function recordTheme({
    server,
    browser,
    project,
-   catalogConnectionId,
    scenario,
    theme,
    apiKey,
@@ -292,15 +291,14 @@ async function recordTheme({
 }) {
    const token = await server.getToken();
    const modelConnection = await ensureModelConnection(server, { token, apiKey, baseUrl });
-   // The composer opens a session on the project's default catalog, which is an
-   // empty lakehouse; the fixture table lives on the seeded connection. Creating
-   // the session up front also pins auto approval, so the Python block runs
-   // without a pause the recording cannot answer.
+   // Every chat session sees all project data sources, so the fixture table is
+   // available without binding a catalog. Creating the session up front also
+   // pins auto approval, so the Python block runs without a pause the recording
+   // cannot answer.
    const session = await createChatSession(server, {
       token,
       projectId: project.id,
       modelSelectionId: modelConnection.id,
-      catalogConnectionId,
       pythonExecutionApprovalMode: "auto_approve",
       sessionName: scenario.sessionName
    });
@@ -444,7 +442,7 @@ export async function captureLive({ theme = "light", scenarioName = "au-map" } =
    try {
       await server.completeSetup();
       const token = await server.getToken();
-      const { project, connection } = await seedFixtures({
+      const { project } = await seedFixtures({
          server,
          token,
          // The recorded notebook is a replay fixture: seeding it here leaves a
@@ -463,7 +461,6 @@ export async function captureLive({ theme = "light", scenarioName = "au-map" } =
             server,
             browser,
             project,
-            catalogConnectionId: connection.id,
             scenario,
             theme: current,
             apiKey,

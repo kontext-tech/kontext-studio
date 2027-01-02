@@ -39,6 +39,7 @@ from kontext.schema import (
     JobTriggerType,
     LogLevel,
     QueryResponse,
+    QuerySessionStatus,
 )
 from kontext.storage import clear_storage_provider_cache
 
@@ -332,35 +333,35 @@ async def test_run_provenance_roundtrip(harness: LocalProviderHarness) -> None:
 async def test_query_session_invalidation_contract(
     harness: LocalProviderHarness,
 ) -> None:
-    """Catalog-structure changes invalidate exactly the sessions bound to the connection."""
+    """Catalog-structure changes invalidate every reusable query session in the project."""
     session_service = harness.provider.get_query_session_service()
     assert session_service is not None
 
-    connection_id = uuid4()
-    other_connection_id = uuid4()
-    bound_session_id, _ = await session_service.create_query_session(
+    session_a_id, _ = await session_service.create_query_session(
         harness.project_id,
-        catalog_connection_id=connection_id,
-        session_name="contract-bound",
+        session_name="contract-a",
     )
-    unbound_session_id, _ = await session_service.create_query_session(
+    session_b_id, _ = await session_service.create_query_session(
         harness.project_id,
-        catalog_connection_id=other_connection_id,
-        session_name="contract-unbound",
+        session_name="contract-b",
     )
+    for session_id in (session_a_id, session_b_id):
+        await session_service.update_query_session(
+            session_id,
+            harness.project_id,
+            status=QuerySessionStatus.ACTIVE,
+        )
 
-    invalidated = await session_service.invalidate_sessions_for_catalog_connection(
-        harness.project_id, connection_id, reason="Contract test"
+    invalidated = await session_service.invalidate_reusable_sessions(
+        harness.project_id, reason="Contract test"
     )
-    assert [str(session_id) for session_id in invalidated] == [bound_session_id]
+    assert {str(session_id) for session_id in invalidated} == {session_a_id, session_b_id}
 
     # Invalidated sessions are soft-deleted: a replay invalidates nothing.
-    replayed = await session_service.invalidate_sessions_for_catalog_connection(
-        harness.project_id, connection_id, reason="Contract test replay"
+    replayed = await session_service.invalidate_reusable_sessions(
+        harness.project_id, reason="Contract test replay"
     )
     assert replayed == []
-
-    _ = unbound_session_id
 
 
 async def test_run_claim_stamps_lease_and_renewal_fences(

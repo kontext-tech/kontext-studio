@@ -33,6 +33,16 @@ class CatalogSearchItem(SchemaModel):
         ),
     ] = None
     connection_name: Annotated[str | None, Field(alias="connectionName")] = None
+    catalog: Annotated[
+        str | None, Field(description="SQL catalog alias the table is exposed under")
+    ] = None
+    qualified_name: Annotated[
+        str | None,
+        Field(
+            alias="qualifiedName",
+            description="Fully qualified catalog.schema.table name",
+        ),
+    ] = None
     entity_id: Annotated[
         str | None,
         Field(

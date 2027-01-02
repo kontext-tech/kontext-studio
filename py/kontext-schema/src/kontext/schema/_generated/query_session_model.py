@@ -10,7 +10,6 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
-from .query_engine_type import QueryEngineType
 from .query_session_status import QuerySessionStatus
 
 
@@ -36,21 +35,6 @@ class QuerySessionModel(SchemaModel):
             pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
         ),
     ]
-    catalog_connection_id: Annotated[
-        str | None,
-        Field(
-            alias="catalogConnectionId",
-            pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
-    default_namespace: Annotated[str | None, Field(alias="defaultNamespace")] = None
-    default_entity_id: Annotated[
-        str | None,
-        Field(
-            alias="defaultEntityId",
-            pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
     owner_id: Annotated[
         str | None,
         Field(
@@ -59,10 +43,6 @@ class QuerySessionModel(SchemaModel):
         ),
     ] = None
     status: QuerySessionStatus | None = None
-    engine_type: Annotated[
-        QueryEngineType,
-        Field(alias="engineType", description="Execution engine type for this session"),
-    ] = "DuckDB"
     job_run_id: Annotated[
         str | None,
         Field(
@@ -83,8 +63,6 @@ class QuerySessionModel(SchemaModel):
         datetime | None,
         Field(alias="lastAccessedAt", description="ISO 8601 datetime string with timezone"),
     ] = None
-    is_persistent: Annotated[bool | None, Field(alias="isPersistent")] = None
-    database_size_bytes: Annotated[int | None, Field(alias="databaseSizeBytes")] = None
     catalog_revision: Annotated[
         str | None,
         Field(

@@ -42,7 +42,7 @@ def test_toolkit_returns_none_when_provider_missing_service(sample_project):
 
 
 @pytest.mark.asyncio
-async def test_hydrate_query_scope_fetches_chat_session_at_most_once(sample_project):
+async def test_hydrate_query_session_fetches_chat_session_at_most_once(sample_project):
     provider = MagicMock()
     chat_session_service = MagicMock()
     chat_session_service.get_session = AsyncMock(return_value=None)
@@ -55,8 +55,8 @@ async def test_hydrate_query_scope_fetches_chat_session_at_most_once(sample_proj
         chat_session_id="550e8400-e29b-41d4-a716-446655440020",
     )
 
-    await toolkit.hydrate_query_scope_from_chat_session()
-    await toolkit.hydrate_query_scope_from_chat_session()
-    await toolkit.hydrate_query_scope_from_chat_session()
+    await toolkit.hydrate_query_session_from_chat_session()
+    await toolkit.hydrate_query_session_from_chat_session()
+    await toolkit.hydrate_query_session_from_chat_session()
 
     chat_session_service.get_session.assert_awaited_once()

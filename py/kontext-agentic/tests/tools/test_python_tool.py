@@ -188,10 +188,6 @@ async def test_execute_python_script_runs_managed_session_execution(
         runtime_provider=provider,
         session_id="query-session-id",
         chat_session_id="chat-session-id",
-        catalog_connection_id="1eb96811-39fe-47a4-7e25-08de0be1d166",
-        default_namespace="analytics",
-        default_entity_id="1eb96811-39fe-47a4-7e25-08de0be1d167",
-        engine_type="DuckDB",
     )
     tools.list_artifact_descriptors = MagicMock(return_value=[])
     tools.python_execution_service = AsyncMock()

@@ -132,9 +132,8 @@ in [Notebook system](../notebook/notebook-system.md).
 ## SQL validation
 
 Agents can validate SQL before touching data. A shadow session is a normal
-`DuckDBQueryEngine` session with `SessionConfig(shadow=True)`, which forces an
-in-memory, non-persistent DuckDB instance populated with empty tables whose
-columns and types are mapped from project catalog metadata:
+`DuckDBQueryEngine` session with `SessionConfig(shadow=True)`, which validates
+against the project's catalog views without setting up storage access:
 
 ```python
 import asyncio
@@ -145,7 +144,7 @@ from kontext.engine.session.duckdb import DuckDBQueryEngine, SessionConfig
 async def validate() -> None:
     engine = DuckDBQueryEngine(SessionConfig(project_id="your-project-id", shadow=True))
     await engine.create_session()
-    is_valid, error = await engine.validate_sql("SELECT * FROM dataset1.table1")
+    is_valid, error = await engine.validate_sql("SELECT * FROM lakehouse.bronze.dataset1")
     print(is_valid, error)
     engine.close_session()
 
@@ -153,9 +152,10 @@ async def validate() -> None:
 asyncio.run(validate())
 ```
 
-Because the tables are empty but fully typed, validation catches syntax,
-missing-column, and cross-dataset join errors without reading data files. The
-same session API serves live execution; only `shadow` changes the data source.
+A shadow session attaches the same catalog views as a live session but skips
+session registration, storage access, and catalog-revision stamping. Validation
+catches syntax, missing-table, missing-column, and cross-source join errors
+without executing the query. The same session API serves live execution.
 
 ## Related documentation
 

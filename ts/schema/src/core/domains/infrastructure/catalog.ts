@@ -100,6 +100,14 @@ export const CatalogConnectionSchema = z
       providerKind: z.lazy(() => CatalogSourceKindSchema),
       connectionKind: z.lazy(() => CatalogConnectionKindSchema),
       displayName: z.string().max(255),
+      catalogAlias: z
+         .string()
+         .max(63)
+         .nullable()
+         .optional()
+         .describe(
+            "SQL catalog alias for this connection; tables are referenced as catalog.schema.table"
+         ),
       description: z.string().max(2048).nullable().optional(),
       enabled: z.boolean().default(true),
       ownerId: z.guid().nullable().optional(),

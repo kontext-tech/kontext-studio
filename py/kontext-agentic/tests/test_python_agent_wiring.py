@@ -13,13 +13,31 @@ from kontext.agentic.core import AgentCreationContext, AgentKind, Toolkit
 from kontext.agentic.tools.notebook_tool import NotebookTools
 from kontext.agentic.tools.python_tool import NotebookPythonTools
 from kontext.agentic.utils import AgentConfigBuilder
+from kontext.common.catalog.catalog_aliases import DataSourceScope
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
 from kontext.common.protocols import InMemorySessionPersistence
 from kontext.schema import (
     AttachedDataSource,
     AttachedDataTable,
+    CatalogExecutionMode,
+    CatalogSourceKind,
     FileFormatType,
+    QueryEngineType,
 )
+
+
+def _native_scope(*, engine_type: QueryEngineType, alias: str = "warehouse") -> DataSourceScope:
+    return DataSourceScope(
+        connection_id="550e8400-e29b-41d4-a716-446655440099",
+        alias=alias,
+        display_name="Native Warehouse",
+        provider_kind=CatalogSourceKind.ORACLEEXTERNAL,
+        execution_mode=CatalogExecutionMode.NATIVEPUSHDOWN,
+        engine_type=engine_type,
+        is_federated=False,
+        is_native_pushdown=True,
+        is_ready=True,
+    )
 
 
 def _sample_config() -> AgentConfig:
@@ -184,53 +202,61 @@ async def test_sql_spec_instructions_require_durable_reruns_for_downstream_hando
 
 
 @pytest.mark.asyncio
-async def test_sql_spec_instructions_expose_active_catalog_scope(
+async def test_sql_spec_instructions_expose_available_data_sources(
     sample_project, mock_service_provider
 ) -> None:
+    scope = DataSourceScope(
+        connection_id="550e8400-e29b-41d4-a716-446655440000",
+        alias="analytics",
+        display_name="Prod Postgres",
+        provider_kind=CatalogSourceKind.POSTGRESQLEXTERNAL,
+        execution_mode=CatalogExecutionMode.DUCKDBFEDERATED,
+        engine_type=QueryEngineType("DuckDB"),
+        is_federated=True,
+        is_native_pushdown=False,
+        is_ready=True,
+    )
     spec = await build_sql_spec(
         _context(
             sample_project,
             mock_service_provider,
-            catalog_connection_id="550e8400-e29b-41d4-a716-446655440000",
-            default_namespace="sales",
-            default_entity_id="550e8400-e29b-41d4-a716-446655440001",
-            engine_type="duckdb",
+            data_sources=[scope],
+            working_tables_summary="- `workspace.main.dt_abc123` — Orders (data_table_id: abc)",
         )
     )
     instructions = _instructions(spec)
 
-    assert "Active SQL Scope:" in instructions
-    assert '"defaultCatalogConnectionId": "550e8400-e29b-41d4-a716-446655440000"' in instructions
-    assert "that connection is already configured for this chat" in instructions
-    assert "Do not ask for a connection ID" in instructions
+    assert "Available Data Sources" in instructions
+    assert "`analytics` — Prod Postgres (federated DuckDB)" in instructions
+    assert "Working Tables" in instructions
+    assert "`workspace.main.dt_abc123`" in instructions
+    assert "Do not ask the user for connection details" in instructions
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("engine_type", "expected_dialect"),
     [
-        ("SQLServer", "T-SQL"),
-        ("sqlserver", "T-SQL"),
-        ("Oracle", "Oracle SQL"),
-        ("oracle", "Oracle SQL"),
+        (QueryEngineType.SQLSERVER, "T-SQL"),
+        (QueryEngineType.ORACLE, "Oracle SQL"),
     ],
 )
-async def test_sql_spec_uses_live_engine_dialect(
+async def test_sql_spec_uses_native_engine_dialect(
     sample_project,
     mock_service_provider,
-    engine_type: str,
+    engine_type: QueryEngineType,
     expected_dialect: str,
 ) -> None:
     spec = await build_sql_spec(
         _context(
             sample_project,
             mock_service_provider,
-            engine_type=engine_type,
+            data_sources=[_native_scope(engine_type=engine_type)],
         )
     )
     instructions = _instructions(spec)
 
-    assert f"using {expected_dialect}." in instructions
+    assert f"`warehouse` ({expected_dialect})" in instructions
 
 
 @pytest.mark.asyncio
@@ -280,7 +306,7 @@ async def test_python_spec_can_disable_sql_tools(
     assert "Do not use session-only helpers in notebook-bound code" in instructions
     assert "Use `search_catalog`, `discover`, and `inspect_entity_columns`" in instructions
     assert "Notebook-bound code must run from a fresh kernel" in instructions
-    assert 'await execute_sql("SELECT ...")' in instructions
+    assert 'await execute_sql("SELECT ...", connection=None)' in instructions
     assert 'load inputs with `await kontext.load_data("<data_id_or_block_alias>")`' in instructions
     assert "Python execution is serialized per session" in instructions
     assert "run scripts in sequence or combine them, never in parallel" in instructions

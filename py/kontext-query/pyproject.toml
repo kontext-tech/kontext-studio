@@ -25,7 +25,6 @@ dependencies = [
     "kontext-data",
     "kontext-job",
     "kontext-schema",
-    "kontext-catalog",
     "pydantic>=2.14.4,<3.0.0",
 ]
 

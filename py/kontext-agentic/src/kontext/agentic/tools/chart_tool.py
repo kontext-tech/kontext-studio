@@ -45,10 +45,6 @@ class ChartTools(KontextToolkit):
         runtime_provider: AIToolkitServiceProviderProtocol | None = None,
         session_id: str | None = None,
         chat_session_id: str | None = None,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: str | None = None,
-        engine_type: str | None = None,
         scope: ToolkitScope | None = None,
     ) -> None:
         """Initialize chart toolkit.
@@ -57,7 +53,6 @@ class ChartTools(KontextToolkit):
             project: Project model with full context
             session_id: Optional query session ID
             chat_session_id: Optional chat session ID
-            engine_type: Optional default engine type
         """
         tools = [
             self.get_chart,
@@ -84,10 +79,6 @@ class ChartTools(KontextToolkit):
             runtime_provider=runtime_provider,
             session_id=session_id,
             chat_session_id=chat_session_id,
-            catalog_connection_id=catalog_connection_id,
-            default_namespace=default_namespace,
-            default_entity_id=default_entity_id,
-            engine_type=engine_type,
             scope=scope,
             tools=tools,
         )

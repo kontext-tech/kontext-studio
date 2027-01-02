@@ -67,93 +67,16 @@ _SESSION_REAP_INTERVAL_SECONDS = float(os.getenv("KONTEXT_LOCAL_SESSION_REAP_INT
 # outliving their lease are dead-lettered after a budget.
 _RUN_LEASE_REAP_INTERVAL_SECONDS = float(os.getenv("KONTEXT_LOCAL_RUN_LEASE_REAP_INTERVAL", "60.0"))
 
-# How often the worker reclaims persistent DuckDB session files whose DB row is
-# gone (soft-deleted). Invalidation marks rows but never removes files, so a
-# periodic sweeper keeps the sessions directory from growing without bound.
-_SESSION_FILE_SWEEP_INTERVAL_SECONDS = float(
-    os.getenv("KONTEXT_LOCAL_SESSION_FILE_SWEEP_INTERVAL", "3600.0")
-)
-# A session file younger than this is never swept: it may belong to an
-# in-flight initialization whose DB row has not been observed yet.
-_SESSION_FILE_SWEEP_GRACE_SECONDS = float(
-    os.getenv("KONTEXT_LOCAL_SESSION_FILE_SWEEP_GRACE", "600.0")
-)
+# How often (seconds) the worker reclaims unreferenced materialized result row
+# stores. This is a data-retention sweep; see _RESULT_STORE_RETENTION.
+_RESULT_STORE_SWEEP_INTERVAL_SECONDS = 3600.0
 
 # How long an unreferenced materialized row store is retained before reclamation.
-# Unlike session files, this is a data-retention window: a user who reopens a
-# chat within the window still finds the full rows.
+# This is a data-retention window: a user who reopens a chat within the window
+# still finds the full rows.
 _RESULT_STORE_RETENTION = timedelta(
     seconds=float(os.getenv("KONTEXT_LOCAL_RESULT_STORE_RETENTION", "86400"))
 )
-
-
-def _expected_session_db_names(project_id: str) -> set[str]:
-    """Return the ``{session_id}.db`` names for every live query session."""
-    from uuid import UUID
-
-    from sqlalchemy import select
-
-    from kontext.data.database import get_sync_db_session
-    from kontext.data.models import QuerySession
-
-    with get_sync_db_session() as db:
-        rows = (
-            db.execute(
-                select(QuerySession.id).where(
-                    QuerySession.project_id == UUID(project_id),
-                    QuerySession.is_deleted.is_(False),
-                )
-            )
-            .scalars()
-            .all()
-        )
-    return {f"{row}.db" for row in rows}
-
-
-def _sweep_project_session_files(project_id: str, *, now: float | None = None) -> int:
-    """Delete persisted session DB files that no live query session references."""
-    import time
-
-    from kontext.common.query.session_storage import get_project_sessions_directory
-
-    now = now if now is not None else time.time()
-    sessions_dir = Path(get_project_sessions_directory(project_id))
-    if not sessions_dir.is_dir():
-        return 0
-
-    expected = _expected_session_db_names(project_id)
-    removed = 0
-    for path in sessions_dir.iterdir():
-        if not path.is_file():
-            continue
-        # DuckDB WAL companions share the base name; clean both.
-        base = path.name.removesuffix(".wal")
-        if base in expected:
-            continue
-        try:
-            age = now - path.stat().st_mtime
-        except OSError:
-            continue
-        if age < _SESSION_FILE_SWEEP_GRACE_SECONDS:
-            continue
-        try:
-            path.unlink()
-            removed += 1
-        except OSError as exc:
-            logger.warning("Failed to remove orphan session file %s: %s", path, exc)
-    return removed
-
-
-async def _sweep_orphan_session_files() -> int:
-    """Reclaim orphaned session files across every project."""
-    project_ids = await _list_project_ids()
-    total = 0
-    for project_id in project_ids:
-        try:
-            total += await asyncio.to_thread(_sweep_project_session_files, project_id)
-        except Exception:
-            logger.exception("Failed to sweep session files for project %s", project_id)
-    return total
 
 
 def _referenced_result_stores(project_id: str) -> set[str]:
@@ -471,7 +394,7 @@ async def run_local_worker(
         for slot in range(_concurrency)
     ]
     reaper = asyncio.create_task(_session_reaper_loop(session_manager, _shutdown))
-    sweeper = asyncio.create_task(_session_file_sweeper_loop(_shutdown))
+    sweeper = asyncio.create_task(_result_store_sweeper_loop(_shutdown))
     run_lease_reaper = asyncio.create_task(_run_lease_reaper_loop(_shutdown))
     try:
         await _shutdown.wait()
@@ -500,26 +423,20 @@ async def _session_reaper_loop(
             await session_manager.reap_missing_sessions(_session_still_exists)
 
 
-async def _session_file_sweeper_loop(
+async def _result_store_sweeper_loop(
     shutdown: asyncio.Event,
     *,
     interval_seconds: float | None = None,
 ) -> None:
-    """Periodically reclaim orphaned persistent query-session DuckDB files."""
+    """Periodically reclaim orphaned materialized result row stores."""
     interval = (
-        interval_seconds if interval_seconds is not None else _SESSION_FILE_SWEEP_INTERVAL_SECONDS
+        interval_seconds if interval_seconds is not None else _RESULT_STORE_SWEEP_INTERVAL_SECONDS
     )
     while not shutdown.is_set():
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(shutdown.wait(), timeout=interval)
         if shutdown.is_set():
             return
-        try:
-            removed = await _sweep_orphan_session_files()
-            if removed:
-                logger.info("Reclaimed %d orphaned session file(s)", removed)
-        except Exception:
-            logger.exception("Session file sweep failed; will retry next interval")
         try:
             reclaimed = await _sweep_orphan_result_stores()
             if reclaimed:

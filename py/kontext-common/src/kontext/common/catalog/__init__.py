@@ -1,5 +1,6 @@
 """Shared catalog helpers used by two or more packages.
 
 ``connector_specs`` describes connection kinds and builds connection URLs;
-``revision`` computes a deterministic catalog content hash.
+``catalog_aliases`` derives SQL catalog aliases and data-source scopes;
+``revision`` computes deterministic catalog content hashes.
 """

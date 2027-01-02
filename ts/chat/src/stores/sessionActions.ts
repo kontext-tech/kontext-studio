@@ -49,10 +49,7 @@ export interface SessionActions {
    createChatSession: (
       sessionName: string,
       modelSelectionId?: string,
-      scope?: {
-         defaultCatalogConnectionId?: string;
-         defaultNamespace?: string;
-         defaultEntityId?: string;
+      options?: {
          pythonExecutionApprovalMode?: PythonExecutionApprovalMode;
       }
    ) => Promise<ChatSessionModel | null>;
@@ -91,7 +88,7 @@ export function createSessionActions(ctx: StoreContext): SessionActions {
    };
 
    return {
-      createChatSession: async (sessionName, modelSelectionId, scope) => {
+      createChatSession: async (sessionName, modelSelectionId, options) => {
          const ready = readyChatServiceScope(ctx);
          if (!ready) {
             return null;
@@ -105,11 +102,8 @@ export function createSessionActions(ctx: StoreContext): SessionActions {
                projectId,
                sessionName,
                modelSelectionId: modelSelectionId || get().modelSelectionId,
-               defaultCatalogConnectionId: scope?.defaultCatalogConnectionId,
-               defaultNamespace: scope?.defaultNamespace,
-               defaultEntityId: scope?.defaultEntityId,
                pythonExecutionApprovalMode:
-                  scope?.pythonExecutionApprovalMode ?? "always_ask"
+                  options?.pythonExecutionApprovalMode ?? "always_ask"
             });
 
             if (result.succeed && result.data) {

@@ -103,7 +103,6 @@ export async function createChatSession(
       token,
       projectId,
       modelSelectionId,
-      catalogConnectionId,
       pythonExecutionApprovalMode,
       sessionName = CHAT_SESSION_NAME
    }
@@ -114,7 +113,6 @@ export async function createChatSession(
          projectId,
          sessionName,
          modelSelectionId,
-         defaultCatalogConnectionId: catalogConnectionId ?? null,
          ...(pythonExecutionApprovalMode ? { pythonExecutionApprovalMode } : {})
       })
    });
@@ -378,14 +376,13 @@ export function seedChatTranscript(
 
 export async function recordChat(
    server,
-   { token, projectId, apiKey, baseUrl, catalogConnectionId, scenario = chatScenario() }
+   { token, projectId, apiKey, baseUrl, scenario = chatScenario() }
 ) {
    const connection = await ensureModelConnection(server, { token, apiKey, baseUrl });
    const session = await createChatSession(server, {
       token,
       projectId,
       modelSelectionId: connection.id,
-      catalogConnectionId,
       sessionName: scenario.sessionName
    });
    await streamChat(server, {

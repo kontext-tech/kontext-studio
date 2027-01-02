@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from kontext.common.catalog.catalog_aliases import DataSourceScope
     from kontext.common.contracts import AgentConfig, ModelRuntime
     from kontext.common.protocols import AgentRuntimeProviderProtocol, SessionPersistence
     from kontext.schema import AttachedDataSource, ProjectModel, ToolCall
@@ -30,12 +31,10 @@ class AgentCreationContext:
     session_id: str | None = None
     user_id: str | None = None
     query_session_id: str | None = None
-    catalog_connection_id: str | None = None
-    default_namespace: str | None = None
-    default_entity_id: str | None = None
-    engine_type: str | None = None
+    data_sources: list[DataSourceScope] | None = None
     attached_data_sources: list[AttachedDataSource] | None = None
     attached_data_summary: str | None = None
+    working_tables_summary: str | None = None
     # Curated context-window size for the resolved model, resolved by composition
     # through `kontext-llm` so the runtime never imports that package.
     context_window: int | None = None

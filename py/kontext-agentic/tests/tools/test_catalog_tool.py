@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock
@@ -12,11 +11,52 @@ import pytest
 
 from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.catalog_tool import CatalogTools
+from kontext.agentic.tools.kontext_toolkit import ToolkitScope
+from kontext.common.catalog.catalog_aliases import DataSourceScope
 from kontext.schema import (
     CatalogEntityStatsResult,
-    ChatSessionModel,
+    CatalogExecutionMode,
+    CatalogSourceKind,
     DiscoveryResult,
+    QueryEngineType,
 )
+
+
+def _scope(
+    *,
+    connection_id: str = "550e8400-e29b-41d4-a716-446655440021",
+    alias: str = "analytics",
+    display_name: str = "Prod Postgres",
+    provider_kind: CatalogSourceKind = CatalogSourceKind.POSTGRESQLEXTERNAL,
+    is_federated: bool = True,
+) -> DataSourceScope:
+    return DataSourceScope(
+        connection_id=connection_id,
+        alias=alias,
+        display_name=display_name,
+        provider_kind=provider_kind,
+        execution_mode=(
+            CatalogExecutionMode.DUCKDBFEDERATED
+            if is_federated
+            else CatalogExecutionMode.NATIVEPUSHDOWN
+        ),
+        engine_type=QueryEngineType("DuckDB"),
+        is_federated=is_federated,
+        is_native_pushdown=not is_federated,
+        is_ready=True,
+    )
+
+
+def _toolkit(mock_service_provider, sample_project, *scopes: DataSourceScope) -> CatalogTools:
+    return CatalogTools(
+        project=sample_project,
+        runtime_provider=mock_service_provider,
+        scope=ToolkitScope(
+            project=sample_project,
+            runtime_provider=mock_service_provider,
+            data_sources=tuple(scopes),
+        ),
+    )
 
 
 def test_search_catalog_has_strict_runtime_metadata(
@@ -63,50 +103,59 @@ def test_catalog_tools_declare_typed_result_classes():
 
 
 @pytest.mark.asyncio
-async def test_catalog_tools_prefer_chat_default_connection(
+async def test_list_namespaces_covers_all_ready_data_sources(
     mock_service_provider,
     sample_project,
 ):
-    chat_session_service = MagicMock()
-    chat_session_service.get_session = AsyncMock(
-        return_value=ChatSessionModel.model_construct(
-            id="550e8400-e29b-41d4-a716-446655440020",
-            project_id=sample_project.id,
-            session_name="Chat Session",
-            date_created=datetime.now(UTC),
-            python_execution_approval_mode="auto",
-            is_deleted=False,
-            default_catalog_connection_id="550e8400-e29b-41d4-a716-446655440021",
-            default_namespace="crm",
-            engine_type="duckdb",
-        )
+    lakehouse_scope = _scope(
+        connection_id="550e8400-e29b-41d4-a716-446655440020",
+        alias="lakehouse",
+        display_name="Default Lakehouse",
+        provider_kind=CatalogSourceKind.ICEBERGINTERNAL,
     )
-    mock_service_provider.get_chat_session_service.return_value = chat_session_service
-
+    analytics_scope = _scope()
     catalog_service = MagicMock()
-    catalog_service.list_connections = AsyncMock()
-    catalog_service.list_namespaces = AsyncMock(return_value=[])
+
+    async def _list_namespaces(*, connection_id: str | None = None):
+        if connection_id == lakehouse_scope.connection_id:
+            return [SimpleNamespace(name="bronze", display_name="Bronze", entity_count=2)]
+        return [SimpleNamespace(name="public", display_name="Public", entity_count=5)]
+
+    catalog_service.list_namespaces = AsyncMock(side_effect=_list_namespaces)
     mock_service_provider.get_catalog_service.return_value = catalog_service
-    toolkit = CatalogTools(
-        project=sample_project,
-        runtime_provider=mock_service_provider,
-        chat_session_id="550e8400-e29b-41d4-a716-446655440020",
-    )
+    toolkit = _toolkit(mock_service_provider, sample_project, lakehouse_scope, analytics_scope)
 
-    await toolkit.list_namespaces()
+    payload = json.loads(await toolkit.list_namespaces())
 
-    catalog_service.list_connections.assert_not_awaited()
-    catalog_service.list_namespaces.assert_awaited_once_with(
-        connection_id="550e8400-e29b-41d4-a716-446655440021"
-    )
+    assert payload["success"] is True
+    assert payload["objectsCount"] == 2
+    assert "lakehouse" in payload["objects"]
+    assert "analytics" in payload["objects"]
+    assert "lakehouse.bronze" in payload["objects"]
+    assert "analytics.public" in payload["objects"]
+    assert catalog_service.list_namespaces.await_count == 2
 
 
 def _catalog_toolkit_with_entities(mock_service_provider, sample_project):
     catalog_service = MagicMock()
     catalog_service.list_entities = AsyncMock(
         return_value=[
-            SimpleNamespace(id="entity-orders", entity_name="orders"),
-            SimpleNamespace(id="entity-customers", entity_name="customers"),
+            SimpleNamespace(
+                id="entity-orders",
+                entity_name="orders",
+                namespace_name="crm",
+                entity_type=SimpleNamespace(value="table"),
+                column_count=3,
+                row_count=10,
+            ),
+            SimpleNamespace(
+                id="entity-customers",
+                entity_name="customers",
+                namespace_name="crm",
+                entity_type=SimpleNamespace(value="table"),
+                column_count=3,
+                row_count=20,
+            ),
         ]
     )
     catalog_service.get_entity_detail = AsyncMock(
@@ -123,8 +172,7 @@ def _catalog_toolkit_with_entities(mock_service_provider, sample_project):
         )
     )
     mock_service_provider.get_catalog_service.return_value = catalog_service
-    toolkit = CatalogTools(project=sample_project, runtime_provider=mock_service_provider)
-    toolkit.catalog_connection_id = "550e8400-e29b-41d4-a716-446655440021"
+    toolkit = _toolkit(mock_service_provider, sample_project, _scope())
     return toolkit
 
 
@@ -141,6 +189,7 @@ async def test_inspect_entity_columns_reports_columns_and_missing(
     assert payload["type"] == "catalog_entity_stats"
     assert payload["statsCount"] == 1
     assert payload["columnStats"][0]["columnName"] == "id"
+    assert payload["catalogConnectionId"] == "550e8400-e29b-41d4-a716-446655440021"
 
     missing = json.loads(
         await toolkit.inspect_entity_columns(namespace_name="crm", object_name="missing")
@@ -187,6 +236,57 @@ async def test_inspect_entity_columns_truncates_long_descriptions(
 
 
 @pytest.mark.asyncio
+async def test_inspect_entity_columns_requires_catalog_when_ambiguous(
+    mock_service_provider, sample_project
+):
+    catalog_service = MagicMock()
+    catalog_service.list_entities = AsyncMock(
+        return_value=[
+            SimpleNamespace(
+                id="entity-orders",
+                entity_name="orders",
+                namespace_name="public",
+                entity_type=SimpleNamespace(value="table"),
+                column_count=1,
+                row_count=1,
+            )
+        ]
+    )
+    catalog_service.get_entity_detail = AsyncMock(
+        return_value=SimpleNamespace(
+            columns=[
+                SimpleNamespace(
+                    name="id",
+                    data_type="INTEGER",
+                    nullable=False,
+                    ordinal_position=1,
+                    description=None,
+                )
+            ]
+        )
+    )
+    mock_service_provider.get_catalog_service.return_value = catalog_service
+    first = _scope(connection_id="550e8400-e29b-41d4-a716-446655440031", alias="first")
+    second = _scope(connection_id="550e8400-e29b-41d4-a716-446655440032", alias="second")
+    toolkit = _toolkit(mock_service_provider, sample_project, first, second)
+
+    ambiguous = json.loads(
+        await toolkit.inspect_entity_columns(namespace_name="public", object_name="orders")
+    )
+    assert ambiguous["success"] is False
+    assert "first" in ambiguous["message"]
+    assert "second" in ambiguous["message"]
+
+    resolved = json.loads(
+        await toolkit.inspect_entity_columns(
+            namespace_name="public", object_name="orders", catalog="second"
+        )
+    )
+    assert resolved["success"] is True
+    assert resolved["catalogConnectionId"] == second.connection_id
+
+
+@pytest.mark.asyncio
 async def test_list_namespaces_reports_missing_provider_catalog_service(
     mock_service_provider, sample_project
 ):
@@ -207,7 +307,6 @@ async def test_discover_degrades_gracefully_when_sources_unavailable(
     mock_service_provider.get_knowledge_service.return_value = None
 
     toolkit = CatalogTools(project=sample_project, runtime_provider=mock_service_provider)
-    toolkit.catalog_connection_id = "550e8400-e29b-41d4-a716-446655440021"
 
     payload = json.loads(await toolkit.discover(query="orders"))
 

@@ -44,13 +44,12 @@ def _seed_service(project_id: str):
     return service, factory
 
 
-def test_invalidate_for_connection_is_scoped_and_clears_chat_links() -> None:
+def test_invalidate_reusable_sessions_clears_chat_links() -> None:
     project_id = str(uuid4())
     service, factory = _seed_service(project_id)
-    connection_a = uuid4()
-    connection_b = uuid4()
     session_a = uuid4()
     session_b = uuid4()
+    session_closed = uuid4()
     chat_id = uuid4()
 
     with factory() as session:
@@ -59,7 +58,6 @@ def test_invalidate_for_connection_is_scoped_and_clears_chat_links() -> None:
                 id=session_a,
                 session_name="A",
                 project_id=UUID(project_id),
-                catalog_connection_id=connection_a,
                 status=QuerySessionStatus.INITIALIZING.value,
                 is_deleted=False,
             )
@@ -69,8 +67,16 @@ def test_invalidate_for_connection_is_scoped_and_clears_chat_links() -> None:
                 id=session_b,
                 session_name="B",
                 project_id=UUID(project_id),
-                catalog_connection_id=connection_b,
                 status=QuerySessionStatus.ACTIVE.value,
+                is_deleted=False,
+            )
+        )
+        session.add(
+            QuerySession(
+                id=session_closed,
+                session_name="Closed",
+                project_id=UUID(project_id),
+                status=QuerySessionStatus.CLOSED.value,
                 is_deleted=False,
             )
         )
@@ -79,19 +85,18 @@ def test_invalidate_for_connection_is_scoped_and_clears_chat_links() -> None:
                 id=chat_id,
                 project_id=UUID(project_id),
                 session_name="Chat",
-                query_session_id=session_a,
+                query_session_id=session_b,
             )
         )
         session.commit()
 
-    invalidated = service.invalidate_sessions_for_catalog_connection(
-        connection_a, "Catalog metadata changed"
-    )
+    invalidated = service.invalidate_reusable_sessions("Catalog metadata changed")
 
-    assert invalidated == [session_a]
-    # INITIALIZING sessions are invalidated too (not just ACTIVE).
-    assert service.get_session(str(session_a)) is None
-    assert service.get_session(str(session_b)) is not None
+    # ACTIVE sessions are stale; initializing and closed sessions stay.
+    assert set(invalidated) == {session_b}
+    assert service.get_session(str(session_a)) is not None
+    assert service.get_session(str(session_b)) is None
+    assert service.get_session(str(session_closed)) is not None
     with factory() as session:
         chat = session.get(ChatSession, chat_id)
         assert chat is not None

@@ -22,7 +22,9 @@ DEFAULT_RUNTIME_PROFILE = "ml-default"
 
 
 class PythonRunnerHostBridge(Protocol):
-    async def execute_sql(self, sql: str, title: str | None = None) -> Any: ...
+    async def execute_sql(
+        self, sql: str, title: str | None = None, connection: str | None = None
+    ) -> Any: ...
 
     async def save_table(self, content: dict[str, Any]) -> dict[str, Any]:
         """Materialize a table sent by kernel code as a durable data table.

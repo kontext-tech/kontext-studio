@@ -166,7 +166,6 @@ def test_query_session_catalog_revision_round_trips(tmp_path) -> None:
         session.commit()
 
     assert service.set_catalog_revision(str(session_id), "rev-1") is True
-    assert service.get_catalog_revision(connection_id=None) is None
     fetched = service.get_session(str(session_id))
     assert fetched is not None
     assert fetched.catalog_revision == "rev-1"

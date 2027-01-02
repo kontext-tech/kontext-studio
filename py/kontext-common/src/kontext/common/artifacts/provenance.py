@@ -107,25 +107,21 @@ def _scope_str(value: Any) -> str | None:
 def build_data_identity_key(
     sql: str,
     *,
-    catalog_connection_id: Any = None,
-    default_namespace: Any = None,
-    default_entity_id: Any = None,
+    target_connection_id: Any = None,
     engine_type: Any = None,
 ) -> str:
-    """Build a stable result identity key (reuse/dedupe) from normalized SQL and scope.
+    """Build a stable result identity key (reuse/dedupe) from normalized SQL and target.
 
-    Not a derivation lineage: identical (SQL, scope, engine) executions hash to
+    Not a derivation lineage: identical (SQL, target, engine) executions hash to
     the same key no matter when they ran, so consumers can reuse an existing
-    durable artifact instead of regenerating an equivalent result. Scope
-    values are normalized via :func:`_scope_str` so the same key is produced
-    whether a caller passes enum or string forms.
+    durable artifact instead of regenerating an equivalent result. Values are
+    normalized via :func:`_scope_str` so the same key is produced whether a
+    caller passes enum or string forms.
     """
     payload = {
-        "catalog_connection_id": _scope_str(catalog_connection_id),
-        "default_entity_id": _scope_str(default_entity_id),
-        "default_namespace": _scope_str(default_namespace),
         "engine_type": _scope_str(engine_type),
         "sql": " ".join(sql.split()),
+        "target_connection_id": _scope_str(target_connection_id),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 

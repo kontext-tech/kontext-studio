@@ -26,26 +26,6 @@ class SessionInitRequest(SchemaModel):
             pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
         ),
     ]
-    catalog_connection_id: Annotated[
-        str | None,
-        Field(
-            alias="catalogConnectionId",
-            description="Optional catalog connection ID",
-            pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
-    default_namespace: Annotated[
-        str | None,
-        Field(alias="defaultNamespace", description="Optional default namespace"),
-    ] = None
-    default_entity_id: Annotated[
-        str | None,
-        Field(
-            alias="defaultEntityId",
-            description="Optional default entity ID",
-            pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
     session_id: Annotated[
         str,
         Field(
@@ -62,4 +42,3 @@ class SessionInitRequest(SchemaModel):
             pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
         ),
     ] = None
-    persistent: Annotated[bool | None, Field(description="Whether session is persistent")] = True

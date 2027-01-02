@@ -79,3 +79,24 @@ def compute_catalog_revision(entries: Iterable[Any]) -> str:
     )
     payload = json.dumps(normalized, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def compute_attached_catalog_revision(
+    entries: Iterable[tuple[str | None, str | None]],
+) -> str | None:
+    """Return a composite revision for the set of attached catalog connections.
+
+    Hashes the sorted ``(connection_id, catalog_revision)`` pairs so a change
+    in any attached connection's catalog — or a change in which connections are
+    attached — yields a different revision. Returns ``None`` when nothing is
+    attached.
+    """
+    normalized = sorted(
+        (str(connection_id), str(revision or ""))
+        for connection_id, revision in entries
+        if connection_id
+    )
+    if not normalized:
+        return None
+    payload = json.dumps(normalized, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()

@@ -278,23 +278,20 @@ async function api(server, token, pathname, init = {}) {
 }
 
 /**
- * Seed an active query session bound to the fixture's catalog connection.
+ * Seed an active query session for the fixture's notebook SQL blocks.
  *
- * A notebook SQL block executes through the project's session; a session
- * created from the UI defaults to the internal lakehouse, where the fixture's
- * tables do not exist. The worker occasionally starts before it can see the
- * seeded connection, so a failed initialization is retried once with a fresh
- * session.
+ * Every query session attaches all project data sources, so no catalog binding
+ * is required. The worker occasionally starts before the seeded data sources
+ * exist, so a failed initialization is retried once with a fresh session.
  */
-async function ensureQuerySession(server, { project, catalogConnection, token }) {
+async function ensureQuerySession(server, { project, token }) {
    let lastFailure = null;
    for (let attempt = 0; attempt < 2; attempt += 1) {
       const created = await api(server, token, "/session", {
          method: "POST",
          body: JSON.stringify({
             projectId: project.id,
-            sessionName: "Music store analysis",
-            catalogConnectionId: catalogConnection.id
+            sessionName: "Music store analysis"
          })
       });
       const sessionId = created?.id;
@@ -306,8 +303,7 @@ async function ensureQuerySession(server, { project, catalogConnection, token })
          method: "POST",
          body: JSON.stringify({
             projectId: project.id,
-            sessionId,
-            catalogConnectionId: catalogConnection.id
+            sessionId
          })
       });
       if (initialized?.success !== false) {

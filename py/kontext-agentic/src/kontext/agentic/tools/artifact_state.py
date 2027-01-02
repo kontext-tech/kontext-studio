@@ -104,14 +104,18 @@ class ArtifactStateMixin(ToolkitBase):
         """Return the typed shared session store for the current run context."""
         return SharedSessionStore.from_session_state(get_session_state(run_context))
 
-    def build_data_identity_key(self, sql: str) -> str:
-        """Build a stable result identity key from SQL and the toolkit execution scope."""
+    def build_data_identity_key(
+        self,
+        sql: str,
+        *,
+        target_connection_id: str | None = None,
+        engine_type: str | None = None,
+    ) -> str:
+        """Build a stable result identity key from SQL and the execution target."""
         return build_data_identity_key(
             sql,
-            catalog_connection_id=self.catalog_connection_id,
-            default_namespace=self.default_namespace,
-            default_entity_id=self.default_entity_id,
-            engine_type=self.engine_type,
+            target_connection_id=target_connection_id,
+            engine_type=engine_type,
         )
 
     def upsert_artifact_descriptor(

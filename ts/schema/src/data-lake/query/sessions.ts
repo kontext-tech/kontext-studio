@@ -42,15 +42,8 @@ export const QuerySessionModelSchema = z
       id: z.guid().optional(),
       sessionName: z.string(),
       projectId: z.guid(),
-      catalogConnectionId: z.guid().nullable().optional(),
-      defaultNamespace: z.string().nullable().optional(),
-      defaultEntityId: z.guid().nullable().optional(),
       ownerId: z.guid().nullable().optional(),
       status: z.lazy(() => QuerySessionStatusSchema).optional(),
-      engineType: z
-         .lazy(() => QueryEngineTypeSchema)
-         .default("DuckDB")
-         .describe("Execution engine type for this session"),
       jobRunId: z
          .guid()
          .nullable()
@@ -68,13 +61,6 @@ export const QuerySessionModelSchema = z
       lastAccessedAt: z.iso
          .datetime({ offset: true })
          .describe("ISO 8601 datetime string with timezone")
-         .nullable()
-         .optional(),
-      isPersistent: z.boolean().nullable().optional(),
-      databaseSizeBytes: z
-         .number()
-         .int()
-         .describe("format: int64")
          .nullable()
          .optional(),
       catalogRevision: z
@@ -118,17 +104,7 @@ export type PaginatedListOfQuerySessionModel = z.infer<
 export const CreateQuerySessionRequestSchema = z
    .object({
       projectId: z.guid(),
-      catalogConnectionId: z.guid().nullable().optional(),
-      defaultNamespace: z.string().nullable().optional(),
-      defaultEntityId: z.guid().nullable().optional(),
-      sessionName: z.string().min(0).max(255).nullable().optional(),
-      engineType: z
-         .lazy(() => QueryEngineTypeSchema)
-         .optional()
-         .describe(
-            "Execution engine type for this session. If omitted, project default is used."
-         ),
-      isPersistent: z.boolean().optional()
+      sessionName: z.string().min(0).max(255).nullable().optional()
    })
    .describe("Request to create a query session");
 
@@ -158,13 +134,7 @@ export const UpdateQuerySessionRequestSchema = z
    .object({
       sessionName: z.string().min(0).max(255).optional(),
       status: z.lazy(() => QuerySessionStatusSchema).optional(),
-      metadata: z.string().min(0).max(2000).optional(),
-      databaseSizeBytes: z
-         .number()
-         .int()
-         .min(0)
-         .describe("Database size in bytes")
-         .optional()
+      metadata: z.string().min(0).max(2000).optional()
    })
    .describe("Request to update a query session");
 
@@ -212,27 +182,8 @@ export type QuerySessionStatsResponse = z.infer<
 export const SessionInitRequestSchema = z
    .object({
       projectId: z.guid().describe("Project ID"),
-      catalogConnectionId: z
-         .guid()
-         .nullable()
-         .optional()
-         .describe("Optional catalog connection ID"),
-      defaultNamespace: z
-         .string()
-         .nullable()
-         .optional()
-         .describe("Optional default namespace"),
-      defaultEntityId: z
-         .guid()
-         .nullable()
-         .optional()
-         .describe("Optional default entity ID"),
       sessionId: z.guid().describe("Session ID"),
-      userId: z.guid().optional().describe("User ID"),
-      persistent: z
-         .boolean()
-         .default(true)
-         .describe("Whether session is persistent")
+      userId: z.guid().optional().describe("User ID")
    })
    .describe("Request model for session initialization");
 

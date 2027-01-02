@@ -44,7 +44,7 @@ def test_run_local_migrations_adds_lakehouse_scope_columns(tmp_path) -> None:
                 default_dataset_id TEXT,
                 owner_id TEXT,
                 status TEXT,
-                engine_type TEXT,
+                engine_type VARCHAR(50) NOT NULL,
                 job_run_id TEXT,
                 database_size_bytes INTEGER,
                 metadata_json TEXT,
@@ -97,6 +97,18 @@ def test_run_local_migrations_adds_lakehouse_scope_columns(tmp_path) -> None:
         )
         connection.execute("CREATE INDEX ix_chat_sessions_project_id ON chat_sessions (project_id)")
         connection.execute(
+            "CREATE INDEX ix_project_query_sessions_engine_type ON query_sessions (engine_type)"
+        )
+        connection.execute(
+            "CREATE INDEX ix_project_query_sessions_status ON query_sessions (status)"
+        )
+        connection.execute(
+            "INSERT INTO query_sessions (id, session_name, project_id, status, engine_type, "
+            "created_at, last_accessed_at, is_deleted) "
+            "VALUES ('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'Legacy query', 'p1', 'Active', "
+            "'DuckDB', '2024-01-01', '2024-01-01', 0)"
+        )
+        connection.execute(
             "INSERT INTO chat_sessions (id, project_id, session_name, created_at, is_deleted) "
             "VALUES ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'p1', 'Legacy session', '2024-01-01', 0)"
         )
@@ -132,9 +144,10 @@ def test_run_local_migrations_adds_lakehouse_scope_columns(tmp_path) -> None:
         }
 
         assert "region_code" not in project_columns
-        assert "default_catalog_connection_id" in chat_session_columns
-        assert "default_namespace" in chat_session_columns
-        assert "default_entity_id" in chat_session_columns
+        assert "default_catalog_connection_id" not in chat_session_columns
+        assert "default_namespace" not in chat_session_columns
+        assert "default_entity_id" not in chat_session_columns
+        assert "engine_type" not in chat_session_columns
         assert "python_execution_approval_mode" in chat_session_columns
         assert "context_tokens" in chat_session_columns
         assert "last_turn_tokens_inbound" in chat_session_columns
@@ -153,10 +166,33 @@ def test_run_local_migrations_adds_lakehouse_scope_columns(tmp_path) -> None:
             "SELECT project_id, session_name, is_deleted FROM chat_sessions "
             "WHERE id = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'"
         ).fetchone() == ("p1", "Legacy session", 0)
-        assert "catalog_connection_id" in query_session_columns
-        assert "default_namespace" in query_session_columns
-        assert "default_entity_id" in query_session_columns
+        assert "catalog_connection_id" not in query_session_columns
+        assert "default_namespace" not in query_session_columns
+        assert "default_entity_id" not in query_session_columns
+        assert "engine_type" not in query_session_columns
+        assert "database_size_bytes" not in query_session_columns
         assert "catalog_revision" in query_session_columns
+        query_session_indexes = {
+            str(row[0])
+            for row in upgraded_connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='query_sessions'"
+            )
+        }
+        assert "ix_project_query_sessions_engine_type" not in query_session_indexes
+        assert "ix_project_query_sessions_status" in query_session_indexes
+        # The legacy NOT NULL engine_type column no longer blocks session inserts.
+        upgraded_connection.execute(
+            "INSERT INTO query_sessions (id, session_name, project_id, status, created_at, "
+            "last_accessed_at, is_deleted) VALUES ('cccccccccccccccccccccccccccccccc', "
+            "'New query', 'p1', 'Initializing', '2027-01-01', '2027-01-01', 0)"
+        )
+        assert upgraded_connection.execute(
+            "SELECT session_name FROM query_sessions WHERE id = 'cccccccccccccccccccccccccccccccc'"
+        ).fetchone() == ("New query",)
+        # Existing query-session rows survive the rebuild.
+        assert upgraded_connection.execute(
+            "SELECT session_name FROM query_sessions WHERE id = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'"
+        ).fetchone() == ("Legacy query",)
         approval_mode = upgraded_connection.execute(
             'SELECT python_execution_approval_mode FROM "chat_sessions" LIMIT 1'
         ).fetchone()

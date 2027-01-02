@@ -60,10 +60,6 @@ class OmitOnlyUpdateModel(SchemaModel):
         "sessionName",
         "modelSelectionId",
         "querySessionId",
-        "defaultCatalogConnectionId",
-        "defaultNamespace",
-        "defaultEntityId",
-        "engineType",
         "pythonExecutionApprovalMode",
     )
 

@@ -18,9 +18,7 @@ from uuid import UUID
 
 from sqlalchemy import desc, or_, select, update
 
-from kontext.common.catalog.connector_specs import get_catalog_connector_spec
 from kontext.common.utils.datetime_utils import normalize_datetime_utc, utc_now
-from kontext.common.utils.enum_utils import enum_value
 from kontext.common.utils.file_storage import build_session_workspace_prefix
 from kontext.common.utils.json_compat import model_validate_stored
 from kontext.schema import (
@@ -39,9 +37,6 @@ from kontext.schema import (
 
 from .agent_run_state_service import delete_run_state_rows
 from .base_service import ProjectDataService, ensure_uuid
-from .models import (
-    CatalogConnection as CatalogConnectionRecord,
-)
 from .models import (
     ChatSession,
     ChatSessionArtifact,
@@ -89,12 +84,6 @@ def _chat_session_to_response(session: ChatSession) -> ChatSessionModel:
         modified_by_user_id=session.updated_by,
         date_modified=normalize_datetime_utc(session.updated_at),
         query_session_id=str(session.query_session_id) if session.query_session_id else None,
-        default_catalog_connection_id=str(session.default_catalog_connection_id)
-        if session.default_catalog_connection_id
-        else None,
-        default_namespace=session.default_namespace,
-        default_entity_id=str(session.default_entity_id) if session.default_entity_id else None,
-        engine_type=session.engine_type,
         python_execution_approval_mode=PythonExecutionApprovalMode(
             session.python_execution_approval_mode or "always_ask"
         ),
@@ -234,22 +223,11 @@ class ChatSessionDataService(ProjectDataService):
             Created chat session response
         """
         with self._session_scope() as session:
-            engine_type = request.engine_type or self._resolve_engine_type_for_connection(
-                session, request.default_catalog_connection_id
-            )
             new_session = ChatSession(
                 project_id=ensure_uuid(request.project_id),
                 session_name=request.session_name,
                 title_source=ChatSessionTitleSource.SEED.value,
                 model_selection_id=request.model_selection_id,
-                default_catalog_connection_id=ensure_uuid(request.default_catalog_connection_id)
-                if request.default_catalog_connection_id
-                else None,
-                default_namespace=request.default_namespace,
-                default_entity_id=ensure_uuid(request.default_entity_id)
-                if request.default_entity_id
-                else None,
-                engine_type=engine_type,
                 python_execution_approval_mode=(
                     request.python_execution_approval_mode or PythonExecutionApprovalMode.ALWAYSASK
                 ),
@@ -365,43 +343,12 @@ class ChatSessionDataService(ProjectDataService):
                 chat_session.query_session_id = ensure_uuid(request.query_session_id)
             if request.model_selection_id is not None:
                 chat_session.model_selection_id = request.model_selection_id
-            if request.default_catalog_connection_id is not None:
-                chat_session.default_catalog_connection_id = ensure_uuid(
-                    request.default_catalog_connection_id
-                )
-            if request.default_namespace is not None:
-                chat_session.default_namespace = request.default_namespace
-            if request.default_entity_id is not None:
-                chat_session.default_entity_id = ensure_uuid(request.default_entity_id)
-            if request.engine_type is not None:
-                chat_session.engine_type = request.engine_type
-            elif request.default_catalog_connection_id is not None:
-                chat_session.engine_type = self._resolve_engine_type_for_connection(
-                    session, request.default_catalog_connection_id
-                )
             if request.python_execution_approval_mode is not None:
                 chat_session.python_execution_approval_mode = request.python_execution_approval_mode
 
             session.flush()
             session.expunge(chat_session)
             return _chat_session_to_response(chat_session)
-
-    def _resolve_engine_type_for_connection(
-        self, session, connection_id: UUID | str | None
-    ) -> str | None:
-        if not connection_id:
-            return None
-
-        provider_kind = session.execute(
-            select(CatalogConnectionRecord.provider_kind).where(
-                CatalogConnectionRecord.id == ensure_uuid(connection_id),
-                CatalogConnectionRecord.project_id == ensure_uuid(self._project_id),
-                CatalogConnectionRecord.is_deleted.is_(False),
-            )
-        ).scalar_one_or_none()
-        if not provider_kind:
-            return None
-        return enum_value(get_catalog_connector_spec(str(provider_kind)).query_engine_type)
 
     def _delete_session_sync(self, chat_session_id: UUID | str, user_id: str | None) -> None:
         """Soft delete a chat session.

@@ -66,10 +66,7 @@ export interface UseChatReturn {
    createChatSession: (
       sessionName: string,
       modelSelectionId?: string,
-      scope?: {
-         defaultCatalogConnectionId?: string;
-         defaultNamespace?: string;
-         defaultEntityId?: string;
+      options?: {
          pythonExecutionApprovalMode?: PythonExecutionApprovalMode;
       }
    ) => Promise<ChatSessionModel | null>;
@@ -293,10 +290,7 @@ export function useChat(
       async (
          sessionName: string,
          modelSelectionIdParam?: string,
-         scope?: {
-            defaultCatalogConnectionId?: string;
-            defaultNamespace?: string;
-            defaultEntityId?: string;
+         options?: {
             pythonExecutionApprovalMode?: PythonExecutionApprovalMode;
          }
       ) => {
@@ -309,7 +303,7 @@ export function useChat(
          const session = await createChatSessionMethod(
             sessionName,
             modelSelectionIdParam || modelSelectionId,
-            scope
+            options
          );
 
          if (session) {

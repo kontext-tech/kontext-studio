@@ -21,16 +21,6 @@ def normalize_engine_value(engine_type: QueryEngineType | str | None) -> str | N
     return value.lower() if value is not None else None
 
 
-def requires_catalog_connection(
-    engine_type: QueryEngineType | str | None,
-) -> bool:
-    """Return whether the engine requires a catalog-backed live SQL scope."""
-    return normalize_engine_value(engine_type) in {
-        normalize_engine_value(QueryEngineType.SQLSERVER),
-        normalize_engine_value(QueryEngineType.ORACLE),
-    }
-
-
 def parse_query_engine_type(engine_type: QueryEngineType | str | None) -> QueryEngineType | None:
     """Return a validated QueryEngineType for supported values, else ``None``."""
     normalized = normalize_engine_value(engine_type)
@@ -62,13 +52,14 @@ def is_session_compatible(
     session: QuerySessionModel,
     *,
     expected_session_id: UUID | str | None = None,
-    catalog_connection_id: UUID | str | None = None,
-    default_namespace: str | None = None,
-    default_entity_id: UUID | str | None = None,
-    engine_type: QueryEngineType | str | None = None,
     expected_catalog_revision: str | None = None,
 ) -> bool:
-    """Return whether an existing session is safe to reuse."""
+    """Return whether an existing session is safe to reuse.
+
+    Sessions are single-scope ("all federated data sources"); reuse only
+    depends on lifecycle status and the composite catalog revision the session
+    materialized.
+    """
     if session.status not in (
         QuerySessionStatus.ACTIVE,
         QuerySessionStatus.INITIALIZING,
@@ -78,37 +69,14 @@ def is_session_compatible(
     if expected_session_id and str(session.id) != str(expected_session_id):
         return False
 
-    effective_engine = engine_type or session.engine_type
-    if (
-        requires_catalog_connection(effective_engine)
-        and not str(session.catalog_connection_id or "").strip()
-    ):
-        return False
-
-    # A session materializes the catalog at initialization time. If the catalog
-    # has since changed, its DuckDB views/attachments are stale: reject reuse so
-    # a fresh session is built (and the stale file is cleaned up by the caller).
-    if (
+    # A session materializes the catalogs at initialization time. If any
+    # attached catalog changed since then, reject reuse so a fresh session is
+    # built from the current data.
+    return not (
         expected_catalog_revision
         and getattr(session, "catalog_revision", None)
         and session.catalog_revision != expected_catalog_revision
-    ):
-        return False
-
-    if catalog_connection_id and str(session.catalog_connection_id or "") != str(
-        catalog_connection_id
-    ):
-        return False
-
-    if default_namespace and session.default_namespace != default_namespace:
-        return False
-
-    if default_entity_id and str(session.default_entity_id or "") != str(default_entity_id):
-        return False
-
-    expected_engine = normalize_engine_value(engine_type)
-    session_engine = normalize_engine_value(session.engine_type)
-    return not (expected_engine and session_engine != expected_engine)
+    )
 
 
 def sort_sessions_by_preference(

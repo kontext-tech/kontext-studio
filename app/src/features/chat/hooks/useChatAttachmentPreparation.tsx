@@ -405,13 +405,6 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
          }
 
          const finalStatus = await pollChatUploadPreparation(startData.runId);
-         const effectiveConnectionId =
-            finalStatus.internalCatalogConnectionId ||
-            startData.internalCatalogConnectionId;
-
-         if (!effectiveConnectionId) {
-            throw new Error(t("attachments.couldNotStartWithFiles"));
-         }
 
          if (finalStatus.readyFileIds.length === 0) {
             notice = {
@@ -433,12 +426,9 @@ export const useChatAttachmentPreparation = (project: ProjectModel) => {
          const newSession = await deps.createSessionFn(
             sessionName,
             effectiveModelSelectionId,
-            {
-               defaultCatalogConnectionId: effectiveConnectionId,
-               ...(pythonExecutionApprovalMode
-                  ? { pythonExecutionApprovalMode }
-                  : {})
-            }
+            pythonExecutionApprovalMode
+               ? { pythonExecutionApprovalMode }
+               : undefined
          );
          if (!newSession) {
             throw new Error(t("errors.failedCreateSessionPeriod"));

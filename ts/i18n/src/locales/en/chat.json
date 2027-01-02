@@ -215,36 +215,13 @@
       "blockNotFound": "Cannot find the code block for id {{blockId}}",
       "unsupportedTool": "Unsupported external tool: {{toolName}}"
    },
-   "scope": {
-      "dataSourceFallback": "Data Source",
-      "tableCount_one": "{{count}} table",
-      "tableCount_other": "{{count}} tables",
-      "schema": "Schema",
-      "title": "Narrow scope",
-      "description": "Optionally narrow this chat to a schema or table.",
-      "schemaDescription": "Optional. Leave blank to chat across the selected source.",
-      "chooseSchema": "Choose a schema",
-      "selectReadySourceFirst": "Select a ready source first",
-      "tableLabel": "Table",
-      "tableDescription": "Optional. Pin one table after choosing a schema.",
-      "loadingTables": "Loading tables...",
-      "chooseTable": "Choose a table",
-      "selectSchemaFirst": "Select a schema first",
-      "noTablesFound": "No tables found in this schema"
-   },
    "artifactsPanel": {
       "projectContextUnavailable": "Project context is unavailable.",
       "unknownArtifactType": "Unknown artifact type"
    },
    "detail": {
       "sessionTitleFallback": "Chat",
-      "sourceScopeHint": "This chat is scoped to {{scope}}. Start a new chat to choose a different source.",
-      "sourceQueued": "This data source is queued for its initial sync.",
-      "sourceSyncing": "This data source is syncing.",
-      "sourceSyncFailed": "The latest data source sync failed.",
-      "sourceNotReady": "This data source is not ready for chat yet.",
-      "readOnlyNotice": "This chat session belongs to another user and is read-only.",
-      "dataSourceUnavailable": "Data source unavailable"
+      "readOnlyNotice": "This chat session belongs to another user and is read-only."
    },
    "newChat": {
       "title": "New Chat",
@@ -252,15 +229,10 @@
       "headingEmphasis": "your data",
       "headingTrail": "",
       "subtitle": "Every answer keeps its SQL, Python, chart, or notebook — inspect or re-run it.",
-      "dataSourceSyncIssue": "Data source sync issue",
       "unableToStart": "Unable to start chat",
       "noDataTitle": "This project has no data yet",
       "noDataDescription": "Add a file or connect a database, then ask your first question.",
       "addData": "Add data",
-      "loadingDataSources": "Loading data sources...",
-      "dataSourceLabel": "Data source",
-      "chooseDataSource": "Choose a data source",
-      "allTables": "All tables",
       "attachFiles": "Attach files",
       "attachMoreFiles": "Attach more files",
       "attachmentsUnavailable": "File attachments aren't available for this project",
@@ -284,7 +256,6 @@
       "startFailed": "We couldn't start preparing your files.",
       "existsTitle": "These files already exist",
       "existsDescription": "Replace the existing files to use the latest versions in chat, or rename them first.",
-      "couldNotStartWithFiles": "We couldn't start chat with the attached files.",
       "notPreparedTitle": "Your files couldn't be prepared for chat",
       "notPreparedSome": "We couldn't get these files ready: {{files}}.",
       "notPreparedDescription": "We couldn't get the attached files ready for chat.",
@@ -293,13 +264,5 @@
       "warning_other": "Your chat started with {{count}} attached files ready to use. Some files couldn't be prepared: {{files}}.",
       "readyFailedTitle": "We couldn't get your files ready",
       "readyFailedDescription": "We couldn't get your files ready for chat."
-   },
-   "catalogScope": {
-      "selectReadyBeforeLoad": "Select a ready data source before loading tables.",
-      "loadTablesFailed": "Failed to load data source tables.",
-      "loadSourcesFailed": "Failed to load project data sources.",
-      "noReadySources": "No ready data sources are available for chat yet.",
-      "selectReadyBeforeScope": "Select a ready data source before choosing scope.",
-      "sourceNotReady": "This data source is not ready for chat yet."
    }
 }

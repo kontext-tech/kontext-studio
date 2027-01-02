@@ -113,8 +113,6 @@ example with copy-paste values; this page is the reference.
 | `KONTEXT_LOCAL_WORKER_WATCHDOG` | `true` | Restart the worker if it exits unexpectedly. |
 | `KONTEXT_LOCAL_SESSION_REAP_INTERVAL` | `60` | Seconds between checks for orphaned session kernels. |
 | `KONTEXT_LOCAL_RUN_LEASE_REAP_INTERVAL` | `60` | Seconds between lease-reclaim checks. |
-| `KONTEXT_LOCAL_SESSION_FILE_SWEEP_INTERVAL` | `3600` | Seconds between session-file sweeps. |
-| `KONTEXT_LOCAL_SESSION_FILE_SWEEP_GRACE` | `600` | Grace period before a swept session file is removed. |
 | `KONTEXT_LOCAL_RESULT_STORE_RETENTION` | `86400` | Seconds to retain result-store entries. |
 | `KONTEXT_JOB_RUN_LEASE_SECONDS` | `300` | Job-run claim lease duration. |
 | `KONTEXT_JOB_RUN_MAX_LEASE_RECLAIMS` | `5` | Dead-letter a run after this many reclaims. |
