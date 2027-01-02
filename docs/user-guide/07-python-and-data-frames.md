@@ -13,20 +13,20 @@ runtime exists.
 Give a SQL block an alias, then load it from Python:
 
 ```python
-revenue = await kontext.load_data("revenue_by_country")
-revenue["share_pct"] = revenue["revenue"] / revenue["revenue"].sum() * 100
-revenue
+spend = await kontext.load_data("spend_by_state")
+spend["share_pct"] = spend["spend"] / spend["spend"].sum() * 100
+spend
 ```
 
 The alias is notebook-scoped. The result is already materialized, so loading it
 does not re-run the query, and the dataframe is available to later blocks in the
 same notebook.
 
-<!-- docs:capture 07-python-and-data-frames hash=2229c6febd4b -->
-1. The SQL block keeps its result and binds it to the alias **revenue_by_country**.
-   ![The SQL block keeps its result and binds it to the alias revenue_by_country.](assets/07-python-and-data-frames/sql-alias.png)
-2. The Python block loads the result with `await kontext.load_data("revenue_by_country")`, adds a share column, and prints the table. Python runs server-side in the project runtime.
-   ![The Python block loads the result with await kontext.load_data("revenue_by_country"), adds a share column, and prints the table. Python runs server-side in the project runtime.](assets/07-python-and-data-frames/python-code.png)
+<!-- docs:capture 07-python-and-data-frames hash=639ec1c3b96d -->
+1. The SQL block keeps its result and binds it to the alias **spend_by_state**.
+   ![The SQL block keeps its result and binds it to the alias spend_by_state.](assets/07-python-and-data-frames/sql-alias.png)
+2. The Python block loads the result with `await kontext.load_data("spend_by_state")`, adds a share column, and prints the table. Python runs server-side in the project runtime.
+   ![The Python block loads the result with await kontext.load_data("spend_by_state"), adds a share column, and prints the table. Python runs server-side in the project runtime.](assets/07-python-and-data-frames/python-code.png)
 <!-- /docs:capture -->
 
 ## Run a block
@@ -58,7 +58,7 @@ the notebook and survive a reload.
 To keep a dataframe beyond the notebook, persist it as a data table:
 
 ```python
-saved = await kontext.save_table(revenue, "revenue_by_country")
+saved = await kontext.save_table(spend, "spend_by_state")
 saved["dataTableId"]
 ```
 

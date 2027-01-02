@@ -30,14 +30,14 @@ DuckDB source named **Synthetic Banking Test Dataset**. It points at the bundled
 
 **Data Sources** lists every connection with its provider, readiness, and
 connection details. Each card also shows the **SQL alias** — the name agents and
-SQL queries use for its tables, for example `chinook.main.Invoice`. External
+SQL queries use for its tables, for example `banking.main.transaction`. External
 sources can be validated, synced, edited, or removed. Syncing reads the source's
 schema so the query editor and agents know which tables and columns exist.
 
 Every chat and notebook can query the lakehouse and every enabled source using
 catalog-qualified names: `lakehouse.<namespace>.<table>` for the lakehouse,
 `<alias>.<schema>.<table>` for an external source (for example
-`chinook.main.Invoice`), and `workspace.main.<name>` for chat working tables.
+`banking.main.transaction`), and `workspace.main.<name>` for chat working tables.
 
 ## Add an external source
 

@@ -22,7 +22,7 @@ export default {
    fps: 12,
    trimToReady: true,
    ready: async (page) => {
-      await page.getByText("Revenue by country").first().waitFor({
+      await page.getByText("New South Wales").first().waitFor({
          timeout: 60_000
       });
    },
@@ -49,7 +49,7 @@ export default {
          pause: 1800,
          before: async (page, { click, pause }) => {
             await click(page.getByTitle("Show artifacts"));
-            const notebook = page.getByTitle("Revenue by country notebook");
+            const notebook = page.getByTitle("Spend by state notebook");
             await notebook.waitFor({ state: "visible" });
             await click(notebook);
             await pause(1600);

@@ -282,10 +282,10 @@ export async function prepareConfiguredState(server, stories) {
       token,
       apiKey: "docs-fixture-key"
    });
-   // Only the music-store conversation is replayed. The `au-map` transcript is
+   // Only the card-spend conversation is replayed. The `au-map` transcript is
    // committed too, but its notebook belongs to the site hero rather than to a
-   // guide page, and seeding it would put an Australian dataset in the middle
-   // of screenshots that are otherwise all about the Chinook project.
+   // guide page, and seeding it would put a second banking conversation in the
+   // middle of screenshots that are otherwise all about card spend.
    seedChatTranscript(server, {
       projectId: project.id,
       modelSelectionId: modelConnection.id,

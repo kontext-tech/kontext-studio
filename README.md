@@ -20,7 +20,7 @@ inspect and re-run.
   </a>
 </p>
 
-<p align="center"><sub>Ask a question. Keep the proof: the SQL, chart, Python code, or reproducible notebook behind the answer.</sub></p>
+<p align="center"><sub>Ask a question. Keep the proof: the SQL, chart, Python code, or reproducible notebook behind the answer. The demo runs on the bundled Synthetic Banking Test Dataset.</sub></p>
 
 ## Core features
 

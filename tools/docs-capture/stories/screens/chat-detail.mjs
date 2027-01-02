@@ -34,7 +34,7 @@ export default {
          caption:
             "A session keeps the question, the answer, and the steps in between. Tool calls appear as summary rows; expand a delegation to see the specialist's trace.",
          before: async (page) => {
-            await page.getByText("Revenue by country").first().waitFor({
+            await page.getByText("New South Wales").first().waitFor({
                timeout: 60_000
             });
             const hide = page.getByTitle("Hide artifacts");

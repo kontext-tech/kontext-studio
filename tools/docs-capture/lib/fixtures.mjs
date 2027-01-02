@@ -1,19 +1,16 @@
 /**
  * Seed and assert the fixture workspace.
  *
- * Runs after `POST /host/setup` and before any `configured` story. The primary
- * dataset is Chinook: a real SQLite database plus CSV exports of its tables. A
- * generated synthetic banking test dataset DuckDB is also registered as a
- * second catalog data source.
+ * Runs after `POST /host/setup` and before any `configured` story. The
+ * dataset is the generated synthetic banking test dataset DuckDB, registered
+ * as the project's catalog connection; CSV exports are read from the same
+ * database so files and catalog views agree.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
 import {
-   absSa3Table,
-   bankingCatalogEntities,
-   bankingCatalogFixture,
    catalogEntities,
    catalogFixture,
    FIXTURE_EPOCH,
@@ -23,7 +20,7 @@ import {
    seedFiles
 } from "../fixtures.mjs";
 import { CAPTURE_CLOCK } from "./browser.mjs";
-import { repoRoot, toolsDir } from "./paths.mjs";
+import { repoRoot } from "./paths.mjs";
 
 function qs(params) {
    const search = new URLSearchParams(params);
@@ -61,80 +58,21 @@ function fixturePaths(server) {
    return {
       root,
       exports: path.join(root, "exports"),
-      database: path.join(root, catalogFixture.databaseFile),
-      bankingDatabase: path.join(root, bankingCatalogFixture.databaseFile)
+      database: path.join(root, catalogFixture.databaseFile)
    };
 }
 
 /**
- * Build the Chinook database and its CSV exports inside the capture HOME.
- * One Python process keeps this fast and avoids shell quoting for the SQL.
+ * Generate the banking DuckDB inside the capture HOME and export the CSV files
+ * from it. One Python process keeps it fast and avoids shell quoting for SQL.
  */
 function prepareFixtureData(server) {
    const paths = fixturePaths(server);
    fs.mkdirSync(paths.exports, { recursive: true });
    fs.rmSync(paths.database, { force: true });
-   fs.rmSync(paths.bankingDatabase, { force: true });
    for (const file of fs.readdirSync(paths.exports)) {
       fs.rmSync(path.join(paths.exports, file), { force: true });
    }
-
-   const absTable = {
-      name: absSa3Table.name,
-      columns: absSa3Table.columns.map(([column, type]) => [column, type]),
-      path: path.join(toolsDir, "fixtures", absSa3Table.file)
-   };
-
-   const script = [
-      "import csv, json, os, sqlite3",
-      "connection = sqlite3.connect(os.environ['DOCS_DB'])",
-      "with open(os.environ['DOCS_SQL'], encoding='utf-8') as handle:",
-      "    connection.executescript(handle.read())",
-      "table = json.loads(os.environ['DOCS_TABLE'])",
-      "columns = [column for column, _type in table['columns']]",
-      "connection.execute(f\"DROP TABLE IF EXISTS {table['name']}\")",
-      "connection.execute(",
-      "    f\"CREATE TABLE {table['name']} (\" +",
-      "    ', '.join(f'{column} {kind}' for column, kind in table['columns']) + ')'",
-      ")",
-      "with open(table['path'], newline='', encoding='utf-8') as handle:",
-      "    rows = [",
-      "        [row[column] for column in columns]",
-      "        for row in csv.DictReader(handle)",
-      "    ]",
-      "placeholders = ', '.join('?' for _ in columns)",
-      "connection.executemany(",
-      "    f\"INSERT INTO {table['name']} ({', '.join(columns)}) VALUES ({placeholders})\",",
-      "    rows,",
-      ")",
-      "connection.commit()",
-      "for spec in json.loads(os.environ['DOCS_EXPORTS']):",
-      "    cursor = connection.execute(spec['sql'])",
-      "    target = os.path.join(os.environ['DOCS_EXPORT_DIR'], spec['name'])",
-      "    with open(target, 'w', newline='', encoding='utf-8') as handle:",
-      "        writer = csv.writer(handle)",
-      "        writer.writerow([column[0] for column in cursor.description])",
-      "        writer.writerows(cursor.fetchall())",
-      "connection.close()"
-   ].join("\n");
-
-   execFileSync("uv", ["run", "--package", "kontext-studio", "python", "-"], {
-      cwd: repoRoot,
-      input: script,
-      env: {
-         ...process.env,
-         DOCS_SQL: path.join(toolsDir, "fixtures", catalogFixture.sqlFile),
-         DOCS_DB: paths.database,
-         DOCS_TABLE: JSON.stringify(absTable),
-         DOCS_EXPORT_DIR: paths.exports,
-         DOCS_EXPORTS: JSON.stringify(
-            seedFiles
-               .filter((file) => file.sql)
-               .map((file) => ({ name: file.name, sql: file.sql }))
-         )
-      },
-      stdio: ["pipe", "ignore", "inherit"]
-   });
 
    execFileSync(
       "uv",
@@ -149,7 +87,7 @@ function prepareFixtureData(server) {
          "--seed",
          "20261130",
          "--out",
-         paths.bankingDatabase
+         paths.database
       ],
       {
          cwd: repoRoot,
@@ -160,6 +98,35 @@ function prepareFixtureData(server) {
          stdio: "inherit"
       }
    );
+
+   const script = [
+      "import csv, json, os, duckdb",
+      "connection = duckdb.connect(os.environ['DOCS_DB'], read_only=True)",
+      "for spec in json.loads(os.environ['DOCS_EXPORTS']):",
+      "    cursor = connection.execute(spec['sql'])",
+      "    target = os.path.join(os.environ['DOCS_EXPORT_DIR'], spec['name'])",
+      "    with open(target, 'w', newline='', encoding='utf-8') as handle:",
+      "        writer = csv.writer(handle)",
+      "        writer.writerow([column[0] for column in cursor.description])",
+      "        writer.writerows(cursor.fetchall())",
+      "connection.close()"
+   ].join("\n");
+
+   execFileSync("uv", ["run", "python", "-"], {
+      cwd: repoRoot,
+      input: script,
+      env: {
+         ...process.env,
+         DOCS_DB: paths.database,
+         DOCS_EXPORT_DIR: paths.exports,
+         DOCS_EXPORTS: JSON.stringify(
+            seedFiles
+               .filter((file) => file.sql)
+               .map((file) => ({ name: file.name, sql: file.sql }))
+         )
+      },
+      stdio: ["pipe", "ignore", "inherit"]
+   });
 
    return paths;
 }
@@ -365,7 +332,7 @@ async function assertFixtures(server, token, projectId, omit) {
 
    const entities = await api(server, token, `/catalog/entities?${query}`);
    const entityNames = new Set(entities.map((entity) => entity.entityName));
-   const missingEntities = [...catalogEntities, ...bankingCatalogEntities].filter(
+   const missingEntities = catalogEntities.filter(
       (name) => !entityNames.has(name)
    );
    if (missingEntities.length > 0) {
@@ -399,13 +366,6 @@ export async function seedFixtures({ server, token, omit = [] }) {
       catalogFixture,
       paths.database
    );
-   const bankingConnection = await ensureCatalog(
-      server,
-      token,
-      project.id,
-      bankingCatalogFixture,
-      paths.bankingDatabase
-   );
    // Runs are queued by uploads and by the catalog sync, so stabilize after both.
    stabilizeTimestamps(server);
    await ensureConcepts(server, token, project.id);
@@ -416,5 +376,5 @@ export async function seedFixtures({ server, token, omit = [] }) {
          `${state.entities.length} catalog entities in project "${project.projectCode}".`
    );
 
-   return { project, connection, bankingConnection, ...state };
+   return { project, connection, ...state };
 }

@@ -4,7 +4,7 @@ import { blockIds } from "../../fixtures/notebooks.mjs";
  * Screen: SQL results feeding Python blocks.
  *
  * `sql-and-python.kontext` holds a SQL block with the alias
- * `revenue_by_country` and a Python block that loads it with
+ * `spend_by_state` and a Python block that loads it with
  * `await kontext.load_data(...)`. Outputs are saved with the document, so the
  * screenshots show the state after reopening the notebook.
  */
@@ -13,10 +13,10 @@ export default {
       "zh-CN": {
          steps: {
             "sql-alias": {
-               caption: "SQL 块会保留其结果，并将其绑定到别名 **revenue_by_country**。"
+               caption: "SQL 块会保留其结果，并将其绑定到别名 **spend_by_state**。"
             },
             "python-code": {
-               caption: "Python 块使用 `await kontext.load_data(\"revenue_by_country\")` 加载结果，新增占比列并打印表格。Python 会在项目运行时的服务器端执行。"
+               caption: "Python 块使用 `await kontext.load_data(\"spend_by_state\")` 加载结果，新增占比列并打印表格。Python 会在项目运行时的服务器端执行。"
             },
          }
       }
@@ -31,7 +31,7 @@ export default {
       {
          id: "sql-alias",
          caption:
-            "The SQL block keeps its result and binds it to the alias **revenue_by_country**.",
+            "The SQL block keeps its result and binds it to the alias **spend_by_state**.",
          before: async (page) => {
             await page.getByText("sql-and-python.kontext").first().click();
             await page.waitForURL((url) => url.pathname.includes("/notebook/"));
@@ -44,7 +44,7 @@ export default {
       {
          id: "python-code",
          caption:
-            'The Python block loads the result with `await kontext.load_data("revenue_by_country")`, adds a share column, and prints the table. Python runs server-side in the project runtime.',
+            'The Python block loads the result with `await kontext.load_data("spend_by_state")`, adds a share column, and prints the table. Python runs server-side in the project runtime.',
          target: (page) => page.locator(`[data-id="${blockIds.python.code}"]`)
       },
    ]

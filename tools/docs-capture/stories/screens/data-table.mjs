@@ -1,7 +1,7 @@
 /**
  * Screen: a saved data table.
  *
- * `monthly-revenue.dt` is uploaded by the fixture with embedded columns and rows,
+ * `monthly-spend.dt` is uploaded by the fixture with embedded columns and rows,
  * so the page renders without running a query.
  */
 export default {
@@ -27,9 +27,9 @@ export default {
             "A saved **.dt** data table opens in a read-only grid with its column names and row count.",
          before: async (page) => {
             const search = page.getByPlaceholder("Search files");
-            await search.fill("monthly-revenue.dt");
+            await search.fill("monthly-spend.dt");
             await search.press("Enter");
-            await page.getByText("monthly-revenue.dt", { exact: true }).first().click();
+            await page.getByText("monthly-spend.dt", { exact: true }).first().click();
             await page.waitForURL((url) => url.pathname.includes("/file/"));
          }
       }

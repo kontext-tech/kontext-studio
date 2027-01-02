@@ -29,7 +29,7 @@ export default {
    width: 1200,
    trimToReady: true,
    ready: async (page) => {
-      await page.getByText("Revenue by country").first().waitFor({
+      await page.getByText("New South Wales").first().waitFor({
          timeout: 60_000
       });
    },
@@ -38,7 +38,7 @@ export default {
          id: "answer",
          pause: 1600,
          before: async (page, { click }) => {
-            await page.getByText("Revenue by country").first().waitFor({
+            await page.getByText("New South Wales").first().waitFor({
                timeout: 60_000
             });
             // The artifact panel auto-opens once the artifacts load. Wait for

@@ -33,12 +33,12 @@ const DEFAULT_BASE_URL = "https://ollama.com";
  * `docs:record --only <name>` and then replayed from its transcript.
  */
 const SCENARIOS = {
-   "music-store": {
+   "card-spend": {
       sessionId: CHAT_SESSION_ID,
       sessionName: CHAT_SESSION_NAME,
       question: CHAT_QUESTION,
       artifacts: CHAT_ARTIFACTS,
-      transcript: "music-store.json"
+      transcript: "card-spend.json"
    },
    "au-map": {
       sessionId: MAP_CHAT_SESSION_ID,
@@ -54,7 +54,7 @@ const SCENARIOS = {
    }
 };
 
-export function chatScenario(name = "music-store") {
+export function chatScenario(name = "card-spend") {
    const scenario = SCENARIOS[name];
    if (!scenario) {
       throw new Error(

@@ -58,6 +58,10 @@ Territories (STE), and Local Government Areas (LGA), from the ABS ASGS Edition
 3. STE, SA3 and LGA boundaries are built into the app and work offline. SA4
    boundaries stream on demand from our map-data release.
 
+For example, the gallery's map colors each state and territory by how many
+customers have their primary address there, counting from the synthetic
+banking dataset's `customer`, `party_address`, and `address` tables.
+
 ## Export a chart
 
 Select the download icon in the chart's top-right corner to open the export
@@ -72,11 +76,11 @@ The data options are disabled when the chart has no rows to export.
 
 ## Chart gallery
 
-The gallery below shows the main chart types using the Chinook store data. Each
+The gallery below shows the main chart types using the synthetic banking dataset. Each
 block keeps its own data table, so the charts are readable without running the
 notebook.
 
-<!-- docs:capture 06-chart-results hash=aef037606f5a -->
+<!-- docs:capture 06-chart-results hash=948657d01aea -->
 1. Open the chart gallery notebook from the project files.
    ![Open the chart gallery notebook from the project files.](assets/06-chart-results/open-gallery.png)
 2. A **line** chart shows a measure over time; use it for trends.
@@ -101,4 +105,6 @@ notebook.
    ![A histogram shows the distribution of one numeric field.](assets/06-chart-results/histogram-chart.png)
 12. A **radar** chart compares profiles across several dimensions.
    ![A radar chart compares profiles across several dimensions.](assets/06-chart-results/radar-chart.png)
+13. A **map** chart colors geographic regions from a joined column; here, customers by state.
+   ![A map chart colors geographic regions from a joined column; here, customers by state.](assets/06-chart-results/map-chart.png)
 <!-- /docs:capture -->

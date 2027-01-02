@@ -45,7 +45,7 @@ connection, and they are the fastest way to make a notebook readable.
 
 A **SQL** block keeps the query text, the result table, and an optional alias.
 The alias makes the result available to Python blocks without running the query
-again. Queries use catalog-qualified table names such as `chinook.main.Invoice`
+again. Queries use catalog-qualified table names such as `banking.main.transaction`
 (see [Connect a data source](03-connect-a-data-source.md)). A **Python** block runs in the project runtime and stores its outputs. A
 **chart** block holds its configuration and the data it visualizes.
 

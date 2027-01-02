@@ -1,13 +1,15 @@
 /**
  * Screen: project data sources.
  *
- * The fixtures seed and sync Chinook SQLite and the synthetic banking test dataset DuckDB.
- * The story scopes actions to the Chinook card so it stays independent of the
- * catalog connection order. The dialog is opened and captured but never
- * submitted, so the screenshot cannot create a duplicate.
+ * The fixtures seed and sync the synthetic banking test dataset DuckDB. The
+ * story scopes actions to its card. The dialog is opened and captured but
+ * never submitted, so the screenshot cannot create a duplicate.
  */
-const chinookCard = (page) =>
-   page.locator(".ant-card").filter({ hasText: "Chinook music store" }).first();
+const bankingCard = (page) =>
+   page
+      .locator(".ant-card")
+      .filter({ hasText: "Synthetic Banking Test Dataset" })
+      .first();
 export default {
    translations: {
       "zh-CN": {
@@ -40,7 +42,8 @@ export default {
          id: "connection-list",
          caption:
             "Each connected source shows its provider, readiness, SQL alias, and connection details. **Sync Now** refreshes its schema.",
-         target: (page) => page.getByText("Chinook music store", { exact: true })
+         target: (page) =>
+            page.getByText("Synthetic Banking Test Dataset", { exact: true })
       },
       {
          id: "open-wizard",
@@ -63,7 +66,7 @@ export default {
             "**Edit** reopens the connection form with its saved values. Leave a stored secret blank to keep it.",
          before: async (page) => {
             await page.getByRole("button", { name: "Cancel" }).click();
-            await chinookCard(page).getByRole("button", { name: "Edit" }).click();
+            await bankingCard(page).getByRole("button", { name: "Edit" }).click();
             await page
                .getByRole("dialog")
                .getByText("Edit Data Source")
@@ -78,9 +81,9 @@ export default {
          caption:
             "**Delete** removes the saved connection and its synced metadata after a confirmation, without touching the database itself.",
          before: async (page) => {
-            await chinookCard(page).getByRole("button", { name: "Delete" }).click();
+            await bankingCard(page).getByRole("button", { name: "Delete" }).click();
             await page
-               .getByText("Delete Chinook music store?", { exact: true })
+               .getByText("Delete Synthetic Banking Test Dataset?", { exact: true })
                .last()
                .waitFor();
          },

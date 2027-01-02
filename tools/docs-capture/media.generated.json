@@ -1,5 +1,5 @@
 {
-   "generatedAt": "2027-01-02T09:05:16.608Z",
+   "generatedAt": "2027-01-02T09:41:49.901Z",
    "items": [
       {
          "id": "media:chart-types",
@@ -14,8 +14,8 @@
          "width": 1200,
          "height": 750,
          "fps": 15,
-         "durationSeconds": 11.2,
-         "gifBytes": 1224963,
+         "durationSeconds": 11.27,
+         "gifBytes": 1328173,
          "mp4Bytes": 0,
          "encoder": "ffmpeg"
       },
@@ -32,8 +32,8 @@
          "width": 1200,
          "height": 750,
          "fps": 15,
-         "durationSeconds": 9.8,
-         "gifBytes": 1125273,
+         "durationSeconds": 9.73,
+         "gifBytes": 929043,
          "mp4Bytes": 0,
          "encoder": "ffmpeg"
       },
@@ -50,8 +50,8 @@
          "width": 960,
          "height": 720,
          "fps": 12,
-         "durationSeconds": 13.33,
-         "gifBytes": 1252377,
+         "durationSeconds": 13.42,
+         "gifBytes": 1372913,
          "mp4Bytes": 0,
          "encoder": "ffmpeg"
       },
@@ -69,7 +69,7 @@
          "height": 750,
          "fps": 15,
          "durationSeconds": 6.87,
-         "gifBytes": 882471,
+         "gifBytes": 1034433,
          "mp4Bytes": 0,
          "encoder": "ffmpeg"
       },
@@ -86,8 +86,8 @@
          "width": 1200,
          "height": 750,
          "fps": 15,
-         "durationSeconds": 8.07,
-         "gifBytes": 1093535,
+         "durationSeconds": 7.53,
+         "gifBytes": 1064474,
          "mp4Bytes": 0,
          "encoder": "ffmpeg"
       }

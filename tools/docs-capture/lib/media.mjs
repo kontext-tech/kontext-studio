@@ -121,6 +121,63 @@ export function encodeMp4(webm, output, { fps, width, trimStart = 0, trimEnd = n
 }
 
 /**
+ * Encode a clip assembled from selected ranges of a longer recording.
+ *
+ * A live agent take spends most of its time thinking, so compressing the whole
+ * span into a short clip turns the action (the palette change, for one) into a
+ * blur of repeated frames. Cutting key moments and joining them at real speed
+ * keeps every visible frame meaningful.
+ */
+export function encodeMp4Segments(webm, output, { fps, width, segments }) {
+   if (segments.length === 0) {
+      throw new Error("Cannot encode a clip with no segments.");
+   }
+   const ranges = segments.map((segment) => {
+      const start = Math.max(0, segment.start);
+      const end = Math.max(start + 0.2, segment.end);
+      return { start, end };
+   });
+   const splitLabels = ranges.map((_, index) => `[b${index}]`).join("");
+   const outputLabels = ranges.map((_, index) => `[v${index}]`).join("");
+   const filters = [
+      `[0:v]setpts=PTS-STARTPTS,split=${ranges.length}${splitLabels}`
+   ];
+   ranges.forEach((range, index) => {
+      filters.push(
+         `[b${index}]trim=start=${range.start}:end=${range.end},` +
+            `setpts=PTS-STARTPTS,scale=${width}:-2:flags=lanczos[v${index}]`
+      );
+   });
+   filters.push(
+      `${outputLabels}concat=n=${ranges.length}:v=1:a=0,fps=${fps}[out]`
+   );
+   execFileSync(
+      "ffmpeg",
+      [
+         "-y",
+         "-i",
+         webm,
+         "-filter_complex",
+         filters.join(";"),
+         "-map",
+         "[out]",
+         "-c:v",
+         "libx264",
+         "-pix_fmt",
+         "yuv420p",
+         "-crf",
+         "23",
+         "-movflags",
+         "+faststart",
+         "-an",
+         output
+      ],
+      { stdio: ["ignore", "ignore", "pipe"] }
+   );
+   return ranges.reduce((total, range) => total + range.end - range.start, 0);
+}
+
+/**
  * Encode the GIF from the CFR MP4, not the raw WebM.
  *
  * ffmpeg's palette pass is the portable fallback and needs no extra tool;
@@ -291,7 +348,7 @@ async function ensureQuerySession(server, { project, token }) {
          method: "POST",
          body: JSON.stringify({
             projectId: project.id,
-            sessionName: "Music store analysis"
+            sessionName: "Banking analysis"
          })
       });
       const sessionId = created?.id;

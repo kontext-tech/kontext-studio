@@ -11,19 +11,19 @@ Python 块在项目运行时中运行，而不是在浏览器中运行。其输�
 为 SQL 块设置别名，然后从 Python 中加载：
 
 ```python
-revenue = await kontext.load_data("revenue_by_country")
-revenue["share_pct"] = revenue["revenue"] / revenue["revenue"].sum() * 100
-revenue
+spend = await kontext.load_data("spend_by_state")
+spend["share_pct"] = spend["spend"] / spend["spend"].sum() * 100
+spend
 ```
 
 别名的作用范围限于当前笔记本。结果已经物化，因此加载它不会重新运行查询，
 并且后续同一笔记本中的块都可以使用该数据帧。
 
-<!-- docs:capture 07-python-and-data-frames hash=bc0dd11bc887 -->
-1. SQL 块会保留其结果，并将其绑定到别名 **revenue_by_country**。
-   ![SQL 块会保留其结果，并将其绑定到别名 revenue_by_country。](assets/07-python-and-data-frames/sql-alias.png)
-2. Python 块使用 `await kontext.load_data("revenue_by_country")` 加载结果，新增占比列并打印表格。Python 会在项目运行时的服务器端执行。
-   ![Python 块使用 await kontext.load_data("revenue_by_country") 加载结果，新增占比列并打印表格。Python 会在项目运行时的服务器端执行。](assets/07-python-and-data-frames/python-code.png)
+<!-- docs:capture 07-python-and-data-frames hash=00a0963b0ac1 -->
+1. SQL 块会保留其结果，并将其绑定到别名 **spend_by_state**。
+   ![SQL 块会保留其结果，并将其绑定到别名 spend_by_state。](assets/07-python-and-data-frames/sql-alias.png)
+2. Python 块使用 `await kontext.load_data("spend_by_state")` 加载结果，新增占比列并打印表格。Python 会在项目运行时的服务器端执行。
+   ![Python 块使用 await kontext.load_data("spend_by_state") 加载结果，新增占比列并打印表格。Python 会在项目运行时的服务器端执行。](assets/07-python-and-data-frames/python-code.png)
 <!-- /docs:capture -->
 
 ## 运行块
@@ -53,7 +53,7 @@ Python 块可以返回纯文本、JSON 载荷（例如数据帧预览）、图�
 如果要在笔记本之外保留数据帧，可将其持久化为数据表：
 
 ```python
-saved = await kontext.save_table(revenue, "revenue_by_country")
+saved = await kontext.save_table(spend, "spend_by_state")
 saved["dataTableId"]
 ```
 

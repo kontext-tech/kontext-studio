@@ -71,7 +71,7 @@ export function readPage(slug, locale = DEFAULT_GUIDE_LOCALE) {
  * Turn a caption into image alt text.
  *
  * Strip the markdown markers but keep the words inside inline code: captions
- * name identifiers such as `revenue_by_country` and `kontext.load_data`, and
+ * name identifiers such as `spend_by_state` and `kontext.load_data`, and
  * dropping the underscores makes the alt text describe a different symbol.
  */
 export function captionText(caption) {

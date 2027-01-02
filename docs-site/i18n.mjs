@@ -68,7 +68,7 @@ const HOME_STRINGS = {
          "Run a query, refine it in Python, and chart the result with every step saved.",
       videoAlt: "A chat answer beside the notebook and map chart it produced",
       demoCaption:
-         "Run a query, refine it in Python, and chart the result as a color-coded map of Australian regions.",
+         "Run a query, refine it in Python, and chart the result as a color-coded map of customers by Australian state, using the bundled synthetic banking dataset.",
       previewBanner:
          "Preview: Kontext Studio launches soon. Install commands will work once the package is published."
    },
@@ -101,7 +101,7 @@ const HOME_STRINGS = {
          "运行查询并在 Python 中进一步处理，每个步骤和图表都会保存下来。",
       videoAlt: "对话回答及其生成的笔记本和地图图表",
       demoCaption:
-         "运行查询，在 Python 中进一步处理，并将结果绘制为澳大利亚各区域的彩色地图。",
+         "使用内置的合成银行测试数据集，运行查询，在 Python 中进一步处理，并将结果绘制为澳大利亚各州客户数量的彩色地图。",
       previewBanner:
          "预览：Kontext Studio 即将发布。软件包发布后即可使用安装命令。"
    }
