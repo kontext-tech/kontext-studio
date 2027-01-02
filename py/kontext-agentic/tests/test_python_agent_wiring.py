@@ -278,7 +278,7 @@ async def test_python_spec_can_disable_sql_tools(
     assert "Notebook Agent owns notebook blocks and their execution" in instructions
     assert "do not create, edit, delete, or run notebook blocks" in instructions
     assert "Do not use session-only helpers in notebook-bound code" in instructions
-    assert "Use `search_catalog`, `discover`, and `inspect_entities_columns`" in instructions
+    assert "Use `search_catalog`, `discover`, and `inspect_entity_columns`" in instructions
     assert "Notebook-bound code must run from a fresh kernel" in instructions
     assert 'await execute_sql("SELECT ...")' in instructions
     assert 'load inputs with `await kontext.load_data("<data_id_or_block_alias>")`' in instructions
@@ -384,7 +384,7 @@ async def test_notebook_spec_can_disable_charts(sample_project, mock_service_pro
     ):
         assert chart_tool not in disabled_names
     # Only the chart tools are gated: block content and CRUD stay exposed.
-    for block_tool in ("add_paragraph", "add_data_table", "delete_blocks", "get_notebook"):
+    for block_tool in ("add_paragraph", "add_data_table", "delete_block", "get_notebook"):
         assert block_tool in disabled_names
 
     disabled_instructions = _instructions(disabled)

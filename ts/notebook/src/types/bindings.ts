@@ -1,4 +1,4 @@
-import type { CodeExecutionOutput, DataTable } from "@kontext-tech/schema";
+import type { DataTable } from "@kontext-tech/schema";
 
 interface BindingError {
    messages: string[];
@@ -8,15 +8,6 @@ interface BindingResult<T> {
    succeed: boolean;
    data?: T;
    error?: BindingError;
-}
-
-export interface CodeExecutionResult {
-   status: "success" | "error";
-   outputs: CodeExecutionOutput[];
-   error?: string;
-   executionRunId?: string;
-   executionMode?: "draft" | "persisted";
-   executionTimeMs?: number;
 }
 
 export interface CellExecutionContext {
@@ -34,12 +25,7 @@ export interface CellExecutionResult {
 }
 
 export interface CodeExecutionEngine {
-   execute(
-      code: string,
-      context?: CellExecutionContext,
-      language?: string
-   ): Promise<CodeExecutionResult>;
-   executeCell?(
+   executeCell(
       language: string,
       code: string,
       context?: CellExecutionContext

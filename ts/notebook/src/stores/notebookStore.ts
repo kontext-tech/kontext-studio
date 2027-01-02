@@ -1,11 +1,11 @@
 import { logger } from "@kontext-tech/common";
-import type { ArtifactAction } from "@kontext-tech/schema";
 import type {
+   ArtifactAction,
    CodeBlock,
    NotebookBlock,
    NotebookDocument,
    SqlBlock
-} from "@notebook/types/notebook";
+} from "@kontext-tech/schema";
 import {
    normalizeCodeBlockData,
    normalizeNotebookDocument

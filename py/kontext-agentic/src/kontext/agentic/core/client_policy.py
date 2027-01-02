@@ -34,16 +34,15 @@ __all__ = [
     "should_include_tool_call_details_for_client",
 ]
 
-ToolCallClientPolicy = Literal["auto", "off", "safe", "full"]
+ToolCallClientPolicy = Literal["off", "safe", "full"]
 
 
-def get_tool_call_client_policy(*, environment: str | None = None) -> ToolCallClientPolicy:
+def get_tool_call_client_policy() -> ToolCallClientPolicy:
     """Resolve the client-facing tool-call policy.
 
-    Priority:
-    1) Explicit function argument via ``environment``
-    2) Explicit env override via PROJECT_AGENT_TOOL_CALL_CLIENT_POLICY
-    3) Auto mode: local/dev -> full, otherwise -> safe
+    ``PROJECT_AGENT_TOOL_CALL_CLIENT_POLICY`` may be set to ``off``, ``safe``,
+    or ``full``. Unset, empty, or ``auto`` falls back to local/dev -> full and
+    otherwise safe.
 
     Modes:
     - full: emit all tool calls with args/results (debug)
@@ -51,40 +50,29 @@ def get_tool_call_client_policy(*, environment: str | None = None) -> ToolCallCl
     - off: emit no tool calls to clients
     """
 
-    if environment is not None:
-        return "full" if is_local_dev_environment(environment) else "safe"
-
     explicit = os.getenv(ModelEnvVars.PROJECT_AGENT_TOOL_CALL_CLIENT_POLICY)
     if explicit:
         value = explicit.strip().lower()
-        if value == "auto":
-            return "auto"
-        if value == "off":
-            return "off"
-        if value == "safe":
-            return "safe"
-        if value == "full":
-            return "full"
+        if value in ("off", "safe", "full"):
+            return value
 
-    return "full" if is_local_dev_environment(environment) else "safe"
+    return "full" if is_local_dev_environment() else "safe"
 
 
-def should_include_tool_call_details_for_client(*, environment: str | None = None) -> bool:
-    return get_tool_call_client_policy(environment=environment) == "full"
+def should_include_tool_call_details_for_client() -> bool:
+    return get_tool_call_client_policy() == "full"
 
 
-def should_emit_reasoning_to_client(*, environment: str | None = None) -> bool:
+def should_emit_reasoning_to_client() -> bool:
     """Policy for reasoning/thinking visibility to clients.
 
     - full: emit reasoning events.
     - any other: suppress reasoning from client.
     """
-    return get_tool_call_client_policy(environment=environment) == "full"
+    return get_tool_call_client_policy() == "full"
 
 
-def should_emit_tool_call_to_client(
-    tool_name: str | None, *, environment: str | None = None
-) -> bool:
+def should_emit_tool_call_to_client(tool_name: str | None) -> bool:
     """Policy for tool-call visibility to clients.
 
     - full: emit all tool calls.
@@ -92,7 +80,7 @@ def should_emit_tool_call_to_client(
     - off: emit no tool calls.
     """
 
-    policy = get_tool_call_client_policy(environment=environment)
+    policy = get_tool_call_client_policy()
     if policy == "off":
         return False
     if policy == "full":
@@ -105,9 +93,7 @@ def should_emit_tool_call_to_client(
     return bool(meta and meta.emit_tool_call)
 
 
-def sanitize_chat_messages_for_client(
-    messages: Iterable[ChatMessage], *, environment: str | None = None
-) -> list[ChatMessage]:
+def sanitize_chat_messages_for_client(messages: Iterable[ChatMessage]) -> list[ChatMessage]:
     """Sanitize chat history messages for client consumption.
 
     Ensures consistent behavior with streaming event policy:
@@ -117,7 +103,7 @@ def sanitize_chat_messages_for_client(
       - Strip tool-call args/results (but keep status/error) for emitted tool calls.
       - Preserve non-tool segments (text/artifact/error/object).
     """
-    policy = get_tool_call_client_policy(environment=environment)
+    policy = get_tool_call_client_policy()
     if policy == "full":
         return list(messages)
 
@@ -141,9 +127,7 @@ def sanitize_chat_messages_for_client(
             if policy == "off":
                 continue
 
-            if not inst.tool_name or not should_emit_tool_call_to_client(
-                inst.tool_name, environment=environment
-            ):
+            if not inst.tool_name or not should_emit_tool_call_to_client(inst.tool_name):
                 continue
 
             # Resolve tool meta to check if result should be preserved even in safe mode

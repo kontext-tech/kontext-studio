@@ -6,12 +6,13 @@ import contextlib
 import json
 import logging
 from collections.abc import Iterator, Sequence
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.exc import OperationalError
 
-from kontext.common.exceptions import TransientServiceError
+from kontext.common.exceptions import NotFoundError, TransientServiceError
 from kontext.common.protocols import (
     ExecutionRunProvenance,
     IChatSessionProtocol,
@@ -206,9 +207,14 @@ class LocalChatSessionService(IChatSessionProtocol):
     """Local adapter for chat session persistence."""
 
     def __init__(self, project_id: str) -> None:
-        from kontext.data import ChatSessionDataService
+        from kontext.data import (
+            ChatSessionDataService,
+            ChatSessionTokenUsageDataService,
+        )
 
-        self._service = ChatSessionDataService(project_id=project_id)
+        self._project_id = str(project_id)
+        self._service = ChatSessionDataService(project_id=self._project_id)
+        self._token_usage_service = ChatSessionTokenUsageDataService(self._project_id)
 
     async def create_session(self, request, user_id: str | None):
         return await self._service.create_session_async(request, user_id)
@@ -216,11 +222,41 @@ class LocalChatSessionService(IChatSessionProtocol):
     async def get_session(self, session_id: str):
         return await self._service.get_session_by_id_async(session_id)
 
+    async def list_sessions(
+        self,
+        filter_string: str | None,
+        page_index: int,
+        page_size: int,
+        user_id: str | None,
+    ):
+        return await self._service.get_filtered_sessions_async(
+            filter_string,
+            page_index,
+            page_size,
+            user_id,
+        )
+
     async def update_session(self, session_id: str, request, user_id: str | None):
-        return await self._service.update_session_async(session_id, request, user_id)
+        from kontext.data import ChatSessionNotFoundError
+
+        try:
+            return await self._service.update_session_async(session_id, request, user_id)
+        except ChatSessionNotFoundError as exc:
+            raise NotFoundError(str(exc)) from exc
 
     async def delete_session(self, session_id: str, user_id: str | None) -> None:
-        await self._service.delete_session_async(session_id, user_id)
+        from kontext.data import ChatSessionNotFoundError
+
+        try:
+            await self._service.delete_session_async(session_id, user_id)
+        except ChatSessionNotFoundError as exc:
+            raise NotFoundError(str(exc)) from exc
+
+    async def get_attachment_context(self, session_id: str):
+        return await self._service.get_attachment_context_async(session_id)
+
+    async def upsert_attachment_context(self, session_id: str, context):
+        return await self._service.upsert_attachment_context_async(session_id, context)
 
     async def list_artifacts(self, session_id: str):
         return await self._service.get_session_artifacts_async(session_id)
@@ -271,4 +307,28 @@ class LocalChatSessionService(IChatSessionProtocol):
             last_turn_tokens_inbound=last_turn_tokens_inbound,
             last_turn_tokens_outbound=last_turn_tokens_outbound,
             last_turn_cache_read_tokens=last_turn_cache_read_tokens,
+        )
+
+    async def record_token_usage_delta(
+        self,
+        session_id: str,
+        *,
+        previous_inbound: int,
+        previous_outbound: int,
+        current_inbound: int,
+        current_outbound: int,
+        model_selection_id: str | None = None,
+        job_run_id: str | None = None,
+        consumed_at: datetime | None = None,
+    ) -> None:
+        await self._token_usage_service.record_token_usage_delta_async(
+            chat_session_id=session_id,
+            project_id=self._project_id,
+            previous_inbound=previous_inbound,
+            previous_outbound=previous_outbound,
+            current_inbound=current_inbound,
+            current_outbound=current_outbound,
+            model_selection_id=model_selection_id,
+            job_run_id=job_run_id,
+            consumed_at=consumed_at,
         )

@@ -70,6 +70,7 @@ from ..services.chats import (
     stream_chat_session_service,
     update_chat_session_service,
 )
+from ..services.runtime import build_project_runtime_provider
 
 logger = logging.getLogger(__name__)
 
@@ -345,7 +346,7 @@ async def get_chat_session_messages(
         # runnable agent (no model client, tool bindings, or credentials).
         messages = await load_session_messages(
             ChatRequest(project_id=str(project_id), session_id=str(chat_session_id), message=""),
-            auth_context.project,
+            build_project_runtime_provider(project_id=str(project_id)),
         )
 
         # Apply the same tool-call visibility/detail policy used by streaming events.

@@ -156,14 +156,24 @@ def tool_call_completed_event(
     )
 
 
+def _usage_event_data(
+    usage: RunTokenUsage | None, attribution: RunAttribution | None
+) -> RunUsageEventData:
+    fields = attribution_fields(attribution)
+    return RunUsageEventData(
+        usage=usage,
+        agent_id=fields.get("agent_id"),
+        agent_name=fields.get("agent_name"),
+        parent_run_id=fields.get("parent_run_id"),
+    )
+
+
 def run_usage_event(
     usage: RunTokenUsage, *, attribution: RunAttribution | None = None
 ) -> SimpleRunEvent:
     return SimpleRunEvent(
         event_type=RunEvent.RUNUSAGE,
-        event_data=EventData(
-            root=RunUsageEventData(usage=usage, **attribution_fields(attribution))
-        ),
+        event_data=EventData(root=_usage_event_data(usage, attribution)),
     )
 
 
@@ -179,12 +189,7 @@ def run_completed_event(
         content=content,
         reasoning=reasoning if should_emit_reasoning_to_client() else None,
         done=True,
-        event_data=EventData(
-            root=RunUsageEventData(
-                usage=usage,
-                **attribution_fields(attribution),
-            )
-        ),
+        event_data=EventData(root=_usage_event_data(usage, attribution)),
     )
 
 

@@ -1,10 +1,6 @@
 /// <reference types="jest" />
 
-import {
-   appendHistory,
-   getHistoryMessage,
-   navigateHistory
-} from "../messageHistory";
+import { appendHistory, navigateHistory } from "../messageHistory";
 
 describe("appendHistory", () => {
    it("appends a message and resets the index to -1", () => {
@@ -71,19 +67,5 @@ describe("navigateHistory", () => {
 
    it("returns null when navigating down from live position", () => {
       expect(navigateHistory(history, -1, "down").message).toBeNull();
-   });
-});
-
-describe("getHistoryMessage", () => {
-   it("returns empty string for live position", () => {
-      expect(getHistoryMessage(["a", "b"], -1)).toBe("");
-   });
-
-   it("returns empty string for out-of-range index", () => {
-      expect(getHistoryMessage(["a"], 5)).toBe("");
-   });
-
-   it("returns the message at the given index", () => {
-      expect(getHistoryMessage(["a", "b", "c"], 1)).toBe("b");
    });
 });

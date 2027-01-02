@@ -2,7 +2,10 @@ from typing import Any
 
 import pytest
 
-from kontext.agentic.core.client_policy import sanitize_chat_messages_for_client
+from kontext.agentic.core.client_policy import (
+    get_tool_call_client_policy,
+    sanitize_chat_messages_for_client,
+)
 from kontext.agentic.core.tools import (
     ToolAction,
     reset_default_tool_registry_for_tests,
@@ -46,6 +49,20 @@ def _make_tool_segment(tool_name: str, *, include_details: bool = True) -> ChatM
     return ChatMessageSegment(seg)
 
 
+@pytest.fixture(autouse=True)
+def _production_environment(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.delenv("PROJECT_AGENT_TOOL_CALL_CLIENT_POLICY", raising=False)
+
+
+def test_explicit_auto_resolves_like_unset(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setenv("PROJECT_AGENT_TOOL_CALL_CLIENT_POLICY", "auto")
+    assert get_tool_call_client_policy() == "full"
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    assert get_tool_call_client_policy() == "safe"
+
+
 def test_non_local_drops_non_visible_tool_calls_and_strips_details_for_visible():
     _register_default_tool(
         name="visible_tool",
@@ -72,7 +89,7 @@ def test_non_local_drops_non_visible_tool_calls_and_strips_details_for_visible()
         ],
     )
 
-    sanitized = sanitize_chat_messages_for_client([msg], environment="production")
+    sanitized = sanitize_chat_messages_for_client([msg])
     assert len(sanitized) == 1
     assert len(sanitized[0].segments) == 1
 
@@ -101,7 +118,7 @@ def test_non_local_matches_tool_meta_by_display_name():
         segments=[_make_tool_segment("Create Data Table")],
     )
 
-    sanitized = sanitize_chat_messages_for_client([msg], environment="production")
+    sanitized = sanitize_chat_messages_for_client([msg])
     assert len(sanitized) == 1
     assert len(sanitized[0].segments) == 1
     tool_seg = sanitized[0].segments[0].root
@@ -111,7 +128,8 @@ def test_non_local_matches_tool_meta_by_display_name():
     assert tool_seg.result is None
 
 
-def test_local_dev_keeps_tool_call_details():
+def test_local_dev_keeps_tool_call_details(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("ENVIRONMENT", "local")
     _register_default_tool(
         name="any_tool",
         result_class=NotebookMutationResult,
@@ -127,7 +145,7 @@ def test_local_dev_keeps_tool_call_details():
         segments=[_make_tool_segment("any_tool")],
     )
 
-    sanitized = sanitize_chat_messages_for_client([msg], environment="local")
+    sanitized = sanitize_chat_messages_for_client([msg])
     assert len(sanitized[0].segments) == 1
     tool_seg = sanitized[0].segments[0].root
     assert isinstance(tool_seg, ChatToolCallSegment)
@@ -148,14 +166,16 @@ def test_non_local_drops_reasoning_segments():
         ],
     )
 
-    sanitized = sanitize_chat_messages_for_client([msg], environment="production")
+    sanitized = sanitize_chat_messages_for_client([msg])
     assert len(sanitized[0].segments) == 1
     assert isinstance(sanitized[0].segments[0].root, ChatTextSegment)
     assert sanitized[0].segments[0].root.content == "hello world"
 
 
-def test_local_dev_keeps_reasoning_segments():
+def test_local_dev_keeps_reasoning_segments(monkeypatch: pytest.MonkeyPatch):
     from kontext.schema import ChatReasoningSegment
+
+    monkeypatch.setenv("ENVIRONMENT", "local")
 
     msg = ChatMessage(
         id="m1",
@@ -166,7 +186,7 @@ def test_local_dev_keeps_reasoning_segments():
         ],
     )
 
-    sanitized = sanitize_chat_messages_for_client([msg], environment="local")
+    sanitized = sanitize_chat_messages_for_client([msg])
     assert len(sanitized[0].segments) == 1
     assert isinstance(sanitized[0].segments[0].root, ChatReasoningSegment)
     assert sanitized[0].segments[0].root.content == "internal thought"

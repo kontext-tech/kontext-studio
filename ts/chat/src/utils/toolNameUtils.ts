@@ -9,19 +9,15 @@ const TOOL_NAME_OVERRIDE_KEYS: Record<string, string> = {
    [AgentToolNames.executePythonCode]: "toolNames.executePythonCode",
    [AgentToolNames.executePythonScript]: "toolNames.executePythonScript",
    [AgentToolNames.delegateTaskToMember]: "toolNames.runSubAgent",
-   [AgentToolNames.delegateTaskToMembers]: "toolNames.runSubAgents",
    // Delegation display titles some payloads emit instead of the ids.
-   run_sub_agent: "toolNames.runSubAgent",
-   run_sub_agents: "toolNames.runSubAgents"
+   run_sub_agent: "toolNames.runSubAgent"
 };
 
 // Kept separate from the translated display labels so delegation detection
 // still works when the UI language is not English.
 const SUB_AGENT_TOOL_NAMES = new Set([
    AgentToolNames.delegateTaskToMember,
-   AgentToolNames.delegateTaskToMembers,
-   "run_sub_agent",
-   "run_sub_agents"
+   "run_sub_agent"
 ]);
 
 const normalizeToolName = (value: string): string =>

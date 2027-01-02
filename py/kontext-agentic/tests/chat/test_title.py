@@ -61,6 +61,22 @@ class _FakeChatSessionService:
     async def list_artifacts(self, session_id: str) -> list:
         return []
 
+    async def list_sessions(
+        self,
+        filter_string: str | None,
+        page_index: int,
+        page_size: int,
+        user_id: str | None,
+    ):
+        raise NotImplementedError
+
+    async def upsert_attachment_context(self, session_id: str, context):
+        raise NotImplementedError
+
+    async def get_attachment_context(self, session_id: str):
+        _ = session_id
+        return None
+
     async def create_session(self, request, user_id: str | None):
         raise NotImplementedError
 
@@ -92,6 +108,10 @@ class _FakeChatSessionService:
             updates["title_source"] = request.title_source
         self.session = self.session.model_copy(update=updates)
         return self.session
+
+    async def record_token_usage_delta(self, *args, **kwargs):
+        _ = args, kwargs
+        return None
 
     async def update_token_usage(  # type: ignore[override]
         self,
@@ -380,6 +400,29 @@ async def test_stream_generates_title_and_folds_title_usage_into_session_totals(
         RunEvent.RUNCOMPLETED,
         RunEvent.SESSIONTITLECHANGED,
     ]
+    assert events[1].event_data is not None
+    completed_root = events[1].event_data.root
+    assert isinstance(completed_root, RunUsageEventData)
+    assert completed_root.session_usage is not None
+    assert completed_root.session_usage.tokens_inbound == 100
+    assert completed_root.session_usage.tokens_outbound == 20
+    assert completed_root.session_usage.cache_read_tokens == 10
+    assert completed_root.session_usage.last_turn_tokens_inbound == 100
+    assert completed_root.session_usage.last_turn_tokens_outbound == 20
+    assert completed_root.session_usage.last_turn_cache_read_tokens == 10
+    assert completed_root.session_usage.context_tokens is None
+
+    assert events[2].event_data is not None
+    title_root = events[2].event_data.root
+    assert isinstance(title_root, SessionTitleChangedEventData)
+    assert title_root.session_usage is not None
+    assert title_root.session_usage.tokens_inbound == 125
+    assert title_root.session_usage.tokens_outbound == 25
+    assert title_root.session_usage.cache_read_tokens == 10
+    assert title_root.session_usage.last_turn_tokens_inbound == 100
+    assert title_root.session_usage.last_turn_tokens_outbound == 20
+    assert title_root.session_usage.context_tokens is None
+
     assert model_client.requests[0].messages[0].parts
     first_part = model_client.requests[0].messages[0].parts[0]
     assert isinstance(first_part, TextPart)
@@ -393,6 +436,125 @@ async def test_stream_generates_title_and_folds_title_usage_into_session_totals(
     assert service.session.last_turn_tokens_inbound == 100
     assert service.session.last_turn_tokens_outbound == 20
     assert service.session.context_tokens is None
+
+
+def _usage_event(
+    event_type: RunEvent,
+    usage: RunTokenUsage,
+    *,
+    agent_id: str | None = None,
+    agent_name: str | None = None,
+    parent_run_id: str | None = None,
+) -> SimpleRunEvent:
+    return SimpleRunEvent(
+        event_type=event_type,
+        event_data=EventData(
+            root=RunUsageEventData(
+                usage=usage,
+                agent_id=agent_id,
+                agent_name=agent_name,
+                parent_run_id=parent_run_id,
+            )
+        ),
+    )
+
+
+@pytest.mark.asyncio
+async def test_stream_emits_authoritative_session_usage_snapshots():
+    session = _chat_session(title_source=ChatSessionTitleSource.USER).model_copy(
+        update={
+            "tokens_inbound": 100,
+            "tokens_outbound": 40,
+            "cache_read_tokens": 20,
+            "last_turn_cache_read_tokens": 10,
+        }
+    )
+    service = _FakeChatSessionService(session)
+    model_client = _FakeModelClient([])
+    member_attribution = {
+        "agent_id": "member-sql",
+        "agent_name": "SQL Agent",
+        "parent_run_id": "coordinator-run-1",
+    }
+    agent = _FakeAgent(
+        [
+            _usage_event(
+                RunEvent.RUNUSAGE,
+                RunTokenUsage(input_tokens=10, output_tokens=3, cache_read_tokens=4),
+            ),
+            _usage_event(
+                RunEvent.RUNUSAGE,
+                RunTokenUsage(input_tokens=10, output_tokens=2, cache_read_tokens=5),
+                **member_attribution,
+            ),
+            _usage_event(
+                RunEvent.RUNUSAGE,
+                RunTokenUsage(input_tokens=8, output_tokens=3, cache_read_tokens=2),
+                **member_attribution,
+            ),
+            _usage_event(
+                RunEvent.RUNUSAGE,
+                RunTokenUsage(input_tokens=20, output_tokens=5, cache_read_tokens=6),
+            ),
+            _usage_event(
+                RunEvent.RUNCOMPLETED,
+                RunTokenUsage(input_tokens=18, output_tokens=5, total_tokens=23),
+                **member_attribution,
+            ),
+            _usage_event(
+                RunEvent.RUNCOMPLETED,
+                RunTokenUsage(
+                    input_tokens=30,
+                    output_tokens=8,
+                    total_tokens=38,
+                    context_tokens=4200,
+                ),
+            ),
+        ],
+        model_client,
+    )
+
+    events = [
+        SimpleRunEvent.from_json(line)
+        async for line in stream_agent_response(
+            agent,  # type: ignore[arg-type]
+            "hello",
+            session_id=SESSION_ID,
+            project_id=PROJECT_ID,
+            chat_session_service=service,
+        )
+    ]
+
+    snapshots = []
+    for event in events:
+        if event.event_type not in (RunEvent.RUNUSAGE, RunEvent.RUNCOMPLETED):
+            continue
+        assert event.event_data is not None
+        root = event.event_data.root
+        assert isinstance(root, RunUsageEventData)
+        assert root.session_usage is not None
+        snapshots.append(root.session_usage)
+    assert [(s.tokens_inbound, s.tokens_outbound, s.cache_read_tokens) for s in snapshots] == [
+        (110, 43, 24),
+        (120, 45, 29),
+        (128, 48, 31),
+        (148, 53, 37),
+        (148, 53, 37),
+        (148, 53, 37),
+    ]
+    final = snapshots[-1]
+    assert final.last_turn_tokens_inbound == 30
+    assert final.last_turn_tokens_outbound == 8
+    assert final.last_turn_cache_read_tokens == 10
+    assert final.context_tokens == 4200
+    # The persisted session matches the final streamed snapshot.
+    assert service.session.tokens_inbound == 148
+    assert service.session.tokens_outbound == 53
+    assert service.session.cache_read_tokens == 37
+    assert service.session.last_turn_tokens_inbound == 30
+    assert service.session.last_turn_tokens_outbound == 8
+    assert service.session.last_turn_cache_read_tokens == 10
+    assert service.session.context_tokens == 4200
 
 
 @pytest.mark.asyncio

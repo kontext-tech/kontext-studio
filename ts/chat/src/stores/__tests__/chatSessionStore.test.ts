@@ -4,10 +4,24 @@ jest.mock("../../ChatService", () => ({
    ChatService: class ChatService {}
 }));
 
+import type { ChatSessionUsage } from "@kontext-tech/schema";
 import type { ChatSessionService } from "../../types/chatSessionService";
 import { createChatSessionStore } from "../chatSessionStore";
 
 const chatSessionStore = createChatSessionStore();
+
+const usageSnapshot = (
+   overrides: Partial<ChatSessionUsage>
+): ChatSessionUsage => ({
+   tokensInbound: 0,
+   tokensOutbound: 0,
+   cacheReadTokens: 0,
+   lastTurnTokensInbound: null,
+   lastTurnTokensOutbound: null,
+   lastTurnCacheReadTokens: null,
+   contextTokens: null,
+   ...overrides
+});
 
 describe("chatSessionStore run event flow", () => {
    beforeEach(() => {
@@ -155,7 +169,7 @@ describe("chatSessionStore run event flow", () => {
       ).toHaveLength(1);
    });
 
-   it("accumulates streamed usage into the session totals", async () => {
+   it("applies authoritative backend session usage snapshots", async () => {
       chatSessionStore.getState().setChatSession({
          id: "session-1",
          projectId: "project-1",
@@ -177,7 +191,14 @@ describe("chatSessionStore run event flow", () => {
                      inputTokens: 250,
                      outputTokens: 60,
                      totalTokens: 310
-                  }
+                  },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 350,
+                     tokensOutbound: 100,
+                     lastTurnTokensInbound: 250,
+                     lastTurnTokensOutbound: 60,
+                     contextTokens: 310
+                  })
                }
             });
             await options.onEvent?.({
@@ -188,7 +209,14 @@ describe("chatSessionStore run event flow", () => {
                      outputTokens: 60,
                      totalTokens: 310,
                      contextTokens: 4200
-                  }
+                  },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 350,
+                     tokensOutbound: 100,
+                     lastTurnTokensInbound: 250,
+                     lastTurnTokensOutbound: 60,
+                     contextTokens: 4200
+                  })
                }
             });
             options.onComplete?.();
@@ -281,6 +309,10 @@ describe("chatSessionStore run event flow", () => {
                      outputTokens: 70,
                      totalTokens: 750
                   },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 780,
+                     tokensOutbound: 110
+                  }),
                   agentId: "member-sql",
                   agentName: "SQL Agent",
                   parentRunId: "coordinator-run-1"
@@ -296,7 +328,11 @@ describe("chatSessionStore run event flow", () => {
                      inputTokens: 680,
                      outputTokens: 70,
                      totalTokens: 750
-                  }
+                  },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 780,
+                     tokensOutbound: 110
+                  })
                }
             });
             await options.onEvent?.({
@@ -316,7 +352,14 @@ describe("chatSessionStore run event flow", () => {
                      inputTokens: 250,
                      outputTokens: 60,
                      totalTokens: 310
-                  }
+                  },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 1030,
+                     tokensOutbound: 170,
+                     lastTurnTokensInbound: 250,
+                     lastTurnTokensOutbound: 60,
+                     contextTokens: 310
+                  })
                }
             });
             await options.onEvent?.({
@@ -327,7 +370,15 @@ describe("chatSessionStore run event flow", () => {
                      outputTokens: 60,
                      totalTokens: 310,
                      contextTokens: 4200
-                  }
+                  },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 1030,
+                     tokensOutbound: 170,
+                     lastTurnTokensInbound: 250,
+                     lastTurnTokensOutbound: 60,
+                     lastTurnCacheReadTokens: 0,
+                     contextTokens: 4200
+                  })
                }
             });
             options.onComplete?.();
@@ -414,7 +465,16 @@ describe("chatSessionStore run event flow", () => {
                      outputTokens: 3,
                      totalTokens: 13,
                      cacheReadTokens: 4
-                  }
+                  },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 110,
+                     tokensOutbound: 43,
+                     cacheReadTokens: 24,
+                     lastTurnTokensInbound: 10,
+                     lastTurnTokensOutbound: 3,
+                     lastTurnCacheReadTokens: 4,
+                     contextTokens: 13
+                  })
                }
             });
             // Delegated member's calls
@@ -427,6 +487,15 @@ describe("chatSessionStore run event flow", () => {
                      totalTokens: 12,
                      cacheReadTokens: 5
                   },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 120,
+                     tokensOutbound: 45,
+                     cacheReadTokens: 29,
+                     lastTurnTokensInbound: 10,
+                     lastTurnTokensOutbound: 3,
+                     lastTurnCacheReadTokens: 4,
+                     contextTokens: 13
+                  }),
                   agentId: "member-sql",
                   agentName: "SQL Agent",
                   parentRunId: "coordinator-run-1"
@@ -441,6 +510,15 @@ describe("chatSessionStore run event flow", () => {
                      totalTokens: 11,
                      cacheReadTokens: 2
                   },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 128,
+                     tokensOutbound: 48,
+                     cacheReadTokens: 31,
+                     lastTurnTokensInbound: 10,
+                     lastTurnTokensOutbound: 3,
+                     lastTurnCacheReadTokens: 4,
+                     contextTokens: 13
+                  }),
                   agentId: "member-sql",
                   agentName: "SQL Agent",
                   parentRunId: "coordinator-run-1"
@@ -455,7 +533,16 @@ describe("chatSessionStore run event flow", () => {
                      outputTokens: 5,
                      totalTokens: 25,
                      cacheReadTokens: 6
-                  }
+                  },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 148,
+                     tokensOutbound: 53,
+                     cacheReadTokens: 37,
+                     lastTurnTokensInbound: 30,
+                     lastTurnTokensOutbound: 8,
+                     lastTurnCacheReadTokens: 10,
+                     contextTokens: 25
+                  })
                }
             });
             await options.onEvent?.({
@@ -468,7 +555,16 @@ describe("chatSessionStore run event flow", () => {
                      inputTokens: 18,
                      outputTokens: 5,
                      totalTokens: 23
-                  }
+                  },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 148,
+                     tokensOutbound: 53,
+                     cacheReadTokens: 37,
+                     lastTurnTokensInbound: 30,
+                     lastTurnTokensOutbound: 8,
+                     lastTurnCacheReadTokens: 10,
+                     contextTokens: 25
+                  })
                }
             });
             await options.onEvent?.({
@@ -479,7 +575,16 @@ describe("chatSessionStore run event flow", () => {
                      outputTokens: 8,
                      totalTokens: 38,
                      contextTokens: 4200
-                  }
+                  },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 148,
+                     tokensOutbound: 53,
+                     cacheReadTokens: 37,
+                     lastTurnTokensInbound: 30,
+                     lastTurnTokensOutbound: 8,
+                     lastTurnCacheReadTokens: 10,
+                     contextTokens: 4200
+                  })
                }
             });
             options.onComplete?.();
@@ -523,7 +628,7 @@ describe("chatSessionStore run event flow", () => {
       expect(session?.contextTokens).toBe(4200);
    });
 
-   it("applies session_title_changed and adds title usage to session totals only", async () => {
+   it("applies session_title_changed with backend usage snapshot", async () => {
       const seededSession = {
          id: "session-1",
          projectId: "project-1",
@@ -553,7 +658,14 @@ describe("chatSessionStore run event flow", () => {
                      inputTokens: 25,
                      outputTokens: 5,
                      totalTokens: 30
-                  }
+                  },
+                  sessionUsage: usageSnapshot({
+                     tokensInbound: 125,
+                     tokensOutbound: 45,
+                     lastTurnTokensInbound: 100,
+                     lastTurnTokensOutbound: 40,
+                     contextTokens: 500
+                  })
                }
             });
             options.onComplete?.();

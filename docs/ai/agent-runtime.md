@@ -109,7 +109,8 @@ Run events use lower_snake_case values from the `RunEvent` enum in
 | `content_delta` | text in `content`, reasoning in `reasoning` |
 | `tool_call_started` / `tool_call_completed` | `ToolCallStartedEventData` / `ToolCallCompletedEventData` |
 | `run_paused` | `RunPausedEventData` (run id + pending external tool calls) |
-| `run_usage` / `run_completed` | shared `RunUsageEventData` (per-call deltas vs run totals + context tokens, with member attribution) |
+| `run_usage` / `run_completed` | shared `RunUsageEventData` (per-call deltas vs run totals + context tokens, member attribution, and the authoritative `sessionUsage` snapshot) |
+| `session_title_changed` | `SessionTitleChangedEventData` (generated title, title-call usage, and the authoritative `sessionUsage` snapshot) |
 | `run_error` | failure details |
 | `artifact_changed` | `ArtifactChangedEventData` (derived by the chat workflow from tool results) |
 

@@ -1,7 +1,8 @@
 import Header from "@editorjs/header";
 import { BlockIcons } from "@kontext-tech/common";
 import { translate } from "@kontext-tech/i18n";
-import type { BlockPreviewProps, HeaderBlock } from "@notebook/types/notebook";
+import type { HeaderBlock } from "@kontext-tech/schema";
+import type { BlockPreviewProps } from "@notebook/types/notebook";
 import * as React from "react";
 export class CustomHeader extends Header {
    static get toolbox() {

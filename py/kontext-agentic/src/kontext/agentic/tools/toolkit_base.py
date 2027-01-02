@@ -196,6 +196,11 @@ class ToolkitBase(Toolkit):
 
         chat_session_service = self.runtime_provider.get_chat_session_service()
         if chat_session_service is None:
+            self.logger.warning(
+                "Chat session service is not available in this runtime; "
+                "skipping scope hydration for session %s",
+                self.chat_session_id,
+            )
             return None
 
         try:

@@ -7,24 +7,6 @@ import type { BlockDataSchema, NotebookDocument } from "@kontext-tech/schema";
 // Type alias for block data union
 export type BlockData = z.infer<typeof BlockDataSchema>;
 
-// Re-export block types for backward compatibility
-export type {
-   ChartBlock,
-   CodeBlock,
-   DelimiterBlock,
-   HeaderBlock,
-   ImageBlock,
-   InlineData,
-   ListBlock,
-   NotebookBlock,
-   NotebookDocument,
-   NotebookMetadata,
-   ParagraphBlock,
-   QuoteBlock,
-   SqlBlock,
-   TableBlock
-} from "@kontext-tech/schema";
-
 export interface NotebookEditorProps {
    instanceId?: string; // Optional instance ID for multi-instance stores
    onSave?: (document: NotebookDocument) => Promise<void> | void;

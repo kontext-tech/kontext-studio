@@ -19,7 +19,6 @@ from kontext.agentic.core import (
 )
 from kontext.agentic.tools.sql_tool import (
     DEFAULT_SAMPLE_ROWS,
-    MAX_BATCH_STATEMENTS,
     SAMPLE_CELL_CHARS,
     SqlTools,
 )
@@ -375,14 +374,11 @@ class TestSqlToolsBasic:
         assert "search_schema" not in tool_names
         assert tool_names == [
             "execute_sql",
-            "execute_sql_batch",
             "validate_sql",
-            "validate_sql_batch",
             "show_data_table",
             "publish_data_table",
             "query_result_slice",
             "sample_records",
-            "sample_records_batch",
         ]
 
     @pytest.mark.unit
@@ -678,99 +674,18 @@ class TestSqlToolsBasic:
 
 @pytest.mark.unit
 @pytest.mark.asyncio
-async def test_execute_sql_batch_aggregates_results(mock_service_provider, sample_project):
-    sql_tool = SqlTools(
-        project=sample_project,
-        runtime_provider=mock_service_provider,
-        session_id="550e8400-e29b-41d4-a716-446655440000",
-    )
-
-    payload = json.loads(
-        await sql_tool.execute_sql_batch(statements=["SELECT 1", "SELECT 2"], title="Explore")
-    )
-
-    assert payload["success"] is True
-    assert payload["type"] == "sql_execution_batch"
-    assert payload["resultsCount"] == 2
-    assert payload["failedCount"] == 0
-    assert all(result["success"] for result in payload["results"])
-
-
-@pytest.mark.unit
-@pytest.mark.asyncio
-async def test_execute_sql_batch_stores_working_tables_without_publishing(
-    mock_service_provider, sample_project
-):
-    file_service = mock_service_provider.get_file_service.return_value
-    file_service.materialize_inline_data = AsyncMock(
-        side_effect=[
-            "2eb96811-39fe-47a4-7e25-08de0be1d151",
-            "3eb96811-39fe-47a4-7e25-08de0be1d152",
-        ]
-    )
-    chat_session_service = MagicMock()
-    chat_session_service.upsert_artifact = AsyncMock()
-    mock_service_provider.get_chat_session_service.return_value = chat_session_service
-    sql_tool = SqlTools(
-        project=sample_project,
-        runtime_provider=mock_service_provider,
-        session_id="550e8400-e29b-41d4-a716-446655440000",
-        chat_session_id="550e8400-e29b-41d4-a716-446655440001",
-    )
-    run_context: RuntimeToolContext = TestRuntimeContext(session_state={})
-
-    payload = json.loads(
-        await sql_tool.execute_sql_batch(
-            statements=["SELECT 1", "SELECT 2"],
-            title="Explore",
-            run_context=run_context,
-        )
-    )
-
-    assert payload["success"] is True
-    result_ids = [result["dataRef"]["dataId"] for result in payload["results"]]
-    assert len(set(result_ids)) == 2
-    assert all(result.get("actions") in (None, []) for result in payload["results"])
-    assert file_service.materialize_inline_data.await_count == 2
-    chat_session_service.upsert_artifact.assert_not_awaited()
-    assert run_context.session_state is not None
-    store = SharedSessionStore(run_context.session_state)
-    assert len(store.list_artifact_descriptors()) == 2
-
-
-@pytest.mark.unit
-@pytest.mark.asyncio
-async def test_validate_sql_batch_validates_each_statement(mock_service_provider, sample_project):
+async def test_validate_sql_reports_valid_statement(mock_service_provider, sample_project):
     mock_engine = AsyncMock()
     mock_engine.validate_sql.return_value = (True, None)
     mock_service_provider.get_query_execution_engine.return_value = mock_engine
 
     sql_tool = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
 
-    payload = json.loads(await sql_tool.validate_sql_batch(statements=["SELECT 1", "SELECT 2"]))
+    payload = json.loads(await sql_tool.validate_sql(sql="SELECT 1"))
 
     assert payload["success"] is True
-    assert payload["type"] == "sql_validation_batch"
-    assert payload["resultsCount"] == 2
-    assert mock_engine.validate_sql.await_count == 2
-
-
-@pytest.mark.unit
-@pytest.mark.asyncio
-async def test_batch_sql_tools_reject_empty_and_oversized_input(
-    mock_service_provider, sample_project
-):
-    sql_tool = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
-
-    empty = json.loads(await sql_tool.execute_sql_batch(statements=[]))
-    assert empty["success"] is False
-    assert empty["resultsCount"] == 0
-
-    oversized = json.loads(
-        await sql_tool.execute_sql_batch(statements=["SELECT 1"] * (MAX_BATCH_STATEMENTS + 1))
-    )
-    assert oversized["success"] is False
-    assert "Too many" in oversized["message"]
+    assert payload["type"] == "sql_validation"
+    mock_engine.validate_sql.assert_awaited_once_with("SELECT 1")
 
 
 class TestSampleRecordsTools:
@@ -965,68 +880,3 @@ class TestSampleRecordsTools:
         result = await sql_tool.sample_records(sql="SELECT * FROM missing")
 
         assert result == "-- error: relation does not exist"
-
-    @pytest.mark.unit
-    @pytest.mark.asyncio
-    async def test_sample_records_batch_tags_blocks_and_continues_on_error(
-        self, mock_service_provider, mock_query_session_service, sample_project
-    ):
-        service = mock_query_session_service
-        service.execute_sql_with_session_management = AsyncMock(
-            side_effect=[
-                self._response(rows=[["1"]], columns=[DataColumn(name="id", type="integer")]),
-                self._response(success=False, error_message='relation "orederz" does not exist'),
-            ]
-        )
-        sql_tool = self._tool(mock_service_provider, sample_project)
-
-        result = await sql_tool.sample_records_batch(
-            statements=["SELECT * FROM customers", "SELECT * FROM orederz"], limit=5
-        )
-
-        assert "-- sample batch rejected" not in result
-        assert "-- [1/2] SELECT * FROM customers" in result
-        assert "id\n1" in result
-        assert "-- [2/2] SELECT * FROM orederz" in result
-        assert '-- error: relation "orederz" does not exist' in result
-        assert service.execute_sql_with_session_management.await_count == 2
-
-    @pytest.mark.unit
-    @pytest.mark.asyncio
-    async def test_sample_records_batch_budget_skips_rest(
-        self, mock_service_provider, mock_query_session_service, sample_project
-    ):
-        service = mock_query_session_service
-        service.execute_sql_with_session_management = AsyncMock(
-            return_value=self._response(
-                rows=[["y" * 300, "z" * 300] for _ in range(30)],
-                columns=[DataColumn(name="a", type="string"), DataColumn(name="b", type="string")],
-            )
-        )
-        sql_tool = self._tool(mock_service_provider, sample_project)
-
-        statements = [f"SELECT a, b FROM table_{i}" for i in range(6)]
-        result = await sql_tool.sample_records_batch(statements=statements, limit=30)
-
-        assert "-- skipped statements 5-6" in result
-        assert "-- [4/6]" in result
-        assert "-- [5/6]" not in result
-        assert service.execute_sql_with_session_management.await_count == 4
-
-    @pytest.mark.unit
-    @pytest.mark.asyncio
-    async def test_sample_records_batch_rejects_bad_input(
-        self, mock_service_provider, sample_project
-    ):
-        sql_tool = self._tool(mock_service_provider, sample_project)
-
-        empty = await sql_tool.sample_records_batch(statements=[])
-        assert empty == "-- sample batch rejected: No statements provided."
-
-        oversized = await sql_tool.sample_records_batch(
-            statements=["SELECT 1"] * (MAX_BATCH_STATEMENTS + 1)
-        )
-        assert oversized == (
-            f"-- sample batch rejected: Too many statements ({MAX_BATCH_STATEMENTS + 1}); "
-            f"sample at most {MAX_BATCH_STATEMENTS} per call."
-        )

@@ -29,6 +29,17 @@ def test_get_query_session_service_falls_back_to_local_service() -> None:
     assert isinstance(service, InProcessQuerySessionService)
 
 
+def test_get_agent_run_state_service_returns_local_persistence() -> None:
+    from kontext.data import AgentRunStateDataService
+
+    provider = LocalRuntimeProvider("550e8400-e29b-41d4-a716-446655440000")
+
+    service = provider.get_agent_run_state_service()
+
+    assert isinstance(service, AgentRunStateDataService)
+    assert provider.get_agent_run_state_service() is service
+
+
 def test_get_query_execution_engine_returns_live_sql_for_restored_engines() -> None:
     from kontext.common.query.engine import QueryEngineRequest
     from kontext.engine.session.live_sql import LiveSqlQueryEngine

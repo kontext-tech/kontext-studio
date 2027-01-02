@@ -1,7 +1,7 @@
 import { logger } from "@kontext-tech/common";
 import { default as EditorJS } from "@editorjs/editorjs";
 import { useNotebookStore } from "@notebook/stores/notebookStore";
-import type { NotebookDocument } from "@notebook/types/notebook";
+import type { NotebookDocument } from "@kontext-tech/schema";
 import { convertFromEditorJSFormat } from "@notebook/utils/documentConverter";
 import type React from "react";
 

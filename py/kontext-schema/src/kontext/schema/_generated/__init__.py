@@ -83,6 +83,7 @@ from .chat_request import ChatRequest
 from .chat_session_artifact_model import ChatSessionArtifactModel
 from .chat_session_model import ChatSessionModel
 from .chat_session_title_source import ChatSessionTitleSource
+from .chat_session_usage import ChatSessionUsage
 from .chat_text_segment import ChatTextSegment
 from .chat_tool_call_segment import ChatToolCallSegment
 from .chat_upload_preparation_accepted_file import ChatUploadPreparationAcceptedFile
@@ -450,6 +451,7 @@ __all__ = [
     "ChatSessionArtifactModel",
     "ChatSessionModel",
     "ChatSessionTitleSource",
+    "ChatSessionUsage",
     "ChatTextSegment",
     "ChatToolCallSegment",
     "ChatUploadPreparationAcceptedFile",

@@ -46,21 +46,6 @@ export const formatCacheHit = (
       : amount;
 };
 
-export const formatCacheHitPercent = (
-   cacheReadTokens: number,
-   promptTokens: number
-): string | null => {
-   if (!Number.isFinite(cacheReadTokens) || cacheReadTokens <= 0) {
-      return null;
-   }
-   if (!Number.isFinite(promptTokens) || promptTokens <= 0) {
-      return null;
-   }
-   return formatUsagePercent(
-      Math.min(100, (cacheReadTokens / promptTokens) * 100)
-   );
-};
-
 export const formatUsagePercent = (value: number): string => {
    if (!Number.isFinite(value) || value <= 0) {
       return "0%";

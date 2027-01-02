@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from kontext.agentic.core import AgentCreationContext
 
-from .composition import create_agentic_system, get_agent_blueprint
+from .composition import create_agentic_system
 from .tools import ProjectTools
 from .utils import AgentConfigBuilder
 
@@ -13,5 +13,4 @@ __all__ = [
     "AgentCreationContext",
     "ProjectTools",
     "create_agentic_system",
-    "get_agent_blueprint",
 ]

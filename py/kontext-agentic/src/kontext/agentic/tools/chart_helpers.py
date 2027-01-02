@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from typing import Any
 
@@ -230,8 +231,14 @@ def parse_flat_chart_config(config: Mapping[str, Any]) -> ChartConfig:
             f"{'.'.join(str(part) for part in error.get('loc', ())) or '<config>'}: "
             f"{error.get('msg', 'invalid')}"
             for error in exc.errors()[:4]
-        )
-        raise ValueError(f"Invalid {normalized_type} chart config: {details}") from exc
+        ).rstrip(".")
+        spec = describe_chart_config(normalized_type)
+        required_keys = ", ".join(spec["required"])
+        example = json.dumps(spec["example"], ensure_ascii=True, separators=(",", ":"))
+        raise ValueError(
+            f"Invalid {normalized_type} chart config: {details}. "
+            f"Required: {required_keys}. Example: {example}"
+        ) from exc
     return ChartConfig(validated)
 
 

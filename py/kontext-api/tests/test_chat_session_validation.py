@@ -1,6 +1,6 @@
 import uuid
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -49,20 +49,25 @@ def test_create_chat_session_resolves_model_without_project_allowlist(client):
     app.dependency_overrides[CHAT_SESSION_CREATE_AUTH.dependency] = lambda: mock_auth
 
     # Mock the service to avoid DB access
-    with patch("kontext.agentic.chat.sessions.ChatSessionDataService") as MockService:
-        mock_service_instance = MockService.return_value
-        mock_service_instance.create_session_async = AsyncMock(
-            return_value=ChatSessionModel(
-                id=str(uuid.uuid4()),
-                project_id=project_id,
-                session_name="Test Session",
-                title_source=ChatSessionTitleSource.SEED,
-                model_selection_id="allowed-model-1",
-                date_created=datetime(2023, 1, 1, tzinfo=UTC),
-                python_execution_approval_mode=PythonExecutionApprovalMode.ALWAYSASK,
-                is_deleted=False,
-            )
+    chat_session_service = MagicMock()
+    chat_session_service.create_session = AsyncMock(
+        return_value=ChatSessionModel(
+            id=str(uuid.uuid4()),
+            project_id=project_id,
+            session_name="Test Session",
+            title_source=ChatSessionTitleSource.SEED,
+            model_selection_id="allowed-model-1",
+            date_created=datetime(2023, 1, 1, tzinfo=UTC),
+            python_execution_approval_mode=PythonExecutionApprovalMode.ALWAYSASK,
+            is_deleted=False,
         )
+    )
+    runtime_provider = MagicMock()
+    runtime_provider.get_chat_session_service.return_value = chat_session_service
+    with patch(
+        "kontext.api.services.chats.build_project_runtime_provider",
+        return_value=runtime_provider,
+    ):
         try:
             response = client.post(
                 "/ai/chat/session",
@@ -75,7 +80,7 @@ def test_create_chat_session_resolves_model_without_project_allowlist(client):
             )
 
             assert response.status_code == 201
-            create_args = mock_service_instance.create_session_async.await_args
+            create_args = chat_session_service.create_session.await_args
             assert create_args is not None
             assert create_args.args[0].model_selection_id == "resolved-model"
         finally:
@@ -102,36 +107,34 @@ def test_update_chat_session_forbidden_model(client):
     # Override the specific authorization dependencies
     app.dependency_overrides[CHAT_SESSION_UPDATE_AUTH.dependency] = lambda: mock_auth
 
-    # Mock the service to avoid DB access
-    with patch("kontext.agentic.chat.sessions.ChatSessionDataService"):
-        session_id = uuid.uuid4()
-        # Mock the session model that would be returned by the resource getter
-        mock_session = ChatSessionModel(
-            id=str(session_id),
-            project_id=project_id,
-            session_name="Test Session",
-            title_source=ChatSessionTitleSource.SEED,
-            model_selection_id="allowed-model-1",
-            date_created=datetime.now(UTC),
-            python_execution_approval_mode=PythonExecutionApprovalMode.ALWAYSASK,
-            is_deleted=False,
+    # Mock the session model that would be returned by the resource getter
+    session_id = uuid.uuid4()
+    mock_session = ChatSessionModel(
+        id=str(session_id),
+        project_id=project_id,
+        session_name="Test Session",
+        title_source=ChatSessionTitleSource.SEED,
+        model_selection_id="allowed-model-1",
+        date_created=datetime.now(UTC),
+        python_execution_approval_mode=PythonExecutionApprovalMode.ALWAYSASK,
+        is_deleted=False,
+    )
+    mock_auth.resource = mock_session
+
+    try:
+        # Try to update a session with a forbidden model
+        # Note: projectId is used because of camelCase configuration
+        response = client.put(
+            f"/ai/chat/session/{session_id}?projectId={project_id}",
+            json={"modelId": "forbidden-model"},
         )
-        mock_auth.resource = mock_session
 
-        try:
-            # Try to update a session with a forbidden model
-            # Note: projectId is used because of camelCase configuration
-            response = client.put(
-                f"/ai/chat/session/{session_id}?projectId={project_id}",
-                json={"modelId": "forbidden-model"},
-            )
-
-            # modelId is no longer allowed in update request schema;
-            # expect validation error (422)
-            assert response.status_code == 422
-            assert any(
-                (e.get("loc") and ("modelId" in e.get("loc") or "model_id" in e.get("loc")))
-                for e in response.json()["detail"]
-            )
-        finally:
-            app.dependency_overrides.clear()
+        # modelId is no longer allowed in update request schema;
+        # expect validation error (422)
+        assert response.status_code == 422
+        assert any(
+            (e.get("loc") and ("modelId" in e.get("loc") or "model_id" in e.get("loc")))
+            for e in response.json()["detail"]
+        )
+    finally:
+        app.dependency_overrides.clear()

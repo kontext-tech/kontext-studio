@@ -124,7 +124,6 @@
       "executePythonCode": "Execute Python Code",
       "executePythonScript": "Execute Python Script",
       "runSubAgent": "Run Sub Agent",
-      "runSubAgents": "Run Sub Agents",
       "unknown": "Unknown tool"
    },
    "toolCall": {

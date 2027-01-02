@@ -1,7 +1,8 @@
 import Table from "@editorjs/table";
 import { BlockIcons } from "@kontext-tech/common";
 import { translate } from "@kontext-tech/i18n";
-import type { BlockPreviewProps, TableBlock } from "@notebook/types/notebook";
+import type { TableBlock } from "@kontext-tech/schema";
+import type { BlockPreviewProps } from "@notebook/types/notebook";
 import React from "react";
 
 export class CustomTable extends Table {

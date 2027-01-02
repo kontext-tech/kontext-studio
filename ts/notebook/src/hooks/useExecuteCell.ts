@@ -28,27 +28,11 @@ export function useExecuteCell(language: string) {
          setIsExecuting(true);
 
          try {
-            let nextResult: CellExecutionResult;
-
-            if (executionEngine.executeCell) {
-               nextResult = await executionEngine.executeCell(
-                  language,
-                  code,
-                  context
-               );
-            } else {
-               const unifiedResult = await executionEngine.execute(
-                  code,
-                  context,
-                  language
-               );
-               nextResult = {
-                  status: unifiedResult.status,
-                  output: unifiedResult.outputs,
-                  error: unifiedResult.error,
-                  executionTimeMs: unifiedResult.executionTimeMs
-               };
-            }
+            const nextResult = await executionEngine.executeCell(
+               language,
+               code,
+               context
+            );
 
             setResult(nextResult);
             return nextResult;

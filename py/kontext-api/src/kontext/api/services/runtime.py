@@ -30,6 +30,11 @@ def build_authorized_runtime_provider(
     )
 
 
+def build_project_runtime_provider(*, project_id: str) -> RuntimeProviderProtocol:
+    """Create a project-scoped provider for non-SQL service resolution."""
+    return LocalRuntimeProvider(project_id=project_id)
+
+
 class LocalHeadersRuntimeFactory(ChatRuntimeProviderFactoryProtocol):
     """Bare (headers-only) runtime provider factory for no-SQL service paths.
 

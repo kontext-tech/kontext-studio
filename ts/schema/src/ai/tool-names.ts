@@ -7,14 +7,12 @@
 
 export const AgentToolNames = {
    delegateTaskToMember: "delegate_task_to_member",
-   delegateTaskToMembers: "delegate_task_to_members",
    executePythonCode: "execute_python_code",
    executePythonScript: "execute_python_script"
 } as const;
 
 export const DelegationToolNames: readonly string[] = [
-   AgentToolNames.delegateTaskToMember,
-   AgentToolNames.delegateTaskToMembers
+   AgentToolNames.delegateTaskToMember
 ];
 
 export const ExternalExecutionToolNames: readonly string[] = [

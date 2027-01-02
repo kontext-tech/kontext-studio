@@ -52,13 +52,3 @@ export const navigateHistory = (
    }
    return { index: -1, message: "" };
 };
-
-export const getHistoryMessage = (
-   history: string[],
-   currentIndex: number
-): string => {
-   if (currentIndex === -1 || currentIndex >= history.length) {
-      return "";
-   }
-   return history[currentIndex];
-};

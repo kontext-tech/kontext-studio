@@ -14,7 +14,6 @@ from uuid import UUID, uuid4
 
 from kontext.common.constants import max_consecutive_kernel_failures
 from kontext.common.protocols import IChatSessionProtocol
-from kontext.data import ChatSessionDataService
 from kontext.jobs import PythonExecutionService, PythonExecutionServiceResult
 from kontext.schema import (
     ArtifactType,
@@ -116,26 +115,24 @@ async def _get_chat_session(
     *,
     chat_session_id: UUID,
     chat_session_service: IChatSessionProtocol | None = None,
-    chat_session_data_service: ChatSessionDataService | None = None,
 ) -> ChatSessionModel | None:
-    if chat_session_data_service is not None:
-        return await chat_session_data_service.get_session_by_id_async(chat_session_id)
-    if chat_session_service is not None:
-        return await chat_session_service.get_session(str(chat_session_id))
-    raise ValueError("Chat session service is not available for session-scoped Python execution.")
+    if chat_session_service is None:
+        raise ValueError(
+            "Chat session service is not available for session-scoped Python execution."
+        )
+    return await chat_session_service.get_session(str(chat_session_id))
 
 
 async def _get_chat_session_artifacts(
     *,
     chat_session_id: UUID,
     chat_session_service: IChatSessionProtocol | None = None,
-    chat_session_data_service: ChatSessionDataService | None = None,
 ) -> list[ChatSessionArtifactModel]:
-    if chat_session_data_service is not None:
-        return await chat_session_data_service.get_session_artifacts_async(chat_session_id)
-    if chat_session_service is not None:
-        return await chat_session_service.list_artifacts(str(chat_session_id))
-    raise ValueError("Chat session service is not available for session-scoped Python execution.")
+    if chat_session_service is None:
+        raise ValueError(
+            "Chat session service is not available for session-scoped Python execution."
+        )
+    return await chat_session_service.list_artifacts(str(chat_session_id))
 
 
 def _build_session_data_sources(
@@ -156,7 +153,6 @@ async def execute_chat_session_python_script(
     owner_id: UUID | str | None = None,
     triggered_by: TriggerActorModel | None = None,
     chat_session_service: IChatSessionProtocol | None = None,
-    chat_session_data_service: ChatSessionDataService | None = None,
     python_execution_service: PythonExecutionService | None = None,
 ) -> PythonExecutionServiceResult:
     """Execute session-scoped Python using chat-session state as the source of truth."""
@@ -167,7 +163,6 @@ async def execute_chat_session_python_script(
     chat_session = await _get_chat_session(
         chat_session_id=session_uuid,
         chat_session_service=chat_session_service,
-        chat_session_data_service=chat_session_data_service,
     )
     if chat_session is None:
         raise ValueError(f"Chat session {chat_session_id} was not found.")
@@ -175,7 +170,6 @@ async def execute_chat_session_python_script(
     artifacts = await _get_chat_session_artifacts(
         chat_session_id=session_uuid,
         chat_session_service=chat_session_service,
-        chat_session_data_service=chat_session_data_service,
     )
     execution_service = python_execution_service or PythonExecutionService()
 

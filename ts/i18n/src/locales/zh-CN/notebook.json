@@ -301,8 +301,6 @@
       "queryFailed": "查询执行失败",
       "pythonContextRequired": "执行 Python 需要笔记本上下文。",
       "pythonFailed": "Python 执行失败",
-      "sqlFailed": "SQL 执行失败。",
-      "sqlSuccess": "SQL 单元格执行成功。",
       "languageNotImplemented": "尚未实现 {{language}} 执行。"
    }
 }

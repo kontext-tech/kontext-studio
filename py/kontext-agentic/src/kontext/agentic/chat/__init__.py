@@ -13,8 +13,8 @@ from .sessions import (
     delete_chat_session,
     get_chat_session_artifacts,
     get_chat_session_resource,
-    get_stream_chat_session,
     list_chat_sessions,
+    load_chat_session,
     update_chat_session,
 )
 from .streaming import stream_chat_session
@@ -31,8 +31,8 @@ __all__ = [
     "execute_chat_session_python_script",
     "get_chat_session_artifacts",
     "get_chat_session_resource",
-    "get_stream_chat_session",
     "list_chat_sessions",
+    "load_chat_session",
     "stream_chat_session",
     "update_chat_session",
 ]

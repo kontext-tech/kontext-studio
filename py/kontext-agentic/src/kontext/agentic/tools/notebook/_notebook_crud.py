@@ -7,7 +7,6 @@ from kontext.agentic.core import RuntimeToolContext
 from kontext.agentic.core.tools import (
     creates_artifact,
     reads_artifact,
-    tool_meta,
     updates_artifact,
 )
 from kontext.agentic.utils.guid_validation import validate_guids
@@ -16,7 +15,6 @@ from kontext.schema import (
     ArtifactType,
     FileModel,
     FileUploadResponse,
-    NotebookBatchResult,
     NotebookDocumentMetadata,
     NotebookListResult,
     NotebookMutationResult,
@@ -76,31 +74,6 @@ class NotebookCrudMixin(NotebookCoreMixin):
                 message=f"Error retrieving notebook {notebook_id}: {e!s}",
             )
             return self._wrap_result(error_result)
-
-    @tool_meta(NotebookBatchResult, display_name="Get Notebooks (Batch)", emit_tool_call=True)
-    async def get_notebooks(self, notebook_ids: list[str]) -> str:
-        """Retrieve several notebooks in one call.
-
-        :param notebook_ids: Notebook IDs.
-        """
-        notebooks = await self._collect_batch_items(
-            notebook_ids,
-            fetch=self.get_notebook,
-            parse_into=NotebookResult,
-            failure=lambda notebook_id, exc: NotebookResult(
-                success=False, notebook_id=notebook_id, notebook=None, message=str(exc)
-            ),
-        )
-        failed_count = self._failed_count(notebooks)
-        return self._wrap_result(
-            NotebookBatchResult(
-                success=bool(notebooks) and failed_count == 0,
-                message=f"Retrieved {len(notebooks)} notebook(s); {failed_count} failed.",
-                notebooks=notebooks,
-                notebooks_count=len(notebooks),
-                failed_count=failed_count,
-            )
-        )
 
     async def _create_notebook_file(
         self,

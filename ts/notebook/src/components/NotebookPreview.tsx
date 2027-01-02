@@ -12,12 +12,34 @@ import {
    SqlBlock
 } from "@notebook/blocks";
 import { useTranslation } from "@kontext-tech/i18n";
-import type { NotebookBlock, NotebookDocument } from "@notebook/types/notebook";
+import type { NotebookBlock, NotebookDocument } from "@kontext-tech/schema";
+import type { BlockPreviewProps } from "@notebook/types/notebook";
 import { Typography } from "antd";
 import React from "react";
 import "../styles/editorjs-theme.css";
 
 const { Text } = Typography;
+
+type PreviewRenderer = (props: BlockPreviewProps) => React.ReactElement | null;
+
+// Block renderPreview methods narrow `data` to their own block shape, while
+// the preview loop holds the block union; validate once at the boundary.
+const toPreviewRenderer = (renderer: unknown): PreviewRenderer =>
+   renderer as PreviewRenderer;
+
+const PREVIEW_RENDERERS: Record<string, PreviewRenderer> = {
+   paragraph: toPreviewRenderer(CustomParagraph.renderPreview),
+   header: toPreviewRenderer(CustomHeader.renderPreview),
+   list: toPreviewRenderer(CustomList.renderPreview),
+   code: toPreviewRenderer(CustomCode.renderPreview),
+   quote: toPreviewRenderer(CustomQuote.renderPreview),
+   table: toPreviewRenderer(CustomTable.renderPreview),
+   delimiter: toPreviewRenderer(CustomDelimiter.renderPreview),
+   image: toPreviewRenderer(CustomImage.renderPreview),
+   sql: toPreviewRenderer(SqlBlock.renderPreview),
+   chart: toPreviewRenderer(ChartBlock.renderPreview),
+   mermaid: toPreviewRenderer(MermaidBlock.renderPreview)
+};
 
 interface NotebookPreviewProps {
    document: NotebookDocument;
@@ -41,83 +63,25 @@ const BlockRenderer: React.FC<BlockRendererProps> = ({
    instanceId
 }) => {
    const { t } = useTranslation("notebook");
-   const renderBlock = () => {
-      const className = "";
-
-      switch (block.type) {
-         case "paragraph":
-            return CustomParagraph.renderPreview({
-               data: block.data,
-               className
-            });
-
-         case "header":
-            return CustomHeader.renderPreview({ data: block.data, className });
-
-         case "list":
-            return CustomList.renderPreview({ data: block.data, className });
-
-         case "code":
-            return CustomCode.renderPreview({
-               data: block.data,
-               className,
-               instanceId
-            });
-
-         case "quote":
-            return CustomQuote.renderPreview({ data: block.data, className });
-
-         case "table":
-            return CustomTable.renderPreview({ data: block.data, className });
-
-         case "delimiter":
-            return CustomDelimiter.renderPreview({
-               data: block.data,
-               className
-            });
-
-         case "image":
-            return CustomImage.renderPreview({ data: block.data, className });
-
-         case "sql":
-            return SqlBlock.renderPreview({
-               data: block.data,
-               className,
-               instanceId
-            });
-
-         case "chart":
-            return ChartBlock.renderPreview({
-               data: block.data,
-               className,
-               instanceId
-            });
-
-         case "mermaid":
-            return MermaidBlock.renderPreview({
-               data: block.data,
-               className
-            });
-
-         default:
-            return (
-               <div className="notebook-preview__unknown-block">
-                  <Text type="secondary">
-                     {t("preview.unknownBlockType", {
-                        type: (block as { type: string }).type
-                     })}
-                  </Text>
-               </div>
-            );
-      }
-   };
+   const renderer = PREVIEW_RENDERERS[block.type];
+   const rendered = renderer ? (
+      renderer({ data: block.data, className: "", instanceId })
+   ) : (
+      <div className="notebook-preview__unknown-block">
+         <Text type="secondary">
+            {t("preview.unknownBlockType", {
+               type: (block as { type: string }).type
+            })}
+         </Text>
+      </div>
+   );
 
    return (
       <div
          key={block.id || index}
          className={`notebook-preview__block notebook-preview__block--${block.type}`}
       >
-         {renderBlock()}
+         {rendered}
       </div>
    );
 };

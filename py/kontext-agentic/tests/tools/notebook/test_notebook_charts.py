@@ -656,12 +656,21 @@ def test_add_chart_description_embeds_chart_config_guide(sample_project) -> None
 async def test_add_chart_invalid_config_hint_points_to_schema_tool(sample_project):
     tools = _chart_tools(sample_project)
 
-    with pytest.raises(ValueError, match="get_chart_config_schema"):
+    with pytest.raises(ValueError) as exc_info:
         await tools.add_chart(
             notebook_id="1eb96811-39fe-47a4-7e25-08de0be1d149",
             data_table_id="1eb96811-39fe-47a4-7e25-08de0be1d152",
-            config={"chartType": "line", "xField": "region"},
+            config={"chartType": "pie", "colorField": "stage"},
         )
+
+    message = str(exc_info.value)
+    assert "angleField" in message
+    assert "Required: title, height, angleField." in message
+    assert (
+        'Example: {"chartType":"pie","title":"Chart","height":400,"angleField":"<column>"}'
+        in message
+    )
+    assert "get_chart_config_schema" in message
 
 
 @pytest.mark.asyncio

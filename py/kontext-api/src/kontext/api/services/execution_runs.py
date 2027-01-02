@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import Any, cast
 from uuid import UUID
 
+from kontext.agentic.chat import load_chat_session
 from kontext.agentic.chat.workflow import (
     create_agent,
     resolve_emit_tool_call_events,
     stream_agent_response,
 )
-from kontext.data import ChatSessionTokenUsageDataService
 from kontext.jobs import (
     ExecutionRunInputValidationError,
     ExecutionRunService,
@@ -25,6 +25,7 @@ from kontext.jobs import (
 from kontext.query import QueryAccessContext
 from kontext.schema import (
     ChatRequest,
+    ChatSessionModel,
     ExecutionRunInputRequest,
     SimpleRunEvent,
 )
@@ -37,7 +38,6 @@ from .agent_run_tracking import (
     persist_agent_execution_event_async,
     resolve_waiting_agent_execution_run_id_async,
 )
-from .chats import get_stream_chat_session_service
 from .runtime import build_authorized_runtime_provider
 
 
@@ -73,15 +73,48 @@ async def validate_run_input_request_async(
     run_id: UUID,
     request: ExecutionRunInputRequest,
     user_id: UUID,
+    query_access_context: QueryAccessContext,
 ) -> ResolvedExecutionRunInput:
     """Validate that a run-input submission targets a resumable agent run."""
+    runtime_provider = build_authorized_runtime_provider(
+        project_id=str(project_id),
+        access_context=query_access_context,
+    )
+    chat_session_service = runtime_provider.get_chat_session_service()
+    if chat_session_service is None:
+        raise domain_error_to_http(
+            ExecutionRunInputValidationError(
+                status_code=503,
+                detail="Chat session service is not available in this runtime.",
+            )
+        )
+
+    async def get_chat_session(*, project_id: UUID, session_id: UUID) -> ChatSessionModel:
+        _ = project_id
+        try:
+            session = await load_chat_session(
+                chat_session_id=session_id,
+                chat_session_service=chat_session_service,
+            )
+        except Exception as exc:
+            raise ExecutionRunInputValidationError(
+                status_code=503,
+                detail=f"Failed to load chat session: {exc}",
+            ) from exc
+        if session is None:
+            raise ExecutionRunInputValidationError(
+                status_code=404,
+                detail=f"Chat session {session_id} not found",
+            )
+        return session
+
     try:
         return await _LIFECYCLE_SERVICE.validate_run_input_request_async(
             project_id=project_id,
             run_id=run_id,
             request=request,
             user_id=user_id,
-            get_chat_session=get_stream_chat_session_service,
+            get_chat_session=get_chat_session,
         )
     except ExecutionRunInputValidationError as exc:
         raise domain_error_to_http(exc) from exc
@@ -100,15 +133,19 @@ async def resume_execution_run_input_async(
 ) -> None:
     """Resume a paused execution run through the existing agent/session pipeline."""
     try:
-        session = await get_stream_chat_session_service(
-            project_id=project_id,
-            session_id=chat_session_id,
-        )
-
         runtime_provider = build_authorized_runtime_provider(
             project_id=str(project_id),
             access_context=query_access_context,
         )
+        chat_session_service = runtime_provider.get_chat_session_service()
+        if chat_session_service is None:
+            raise RuntimeError("Chat session service is not available in this runtime.")
+        session = await load_chat_session(
+            chat_session_id=chat_session_id,
+            chat_session_service=chat_session_service,
+        )
+        if session is None:
+            raise RuntimeError(f"Chat session {chat_session_id} not found")
 
         effective_user_id = str(getattr(user, "id", ""))
         if session.owner_id:
@@ -149,8 +186,8 @@ async def resume_execution_run_input_async(
                 emit_tool_call_events=emit_tool_call_events,
                 tool_outputs=request.tool_outputs,
                 run_id=paused_run_id,
-                chat_session_service=runtime_provider.get_chat_session_service(),
-                token_usage_service=ChatSessionTokenUsageDataService(project_id),
+                chat_session_service=chat_session_service,
+                runtime_provider=runtime_provider,
             ),
         )
     except Exception as exc:

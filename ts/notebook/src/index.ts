@@ -33,7 +33,6 @@ export { useNotebookStore } from "./stores/notebookStore";
 export type {
    CellExecutionContext,
    CellExecutionResult,
-   CodeExecutionResult,
    CodeExecutionEngine,
    FileSystemBinding
 } from "./types/bindings";

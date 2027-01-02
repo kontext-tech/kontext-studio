@@ -28,6 +28,7 @@ from .execution import IExecutionRunContextServiceProtocol
 from .files import IFileServiceProtocol
 from .jobs import IJobRunServiceProtocol
 from .knowledge import IKnowledgeServiceProtocol
+from .persistence import SessionPersistence
 from .profiling import IDataProfilingProtocol
 from .project import IProjectServiceProtocol
 from .query import IQuerySessionServiceProtocol
@@ -45,6 +46,8 @@ class AgentRuntimeStorageProviderProtocol(Protocol):
     def get_agent_runtime_storage_service(
         self,
     ) -> AgentRuntimeStorageProtocol | None: ...
+
+    def get_agent_run_state_service(self) -> SessionPersistence | None: ...
 
 
 def resolve_agent_runtime_storage_provider(

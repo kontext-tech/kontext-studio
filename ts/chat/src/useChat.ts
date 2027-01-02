@@ -3,12 +3,12 @@ import { useFileService, useFileWorkflow } from "@kontext-tech/file";
 import { translate } from "@kontext-tech/i18n";
 import { useUserStore } from "@kontext-tech/identity";
 import {
-   type NotebookDocument,
    useNotebookFileHelpers,
    useNotebookStore
 } from "@kontext-tech/notebook";
 import { createPythonHitlResolver } from "./pythonHitl";
 import {
+   type NotebookDocument,
    type PendingPythonExecutionRequest,
    ProjectFeature,
    type Artifact,

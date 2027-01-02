@@ -1,7 +1,8 @@
 import Quote from "@editorjs/quote";
 import { BlockIcons } from "@kontext-tech/common";
 import { translate } from "@kontext-tech/i18n";
-import type { BlockPreviewProps, QuoteBlock } from "@notebook/types/notebook";
+import type { QuoteBlock } from "@kontext-tech/schema";
+import type { BlockPreviewProps } from "@notebook/types/notebook";
 import React from "react";
 
 export class CustomQuote extends Quote {

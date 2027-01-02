@@ -25,7 +25,6 @@ dependencies = [
     "kontext-auth",
     "kontext-catalog",
     "kontext-common",
-    "kontext-data",
     "kontext-file",
     "kontext-job",
     "kontext-llm",

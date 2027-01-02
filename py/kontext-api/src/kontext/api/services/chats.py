@@ -29,9 +29,6 @@ from kontext.agentic.chat import (
     get_chat_session_resource as get_chat_session_resource_impl,
 )
 from kontext.agentic.chat import (
-    get_stream_chat_session as get_stream_chat_session_impl,
-)
-from kontext.agentic.chat import (
     list_chat_sessions as list_chat_sessions_impl,
 )
 from kontext.agentic.chat import (
@@ -41,13 +38,11 @@ from kontext.agentic.chat import (
     update_chat_session as update_chat_session_impl,
 )
 from kontext.agentic.chat import workflow as chat_workflow
-from kontext.catalog import CatalogManagementService
 from kontext.common.constants import DataLakeConstants
 from kontext.common.jobs.trigger_actor import chat_session_actor
 from kontext.common.jobs.trigger_actor import system_actor as make_system_actor
-from kontext.common.protocols import RuntimeProviderProtocol
+from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
 from kontext.data import (
-    ChatSessionDataService,
     ExecutionRunContextDataService,
     JobRunDataService,
 )
@@ -96,7 +91,7 @@ from .chat_upload_preparation import (
     to_chat_upload_accepted_file,
     upsert_chat_upload_preparation_metadata_json,
 )
-from .runtime import build_authorized_runtime_provider
+from .runtime import build_authorized_runtime_provider, build_project_runtime_provider
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +112,17 @@ class _RuntimeFactory(ChatRuntimeProviderFactoryProtocol):
         return self._runtime_provider
 
 
+def _chat_session_service_or_503(project_id: UUID | str) -> IChatSessionProtocol:
+    runtime_provider = build_project_runtime_provider(project_id=str(project_id))
+    chat_session_service = runtime_provider.get_chat_session_service()
+    if chat_session_service is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Chat session service is not available in this runtime.",
+        )
+    return chat_session_service
+
+
 async def get_chat_session_resource_service(
     request: Request, auth_context: AuthContext[ChatSessionModel]
 ) -> ChatSessionModel | None:
@@ -124,8 +130,8 @@ async def get_chat_session_resource_service(
     if not session_id:
         return None
     return await get_chat_session_resource_impl(
-        project_id=auth_context.project_id,
         chat_session_id=UUID(str(session_id)),
+        chat_session_service=_chat_session_service_or_503(auth_context.project_id),
     )
 
 
@@ -136,6 +142,7 @@ async def create_chat_session_service(
         return await create_chat_session_impl(
             request=request,
             access_context=build_chat_access_context(auth_context),
+            chat_session_service=_chat_session_service_or_503(auth_context.project_id),
         )
     except ChatServiceError as exc:
         raise domain_error_to_http(exc) from exc
@@ -150,7 +157,13 @@ async def start_chat_upload_preparation_service(
     triggered_by: TriggerActorModel | None,
     allow_overwrite: bool = False,
 ) -> StartChatUploadPreparationResponse:
-    catalog_service = CatalogManagementService(project_id=str(project_id))
+    runtime_provider = build_project_runtime_provider(project_id=str(project_id))
+    catalog_service = runtime_provider.get_catalog_service()
+    if catalog_service is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Catalog service is not available in this runtime.",
+        )
     internal_connection = await catalog_service.ensure_default_internal_connection()
     if not internal_connection.id:
         raise HTTPException(
@@ -415,7 +428,19 @@ async def seed_chat_attachment_context_service(
 
     ready_context_files: list[ChatAttachmentContextFile] = []
     ready_context_tables: list[ChatAttachmentContextTable] = []
-    catalog_service = CatalogManagementService(project_id=str(project_id))
+    runtime_provider = build_project_runtime_provider(project_id=str(project_id))
+    catalog_service = runtime_provider.get_catalog_service()
+    if catalog_service is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Catalog service is not available in this runtime.",
+        )
+    chat_session_service = runtime_provider.get_chat_session_service()
+    if chat_session_service is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Chat session service is not available in this runtime.",
+        )
 
     for ready_file_id in preparation_status.ready_file_ids:
         accepted_file = accepted_files_by_id.get(ready_file_id)
@@ -462,8 +487,8 @@ async def seed_chat_attachment_context_service(
         files=ready_context_files,
         tables=ready_context_tables,
     )
-    await ChatSessionDataService(project_id).upsert_attachment_context_async(
-        chat_session_id,
+    await chat_session_service.upsert_attachment_context(
+        str(chat_session_id),
         attachment_context,
     )
 
@@ -479,12 +504,12 @@ async def get_filtered_chat_sessions_service(
 ) -> PaginatedChatSessionResponse:
     try:
         return await list_chat_sessions_impl(
-            project_id=project_id,
             filter_string=filter_string,
             page_index=page_index,
             page_size=page_size,
             my_sessions_only=my_sessions_only,
             access_context=build_chat_access_context(auth_context),
+            chat_session_service=_chat_session_service_or_503(project_id),
         )
     except ChatServiceError as exc:
         raise domain_error_to_http(exc) from exc
@@ -497,12 +522,12 @@ async def update_chat_session_service(
     project_id: UUID,
     auth_context: AuthContext[ChatSessionModel],
 ) -> ChatSessionModel:
-    _ = project_id
     try:
         return await update_chat_session_impl(
             chat_session_id=chat_session_id,
             request=request,
             access_context=build_chat_access_context(auth_context, resource=auth_context.resource),
+            chat_session_service=_chat_session_service_or_503(project_id),
         )
     except ChatServiceError as exc:
         raise domain_error_to_http(exc) from exc
@@ -528,6 +553,7 @@ async def delete_chat_session_service(
         await delete_chat_session_impl(
             chat_session_id=chat_session_id,
             access_context=build_chat_access_context(auth_context, resource=auth_context.resource),
+            chat_session_service=_chat_session_service_or_503(project_id),
         )
     except ChatServiceError as exc:
         raise domain_error_to_http(exc) from exc
@@ -538,7 +564,7 @@ async def get_chat_session_artifacts_service(
 ) -> ArtifactListResponse:
     return await get_chat_session_artifacts_impl(
         chat_session_id=chat_session_id,
-        project_id=project_id,
+        chat_session_service=_chat_session_service_or_503(project_id),
     )
 
 
@@ -549,15 +575,24 @@ async def execute_chat_session_python_service(
     code: str,
     auth_context: AuthContext[ChatSessionModel],
 ) -> PythonExecutionResult:
-    chat_session_data_service = ChatSessionDataService(project_id)
     try:
+        runtime_provider = build_authorized_runtime_provider(
+            project_id=str(project_id),
+            access_context=build_query_access_context(auth_context),
+        )
+        chat_session_service = runtime_provider.get_chat_session_service()
+        if chat_session_service is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Chat session service is not available in this runtime.",
+            )
         execution_result = await execute_chat_session_python_impl(
             project_id=str(project_id),
             chat_session_id=str(chat_session_id),
             code=code,
             owner_id=auth_context.user_id,
             triggered_by=chat_session_actor(str(chat_session_id)),
-            chat_session_data_service=chat_session_data_service,
+            chat_session_service=chat_session_service,
         )
     except HTTPException:
         raise
@@ -575,18 +610,6 @@ async def execute_chat_session_python_service(
             detail=f"Python execution failed: {exc!s}",
         ) from exc
     return execution_result.python_result
-
-
-async def get_stream_chat_session_service(
-    *, project_id: UUID | str, session_id: UUID | str
-) -> ChatSessionModel:
-    try:
-        return await get_stream_chat_session_impl(
-            project_id=project_id,
-            session_id=session_id,
-        )
-    except ChatServiceError as exc:
-        raise domain_error_to_http(exc) from exc
 
 
 async def stream_chat_session_service(

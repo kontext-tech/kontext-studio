@@ -1,11 +1,15 @@
 import { useFileOperations } from "@kontext-tech/file";
 import { useTranslation } from "@kontext-tech/i18n";
-import type { Artifact, ArtifactAction, FileModel } from "@kontext-tech/schema";
+import type {
+   Artifact,
+   ArtifactAction,
+   FileModel,
+   NotebookDocument
+} from "@kontext-tech/schema";
 import { LoadingSpinner, useUiApp } from "@kontext-tech/ui";
 import { Alert } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CodeExecutionEngine, FileSystemBinding } from "../types/bindings";
-import type { NotebookDocument } from "../types/notebook";
 import { notebookInstanceId } from "../constants";
 import { useNotebookFileHelpers } from "../hooks/useNotebookFileHelpers";
 import { useNotebookInstance } from "../hooks/useNotebookInstance";

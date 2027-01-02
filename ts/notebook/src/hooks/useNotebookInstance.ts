@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNotebookStore } from "../stores/notebookStore";
-import type { NotebookDocument } from "../types/notebook";
+import type { NotebookDocument } from "@kontext-tech/schema";
 
 export interface UseNotebookInstanceOptions {
    instanceId: string | undefined;

@@ -24,6 +24,15 @@ def project_model(project_id: uuid.UUID) -> ProjectModel:
     )
 
 
+class ChatSessionServiceStub:
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    async def get_session(self, session_id: str) -> Any:
+        _ = session_id
+        return self.session
+
+
 class RuntimeProvider:
     def __init__(self, chat_session_service: Any = None) -> None:
         self._chat_session_service = chat_session_service

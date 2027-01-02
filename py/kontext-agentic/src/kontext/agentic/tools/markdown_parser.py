@@ -42,27 +42,6 @@ from kontext.schema import (
 _SUPPORTED_HEADING_RANGE = (2, 5)
 
 
-def markdown_to_html(text: str) -> str:
-    """Convert a single line/paragraph of markdown to HTML."""
-    if not text:
-        return ""
-    parser = mistune.create_markdown(renderer=None)
-    ast = parser(text)
-    if not ast:
-        return text
-    # Usually we want the content of the first paragraph
-    for node in ast:
-        if not isinstance(node, dict):
-            continue
-        if node.get("type") == "paragraph":
-            return render_inline_html(node.get("children", []))
-
-    first_node = ast[0]
-    if isinstance(first_node, dict) and first_node.get("children"):
-        return render_inline_html(first_node.get("children", []))
-    return text
-
-
 def render_inline_html(children: list[dict[str, Any]]) -> str:
     """Render mistune inline AST nodes to HTML for EditorJS compatibility."""
     html = ""

@@ -1,7 +1,8 @@
 import List from "@editorjs/list";
 import { BlockIcons } from "@kontext-tech/common";
 import { translate } from "@kontext-tech/i18n";
-import type { BlockPreviewProps, ListBlock } from "@notebook/types/notebook";
+import type { ListBlock } from "@kontext-tech/schema";
+import type { BlockPreviewProps } from "@notebook/types/notebook";
 import React from "react";
 
 /**

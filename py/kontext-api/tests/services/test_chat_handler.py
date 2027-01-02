@@ -183,6 +183,10 @@ class TestStreamAgentResponse:
                     )
                 ]
 
+            async def record_token_usage_delta(self, *args, **kwargs):
+                _ = args, kwargs
+                return None
+
             async def update_token_usage(self, *args, **kwargs):
                 _ = args, kwargs
                 return None
@@ -258,6 +262,10 @@ class TestStreamAgentResponse:
                     model_selection_id=None,
                 )
 
+            async def record_token_usage_delta(self, *args, **kwargs):
+                _ = args, kwargs
+                return None
+
             async def update_token_usage(self, *args, **kwargs):
                 _ = args
                 recorded.update(kwargs)
@@ -316,6 +324,10 @@ class TestStreamAgentResponse:
                     cache_read_tokens=0,
                     model_selection_id=None,
                 )
+
+            async def record_token_usage_delta(self, *args, **kwargs):
+                _ = args, kwargs
+                return None
 
             async def update_token_usage(self, *args, **kwargs):
                 _ = args
@@ -387,6 +399,10 @@ class TestStreamAgentResponse:
                     cache_read_tokens=0,
                     model_selection_id=None,
                 )
+
+            async def record_token_usage_delta(self, *args, **kwargs):
+                _ = args, kwargs
+                return None
 
             async def update_token_usage(self, *args, **kwargs):
                 _ = args
@@ -509,13 +525,13 @@ class TestCreateAgent:
             ],
         )
 
+        mock_provider.get_chat_session_service.return_value.get_attachment_context = AsyncMock(
+            return_value=attachment_context
+        )
+
         with (
             patch("kontext.agentic.chat.context.AgentConfigBuilder") as mock_config_builder,
             patch("kontext.agentic.chat.workflow.create_agentic_system") as mock_create_agent,
-            patch(
-                "kontext.agentic.chat.context.ChatSessionDataService.get_attachment_context_async",
-                new=AsyncMock(return_value=attachment_context),
-            ),
         ):
             mock_config = MagicMock()
             mock_config_builder.from_runtime_provider.return_value = mock_config

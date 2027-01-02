@@ -13,7 +13,7 @@ import pytest
 from kontext.agentic.core.tools import get_declared_tool_meta
 from kontext.agentic.tools.catalog_tool import CatalogTools
 from kontext.schema import (
-    CatalogEntityStatsBatchResult,
+    CatalogEntityStatsResult,
     ChatSessionModel,
     DiscoveryResult,
 )
@@ -51,14 +51,14 @@ def test_catalog_tools_prioritize_search_when_available(
     assert tool_names[0] == "search_catalog"
 
 
-def test_batch_catalog_tools_declare_typed_result_classes():
-    """Batch/discovery tools must declare their generated result models."""
+def test_catalog_tools_declare_typed_result_classes():
+    """Inspection and discovery tools must declare their generated result models."""
 
-    batch_meta = get_declared_tool_meta(CatalogTools.inspect_entities_columns)
+    inspect_meta = get_declared_tool_meta(CatalogTools.inspect_entity_columns)
     discovery_meta = get_declared_tool_meta(CatalogTools.discover)
-    assert batch_meta is not None
+    assert inspect_meta is not None
     assert discovery_meta is not None
-    assert batch_meta.result_class is CatalogEntityStatsBatchResult
+    assert inspect_meta.result_class is CatalogEntityStatsResult
     assert discovery_meta.result_class is DiscoveryResult
 
 
@@ -83,34 +83,33 @@ async def test_catalog_tools_prefer_chat_default_connection(
     )
     mock_service_provider.get_chat_session_service.return_value = chat_session_service
 
+    catalog_service = MagicMock()
+    catalog_service.list_connections = AsyncMock()
+    catalog_service.list_namespaces = AsyncMock(return_value=[])
+    mock_service_provider.get_catalog_service.return_value = catalog_service
     toolkit = CatalogTools(
         project=sample_project,
         runtime_provider=mock_service_provider,
         chat_session_id="550e8400-e29b-41d4-a716-446655440020",
     )
-    toolkit.catalog_data_service = MagicMock()
-    toolkit.catalog_data_service.list_connections_async = AsyncMock()
-    toolkit.catalog_data_service.list_namespaces_async = AsyncMock(return_value=[])
 
     await toolkit.list_namespaces()
 
-    toolkit.catalog_data_service.list_connections_async.assert_not_awaited()
-    toolkit.catalog_data_service.list_namespaces_async.assert_awaited_once_with(
-        "550e8400-e29b-41d4-a716-446655440021"
+    catalog_service.list_connections.assert_not_awaited()
+    catalog_service.list_namespaces.assert_awaited_once_with(
+        connection_id="550e8400-e29b-41d4-a716-446655440021"
     )
 
 
 def _catalog_toolkit_with_entities(mock_service_provider, sample_project):
-    toolkit = CatalogTools(project=sample_project, runtime_provider=mock_service_provider)
-    toolkit.catalog_connection_id = "550e8400-e29b-41d4-a716-446655440021"
-    toolkit.catalog_data_service = MagicMock()
-    toolkit.catalog_data_service.list_entities_async = AsyncMock(
+    catalog_service = MagicMock()
+    catalog_service.list_entities = AsyncMock(
         return_value=[
             SimpleNamespace(id="entity-orders", entity_name="orders"),
             SimpleNamespace(id="entity-customers", entity_name="customers"),
         ]
     )
-    toolkit.catalog_data_service.get_entity_detail_async = AsyncMock(
+    catalog_service.get_entity_detail = AsyncMock(
         return_value=SimpleNamespace(
             columns=[
                 SimpleNamespace(
@@ -123,59 +122,48 @@ def _catalog_toolkit_with_entities(mock_service_provider, sample_project):
             ]
         )
     )
+    mock_service_provider.get_catalog_service.return_value = catalog_service
+    toolkit = CatalogTools(project=sample_project, runtime_provider=mock_service_provider)
+    toolkit.catalog_connection_id = "550e8400-e29b-41d4-a716-446655440021"
     return toolkit
 
 
 @pytest.mark.asyncio
-async def test_inspect_entities_columns_uses_one_listing_and_reports_missing(
+async def test_inspect_entity_columns_reports_columns_and_missing(
     mock_service_provider, sample_project
 ):
     toolkit = _catalog_toolkit_with_entities(mock_service_provider, sample_project)
 
     payload = json.loads(
-        await toolkit.inspect_entities_columns(
-            ["orders", "customers", "missing"], namespace_name="crm"
-        )
+        await toolkit.inspect_entity_columns(namespace_name="crm", object_name="orders")
     )
+    assert payload["success"] is True
+    assert payload["type"] == "catalog_entity_stats"
+    assert payload["statsCount"] == 1
+    assert payload["columnStats"][0]["columnName"] == "id"
 
-    assert payload["entitiesCount"] == 3
-    assert payload["failedCount"] == 1
-    assert payload["success"] is False
-    assert payload["type"] == "catalog_entity_stats_batch"
-    # One listing per namespace, not one per requested entity.
-    data_service = cast(MagicMock, toolkit.catalog_data_service)
-    data_service.list_entities_async.assert_awaited_once()
-    assert data_service.get_entity_detail_async.await_count == 2
+    missing = json.loads(
+        await toolkit.inspect_entity_columns(namespace_name="crm", object_name="missing")
+    )
+    assert missing["success"] is False
 
-    by_name = {entity["objectName"]: entity for entity in payload["entities"]}
-    assert by_name["orders"]["success"] is True
-    assert by_name["orders"]["type"] == "catalog_entity_stats"
-    assert by_name["orders"]["statsCount"] == 1
-    assert by_name["orders"]["columnStats"][0]["columnName"] == "id"
-    assert by_name["customers"]["success"] is True
-    assert by_name["missing"]["success"] is False
-
-
-@pytest.mark.asyncio
-async def test_inspect_entities_columns_caches_namespace_listing_across_calls(
-    mock_service_provider, sample_project
-):
-    toolkit = _catalog_toolkit_with_entities(mock_service_provider, sample_project)
-
-    await toolkit.inspect_entities_columns(["orders"], namespace_name="crm")
-    await toolkit.inspect_entities_columns(["crm.customers"])
-
-    # The second call reuses the cached namespace listing.
-    cast(MagicMock, toolkit.catalog_data_service).list_entities_async.assert_awaited_once()
+    # One listing per namespace, cached across lookups.
+    data_service = cast(
+        MagicMock,
+        mock_service_provider.get_catalog_service.return_value,
+    )
+    data_service.list_entities.assert_awaited_once()
+    assert data_service.get_entity_detail.await_count == 1
 
 
 @pytest.mark.asyncio
-async def test_inspect_entities_columns_truncates_long_descriptions(
+async def test_inspect_entity_columns_truncates_long_descriptions(
     mock_service_provider, sample_project
 ):
     toolkit = _catalog_toolkit_with_entities(mock_service_provider, sample_project)
     long_description = "x" * 1000
-    toolkit.catalog_data_service.get_entity_detail_async = AsyncMock(
+    catalog_service = mock_service_provider.get_catalog_service.return_value
+    catalog_service.get_entity_detail = AsyncMock(
         return_value=SimpleNamespace(
             columns=[
                 SimpleNamespace(
@@ -189,11 +177,26 @@ async def test_inspect_entities_columns_truncates_long_descriptions(
         )
     )
 
-    payload = json.loads(await toolkit.inspect_entities_columns(["orders"], namespace_name="crm"))
+    payload = json.loads(
+        await toolkit.inspect_entity_columns(namespace_name="crm", object_name="orders")
+    )
 
-    description = payload["entities"][0]["columnStats"][0]["samples"][0]["description"]
+    description = payload["columnStats"][0]["samples"][0]["description"]
     assert description.endswith("...")
     assert len(description) < len(long_description)
+
+
+@pytest.mark.asyncio
+async def test_list_namespaces_reports_missing_provider_catalog_service(
+    mock_service_provider, sample_project
+):
+    mock_service_provider.get_catalog_service.return_value = None
+    toolkit = CatalogTools(project=sample_project, runtime_provider=mock_service_provider)
+
+    payload = json.loads(await toolkit.list_namespaces())
+
+    assert payload["success"] is False
+    assert "Catalog metadata is unavailable in this runtime" in payload["message"]
 
 
 @pytest.mark.asyncio

@@ -8,7 +8,6 @@ from collections.abc import AsyncGenerator
 from uuid import UUID
 
 from kontext.common.jobs.trigger_actor import user_actor
-from kontext.data import ChatSessionTokenUsageDataService
 from kontext.schema import SimpleRunEvent
 
 from .errors import ChatServiceError
@@ -18,7 +17,7 @@ from .protocols import (
     ChatExecutionTrackerProtocol,
     ChatRuntimeProviderFactoryProtocol,
 )
-from .sessions import get_stream_chat_session
+from .sessions import load_chat_session
 
 logger = logging.getLogger(__name__)
 
@@ -52,11 +51,15 @@ async def stream_chat_session(
         headers=context.headers,
     )
     chat_session_service = runtime_provider.get_chat_session_service()
+    if chat_session_service is None:
+        raise ChatServiceError(503, "Chat session service is not available in this runtime.")
 
-    session = await get_stream_chat_session(
-        project_id=request_project_id,
-        session_id=request_session_id,
+    session = await load_chat_session(
+        chat_session_id=request_session_id,
+        chat_session_service=chat_session_service,
     )
+    if session is None:
+        raise ChatServiceError(404, f"Chat session {request_session_id} not found")
 
     if (
         session.owner_id
@@ -169,7 +172,7 @@ async def stream_chat_session(
             run_id=context.request.run_id,
             current_execution_run_id=(str(platform_run_id) if platform_run_id else None),
             chat_session_service=chat_session_service,
-            token_usage_service=ChatSessionTokenUsageDataService(request_project_id),
+            runtime_provider=runtime_provider,
         )
 
         if not tracked:

@@ -94,7 +94,7 @@ def test_execute_python_script_route_uses_shared_session_python_coordinator(
         "code": "print('ok')",
         "owner_id": auth_context.user_id,
         "triggered_by": chat_session_actor(session_id),
-        "chat_session_data_service": ANY,
+        "chat_session_service": ANY,
     }
 
 

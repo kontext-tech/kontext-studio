@@ -30,10 +30,7 @@ from .shared_session_store import (
     SharedSessionStore,
     create_kontext_session_state,
 )
-from .spec import (
-    AgentSpec,
-    normalize_agent_kind,
-)
+from .spec import AgentSpec
 from .tool_schemas import render_tool_schema
 from .toolkits import (
     ToolCallable,
@@ -62,7 +59,6 @@ __all__ = [
     "get_session_state",
     "get_tool_call_client_policy",
     "link_artifact_to_session",
-    "normalize_agent_kind",
     "render_tool_schema",
     "sanitize_chat_messages_for_client",
     "should_emit_reasoning_to_client",

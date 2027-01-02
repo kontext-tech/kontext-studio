@@ -140,15 +140,16 @@ async def submit_run_input(
     auth_context: AuthContext[ExecutionRunModel] = RUN_WRITE_AUTH,
 ) -> ExecutionRunModel:
     _ = project_id
+    if not auth_context.project or not auth_context.user:
+        raise HTTPException(status_code=500, detail="Project or user context not loaded")
+
     resolved = await validate_run_input_request_async(
         project_id=auth_context.project_id,
         run_id=run_id,
         request=request,
         user_id=auth_context.user_id,
+        query_access_context=build_query_access_context(auth_context),
     )
-
-    if not auth_context.project or not auth_context.user:
-        raise HTTPException(status_code=500, detail="Project or user context not loaded")
 
     background_tasks.add_task(
         resume_execution_run_input_async,

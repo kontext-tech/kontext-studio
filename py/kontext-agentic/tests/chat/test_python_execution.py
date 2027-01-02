@@ -159,41 +159,19 @@ async def test_execute_chat_session_python_script_uses_runtime_chat_session_arti
 
 
 @pytest.mark.asyncio
-async def test_execute_chat_session_python_script_uses_data_service_for_api_path() -> None:
+async def test_execute_chat_session_python_script_requires_provider_chat_session_service() -> None:
     project_id = str(uuid4())
     session_id = str(uuid4())
-    data_id = str(uuid4())
 
-    chat_session_data_service = MagicMock()
-    chat_session_data_service.get_session_by_id_async = AsyncMock(
-        return_value=_chat_session(session_id=session_id, project_id=project_id)
-    )
-    chat_session_data_service.get_session_artifacts_async = AsyncMock(
-        return_value=[
-            _artifact(
-                session_id=session_id,
-                artifact_id=data_id,
-                artifact_type=ArtifactType.DATATABLE,
-            )
-        ]
-    )
-    python_execution_service = MagicMock()
-    python_execution_service.execute_script_async = AsyncMock(
-        return_value=_python_execution_result()
-    )
-
-    await execute_chat_session_python_script(
-        project_id=project_id,
-        chat_session_id=session_id,
-        code="print('ok')",
-        owner_id=str(uuid4()),
-        chat_session_data_service=chat_session_data_service,
-        python_execution_service=python_execution_service,
-    )
-
-    execute_kwargs = python_execution_service.execute_script_async.await_args.kwargs
-    assert execute_kwargs["data_sources"] == {data_id: data_id}
-    assert execute_kwargs["chat_session_id"] == session_id
+    with pytest.raises(
+        ValueError,
+        match="Chat session service is not available for session-scoped Python execution",
+    ):
+        await execute_chat_session_python_script(
+            project_id=project_id,
+            chat_session_id=session_id,
+            code="print('ok')",
+        )
 
 
 @pytest.fixture(autouse=True)
