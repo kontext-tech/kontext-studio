@@ -274,4 +274,141 @@ describe("convertChartConfig", () => {
       const converted = convertChartConfig(config) as Record<string, unknown>;
       expect(converted.tooltip.title.valueFormatter(523.06)).toBe("523.06");
    });
+
+   describe("stacked series ordering", () => {
+      const scatteredData = [
+         { age_band: "18-24", country: "CN", count: 16 },
+         { age_band: "18-24", country: "USA", count: 13 },
+         { age_band: "18-24", country: "AUS", count: 12 },
+         { age_band: "25-34", country: "AUS", count: 50 },
+         { age_band: "25-34", country: "CN", count: 47 },
+         { age_band: "25-34", country: "USA", count: 50 }
+      ];
+
+      type StackOrderBy = (datum: Record<string, unknown>) => number;
+
+      const expectConsistentStackOrder = (
+         converted: Record<string, unknown>
+      ) => {
+         const stack = converted.stack as { orderBy: StackOrderBy };
+         expect(typeof stack.orderBy).toBe("function");
+         const secondBand = scatteredData.filter(
+            (row) => row.age_band === "25-34"
+         );
+         const ordered = [...secondBand]
+            .sort((a, b) => stack.orderBy(a) - stack.orderBy(b))
+            .map((row) => row.country);
+         expect(ordered).toEqual(["CN", "USA", "AUS"]);
+      };
+
+      it.each(["bar", "column", "area"])(
+         "orders %s stacks by global series order",
+         (chartType) => {
+            const converted = convertChartConfig({
+               chartType,
+               title: "Customer Count",
+               height: 400,
+               xField: "age_band",
+               yField: "count",
+               colorField: "country",
+               stack: true,
+               data: scatteredData
+            }) as Record<string, unknown>;
+            expectConsistentStackOrder(converted);
+         }
+      );
+
+      it("orders histogram stacks by series order", () => {
+         const converted = convertChartConfig({
+            chartType: "histogram",
+            title: "Histogram",
+            height: 400,
+            binField: "count",
+            colorField: "country",
+            stack: true,
+            data: scatteredData
+         }) as Record<string, unknown>;
+         expectConsistentStackOrder(converted);
+      });
+
+      it("orders stacked dual axes children by their series order", () => {
+         const converted = convertChartConfig({
+            chartType: "dualAxes",
+            title: "Mixed",
+            height: 400,
+            xField: "age_band",
+            leftYField: "count",
+            leftChartType: "interval",
+            leftColorField: "country",
+            leftStack: true,
+            rightYField: "total",
+            rightChartType: "area",
+            rightColorField: "country",
+            rightStack: true,
+            data: scatteredData.map((row) => ({ ...row, total: row.count }))
+         }) as Record<string, unknown>;
+         const children = converted.children as Record<string, unknown>[];
+         expectConsistentStackOrder(children[0]);
+         expectConsistentStackOrder(children[1]);
+      });
+
+      it("preserves explicit stack options and user orderBy", () => {
+         const converted = convertChartConfig({
+            chartType: "bar",
+            title: "Count",
+            height: 400,
+            xField: "age_band",
+            yField: "count",
+            colorField: "country",
+            stack: { reverse: true },
+            data: scatteredData
+         }) as Record<string, unknown>;
+         const stack = converted.stack as Record<string, unknown>;
+         expect(stack.reverse).toBe(true);
+         expect(typeof stack.orderBy).toBe("function");
+
+         const customOrderBy = ["count"];
+         const preserved = convertChartConfig({
+            chartType: "bar",
+            title: "Count",
+            height: 400,
+            xField: "age_band",
+            yField: "count",
+            colorField: "country",
+            stack: { orderBy: customOrderBy },
+            data: scatteredData
+         }) as Record<string, unknown>;
+         expect((preserved.stack as Record<string, unknown>).orderBy).toBe(
+            customOrderBy
+         );
+      });
+
+      it("leaves single-series and unstacked charts unchanged", () => {
+         const singleSeries = convertChartConfig({
+            chartType: "bar",
+            title: "Count",
+            height: 400,
+            xField: "age_band",
+            yField: "count",
+            colorField: "country",
+            stack: true,
+            data: [
+               { age_band: "18-24", country: "CN", count: 16 },
+               { age_band: "25-34", country: "CN", count: 47 }
+            ]
+         }) as Record<string, unknown>;
+         expect(singleSeries.stack).toBe(true);
+
+         const unstacked = convertChartConfig({
+            chartType: "bar",
+            title: "Count",
+            height: 400,
+            xField: "age_band",
+            yField: "count",
+            colorField: "country",
+            data: scatteredData
+         }) as Record<string, unknown>;
+         expect(unstacked.stack).toBeUndefined();
+      });
+   });
 });
