@@ -32,9 +32,9 @@ export default {
          pause: 1400,
          before: async (page, { click }) => {
             const search = page.getByPlaceholder("Search files");
-            await search.fill("revenue-by-country.chart");
+            await search.fill("spend-by-state.chart");
             await search.press("Enter");
-            await click(page.getByText("revenue-by-country.chart").first());
+            await click(page.getByText("spend-by-state.chart").first());
             await page.waitForURL((url) => url.pathname.includes("/file/"));
             await page
                .getByRole("button", { name: "Edit", exact: true })

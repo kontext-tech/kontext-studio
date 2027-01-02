@@ -41,7 +41,7 @@ const NOTEBOOK_FIXTURE = path.join(
    toolsDir,
    "fixtures",
    "notebooks",
-   "population-notebook.json"
+   "customers-by-state-notebook.json"
 );
 const VIEWPORT = { width: 1200, height: 900 };
 // Playwright records at 25 fps; keeping that rate avoids duplicating frames in
@@ -112,7 +112,7 @@ async function openNotebookPanel(page, { startedAt, timeoutMs }) {
       await showArtifacts.click();
    }
    const notebook = page
-      .getByRole("button", { name: /population|sa3/i })
+      .getByRole("button", { name: /customer|state/i })
       .first();
    try {
       await notebook.waitFor({ state: "visible", timeout: timeoutMs });
@@ -122,7 +122,7 @@ async function openNotebookPanel(page, { startedAt, timeoutMs }) {
          .evaluateAll((buttons) => buttons.map((button) => button.title))
          .catch(() => []);
       throw new Error(
-         `No notebook artifact matched /population|sa3/. Artifacts: ${titles.join(", ") || "(none)"}`
+         `No notebook artifact matched /customer|state/. Artifacts: ${titles.join(", ") || "(none)"}`
       );
    }
    const openedAt = secondsSince(startedAt);
@@ -160,24 +160,30 @@ async function waitForMap(page, { timeoutMs }) {
  */
 async function switchPaletteToViridis(page) {
    // Scope to the innermost card that holds the map: the notebook header has
-   // its own pencil. The chart's toolbar is the card's first child, so its edit
-   // button comes before the map's zoom controls in document order, and the
-   // icon carries no accessible name to match on.
+   // its own pencil. ChartFactory renders the edit control first, before the
+   // export dropdown; the icon carries no accessible name to match on.
    const card = page
       .locator(".ant-card")
       .filter({ has: page.locator(".kontext-map-svg") })
       .last();
    const edit = card.locator("button").first();
-   try {
-      await edit.click({ timeout: 30_000 });
-   } catch (error) {
-      const html = await card.innerHTML().catch(() => "(card not found)");
-      throw new Error(`No edit button on the map card. Markup: ${html.slice(0, 2_000)}`, {
-         cause: error
-      });
-   }
    const modal = page.locator(".ant-modal").filter({ hasText: "Save Chart" }).first();
-   await modal.waitFor({ state: "visible", timeout: 60_000 });
+   for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+         await edit.click({ timeout: 30_000 });
+      } catch (error) {
+         const html = await card.innerHTML().catch(() => "(card not found)");
+         throw new Error(`No edit button on the map card. Markup: ${html.slice(0, 2_000)}`, {
+            cause: error
+         });
+      }
+      try {
+         await modal.waitFor({ state: "visible", timeout: 15_000 });
+         break;
+      } catch (error) {
+         if (attempt === 1) throw error;
+      }
+   }
 
    const palette = modal
       .locator(".ant-select")
@@ -373,6 +379,9 @@ async function recordTheme({
       // Hold on the default ramp long enough to read as the starting state
       // before the clip shows the palette being changed.
       await page.waitForTimeout(2_500);
+      // Let the turn settle before opening the chart modal: a late artifact
+      // update can remount the chart block and close it under the recording.
+      await waitForTurnEnd(page, { timeoutMs: 60_000 });
       await switchPaletteToViridis(page);
       await page.waitForTimeout(3_500);
       trimEnd = secondsSince(startedAt);

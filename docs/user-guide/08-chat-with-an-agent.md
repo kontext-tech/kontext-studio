@@ -19,7 +19,7 @@ send the first message, check the two controls under the composer:
   this chat.
 
 Every chat can query the lakehouse and every enabled data source in the project
-using catalog-qualified table names such as `chinook.main.Invoice` (see
+using catalog-qualified table names such as `banking.main.transaction` (see
 [Connect a data source](03-connect-a-data-source.md)).
 
 **Attach files** stages a data file for the conversation. The agent can query the

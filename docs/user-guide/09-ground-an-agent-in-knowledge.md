@@ -59,7 +59,7 @@ join rationale, or runnable query). **New Concept** opens an empty editor.
 The editor keeps the essentials in front:
 
 - **Title** is the human-readable name. For a new concept the **Concept ID**
-  (the stable file path, for example `metrics/revenue`) is derived from it and
+  (the stable file path, for example `metrics/card-spend`) is derived from it and
   stays editable. Agents and links use the ID, so keep it readable and don't
   reuse it for a different meaning.
 - **Type** groups the concept: `Metric`, `Entity`, `Join`, `Golden Query`, or

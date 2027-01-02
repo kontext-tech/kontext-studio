@@ -291,7 +291,7 @@ async function ensureQuerySession(server, { project, token }) {
          method: "POST",
          body: JSON.stringify({
             projectId: project.id,
-            sessionName: "Music store analysis"
+            sessionName: "Banking analysis"
          })
       });
       const sessionId = created?.id;

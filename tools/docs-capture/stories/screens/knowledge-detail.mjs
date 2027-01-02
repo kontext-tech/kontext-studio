@@ -15,14 +15,14 @@ export default {
    stage: "configured",
    order: 91,
    slot: 4,
-   goto: "/project/local/knowledge/metrics/revenue",
+   goto: "/project/local/knowledge/metrics/card-spend",
    steps: [
       {
          id: "knowledge-detail",
          caption:
             "A concept page renders the Markdown body and records where it came from: the generating actor, the people who verified it, its sources, and when it should be reviewed again.",
          before: async (page) => {
-            await page.getByRole("heading", { name: "Revenue" }).waitFor();
+            await page.getByRole("heading", { name: "Card spend" }).waitFor();
             await page.waitForTimeout(600);
          }
       }

@@ -1,9 +1,10 @@
-"""Generate the SA3 population fixture from the ABS regional population workbook.
+"""Generate the SA3 population reference extract from the ABS workbook.
 
-The map chart joins data rows to ABS regions by `kv_id`, so the capture needs a
-table whose `kv_id` column is the 2021 SA3 code. The values are ABS estimated
-resident population (ERP) at 30 June 2025, taken from Table 2 ("Estimated
-resident population, Statistical Areas Level 3, Australia") of:
+The extract is the upstream source for the synthetic banking test dataset's
+`geo_sa3.population_erp` column, and its `kv_id` column is the 2021 SA3 code
+the map topology joins on. The values are ABS estimated resident population
+(ERP) at 30 June 2025, taken from Table 2 ("Estimated resident population,
+Statistical Areas Level 3, Australia") of:
 
     Regional population, 2024-25 (ABS catalogue 3218.0, released 31 March 2026)
     https://www.abs.gov.au/statistics/people/population/regional-population/2024-25/32180DS0003_2001-25.xlsx

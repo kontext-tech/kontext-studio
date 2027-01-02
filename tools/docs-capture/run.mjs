@@ -191,10 +191,10 @@ async function main() {
          "./lib/chat.mjs"
       );
 
-      const scenario = chatScenario(only ?? "music-store");
+      const scenario = chatScenario(only ?? "card-spend");
       if (scenario.requiresUiExecution) {
          console.error(
-            `"${only ?? "music-store"}" runs Python, which the app executes only ` +
+            `"${only ?? "card-spend"}" runs Python, which the app executes only ` +
                "after a UI approval step this command cannot answer.\n" +
                "Record it by driving the app instead: pnpm docs:live --only light|dark"
          );

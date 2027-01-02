@@ -74,9 +74,9 @@ export default {
          before: async (page) => {
             await page.getByRole("button", { name: "Cancel" }).click();
             const search = page.getByPlaceholder("Search files");
-            await search.fill("invoice-lines");
+            await search.fill("card-purchases");
             await search.press("Enter");
-            await page.getByText("invoice-lines.csv", { exact: true }).waitFor();
+            await page.getByText("card-purchases.csv", { exact: true }).waitFor();
          },
          afterSanitize: async (page) => {
             await normalizeText(page, ".ant-table", [
@@ -94,7 +94,7 @@ export default {
             await search.fill("");
             await search.press("Enter");
             await page.getByText("reports/", { exact: true }).click();
-            await page.getByText("revenue-by-month.csv", { exact: true }).waitFor();
+            await page.getByText("monthly-spend.csv", { exact: true }).waitFor();
          }
       },
       {

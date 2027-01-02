@@ -1,35 +1,61 @@
-"""Generate the notebook fixtures from the vendored Chinook database.
+"""Generate the notebook fixtures from the synthetic banking test dataset.
 
-Run once after changing the Chinook SQL or the notebook structure:
+Run once after changing the banking SQL or the notebook structure:
 
     uv run python tools/docs-capture/fixtures/generate_notebooks.py
 
-The output is committed. Aggregates are deterministic because Chinook 1.4.5 is
-vendored under fixtures/chinook/.
+The output is committed. Aggregates are deterministic because the generator
+builds the smoke profile from the committed reference extracts and a fixed
+seed.
 """
 
 from __future__ import annotations
 
+import io
 import json
-import sqlite3
+import sys
 import tempfile
 import uuid
+from contextlib import redirect_stdout
 from datetime import UTC, datetime
 from pathlib import Path
 
+import duckdb
+
 ROOT = Path(__file__).resolve().parents[3]
-SQL_FILE = ROOT / "tools/docs-capture/fixtures/chinook/Chinook_Sqlite.sql"
-OUT_FILE = ROOT / "tools/docs-capture/fixtures/notebooks.mjs"
+sys.path.insert(0, str(ROOT / "tools" / "banking-test-data"))
+
+from banking_test_data import (  # noqa: E402
+    DEFAULT_SEED,
+    apply_schema,
+    generate_dataset,
+    get_profile,
+)
+
+OUT_FILE = Path(__file__).resolve().parent / "notebooks.mjs"
 EPOCH = int(datetime(2026, 2, 16, 9, 0, tzinfo=UTC).timestamp() * 1000)
+CARD_SPEND_WHERE = "t.type_code = 'CARD_PURCHASE'\n  and t.status = 'POSTED'"
+STATE_SPEND_SQL = (
+    "select g.state_name as state,\n"
+    "       round(sum(-t.amount_cents) / 100.0, 2) as spend\n"
+    "from banking.main.transaction t\n"
+    "join banking.main.account a on a.account_id = t.account_id\n"
+    "join banking.main.branch b on b.branch_id = a.branch_id\n"
+    "join banking.main.geo_sa3 g on g.sa3_code = b.sa3_code\n"
+    f"where {CARD_SPEND_WHERE}\n"
+    "group by 1\n"
+    "order by 2 desc\n"
+    "limit 5;"
+)
 
 
-def build_db() -> sqlite3.Connection:
-    _handle, path = tempfile.mkstemp(suffix=".db")
-    Path(path).unlink()
-    connection = sqlite3.connect(path)
-    connection.executescript(SQL_FILE.read_text())
-    connection.commit()
-    return connection
+def build_db() -> tuple[duckdb.DuckDBPyConnection, tempfile.TemporaryDirectory]:
+    handle = tempfile.TemporaryDirectory()
+    path = Path(handle.name) / "banking.duckdb"
+    connection = duckdb.connect(str(path))
+    apply_schema(connection)
+    generate_dataset(connection, get_profile("smoke"), DEFAULT_SEED)
+    return connection, handle
 
 
 def table(columns: list[tuple[str, str]], rows: list[list[object]]) -> dict:
@@ -59,11 +85,11 @@ def code(block_id: str, text: str, language: str = "python", outputs=None) -> di
 
 
 def chart(block_id: str, config: dict, data: dict) -> dict:
-    inline = data if "table" in data else {"title": config["title"], "table": data}
+    inline_data = data if "table" in data else {"title": config["title"], "table": data}
     return {
         "id": block_id,
         "type": "chart",
-        "data": {"config": config, "inlineData": inline},
+        "data": {"config": config, "inlineData": inline_data},
     }
 
 
@@ -71,102 +97,230 @@ def uid(n: int) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"kontext-docs-block-{n}"))
 
 
+def column_widths(
+    headers: list[str], columns: list[list[object]], decimals: list[int]
+) -> list[int]:
+    widths = []
+    for header, values, places in zip(headers, columns, decimals, strict=True):
+        formatted = (
+            [header, *(str(value) for value in values)]
+            if places < 0
+            else [header, *(f"{value:.{places}f}" for value in values)]
+        )
+        widths.append(max(len(cell) for cell in formatted))
+    return widths
+
+
+def format_rows(
+    headers: list[str],
+    columns: list[list[object]],
+    decimals: list[int],
+    row_indexes: list[int] | None = None,
+) -> str:
+    widths = column_widths(headers, columns, decimals)
+
+    def render(cells: list[str]) -> str:
+        return "  ".join(cell.rjust(width) for cell, width in zip(cells, widths, strict=True))
+
+    lines = [render(headers)]
+    indexes = range(len(columns[0])) if row_indexes is None else row_indexes
+    for index in indexes:
+        cells = []
+        for values, places in zip(columns, decimals, strict=True):
+            value = values[index]
+            cells.append(str(value) if places < 0 else f"{value:.{places}f}")
+        lines.append(render(cells))
+    return "\n".join(lines)
+
+
 def main() -> None:
-    db = build_db()
-    cur = db.cursor()
+    db, handle = build_db()
+    try:
+        cur = db.cursor()
 
-    monthly = cur.execute(
-        """
-        select strftime('%Y-%m', InvoiceDate) as month,
-               round(sum(Total), 2) as revenue,
-               count(*) as invoices
-        from Invoice
-        where InvoiceDate >= '2025-01-01'
-        group by 1 order by 1
-        """
-    ).fetchall()
+        monthly = cur.execute(
+            f"""
+            select strftime(t.posting_date, '%Y-%m') as month,
+                   round(sum(-t.amount_cents) / 100.0, 2) as spend,
+                   count(*) as purchases
+            from transaction t
+            where {CARD_SPEND_WHERE}
+            group by 1 order by 1
+            """
+        ).fetchall()
 
-    cumulative = []
-    running = 0.0
-    for month, revenue, _ in monthly:
-        running = round(running + revenue, 2)
-        cumulative.append([month, running])
+        cumulative = []
+        running = 0.0
+        for month, spend, _ in monthly:
+            running = round(running + spend, 2)
+            cumulative.append([month, running])
 
-    by_country = cur.execute(
-        """
-        select BillingCountry as country, round(sum(Total), 2) as revenue
-        from Invoice group by 1 order by 2 desc limit 6
-        """
-    ).fetchall()
+        by_state = cur.execute(STATE_SPEND_SQL).fetchall()
 
-    by_genre = cur.execute(
-        """
-        select g.Name as genre,
-               round(sum(il.UnitPrice * il.Quantity), 2) as revenue,
-               sum(il.Quantity) as tracks
-        from InvoiceLine il
-        join Track t on t.TrackId = il.TrackId
-        join Genre g on g.GenreId = t.GenreId
-        group by 1 order by 3 desc limit 6
-        """
-    ).fetchall()
+        by_category = cur.execute(
+            f"""
+            select m.category_name as category,
+                   round(sum(-t.amount_cents) / 100.0, 2) as spend
+            from transaction t
+            join merchant m on m.merchant_id = t.merchant_id
+            where {CARD_SPEND_WHERE}
+            group by 1 order by 2 desc limit 6
+            """
+        ).fetchall()
 
-    genre_country = cur.execute(
-        """
-        select g.Name as genre, c.Country as country,
-               round(sum(il.UnitPrice * il.Quantity), 2) as revenue
-        from InvoiceLine il
-        join Invoice i on i.InvoiceId = il.InvoiceId
-        join Customer c on c.CustomerId = i.CustomerId
-        join Track t on t.TrackId = il.TrackId
-        join Genre g on g.GenreId = t.GenreId
-        where c.Country in ('USA','Canada','France','Brazil','Germany')
-          and g.Name in ('Rock','Latin','Metal','Alternative & Punk','Jazz')
-        group by 1, 2 order by 1, 2
-        """
-    ).fetchall()
+        state_names = ", ".join(f"'{row[0]}'" for row in by_state[:5])
+        category_names = ", ".join(f"'{row[0]}'" for row in by_category[:5])
+        state_category = cur.execute(
+            f"""
+            select g.state_name as state, m.category_name as category,
+                   round(sum(-t.amount_cents) / 100.0, 2) as spend
+            from transaction t
+            join merchant m on m.merchant_id = t.merchant_id
+            join account a on a.account_id = t.account_id
+            join branch b on b.branch_id = a.branch_id
+            join geo_sa3 g on g.sa3_code = b.sa3_code
+            where {CARD_SPEND_WHERE}
+              and g.state_name in ({state_names})
+              and m.category_name in ({category_names})
+            group by 1, 2 order by 1, 2
+            """
+        ).fetchall()
 
-    scatter = cur.execute(
-        """
-        select count(*) as lines, round(sum(Total), 2) as total
-        from Invoice group by InvoiceId order by InvoiceId limit 40
-        """
-    ).fetchall()
+        scatter = cur.execute(
+            f"""
+            select count(*) as purchases,
+                   round(sum(-t.amount_cents) / 100.0, 2) as spend
+            from transaction t
+            where {CARD_SPEND_WHERE}
+            group by t.account_id order by t.account_id limit 40
+            """
+        ).fetchall()
 
-    totals = [
-        row[0] for row in cur.execute("select round(Total, 2) from Invoice order by InvoiceId")
-    ]
+        segment_category = cur.execute(
+            f"""
+            with segment_customers as (
+                select segment, count(*) as customers
+                from customer
+                group by 1
+            )
+            select c.segment as segment, m.category_name as category,
+                   round(
+                       sum(-t.amount_cents) / 100.0 / sc.customers, 2
+                   ) as spend_per_customer
+            from transaction t
+            join merchant m on m.merchant_id = t.merchant_id
+            join account_party_role apr on apr.account_id = t.account_id
+              and apr.is_primary
+              and t.posting_date between apr.valid_from
+                and coalesce(apr.valid_to, date '9999-12-31')
+            join customer c on c.party_id = apr.party_id
+            join segment_customers sc on sc.segment = c.segment
+            where {CARD_SPEND_WHERE}
+              and m.category_name in ({category_names})
+            group by 1, 2, sc.customers order by 2, 1
+            """
+        ).fetchall()
+
+        application_funnel = cur.execute(
+            """
+            with stages as (
+                select 'Submitted' as stage, 1 as stage_order,
+                       count(distinct application_id) as applications
+                from application_event
+                where event_type = 'SUBMITTED'
+                union all
+                select 'Assessed', 2, count(distinct application_id)
+                from application_assessment
+                union all
+                select 'Approved', 3, count(*)
+                from application
+                where approved_amount_cents is not null
+                union all
+                select 'Funded', 4, count(distinct application_id)
+                from application_event
+                where event_type = 'FUNDED'
+            )
+            select stage, applications from stages order by stage_order
+            """
+        ).fetchall()
+
+        customers_by_state = cur.execute(
+            """
+            select g.state_code as state_code, g.state_name as state_name,
+                   count(distinct c.customer_id) as customers
+            from customer c
+            join party_address pa on pa.party_id = c.party_id and pa.is_primary
+            join address ad on ad.address_id = pa.address_id
+            join (
+                select distinct state_code, state_name from geo_sa3
+            ) g on g.state_code = ad.state_code
+            group by 1, 2 order by 3 desc, 1
+            """
+        ).fetchall()
+
+        totals = [
+            row[0]
+            for row in cur.execute(
+                f"""
+                select round(-t.amount_cents / 100.0, 2) as amount
+                from transaction t
+                where {CARD_SPEND_WHERE}
+                order by t.transaction_id limit 500
+                """
+            ).fetchall()
+        ]
+    finally:
+        db.close()
+        handle.cleanup()
 
     # ---------------------------------------------------------------- gallery
     monthly_data = table(
-        [("month", "varchar"), ("revenue", "decimal"), ("invoices", "int")],
+        [("month", "varchar"), ("spend", "decimal"), ("purchases", "int")],
         [list(row) for row in monthly],
     )
     cumulative_data = table([("month", "varchar"), ("cumulative", "decimal")], cumulative)
-    country_data = table(
-        [("country", "varchar"), ("revenue", "decimal")],
-        [list(row) for row in by_country],
+    state_data = table(
+        [("state", "varchar"), ("spend", "decimal")],
+        [list(row) for row in by_state],
     )
-    genre_data = table(
-        [("genre", "varchar"), ("revenue", "decimal"), ("tracks", "int")],
-        [list(row) for row in by_genre],
+    category_data = table(
+        [("category", "varchar"), ("spend", "decimal")],
+        [list(row) for row in by_category],
     )
-    genre_country_data = table(
-        [("genre", "varchar"), ("country", "varchar"), ("revenue", "decimal")],
-        [list(row) for row in genre_country],
+    state_category_data = table(
+        [("state", "varchar"), ("category", "varchar"), ("spend", "decimal")],
+        [list(row) for row in state_category],
     )
-    scatter_data = table([("lines", "int"), ("total", "decimal")], [list(row) for row in scatter])
-    totals_data = table([("total", "decimal")], [[value] for value in totals])
+    scatter_data = table(
+        [("purchases", "int"), ("spend", "decimal")], [list(row) for row in scatter]
+    )
+    segment_category_data = table(
+        [
+            ("segment", "varchar"),
+            ("category", "varchar"),
+            ("spend_per_customer", "decimal"),
+        ],
+        [list(row) for row in segment_category],
+    )
+    funnel_data = table(
+        [("stage", "varchar"), ("applications", "int")],
+        [list(row) for row in application_funnel],
+    )
+    customers_state_data = table(
+        [("state_code", "varchar"), ("state_name", "varchar"), ("customers", "int")],
+        [list(row) for row in customers_by_state],
+    )
+    totals_data = table([("amount", "decimal")], [[value] for value in totals])
 
     gallery_charts = [
         (
             "line",
             {
                 "chartType": "line",
-                "title": "Monthly revenue",
+                "title": "Monthly card spend",
                 "height": 320,
                 "xField": "month",
-                "yField": "revenue",
+                "yField": "spend",
                 "colorPalette": "kontext",
             },
             monthly_data,
@@ -175,31 +329,31 @@ def main() -> None:
             "bar",
             {
                 "chartType": "bar",
-                "title": "Revenue by country",
+                "title": "Card spend by state",
                 "height": 320,
-                "xField": "country",
-                "yField": "revenue",
+                "xField": "state",
+                "yField": "spend",
                 "colorPalette": "kontext",
             },
-            country_data,
+            state_data,
         ),
         (
             "column",
             {
                 "chartType": "column",
-                "title": "Tracks sold by genre",
+                "title": "Card spend by category",
                 "height": 320,
-                "xField": "genre",
-                "yField": "tracks",
+                "xField": "category",
+                "yField": "spend",
                 "colorPalette": "kontext",
             },
-            genre_data,
+            category_data,
         ),
         (
             "area",
             {
                 "chartType": "area",
-                "title": "Cumulative revenue",
+                "title": "Cumulative card spend",
                 "height": 320,
                 "xField": "month",
                 "yField": "cumulative",
@@ -211,22 +365,22 @@ def main() -> None:
             "pie",
             {
                 "chartType": "pie",
-                "title": "Genre share of revenue",
+                "title": "Category share of card spend",
                 "height": 320,
-                "angleField": "revenue",
-                "colorField": "genre",
+                "angleField": "spend",
+                "colorField": "category",
                 "colorPalette": "kontext",
             },
-            genre_data,
+            category_data,
         ),
         (
             "scatter",
             {
                 "chartType": "scatter",
-                "title": "Invoice size and line count",
+                "title": "Account card spend and purchases",
                 "height": 320,
-                "xField": "lines",
-                "yField": "total",
+                "xField": "purchases",
+                "yField": "spend",
                 "colorPalette": "kontext",
             },
             scatter_data,
@@ -235,12 +389,12 @@ def main() -> None:
             "dualAxes",
             {
                 "chartType": "dualAxes",
-                "title": "Revenue and invoice count",
+                "title": "Card spend and purchase count",
                 "height": 320,
                 "xField": "month",
-                "leftYField": "revenue",
+                "leftYField": "spend",
                 "leftChartType": "interval",
-                "rightYField": "invoices",
+                "rightYField": "purchases",
                 "rightChartType": "line",
                 "colorPalette": "kontext",
             },
@@ -250,35 +404,35 @@ def main() -> None:
             "funnel",
             {
                 "chartType": "funnel",
-                "title": "Revenue funnel by country",
+                "title": "Application pipeline",
                 "height": 320,
-                "xField": "country",
-                "yField": "revenue",
+                "xField": "stage",
+                "yField": "applications",
                 "colorPalette": "kontext",
             },
-            country_data,
+            funnel_data,
         ),
         (
             "heatmap",
             {
                 "chartType": "heatmap",
-                "title": "Genre revenue by country",
+                "title": "Category spend by state",
                 "height": 320,
-                "xField": "genre",
-                "yField": "country",
-                "colorField": "revenue",
+                "xField": "category",
+                "yField": "state",
+                "colorField": "spend",
                 "mark": "cell",
                 "colorPalette": "blues",
             },
-            genre_country_data,
+            state_category_data,
         ),
         (
             "histogram",
             {
                 "chartType": "histogram",
-                "title": "Distribution of invoice totals",
+                "title": "Distribution of card purchase amounts",
                 "height": 320,
-                "binField": "total",
+                "binField": "amount",
                 "colorPalette": "kontext",
             },
             totals_data,
@@ -287,14 +441,28 @@ def main() -> None:
             "radar",
             {
                 "chartType": "radar",
-                "title": "Genre strength by country",
+                "title": "Card spend per customer by segment",
                 "height": 320,
-                "xField": "genre",
-                "yField": "revenue",
-                "colorField": "country",
+                "xField": "category",
+                "yField": "spend_per_customer",
+                "colorField": "segment",
                 "colorPalette": "kontext",
             },
-            genre_country_data,
+            segment_category_data,
+        ),
+        (
+            "map",
+            {
+                "chartType": "map",
+                "title": "Customers by state",
+                "height": 320,
+                "sourceCode": "au",
+                "levelCode": "ste",
+                "regionIdField": "state_code",
+                "valueField": "customers",
+                "colorPalette": "kontext",
+            },
+            customers_state_data,
         ),
     ]
 
@@ -317,11 +485,15 @@ def main() -> None:
         gallery_blocks.append(chart(uid(index), config, data))
 
     # ------------------------------------------------------------ feature tour
-    revenue_alias_data = inline(
-        "Revenue by country",
-        [("country", "varchar"), ("revenue", "decimal")],
-        [list(row) for row in by_country],
+    state_alias_data = inline(
+        "Card spend by state",
+        [("state", "varchar"), ("spend", "decimal")],
+        [list(row) for row in by_state],
     )
+
+    states = [row[0] for row in by_state]
+    spends = [row[1] for row in by_state]
+    feature_output = format_rows(["state", "spend"], [states, spends], [-1, 2], [0, 1, 2])
 
     feature_blocks = [
         {
@@ -372,31 +544,31 @@ def main() -> None:
             "id": uid(106),
             "type": "sql",
             "data": {
-                "title": "Revenue by country",
-                "alias": "revenue_by_country",
-                "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom chinook.main.Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
+                "title": "Card spend by state",
+                "alias": "spend_by_state",
+                "code": STATE_SPEND_SQL,
                 "showResults": True,
                 "lastExecuted": EPOCH,
-                "inlineData": revenue_alias_data,
+                "inlineData": state_alias_data,
             },
         },
         {
             "id": uid(1065),
             "type": "paragraph",
             "data": {
-                "text": "The result keeps the alias <code>revenue_by_country</code>, so a "
+                "text": "The result keeps the alias <code>spend_by_state</code>, so a "
                 "Python block can load it without running the query again."
             },
         },
         code(
             uid(107),
-            'revenue = await kontext.load_data("revenue_by_country")\n'
-            "print(revenue.head(3).to_string(index=False))",
+            'spend = await kontext.load_data("spend_by_state")\n'
+            "print(spend.head(3).to_string(index=False))",
             outputs=[
                 {
                     "type": "text",
                     "mimeType": "text/plain",
-                    "content": "  country  revenue\n      USA   523.06\n   Canada   303.96\n   France   195.10",
+                    "content": feature_output,
                 }
             ],
         ),
@@ -404,13 +576,13 @@ def main() -> None:
             uid(108),
             {
                 "chartType": "column",
-                "title": "Revenue by country",
+                "title": "Card spend by state",
                 "height": 320,
-                "xField": "country",
-                "yField": "revenue",
+                "xField": "state",
+                "yField": "spend",
                 "colorPalette": "kontext",
             },
-            revenue_alias_data,
+            state_alias_data,
         ),
         {
             "id": uid(109),
@@ -447,15 +619,15 @@ def main() -> None:
     ]
 
     feature_by_id = {block["id"]: block for block in feature_blocks}
-    revenue_notebook = {
-        "title": "Revenue by country notebook",
+    spend_notebook = {
+        "title": "Spend by state notebook",
         "created": EPOCH,
         "modified": EPOCH,
         "blocks": [
             {
                 "id": "a3f1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
                 "type": "header",
-                "data": {"text": "Revenue by country", "level": 2},
+                "data": {"text": "Card spend by state", "level": 2},
             },
             {
                 "id": "b4e2d3c5-6f70-4b8c-9d0e-1f2a3b4c5d6e",
@@ -471,18 +643,13 @@ def main() -> None:
     }
 
     # ---------------------------------------------------------- python workflow
-    python_rows = [
-        [
-            row[0],
-            row[1],
-            round(row[1] / sum(r[1] for r in by_country) * 100, 1),
-        ]
-        for row in by_country
-    ]
-    lines_out = ["  country  revenue  share_pct"]
-    for country, revenue, share in python_rows:
-        lines_out.append(f"{country:>9}  {revenue:>7.2f}  {share:>9.1f}")
-    python_text = "\n".join(lines_out)
+    total_spend = sum(spends)
+    shares = [round(spend / total_spend * 100, 1) for spend in spends]
+    python_text = format_rows(
+        ["state", "spend", "share_pct"],
+        [states, spends, shares],
+        [-1, 2, 1],
+    )
 
     python_blocks = [
         {
@@ -495,7 +662,7 @@ def main() -> None:
             "type": "paragraph",
             "data": {
                 "text": "Give a SQL block an alias, then load its saved result from a Python "
-                'block with <code>await kontext.load_data("revenue_by_country")</code>. '
+                'block with <code>await kontext.load_data("spend_by_state")</code>. '
                 "No re-query and no export step."
             },
         },
@@ -503,19 +670,19 @@ def main() -> None:
             "id": uid(202),
             "type": "sql",
             "data": {
-                "title": "Revenue by country",
-                "alias": "revenue_by_country",
-                "code": "select BillingCountry as country,\n       round(sum(Total), 2) as revenue\nfrom chinook.main.Invoice\ngroup by 1\norder by 2 desc\nlimit 6;",
+                "title": "Card spend by state",
+                "alias": "spend_by_state",
+                "code": STATE_SPEND_SQL,
                 "showResults": True,
                 "lastExecuted": EPOCH,
-                "inlineData": revenue_alias_data,
+                "inlineData": state_alias_data,
             },
         },
         code(
             uid(203),
-            'revenue = await kontext.load_data("revenue_by_country")\n'
-            'revenue["share_pct"] = (revenue["revenue"] / revenue["revenue"].sum() * 100).round(1)\n'
-            "revenue",
+            'spend = await kontext.load_data("spend_by_state")\n'
+            'spend["share_pct"] = (spend["spend"] / spend["spend"].sum() * 100).round(1)\n'
+            "spend",
             outputs=[
                 {
                     "type": "text",
@@ -534,18 +701,25 @@ def main() -> None:
         },
     ]
 
-    execution_rows = [
-        ("USA", 523.06),
-        ("Canada", 303.96),
-        ("France", 195.10),
-        ("Brazil", 190.10),
+    execution_rows = list(zip(states[:4], spends[:4], strict=True))
+    execution_lines = [
+        "rows = [" + ", ".join(f'("{state}", {spend:.2f})' for state, spend in execution_rows) + "]"
     ]
-    execution_total = sum(revenue for _, revenue in execution_rows)
-    execution_text = "  country  revenue  share_pct"
-    for country, revenue in execution_rows:
-        execution_text += (
-            f"\n{country:>9}  {revenue:>7.2f}  {revenue / execution_total * 100:>9.1f}"
-        )
+    execution_code = "\n".join(
+        [
+            "# Card spend share by state",
+            *execution_lines,
+            "total = sum(spend for _, spend in rows)",
+            "print(f\"{'state':>15}  {'spend':>8}  {'share_pct':>9}\")",
+            "for state, spend in rows:",
+            '    print(f"{state:>15}  {spend:>8.2f}  {spend / total * 100:>9.1f}")',
+            "",
+        ]
+    )
+    buffer = io.StringIO()
+    with redirect_stdout(buffer):
+        exec(execution_code, {})
+    execution_text = buffer.getvalue().rstrip("\n")
 
     python_execution_blocks = [
         {
@@ -563,12 +737,7 @@ def main() -> None:
         },
         code(
             uid(302),
-            "# Revenue share by country\n"
-            'rows = [("USA", 523.06), ("Canada", 303.96), ("France", 195.10), ("Brazil", 190.10)]\n'
-            "total = sum(revenue for _, revenue in rows)\n"
-            "print(f\"{'country':>9}  {'revenue':>7}  {'share_pct':>9}\")\n"
-            "for country, revenue in rows:\n"
-            '    print(f"{country:>9}  {revenue:>7.2f}  {revenue / total * 100:>9.1f}")\n',
+            execution_code,
             outputs=[
                 {
                     "type": "text",
@@ -580,38 +749,38 @@ def main() -> None:
     ]
 
     data_table = {
-        "title": "Monthly revenue",
+        "title": "Monthly card spend",
         "table": table(
-            [("month", "varchar"), ("revenue", "decimal"), ("invoices", "int")],
+            [("month", "varchar"), ("spend", "decimal"), ("purchases", "int")],
             [list(row) for row in monthly],
         ),
     }
 
     iso_stamp = datetime.fromtimestamp(EPOCH / 1000, UTC).isoformat()
     chart_document = {
-        "name": "Revenue by country",
+        "name": "Spend by state",
         "metadata": {
-            "description": "Revenue by billing country in the Chinook store.",
+            "description": "Card spend by state in the synthetic banking dataset.",
             "createdAt": iso_stamp,
             "modifiedAt": iso_stamp,
         },
         "config": {
             "chartType": "bar",
-            "title": "Revenue by country",
+            "title": "Spend by state",
             "height": 420,
-            "xField": "country",
-            "yField": "revenue",
+            "xField": "state",
+            "yField": "spend",
             "colorPalette": "kontext",
         },
         "inlineData": {
-            "title": "Revenue by country",
+            "title": "Spend by state",
             "table": {
                 "columns": [
-                    {"name": "country", "type": "varchar"},
-                    {"name": "revenue", "type": "decimal"},
+                    {"name": "state", "type": "varchar"},
+                    {"name": "spend", "type": "decimal"},
                 ],
-                "rows": [list(row) for row in by_country],
-                "rowCount": len(by_country),
+                "rows": [list(row) for row in by_state],
+                "rowCount": len(by_state),
             },
         },
     }
@@ -624,7 +793,7 @@ def main() -> None:
             "modified": EPOCH,
             "blocks": feature_blocks,
         },
-        "revenueNotebook": revenue_notebook,
+        "spendNotebook": spend_notebook,
         "chartsGalleryNotebook": {
             "title": "Chart gallery",
             "created": EPOCH,
@@ -649,7 +818,7 @@ def main() -> None:
     gallery_ids = {kind: uid(10 + index) for index, (kind, _, _) in enumerate(gallery_charts)}
 
     lines = [
-        "// Generated by fixtures/generate_notebooks.py from Chinook 1.4.5.",
+        "// Generated by fixtures/generate_notebooks.py from the synthetic banking test dataset.",
         "// Do not edit by hand; re-run the generator instead.",
         "",
         f"export const FIXTURE_EPOCH = {EPOCH};",

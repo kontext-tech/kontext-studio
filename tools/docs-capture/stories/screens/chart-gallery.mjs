@@ -11,7 +11,8 @@ const charts = [
    ["funnel", "A **funnel** chart ranks stages or segments by size."],
    ["heatmap", "A **heatmap** shows intensity across two categories."],
    ["histogram", "A **histogram** shows the distribution of one numeric field."],
-   ["radar", "A **radar** chart compares profiles across several dimensions."]
+   ["radar", "A **radar** chart compares profiles across several dimensions."],
+   ["map", "A **map** chart colors geographic regions from a joined column; here, customers by state."]
 ];
 
 /**
@@ -59,6 +60,9 @@ export default {
             },
             "radar-chart": {
                caption: "**雷达图**在多个维度上比较画像。"
+            },
+            "map-chart": {
+               caption: "**地图**图表按关联的数值列为地理区域着色，例如各州的客户数量。"
             },
          }
       }

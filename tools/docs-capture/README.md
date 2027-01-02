@@ -21,7 +21,7 @@ real run wrote, so they are deterministic and need no credential. Two commands
 talk to a live model instead:
 
 ```bash
-pnpm docs:record --only music-store     # record a chat transcript
+pnpm docs:record --only card-spend      # record a chat transcript
 pnpm docs:live [--only light|dark|both] # record the home-page hero
 ```
 
@@ -55,13 +55,13 @@ the map — not the agent thinking — fills the second half. It writes:
 - `docs-site/public/media/map-notebook-{light,dark}.mp4` and `-poster.png`,
   the files `docs-site/src/content/docs/index.md` embeds;
 - `transcripts/chat/au-map.json`, the sanitized conversation;
-- `fixtures/notebooks/population-notebook.json`, the notebook the run produced,
-  seeded as `population-by-state.kontext` so the transcript has its artifact.
+- `fixtures/notebooks/customers-by-state-notebook.json`, the notebook the run produced,
+  seeded as `customers-by-state.kontext` so the transcript has its artifact.
 
-The conversation is `MAP_CHAT_QUESTION` in `fixtures/chat.mjs`. The map needs
-ABS region ids to join on, which Chinook does not carry, so the fixture set
-also loads `fixtures/abs/au-sa3-erp-2025.csv` as `au_sa3_population`
-(regenerate it with `fixtures/generate_abs_sa3.py`).
+The conversation is `MAP_CHAT_QUESTION` in `fixtures/chat.mjs`. It counts
+customers by state from the banking dataset's primary addresses
+(`customer` → `party_address` → `address` → `geo_sa3` state codes), so the map
+shows real synthetic banking activity rather than a standalone population table.
 
 Video colour is baked in, so light and dark are two separate runs and their
 prose differs slightly. Run it before a release when the chat UI changes, check

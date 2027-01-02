@@ -1,7 +1,7 @@
 /**
  * Screen: the curated knowledge concept list.
  *
- * Fixtures seed three Chinook concepts (a metric, an entity, and a join) so the
+ * Fixtures seed three banking concepts (a metric, an entity, and a join) so the
  * list, status tags, and verification dates are populated.
  */
 export default {
@@ -28,9 +28,9 @@ export default {
             "**Knowledge** holds the curated concepts an agent can cite: metric definitions, entities, joins, and golden queries. Each concept shows its type, status, and trust tier; verified concepts also show the last verification date.",
          before: async (page) => {
             await page.getByRole("heading", { name: "Knowledge" }).waitFor();
-            await page.getByText("Revenue", { exact: true }).first().waitFor();
+            await page.getByText("Card spend", { exact: true }).first().waitFor();
          },
-         target: (page) => page.getByText("Revenue", { exact: true }).first()
+         target: (page) => page.getByText("Card spend", { exact: true }).first()
       }
    ]
 };

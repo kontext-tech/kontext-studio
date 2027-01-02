@@ -1,7 +1,7 @@
 /**
  * Screen: editing a standalone chart.
  *
- * `revenue-by-country.chart` opens in the chart viewer. Its **Edit** action
+ * `spend-by-state.chart` opens in the chart viewer. Its **Edit** action
  * exposes the chart type, field mapping, palette, and number format in the same
  * builder used by notebook chart blocks.
  */
@@ -29,9 +29,9 @@ export default {
             "Open a **.chart** file and select **Edit** to change its type, fields, palette, and number format.",
          before: async (page) => {
             const search = page.getByPlaceholder("Search files");
-            await search.fill("revenue-by-country.chart");
+            await search.fill("spend-by-state.chart");
             await search.press("Enter");
-            await page.getByText("revenue-by-country.chart").first().click();
+            await page.getByText("spend-by-state.chart").first().click();
             await page.waitForURL((url) => url.pathname.includes("/file/"));
             await page.getByRole("button", { name: "Edit", exact: true }).click();
             await page

@@ -52,6 +52,9 @@
 3. STE、SA3 和 LGA 边界已内置于应用中，可离线使用。SA4 边界会按需从我们的
    地图数据发布版本流式加载。
 
+例如，示例中的地图会根据合成银行测试数据集中的 `customer`、`party_address`
+和 `address` 表，统计主要地址位于各州和领地的客户数量，并为对应区域着色。
+
 ## 导出图表
 
 选择图表右上角的下载图标可打开导出菜单：
@@ -65,10 +68,10 @@
 
 ## 图表示例
 
-以下示例展示了使用 Chinook 商店数据创建的主要图表类型。每个块都保留自己的
+以下示例展示了使用合成银行测试数据集创建的主要图表类型。每个块都保留自己的
 数据表，因此无需运行笔记本即可查看图表。
 
-<!-- docs:capture 06-chart-results hash=e2e70aa4e378 -->
+<!-- docs:capture 06-chart-results hash=c6e7b930eedf -->
 1. 从项目文件中打开图表示例笔记本。
    ![从项目文件中打开图表示例笔记本。](assets/06-chart-results/open-gallery.png)
 2. **折线图**展示某个指标随时间的变化，适用于呈现趋势。
@@ -93,4 +96,6 @@
    ![直方图展示单个数值字段的分布。](assets/06-chart-results/histogram-chart.png)
 12. **雷达图**在多个维度上比较画像。
    ![雷达图在多个维度上比较画像。](assets/06-chart-results/radar-chart.png)
+13. **地图**图表按关联的数值列为地理区域着色，例如各州的客户数量。
+   ![地图图表按关联的数值列为地理区域着色，例如各州的客户数量。](assets/06-chart-results/map-chart.png)
 <!-- /docs:capture -->
