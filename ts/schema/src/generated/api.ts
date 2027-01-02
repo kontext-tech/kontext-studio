@@ -6290,7 +6290,7 @@ export interface components {
             alias?: string | null;
             /**
              * Code
-             * @description SQL query code to be executed against the selected catalog scope. May be empty for a freshly inserted block.
+             * @description SQL query code to be executed in the notebook query session. May be empty for a freshly inserted block.
              */
             code: string;
             /** @description Reference to the data table file (e.g., .dt) representing the results of this query */

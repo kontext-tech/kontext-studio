@@ -38,7 +38,7 @@ class SqlBlockData(SchemaModel):
     code: Annotated[
         str,
         Field(
-            description="SQL query code to be executed against the selected catalog scope. May be empty for a freshly inserted block.",
+            description="SQL query code to be executed in the notebook query session. May be empty for a freshly inserted block.",
             max_length=50000,
         ),
     ]
