@@ -3,7 +3,7 @@ import { translate } from "@kontext-tech/i18n";
 import { useUserStore } from "@kontext-tech/identity";
 import { useService } from "@kontext-tech/app-runtime/hooks";
 import { useQuery } from "@tanstack/react-query";
-import { ModelSelectionService } from "./ModelSelectionService";
+import { ModelSelectionService } from "../ModelSelectionService";
 
 export function useModelSelections(
    errorHandler?: (errorResult: ApiErrorResult) => Promise<void>

@@ -5,9 +5,8 @@ const SYNCING_STATUSES = new Set(["queued", "running"]);
 const SYNC_POLL_INTERVAL_MS = 3000;
 
 /**
- * Polls a refresh callback while any catalog connection is still syncing.
- * Used by the catalog management and new-chat screens so the sync-status
- * polling behavior stays consistent.
+ * Polls a refresh callback while any catalog connection is still syncing
+ * so sync-status polling stays consistent across catalog surfaces.
  */
 export function useCatalogSyncPolling(
    connections: CatalogConnection[],

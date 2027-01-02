@@ -42,7 +42,7 @@ import {
    useRecentChats,
    useWorkspaceReadiness,
    type ReadinessItem
-} from "../hooks/useHomeData";
+} from "../hooks/useHome";
 
 const { Text } = Typography;
 

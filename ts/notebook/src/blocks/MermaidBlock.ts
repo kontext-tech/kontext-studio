@@ -2,7 +2,7 @@ import type { BlockAPI } from "@editorjs/editorjs";
 import { BlockIcons } from "@kontext-tech/common";
 import { translate } from "@kontext-tech/i18n";
 import type { MermaidBlockData } from "@kontext-tech/schema";
-import { MermaidBlockComponent } from "@notebook/components/mermaid";
+import { MermaidBlockComponent } from "../components/mermaid";
 import React from "react";
 import { BaseReactBlock, type BaseBlockConfig } from "./BaseReactBlock";
 

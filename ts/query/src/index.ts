@@ -9,4 +9,5 @@ export type { UseProjectQuerySessionsReturn } from "./hooks";
 export * from "./components";
 export { QueryService } from "./QueryService";
 export { QuerySessionService } from "./QuerySessionService";
+export * from "./types/queryExecutionService";
 export * from "./types/querySessionService";

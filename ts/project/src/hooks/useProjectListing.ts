@@ -4,8 +4,8 @@ import { useService } from "@kontext-tech/app-runtime/hooks";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ProjectService } from "./ProjectService";
-import { projectQueryKeys } from "./projectQueryKeys";
+import { ProjectService } from "../ProjectService";
+import { projectQueryKeys } from "../projectQueryKeys";
 
 export interface ProjectListingOptions {
    initialPageSize?: number;

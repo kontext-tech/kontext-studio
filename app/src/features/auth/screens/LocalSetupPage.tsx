@@ -1,8 +1,7 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useRoute } from "@/hooks/useRoute";
 import { RouteNames } from "@/types";
-import { LocalSetupService } from "@/services/LocalSetupService";
-import { K_RETURN_URL } from "@kontext-tech/auth";
+import { K_RETURN_URL, LocalSetupService } from "@kontext-tech/auth";
 import { navigateToUrl } from "@kontext-tech/common/utils";
 import { Trans, useTranslation } from "@kontext-tech/i18n";
 import MetaTags from "../../../components/common/MetaTags";

@@ -1,7 +1,7 @@
 import { useTranslation } from "@kontext-tech/i18n";
 import { Col, Form, Input, InputNumber, Row } from "antd";
 
-import type { ConfigFieldDefinition } from "./formConfig";
+import type { ConfigFieldDefinition } from "./catalogConnectionForm";
 
 type ConnectionSettingsFieldsProps = {
    fields: ConfigFieldDefinition[];

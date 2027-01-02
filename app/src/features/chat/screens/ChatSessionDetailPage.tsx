@@ -1,6 +1,5 @@
 import ProjectChatArtifactsPanel from "@/features/chat/components/ProjectChatArtifactsPanel";
 import ProjectChatInputArea from "@/features/chat/components/ProjectChatInputArea";
-import ChatSessionComposerControls from "@/features/chat/components/ChatSessionComposerControls";
 import PageContainer from "@/components/layout/PageContainer";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useFileService } from "@kontext-tech/file";
@@ -359,8 +358,6 @@ const ChatSessionDetailPageInternal = ({
                               style={{
                                  padding: "0 24px",
                                  background: token.colorBgContainer
-                                 // borderTop: `1px solid ${token.colorBorderSecondary}`,
-                                 // boxShadow: "0 -4px 12px -8px rgba(0, 0, 0, 0.15)"
                               }}
                            >
                               <div
@@ -373,21 +370,6 @@ const ChatSessionDetailPageInternal = ({
                                     onSubmitMessage={async (message) => {
                                        await sendMessage(message);
                                     }}
-                                    sessionSettingsAccessory={({
-                                       disabled,
-                                       pythonExecutionApprovalMode,
-                                       onPythonExecutionApprovalModeChange
-                                    }) => (
-                                       <ChatSessionComposerControls
-                                          disabled={disabled}
-                                          pythonExecutionApprovalMode={
-                                             pythonExecutionApprovalMode
-                                          }
-                                          onPythonExecutionApprovalModeChange={
-                                             onPythonExecutionApprovalModeChange
-                                          }
-                                       />
-                                    )}
                                  />
                               </div>
                            </div>

@@ -7,8 +7,8 @@ import {
    type JobRunModel
 } from "@kontext-tech/schema";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DataJobRunService } from "./DataJobRunService";
-import { ExecutionRunService } from "./ExecutionRunService";
+import { DataJobRunService } from "../DataJobRunService";
+import { ExecutionRunService } from "../ExecutionRunService";
 
 export interface LoadJobRunsParams {
    status?: JobRunStatus;

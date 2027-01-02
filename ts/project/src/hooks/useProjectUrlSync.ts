@@ -1,6 +1,6 @@
 import type { ApiErrorResult } from "@kontext-tech/common";
 import { useEffect } from "react";
-import { useProjectStore } from "./projectStore";
+import { useProjectStore } from "../projectStore";
 
 export interface UseProjectUrlSyncOptions {
    accessToken?: string;

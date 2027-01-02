@@ -88,18 +88,9 @@
       "readiness": {
          "ready": "就绪",
          "disabled": "已停用",
-         "queued": "排队中",
          "syncing": "同步中",
          "failed": "失败",
          "notSynced": "未同步"
-      },
-      "readinessDescriptions": {
-         "ready": "可在对话中使用。",
-         "disabled": "此数据源已停用。",
-         "queued": "初始同步正在排队。",
-         "running": "元数据同步进行中。",
-         "failed": "最新同步失败。",
-         "notSynced": "请先运行同步，再在对话中使用此数据源。"
       },
       "errors": {
          "load": "加载数据源失败。",

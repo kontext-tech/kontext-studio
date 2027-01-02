@@ -1,5 +1,6 @@
 import { useWorkspaceDataSummary } from "@/features/projects/hooks/useProjectDataSummary";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
+import { homeQueryKeys } from "./queryKeys";
 import { usePythonEnvironment } from "@/hooks/usePythonEnvironment";
 import { useDataService, useService } from "@kontext-tech/app-runtime/hooks";
 import { ModelProviderService } from "@kontext-tech/account";
@@ -78,7 +79,7 @@ const artifactsQueryOptions = (
    fileService: FileService,
    projectId: string
 ) => ({
-   queryKey: ["home", "readiness", "artifacts", projectId] as const,
+   queryKey: homeQueryKeys.readiness.artifacts(projectId),
    staleTime: 30_000,
    queryFn: async () => {
       const response = await fileService.getPaginatedFiles(
@@ -121,7 +122,7 @@ export function useRecentChats(projects: ProjectModel[], limit = 4) {
    const projectKey = recentProjects.map((project) => project.id).join("|");
 
    const query = useQuery<RecentChat[]>({
-      queryKey: ["home", "recent-chats", projectKey],
+      queryKey: homeQueryKeys.recentChats(projectKey),
       enabled: recentProjects.length > 0,
       staleTime: 60_000,
       queryFn: async () => {
@@ -188,7 +189,7 @@ export function useWorkspaceReadiness() {
    const fileService = useFileService(apiErrorHandler);
 
    const projectsQuery = useQuery<ProjectModel[]>({
-      queryKey: ["home", "readiness", "projects"],
+      queryKey: homeQueryKeys.readiness.projects,
       staleTime: 30_000,
       queryFn: () => fetchAllProjects(projectService)
    });
@@ -213,7 +214,7 @@ export function useWorkspaceReadiness() {
    const workspaceData = useWorkspaceDataSummary(allProjects);
 
    const modelsQuery = useQuery<ModelConnection[]>({
-      queryKey: ["home", "model-connections"],
+      queryKey: homeQueryKeys.modelConnections,
       enabled: hasModelConnections,
       staleTime: 30_000,
       queryFn: async () => {

@@ -1,7 +1,7 @@
 const splitSegments = (value: string) =>
    value.split(/[\\/]+/).filter((segment) => segment.length > 0);
 
-export const isSameOrAncestorFolder = (folder: string, target: string) => {
+const isSameOrAncestorFolder = (folder: string, target: string) => {
    const folderSegments = splitSegments(folder);
    const targetSegments = splitSegments(target);
    return (

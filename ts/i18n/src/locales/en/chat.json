@@ -2,7 +2,6 @@
    "actions": {
       "cancel": "Cancel",
       "delete": "Delete",
-      "done": "Done",
       "open": "Open",
       "copy": "Copy",
       "copyMessage": "Copy message",

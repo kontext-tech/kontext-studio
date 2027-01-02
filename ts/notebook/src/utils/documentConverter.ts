@@ -4,7 +4,7 @@ import {
    type NotebookBlock,
    type NotebookDocument
 } from "@kontext-tech/schema";
-import { createBlockId } from "./coreUtils";
+import { createBlockId } from "./blockId";
 
 /**
  * Converts a NotebookDocument to EditorJS OutputData format

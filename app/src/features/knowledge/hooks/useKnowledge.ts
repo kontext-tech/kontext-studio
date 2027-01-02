@@ -1,4 +1,5 @@
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
+import { knowledgeQueryKeys } from "./queryKeys";
 import { useDataService } from "@kontext-tech/app-runtime/hooks";
 import { KnowledgeService, type OkfImportResult } from "@kontext-tech/project";
 import { translate } from "@kontext-tech/i18n";
@@ -10,14 +11,6 @@ import {
    type UseMutationResult
 } from "@tanstack/react-query";
 import { useCallback } from "react";
-
-export const knowledgeQueryKeys = {
-   all: (projectId: string) => ["knowledge", projectId] as const,
-   concepts: (projectId: string) =>
-      [...knowledgeQueryKeys.all(projectId), "concepts"] as const,
-   concept: (projectId: string, conceptId: string) =>
-      [...knowledgeQueryKeys.all(projectId), "concept", conceptId] as const
-};
 
 const unwrap = <T>(
    result: { succeed: boolean; data?: T; error?: { title: string } },

@@ -7,7 +7,7 @@ import type {
    PythonExecutionApprovalMode,
    UpdateChatSessionRequest
 } from "@kontext-tech/schema";
-import type { ChatSessionService } from "../types/chatSessionService";
+import type { ChatSessionServiceContract } from "../types/chatSessionService";
 import type { StoreContext } from "./storeContextTypes";
 
 const RECENT_SESSIONS_CACHE_TTL_MS = 30_000;
@@ -22,7 +22,7 @@ const toErrorMessage = (error: unknown): string =>
       : translate("chat", "errors.unknownError");
 
 interface ReadyChatServiceScope {
-   chatService: ChatSessionService;
+   chatService: ChatSessionServiceContract;
    projectId: string;
 }
 

@@ -11,8 +11,8 @@ import { translate, useLocale, useTranslation } from "@kontext-tech/i18n";
 import QueryResultsView from "@kontext-tech/query/query-results";
 import type { SqlBlockData } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
-import type { BaseBlockConfig } from "@notebook/blocks/BaseReactBlock";
-import { useNotebookStore } from "@notebook/stores/notebookStore";
+import type { BaseBlockConfig } from "../../blocks/BaseReactBlock";
+import { useNotebookStore } from "../../stores/notebookStore";
 import {
    Alert,
    Button,
@@ -29,7 +29,7 @@ import { useExecuteCell } from "../../hooks/useExecuteCell";
 import {
    invalidateNotebookDataCache,
    useNotebookInlineData
-} from "../../hooks/useInlineData";
+} from "../../hooks/useNotebookData";
 import { resolveNotebookExecutionId } from "../../utils/notebookExecution";
 import { BlockSummaryCard } from "../BlockSummaryCard";
 import ExecutionRunLink from "../ExecutionRunLink";

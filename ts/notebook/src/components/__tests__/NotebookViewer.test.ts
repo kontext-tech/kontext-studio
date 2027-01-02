@@ -5,8 +5,8 @@ import { render, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { ArtifactType } from "@kontext-tech/schema";
 import type { Artifact, ArtifactAction } from "@kontext-tech/schema";
-import { useNotebookStore } from "@notebook/stores/notebookStore";
-import NotebookViewer, { findFirstChangedBlockId } from "./NotebookViewer";
+import { useNotebookStore } from "../../stores/notebookStore";
+import NotebookViewer, { findFirstChangedBlockId } from "../NotebookViewer";
 
 // The schema validates loaded documents, so block ids must be real UUIDs.
 const BLOCK_A_ID = "8f2c9d1a-5f3e-4b7a-9c2d-111111111111";
@@ -49,7 +49,7 @@ jest.mock("@kontext-tech/file", () => ({
       updateFile: updateFileMock
    }),
    useJsonFileHelpers: jest.requireActual(
-      "../../../file/src/hooks/useJsonFileHelpers"
+      "../../../../file/src/hooks/useJsonFileHelpers"
    ).useJsonFileHelpers
 }));
 
@@ -59,7 +59,7 @@ jest.mock("@kontext-tech/ui", () => ({
    useUiApp: () => ({ message: { error: jest.fn(), success: jest.fn() } })
 }));
 
-jest.mock("./NotebookEditor", () => ({
+jest.mock("../NotebookEditor", () => ({
    __esModule: true,
    // Lowercase props-only function would trip the react-hooks lint rule; a
    // named component keeps it a valid React function component.

@@ -14,7 +14,7 @@ import type { ApiResult } from "@kontext-tech/common";
 /**
  * Service interface for chat session management.
  */
-export interface ChatSessionService {
+export interface ChatSessionServiceContract {
    createChatSession(
       input: CreateChatSessionRequest
    ): Promise<ApiResult<ChatSessionModel>>;

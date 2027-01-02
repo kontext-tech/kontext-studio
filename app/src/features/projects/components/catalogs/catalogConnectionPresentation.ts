@@ -7,41 +7,24 @@ interface ReadinessStatus {
    label: string;
 }
 
-/**
- * Map a catalog connection's readiness to a tag.
- *
- * Some surfaces distinguish a queued sync from an in-progress one; others
- * collapse both into "Syncing". Pass `distinguishQueued` to opt into the
- * former.
- */
-const getReadinessStatusFor = (
-   reason: string | null | undefined,
-   isReady: boolean | undefined,
-   { distinguishQueued = false }: { distinguishQueued?: boolean } = {}
+/** Map a catalog connection's readiness to a tag. */
+export const getReadinessStatus = (
+   connection: CatalogConnection
 ): ReadinessStatus => {
-   if (isReady) {
+   if (connection.isQueryReady) {
       return {
          color: "green",
          label: translate("projects", "dataSources.readiness.ready")
       };
    }
 
-   switch (reason) {
+   switch (connection.readinessReason) {
       case "disabled":
          return {
             color: "default",
             label: translate("projects", "dataSources.readiness.disabled")
          };
       case "queued":
-         return distinguishQueued
-            ? {
-                 color: "gold",
-                 label: translate("projects", "dataSources.readiness.queued")
-              }
-            : {
-                 color: "processing",
-                 label: translate("projects", "dataSources.readiness.syncing")
-              };
       case "running":
          return {
             color: "processing",
@@ -57,45 +40,6 @@ const getReadinessStatusFor = (
             color: "default",
             label: translate("projects", "dataSources.readiness.notSynced")
          };
-   }
-};
-
-export const getReadinessStatus = (
-   connection: CatalogConnection
-): ReadinessStatus =>
-   getReadinessStatusFor(connection.readinessReason, connection.isQueryReady);
-
-export const getReadinessDescription = (connection: CatalogConnection) => {
-   if (connection.isQueryReady) {
-      return translate("projects", "dataSources.readinessDescriptions.ready");
-   }
-
-   switch (connection.readinessReason) {
-      case "disabled":
-         return translate(
-            "projects",
-            "dataSources.readinessDescriptions.disabled"
-         );
-      case "queued":
-         return translate(
-            "projects",
-            "dataSources.readinessDescriptions.queued"
-         );
-      case "running":
-         return translate(
-            "projects",
-            "dataSources.readinessDescriptions.running"
-         );
-      case "failed":
-         return (
-            connection.lastSyncError ||
-            translate("projects", "dataSources.readinessDescriptions.failed")
-         );
-      default:
-         return translate(
-            "projects",
-            "dataSources.readinessDescriptions.notSynced"
-         );
    }
 };
 

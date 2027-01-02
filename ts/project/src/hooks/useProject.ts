@@ -1,4 +1,4 @@
-import { useProjectStore } from "./projectStore";
+import { useProjectStore } from "../projectStore";
 
 export function useProject() {
    const currentProject = useProjectStore((state) => state.currentProject);

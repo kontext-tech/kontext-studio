@@ -3,7 +3,7 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import { SqlBlockComponent, SqlBlockPreview } from "./SqlBlockComponent";
+import { SqlBlockComponent, SqlBlockPreview } from "../SqlBlockComponent";
 
 const mockUpdateSqlBlock = jest.fn();
 const mockUpdateSqlBlockRuntime = jest.fn();
@@ -174,7 +174,7 @@ jest.mock("antd", () => {
    };
 });
 
-jest.mock("@notebook/context/NotebookServiceContext", () => ({
+jest.mock("../../../context/NotebookServiceContext", () => ({
    useNotebookServices: () => ({
       projectId: "project-1",
       notebookId: "11111111-1111-1111-1111-111111111111",
@@ -182,7 +182,7 @@ jest.mock("@notebook/context/NotebookServiceContext", () => ({
    })
 }));
 
-jest.mock("@notebook/hooks/useExecuteCell", () => ({
+jest.mock("../../../hooks/useExecuteCell", () => ({
    useExecuteCell: () => ({ execute: mockExecuteQuery })
 }));
 
@@ -190,7 +190,7 @@ jest.mock("@kontext-tech/theme", () => ({
    useTheme: () => ({ isDarkMode: false })
 }));
 
-jest.mock("@notebook/hooks/useInlineData", () => ({
+jest.mock("../../../hooks/useNotebookData", () => ({
    invalidateNotebookDataCache: jest.fn(),
    useNotebookInlineData: () => ({
       data: undefined,
@@ -199,7 +199,7 @@ jest.mock("@notebook/hooks/useInlineData", () => ({
    })
 }));
 
-jest.mock("@notebook/stores/notebookStore", () => {
+jest.mock("../../../stores/notebookStore", () => {
    const useNotebookStore = Object.assign(
       jest.fn(
          (selector: (state: { getSqlBlock: () => undefined }) => unknown) =>

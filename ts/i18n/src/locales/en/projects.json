@@ -88,18 +88,9 @@
       "readiness": {
          "ready": "Ready",
          "disabled": "Disabled",
-         "queued": "Queued",
          "syncing": "Syncing",
          "failed": "Failed",
          "notSynced": "Not synced"
-      },
-      "readinessDescriptions": {
-         "ready": "Ready to use in chat.",
-         "disabled": "This data source is disabled.",
-         "queued": "Initial sync is queued.",
-         "running": "Metadata sync is in progress.",
-         "failed": "The latest sync failed.",
-         "notSynced": "Run a sync before using this data source in chat."
       },
       "errors": {
          "load": "Failed to load data sources.",

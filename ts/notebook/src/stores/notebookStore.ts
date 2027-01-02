@@ -9,7 +9,7 @@ import type {
 import {
    normalizeCodeBlockData,
    normalizeNotebookDocument
-} from "@notebook/utils/codeBlock";
+} from "../utils/codeBlock";
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 

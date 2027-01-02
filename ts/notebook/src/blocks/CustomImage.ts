@@ -3,7 +3,7 @@ import { BlockIcons } from "@kontext-tech/common";
 import { extractResourceId } from "@kontext-tech/file";
 import { translate } from "@kontext-tech/i18n";
 import type { ImageBlock } from "@kontext-tech/schema";
-import type { BlockPreviewProps } from "@notebook/types/notebook";
+import type { BlockPreviewProps } from "../types/notebook";
 import React from "react";
 
 export class CustomImage extends ImageTool {

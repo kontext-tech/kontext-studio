@@ -5,10 +5,10 @@ import type { CodeBlockData } from "@kontext-tech/schema";
 import {
    CodeBlockComponent,
    type CodeBlockComponentRef
-} from "@notebook/components/code/CodeBlockComponent";
-import type { BlockPreviewProps } from "@notebook/types/notebook";
-import { normalizeCodeBlockData } from "@notebook/utils/codeBlock";
-import { createBlockId } from "@notebook/utils/coreUtils";
+} from "../components/code/CodeBlockComponent";
+import type { BlockPreviewProps } from "../types/notebook";
+import { normalizeCodeBlockData } from "../utils/codeBlock";
+import { createBlockId } from "../utils/blockId";
 import React from "react";
 import { type BaseBlockConfig, BaseReactBlock } from "./BaseReactBlock";
 

@@ -6,7 +6,7 @@ import type {
    UnifiedJobTypeModel
 } from "@kontext-tech/schema";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DataJobService } from "./DataJobService";
+import { DataJobService } from "../DataJobService";
 
 export function useDataJobTypes(
    projectId: string,

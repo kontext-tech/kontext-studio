@@ -1,5 +1,4 @@
 import PageContainer from "@/components/layout/PageContainer";
-import ChatSessionComposerControls from "@/features/chat/components/ChatSessionComposerControls";
 import ProjectChatInputArea from "@/features/chat/components/ProjectChatInputArea";
 import {
    type ChatAttachmentDeps,
@@ -387,23 +386,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                                     </Flex>
                                  ) : null
                               }
-                              sessionSettingsAccessory={({
-                                 disabled,
-                                 pythonExecutionApprovalMode,
-                                 onPythonExecutionApprovalModeChange
-                              }) => (
-                                 <ChatSessionComposerControls
-                                    disabled={
-                                       disabled || isPreparingAttachments
-                                    }
-                                    pythonExecutionApprovalMode={
-                                       pythonExecutionApprovalMode
-                                    }
-                                    onPythonExecutionApprovalModeChange={
-                                       onPythonExecutionApprovalModeChange
-                                    }
-                                 />
-                              )}
                            />
                         </div>
                      </div>

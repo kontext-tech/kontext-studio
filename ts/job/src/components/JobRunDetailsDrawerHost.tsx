@@ -2,8 +2,8 @@ import type { ApiErrorResult } from "@kontext-tech/common";
 import type { TriggerActorModel } from "@kontext-tech/schema";
 import type { UiFeedback } from "@kontext-tech/ui";
 import React, { useState, type ReactNode } from "react";
-import { useDataJobRuns } from "../useDataJobRuns";
-import { useDataJobTypes } from "../useDataJobTypes";
+import { useDataJobRuns } from "../hooks/useDataJobRuns";
+import { useDataJobTypes } from "../hooks/useDataJobTypes";
 import JobRunDetailsDrawer from "./JobRunDetailsDrawer";
 
 export interface JobRunDetailsDrawerHostProps {

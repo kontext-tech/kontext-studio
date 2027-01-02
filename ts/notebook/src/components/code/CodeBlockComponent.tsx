@@ -11,18 +11,18 @@ import {
    type CodeBlockData,
    type CodeExecutionOutput
 } from "@kontext-tech/schema";
-import type { BaseBlockConfig } from "@notebook/blocks/BaseReactBlock";
-import { BlockSummaryCard } from "@notebook/components/BlockSummaryCard";
-import LazyCodeEditor from "@notebook/components/code/LazyCodeEditor";
-import { useNotebookServices } from "@notebook/context/NotebookServiceContext";
-import { useExecuteCell } from "@notebook/hooks/useExecuteCell";
-import { useNotebookStore } from "@notebook/stores/notebookStore";
+import type { BaseBlockConfig } from "../../blocks/BaseReactBlock";
+import { BlockSummaryCard } from "../BlockSummaryCard";
+import LazyCodeEditor from "./LazyCodeEditor";
+import { useNotebookServices } from "../../context/NotebookServiceContext";
+import { useExecuteCell } from "../../hooks/useExecuteCell";
+import { useNotebookStore } from "../../stores/notebookStore";
 import {
    normalizeCodeBlockData,
    PYTHON_CODE_BLOCK_LABEL,
    PYTHON_CODE_BLOCK_LANGUAGE
-} from "@notebook/utils/codeBlock";
-import { resolveNotebookExecutionId } from "@notebook/utils/notebookExecution";
+} from "../../utils/codeBlock";
+import { resolveNotebookExecutionId } from "../../utils/notebookExecution";
 import { Button, Input, Space, Tag, theme, Tooltip } from "antd";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 

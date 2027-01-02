@@ -1,9 +1,9 @@
-import ConnectionSettingsFields from "@/features/projects/components/data-sources/ConnectionSettingsFields";
+import ConnectionSettingsFields from "@/features/projects/components/catalogs/ConnectionSettingsFields";
 import {
    getAuthTypeLabel,
    type CatalogFormValues,
    type ConfigFieldDefinition
-} from "@/features/projects/components/data-sources/formConfig";
+} from "@/features/projects/components/catalogs/catalogConnectionForm";
 import { KeyOutlined } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
 import type {

@@ -18,8 +18,8 @@ import {
 } from "antd";
 import type { CSSProperties } from "react";
 import { useEffect } from "react";
-import ProjectFilters from "../ProjectFilters";
-import { useProjectListing } from "../useProjectListing";
+import ProjectFilters from "./ProjectFilters";
+import { useProjectListing } from "../hooks/useProjectListing";
 import ProjectListItem from "./ProjectListItem";
 
 export interface ProjectSelectorPanelProps {

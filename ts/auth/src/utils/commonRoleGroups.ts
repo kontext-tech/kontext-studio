@@ -1,4 +1,4 @@
-import { ProjectRole } from "../constants/ProjectRole";
+import { ProjectRole } from "../constants/projectRole";
 
 /**
  * Common role groups used throughout the application

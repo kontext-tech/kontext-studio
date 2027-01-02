@@ -1,4 +1,4 @@
-import { useNotebookStore } from "@notebook/stores/notebookStore";
+import { useNotebookStore } from "../../stores/notebookStore";
 import { useTranslation } from "@kontext-tech/i18n";
 import { Alert, Select, Space, Typography } from "antd";
 import React, { useMemo } from "react";

@@ -1,14 +1,11 @@
 {
    "actions": {
-      "save": "Save",
       "cancel": "Cancel",
       "delete": "Delete",
       "edit": "Edit",
-      "create": "Create",
       "copy": "Copy",
       "download": "Download",
       "refresh": "Refresh",
-      "add": "Add",
       "view": "View",
       "open": "Open"
    },

@@ -3,16 +3,16 @@ export * from "./projectQueryKeys";
 export { CatalogService } from "./CatalogService";
 export { KnowledgeService, type OkfImportResult } from "./KnowledgeService";
 export { ProjectService } from "./ProjectService";
-export { default as ProjectFilters } from "./ProjectFilters";
-export type { ProjectFiltersProps } from "./ProjectFilters";
-export { useProject } from "./useProject";
+export { default as ProjectFilters } from "./components/ProjectFilters";
+export type { ProjectFiltersProps } from "./components/ProjectFilters";
+export { useProject } from "./hooks/useProject";
 export {
    useProjectUrlSync,
    type UseProjectUrlSyncOptions
-} from "./useProjectUrlSync";
+} from "./hooks/useProjectUrlSync";
 export {
    useProjectListing,
    type ProjectListingOptions,
    type ProjectListingState
-} from "./useProjectListing";
+} from "./hooks/useProjectListing";
 export * from "./components";

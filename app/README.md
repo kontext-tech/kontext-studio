@@ -15,6 +15,13 @@ It consumes the shared workspace packages (`@kontext-tech/*`) built by
 You can also start the app together with the local server via
 `pnpm run dev:local` (see the repository [CONTRIBUTING.md](../CONTRIBUTING.md)).
 
+## Terminology
+
+Code and API types call a configured source a **catalog** (`CatalogConnection`,
+`CatalogService`, `/catalog`, `features/projects/components/catalogs/`); the
+user-facing label is **Data Sources**. Keep the code term consistent and map it
+to the product label in i18n.
+
 ## Runtime environment configuration
 
 Public runtime URLs (`PUBLIC_KONTEXT_API_URL`, `PUBLIC_KONTEXT_DATA_API_URL`,

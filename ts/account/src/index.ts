@@ -6,4 +6,4 @@ export {
 } from "./components/ModelProviderSettingsPanel";
 export { ModelSelectionService } from "./ModelSelectionService";
 export { ModelProviderService } from "./ModelProviderService";
-export { useModelSelections } from "./useModelSelections";
+export { useModelSelections } from "./hooks/useModelSelections";

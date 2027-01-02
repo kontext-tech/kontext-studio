@@ -4,7 +4,7 @@ import type { PythonExecutionApprovalMode } from "@kontext-tech/schema";
 import { useUiFeedback } from "@kontext-tech/ui";
 import { Alert, Card, Flex, Segmented, Space, Spin, Typography } from "antd";
 
-const CodeExecutionSettingsCard = () => {
+const CodeExecutionSettingsSection = () => {
    const { t } = useTranslation("settings");
    const ui = useUiFeedback();
    const {
@@ -83,4 +83,4 @@ const CodeExecutionSettingsCard = () => {
    );
 };
 
-export default CodeExecutionSettingsCard;
+export default CodeExecutionSettingsSection;

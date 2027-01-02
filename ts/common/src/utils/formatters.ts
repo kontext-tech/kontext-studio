@@ -1,3 +1,9 @@
+/** Formats a number with locale group separators (e.g. ``1,234,567``). */
+export function formatNumberWithCommas(num?: number): string {
+   if (num === undefined) return "0";
+   return num.toLocaleString();
+}
+
 /**
  * Formats a file size in bytes into a human-readable string (KB, MB, GB, etc.).
  * @param bytes - The file size in bytes.

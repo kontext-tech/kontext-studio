@@ -12,8 +12,7 @@ OpenAPI/Pydantic artifacts are generated from them.
 ## What's Included
 
 - **Core domains** (`src/core/domains/`): hand-authored contracts for identity,
-  projects, jobs, events, knowledge, notifications, infrastructure, tokens, and
-  base primitives.
+  projects, jobs, events, knowledge, infrastructure, and base primitives.
 - **Data lake** (`src/data-lake/`): catalog discovery, files and file models, and
   query sessions/execution.
 - **Charts** (`src/charts/`): 13 chart configuration types via the
@@ -89,9 +88,9 @@ pnpm run check:generator-smoke  # validates generated types/models
 ├── src/
 │   ├── core/                 # Hand-authored core domains + primitives
 │   │   ├── domains/          # identity, projects, jobs, events, ...
+│   │   ├── artifact-provenance.ts
 │   │   ├── data.ts           # DataTable / DataColumn
-│   │   ├── health.ts
-│   │   └── primitives.ts
+│   │   └── health.ts
 │   ├── data-lake/            # catalog discovery, files, query execution
 │   ├── charts/               # ChartType registry + ChartSpec
 │   ├── notebook/             # document + block registry

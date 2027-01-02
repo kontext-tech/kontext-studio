@@ -2,7 +2,6 @@
    "title": "设置",
    "description": "配置外观、AI 模型、Python、文件访问和示例数据。",
    "scopeNote": "外观偏好设置应用于此浏览器。其他设置应用于整个 Kontext 安装。",
-   "empty": "此处没有可用的设置。",
    "tabs": {
       "aiModels": "AI 模型",
       "pythonEnvironment": "Python 环境",

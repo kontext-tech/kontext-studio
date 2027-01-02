@@ -3,7 +3,7 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import { CodeBlockComponent, CodeBlockOutputs } from "./CodeBlockComponent";
+import { CodeBlockComponent, CodeBlockOutputs } from "../CodeBlockComponent";
 
 const mockUpdateBlockData = jest.fn();
 const mockExecuteCell = jest.fn();
@@ -98,7 +98,7 @@ jest.mock("antd", () => {
    };
 });
 
-jest.mock("@notebook/components/code/LazyCodeEditor", () => {
+jest.mock("../LazyCodeEditor", () => {
    const React = jest.requireActual<typeof import("react")>("react");
 
    return {
@@ -121,14 +121,14 @@ jest.mock("@notebook/components/code/LazyCodeEditor", () => {
    };
 });
 
-jest.mock("@notebook/context/NotebookServiceContext", () => ({
+jest.mock("../../../context/NotebookServiceContext", () => ({
    useNotebookServices: () => ({
       notebookId: "11111111-1111-1111-1111-111111111111",
       onViewExecutionRun: mockOnViewExecutionRun
    })
 }));
 
-jest.mock("@notebook/hooks/useExecuteCell", () => ({
+jest.mock("../../../hooks/useExecuteCell", () => ({
    useExecuteCell: () => ({
       execute: mockExecuteCell,
       cancel: jest.fn().mockResolvedValue(false),
@@ -138,7 +138,7 @@ jest.mock("@notebook/hooks/useExecuteCell", () => ({
    })
 }));
 
-jest.mock("@notebook/stores/notebookStore", () => {
+jest.mock("../../../stores/notebookStore", () => {
    const useNotebookStore = Object.assign(
       jest.fn(
          (selector: (state: { getCodeBlock: () => undefined }) => unknown) =>

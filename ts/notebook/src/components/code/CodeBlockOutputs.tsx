@@ -6,8 +6,8 @@ import type {
 } from "@kontext-tech/schema";
 import { useTheme } from "@kontext-tech/theme";
 import { LoadingSpinner } from "@kontext-tech/ui";
-import ExecutionRunLink from "@notebook/components/ExecutionRunLink";
-import { useNotebookServices } from "@notebook/context/NotebookServiceContext";
+import ExecutionRunLink from "../ExecutionRunLink";
+import { useNotebookServices } from "../../context/NotebookServiceContext";
 import { theme, Tooltip } from "antd";
 import React, { useEffect, useState } from "react";
 

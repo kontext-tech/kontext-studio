@@ -1,5 +1,5 @@
 import { downloadBlob } from "@kontext-tech/common";
-import { BlockSummaryCard } from "@notebook/components/BlockSummaryCard";
+import { BlockSummaryCard } from "../BlockSummaryCard";
 import { useTranslation } from "@kontext-tech/i18n";
 import {
    CodeOutlined,

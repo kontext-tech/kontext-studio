@@ -1,25 +1,12 @@
 import type {
    CreateQuerySessionRequest,
    PaginatedListOfQuerySessionModel,
-   QueryExecRequest,
-   QueryResponse,
    QuerySessionModel,
    SessionInitRequest,
    SessionInitResponse,
    UpdateQuerySessionRequest
 } from "@kontext-tech/schema";
 import type { ApiResult } from "@kontext-tech/common";
-
-/**
- * Interface for query execution service operations.
- * Used by notebook components for executing SQL queries.
- */
-export interface QueryExecutionService {
-   /**
-    * Execute a SQL query within a session
-    */
-   executeQuery(request: QueryExecRequest): Promise<ApiResult<QueryResponse>>;
-}
 
 /**
  * Interface for query session service operations.

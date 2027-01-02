@@ -6,7 +6,7 @@ import {
    useNotebookFileHelpers,
    useNotebookStore
 } from "@kontext-tech/notebook";
-import { createPythonHitlResolver } from "./pythonHitl";
+import { createPythonHitlResolver } from "../utils/pythonHitl";
 import {
    type NotebookDocument,
    type PendingPythonExecutionRequest,
@@ -24,11 +24,11 @@ import { useShallow } from "zustand/react/shallow";
 import {
    useChatSessionStore,
    useChatSessionStoreApi
-} from "./stores/chatSessionStore";
+} from "../stores/chatSessionStore";
 import type {
    ChatMessage,
    PythonExecutionApprovalDecision
-} from "./types/chat";
+} from "../types/chat";
 
 function isChatAvailable(project: ProjectModel): boolean {
    const featureEnabled =

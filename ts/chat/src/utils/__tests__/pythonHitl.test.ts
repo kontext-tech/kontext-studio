@@ -5,7 +5,7 @@ import {
    createPythonHitlResolver,
    type NotebookHitlPort,
    type PythonHitlPorts
-} from "../../pythonHitl";
+} from "../pythonHitl";
 
 type ToolOutputLike = {
    toolCallId?: string;

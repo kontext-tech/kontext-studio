@@ -11,7 +11,6 @@ export {
    isLocalMode,
    isDevelopment
 } from "./envUtils";
-export * from "./formatNumberWithCommas";
 export * from "./formatters";
 export * from "./launchToken";
 export * from "./navigationUtils";

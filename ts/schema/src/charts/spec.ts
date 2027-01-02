@@ -5,20 +5,20 @@ import {
    DataTableSchema,
    DataTableSummarySchema
 } from "../core/data";
-import { areaChartSchema } from "./areaChart";
-import { barChartSchema } from "./barChart";
-import { boxChartSchema } from "./boxChart";
+import { areaChartSchema } from "./area-chart";
+import { barChartSchema } from "./bar-chart";
+import { boxChartSchema } from "./box-chart";
 import type { ChartType } from "./base";
-import { columnChartSchema } from "./columnChart";
-import { dualAxesChartSchema } from "./dualAxesChart";
-import { funnelChartSchema } from "./funnelChart";
-import { heatMapSchema } from "./heatMap";
-import { histogramChartSchema } from "./histogramChart";
-import { lineChartSchema } from "./lineChart";
-import { mapChartSchema } from "./mapChart";
-import { pieChartSchema } from "./pieChart";
-import { radarChartSchema } from "./radarChart";
-import { scatterChartSchema } from "./scatterChart";
+import { columnChartSchema } from "./column-chart";
+import { dualAxesChartSchema } from "./dual-axes-chart";
+import { funnelChartSchema } from "./funnel-chart";
+import { heatMapSchema } from "./heat-map";
+import { histogramChartSchema } from "./histogram-chart";
+import { lineChartSchema } from "./line-chart";
+import { mapChartSchema } from "./map-chart";
+import { pieChartSchema } from "./pie-chart";
+import { radarChartSchema } from "./radar-chart";
+import { scatterChartSchema } from "./scatter-chart";
 
 export {
    DataRefSchema,

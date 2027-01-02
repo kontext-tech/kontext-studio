@@ -2,7 +2,7 @@ import Table from "@editorjs/table";
 import { BlockIcons } from "@kontext-tech/common";
 import { translate } from "@kontext-tech/i18n";
 import type { TableBlock } from "@kontext-tech/schema";
-import type { BlockPreviewProps } from "@notebook/types/notebook";
+import type { BlockPreviewProps } from "../types/notebook";
 import React from "react";
 
 export class CustomTable extends Table {

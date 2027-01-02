@@ -7,6 +7,7 @@ import { useUserStore } from "@kontext-tech/identity";
 import { ExecutionRunService } from "@kontext-tech/job";
 import type {
    CellExecutionContext,
+   CellExecutionResult,
    CodeExecutionEngine,
    FileSystemBinding
 } from "@kontext-tech/notebook";
@@ -22,15 +23,6 @@ import type {
 } from "@kontext-tech/schema";
 import { QuerySessionStatus, TriggerActorType } from "@kontext-tech/schema";
 import { useMemo, useRef } from "react";
-
-type NotebookHostCellExecutionResult = {
-   status: "success" | "error";
-   output?: unknown;
-   error?: string;
-   executionRunId?: string;
-   executionMode?: "draft" | "persisted";
-   executionTimeMs?: number;
-};
 
 type NotebookChatScope = {
    chatSessionId: string;
@@ -250,7 +242,7 @@ export function useNotebookHostBindings(
          language: string,
          code: string,
          context?: CellExecutionContext
-      ): Promise<NotebookHostCellExecutionResult> => {
+      ): Promise<CellExecutionResult> => {
          if (language.toLowerCase() === "sql") {
             if (!code.trim()) {
                return {

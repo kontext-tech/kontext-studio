@@ -18,7 +18,7 @@ import {
    type ToolCall
 } from "@kontext-tech/schema";
 
-import { isExternalExecutionTool } from "./utils/toolNameUtils";
+import { isExternalExecutionTool } from "./toolNameUtils";
 
 export interface PythonHitlExecutionOutcome {
    succeed: boolean;

@@ -32,14 +32,15 @@ export {
    type PermissionCheckOptions,
    type PermissionEvaluationContext
 } from "./utils/permissionEvaluator";
-export { ProjectPermissionUtils } from "./utils/permissionUtils";
+export { ProjectPermissionUtils } from "./utils/projectPermissionUtils";
 
 export * from "./AuthService";
+export * from "./LocalSetupService";
 export * from "./constants/queryParams";
 export * from "./constants/permissionClaims";
 export * from "./constants/systemRoles";
-export * from "./constants/ProjectRole";
+export * from "./constants/projectRole";
 export * from "./utils/navigationUtils";
-export * from "./utils/projectRoleUtils";
+export * from "./utils/commonRoleGroups";
 export * from "./utils/systemRoleUtils";
 export * from "./utils/createApiErrorHandler";

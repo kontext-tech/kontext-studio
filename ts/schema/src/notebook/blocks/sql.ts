@@ -22,7 +22,7 @@ export const SqlBlockDataSchema = z
          .string()
          .max(50000)
          .describe(
-            "SQL query code to be executed against the selected catalog scope. May be empty for a freshly inserted block."
+            "SQL query code to be executed in the notebook query session. May be empty for a freshly inserted block."
          ),
       dataRef: DataRefSchema.optional().describe(
          "Reference to the data table file (e.g., .dt) representing the results of this query"

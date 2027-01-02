@@ -44,7 +44,7 @@ export class QuerySessionService
       });
    }
 
-   /** Initialize a query session with catalog context. */
+   /** Initialize a query session for its project and owner. */
    async initializeSession(
       request: SessionInitRequest
    ): Promise<ApiResult<SessionInitResponse>> {
