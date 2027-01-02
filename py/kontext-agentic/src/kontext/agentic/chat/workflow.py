@@ -35,8 +35,8 @@ from ..composition import create_agentic_system
 from .artifact_events import build_artifact_stream_events
 from .context import (
     build_agent_creation_context,
-    build_run_state_store,
     record_session_token_usage,
+    resolve_run_state_store,
 )
 from .sessions import load_chat_session
 from .title import apply_generated_session_title
@@ -155,6 +155,7 @@ async def stream_agent_response(
     run_id: str | None = None,
     current_execution_run_id: str | None = None,
     chat_session_service: IChatSessionProtocol | None = None,
+    runtime_provider: RuntimeProviderProtocol | None = None,
 ) -> AsyncGenerator[str, None]:
     agent.bind_current_execution_run_id(current_execution_run_id)
     known_artifact_ids: set[str] = set()
@@ -275,7 +276,7 @@ async def stream_agent_response(
             assistant_text = "".join(assistant_text_parts).strip()
             if project_id and (not user_text or not assistant_text):
                 stored_user, stored_assistant = await _load_stored_exchange_text(
-                    project_id, session_id
+                    runtime_provider, session_id
                 )
                 user_text = user_text or stored_user
                 assistant_text = assistant_text or stored_assistant
@@ -362,9 +363,9 @@ async def create_agent(
 
 async def load_session_messages(
     chat_request: ChatRequest,
-    project: ProjectModel,
+    runtime_provider: RuntimeProviderProtocol,
 ) -> list[ChatMessage]:
-    """Read persisted chat messages from the platform-owned run-state store.
+    """Read persisted chat messages from the provider-owned run-state store.
 
     History is platform-owned (wire ``ChatMessage`` snapshots), so loading it
     requires no agent materialization and no model-runtime resolution.
@@ -372,7 +373,7 @@ async def load_session_messages(
     session_id = str(chat_request.session_id) if chat_request.session_id else None
     if not session_id:
         return []
-    store = build_run_state_store(project.id)
+    store = resolve_run_state_store(runtime_provider)
     records = await store.list_messages(session_id)
     messages = [ChatMessage.model_validate_json(record.message_json) for record in records]
     if messages and messages[0].type == ChatMessageType.SYSTEM:
@@ -389,14 +390,22 @@ def _chat_message_text(message: ChatMessage) -> str:
     return "\n".join(parts).strip()
 
 
-async def _load_stored_exchange_text(project_id: str, session_id: str) -> tuple[str, str]:
+async def _load_stored_exchange_text(
+    runtime_provider: RuntimeProviderProtocol | None,
+    session_id: str,
+) -> tuple[str, str]:
     """Recover the first user message and latest assistant text from history.
 
     Resumed turns stream an empty user message, so the title transcript for a
     first reply completed after a pause comes from the persisted snapshot.
     """
+    if runtime_provider is None:
+        logger.warning(
+            "Failed to load stored messages for session title: runtime provider unavailable"
+        )
+        return "", ""
     try:
-        store = build_run_state_store(project_id)
+        store = resolve_run_state_store(runtime_provider)
         records = await store.list_messages(session_id)
     except Exception as exc:
         logger.warning("Failed to load stored messages for session title: %s", exc)

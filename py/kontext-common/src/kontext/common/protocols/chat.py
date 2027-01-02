@@ -11,6 +11,7 @@ from kontext.schema import (
     ChatSessionArtifactModel,
     ChatSessionModel,
     CreateChatSessionRequest,
+    PaginatedChatSessionResponse,
     UpdateChatSessionRequest,
 )
 
@@ -24,6 +25,14 @@ class IChatSessionProtocol(Protocol):
 
     async def get_session(self, session_id: str) -> ChatSessionModel | None: ...
 
+    async def list_sessions(
+        self,
+        filter_string: str | None,
+        page_index: int,
+        page_size: int,
+        user_id: str | None,
+    ) -> PaginatedChatSessionResponse: ...
+
     async def update_session(
         self, session_id: str, request: UpdateChatSessionRequest, user_id: str | None
     ) -> ChatSessionModel: ...
@@ -31,6 +40,10 @@ class IChatSessionProtocol(Protocol):
     async def delete_session(self, session_id: str, user_id: str | None) -> None: ...
 
     async def get_attachment_context(self, session_id: str) -> ChatAttachmentContext | None: ...
+
+    async def upsert_attachment_context(
+        self, session_id: str, context: ChatAttachmentContext
+    ) -> ChatAttachmentContext: ...
 
     async def list_artifacts(self, session_id: str) -> list[ChatSessionArtifactModel]: ...
 

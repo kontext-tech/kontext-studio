@@ -5,22 +5,20 @@ orchestration layer:
 
 - `build_agent_creation_context` — assembles the creation context
   (model runtime, attached data) used by agent creation.
-- `build_run_state_store` — the one composition-owned run-state store factory,
-  used by agent creation and history reads.
+- `resolve_run_state_store` — resolves the provider-owned run-state store,
+  used by agent creation, history reads, and title fallback.
 - `record_session_token_usage` — post-run token delta/cumulative persistence.
 """
 
 from __future__ import annotations
 
 import logging
-import uuid
 from typing import TYPE_CHECKING
 
 from kontext.agentic.core import AgentCreationContext
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.datetime_utils import utc_now
-from kontext.data import AgentRunStateDataService
 from kontext.llm import (
     resolve_context_window,
     resolve_default_model_selection,
@@ -37,20 +35,23 @@ from .model_runtime import build_model_runtime
 from .sessions import load_chat_session
 
 if TYPE_CHECKING:
-    from kontext.common.protocols import IChatSessionProtocol, RuntimeProviderProtocol
+    from kontext.common.protocols import (
+        IChatSessionProtocol,
+        RuntimeProviderProtocol,
+        SessionPersistence,
+    )
     from kontext.schema import ChatRequest, ChatSessionModel, ProjectModel
 
 
 logger = logging.getLogger(__name__)
 
 
-def build_run_state_store(project_id: str | uuid.UUID) -> AgentRunStateDataService:
-    """Build the platform-owned run-state store for a project.
-
-    Composition owns the storage implementation; both agent creation and
-    history reads go through this one factory.
-    """
-    return AgentRunStateDataService(str(project_id))
+def resolve_run_state_store(runtime_provider: RuntimeProviderProtocol) -> SessionPersistence:
+    """Resolve the provider-owned run-state store for the project."""
+    store = runtime_provider.get_agent_run_state_service()
+    if store is None:
+        raise RuntimeError("Agent run-state persistence is not available in this runtime.")
+    return store
 
 
 async def _load_session(
@@ -170,7 +171,7 @@ async def build_agent_creation_context(
         engine_type=session.engine_type if session else None,
         attached_data_sources=attached_data_sources,
         attached_data_summary=attached_data_summary,
-        session_persistence=build_run_state_store(project.id),
+        session_persistence=resolve_run_state_store(runtime_provider),
         context_window=resolve_context_window(model.binding),
     )
 

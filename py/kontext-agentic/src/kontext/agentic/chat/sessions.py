@@ -6,10 +6,7 @@ import logging
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from kontext.data import (
-    ChatSessionDataService,
-    ChatSessionNotFoundError,
-)
+from kontext.common.exceptions import NotFoundError
 from kontext.schema import (
     ArtifactListResponse,
     ChatSessionModel,
@@ -31,30 +28,12 @@ def _user_id_str(access_context: ChatAccessContext) -> str | None:
     return str(access_context.user_id) if access_context.user_id else None
 
 
-def _resolve_chat_session_data_service(
-    *,
-    project_id: UUID | str,
-    chat_session_data_service: ChatSessionDataService | None = None,
-) -> ChatSessionDataService:
-    if chat_session_data_service is not None:
-        return chat_session_data_service
-    return ChatSessionDataService(project_id)
-
-
 async def get_chat_session_resource(
     *,
-    project_id: UUID,
     chat_session_id: UUID,
-    chat_session_data_service: ChatSessionDataService | None = None,
+    chat_session_service: IChatSessionProtocol,
 ) -> ChatSessionModel | None:
-    if not project_id:
-        return None
-
-    service = _resolve_chat_session_data_service(
-        project_id=project_id,
-        chat_session_data_service=chat_session_data_service,
-    )
-    return await service.get_session_by_id_async(chat_session_id)
+    return await chat_session_service.get_session(str(chat_session_id))
 
 
 async def load_chat_session(
@@ -77,7 +56,7 @@ async def create_chat_session(
     *,
     request: CreateChatSessionRequest,
     access_context: ChatAccessContext,
-    chat_session_data_service: ChatSessionDataService | None = None,
+    chat_session_service: IChatSessionProtocol,
 ) -> ChatSessionModel:
     if not request.project_id:
         raise ChatServiceError(400, "Project ID is required")
@@ -88,11 +67,7 @@ async def create_chat_session(
     if str(request.project_id) != str(access_context.project_id):
         raise ChatServiceError(403, "Project ID does not match authenticated context")
 
-    service = _resolve_chat_session_data_service(
-        project_id=access_context.project.id,
-        chat_session_data_service=chat_session_data_service,
-    )
-    return await service.create_session_async(
+    return await chat_session_service.create_session(
         request,
         _user_id_str(access_context),
     )
@@ -100,20 +75,15 @@ async def create_chat_session(
 
 async def list_chat_sessions(
     *,
-    project_id: UUID,
     filter_string: str | None,
     page_index: int,
     page_size: int,
     my_sessions_only: bool,
     access_context: ChatAccessContext,
-    chat_session_data_service: ChatSessionDataService | None = None,
+    chat_session_service: IChatSessionProtocol,
 ) -> PaginatedChatSessionResponse:
-    service = _resolve_chat_session_data_service(
-        project_id=project_id,
-        chat_session_data_service=chat_session_data_service,
-    )
     owner_filter = access_context.user_id if my_sessions_only else access_context.effective_owner_id
-    return await service.get_filtered_sessions_async(
+    return await chat_session_service.list_sessions(
         filter_string,
         page_index,
         page_size,
@@ -126,22 +96,18 @@ async def update_chat_session(
     chat_session_id: UUID,
     request: UpdateChatSessionRequest,
     access_context: ChatAccessContext,
-    chat_session_data_service: ChatSessionDataService | None = None,
+    chat_session_service: IChatSessionProtocol,
 ) -> ChatSessionModel:
     if not access_context.resource:
         raise ChatServiceError(404, "Chat session not found")
 
-    service = _resolve_chat_session_data_service(
-        project_id=access_context.project_id,
-        chat_session_data_service=chat_session_data_service,
-    )
     try:
-        return await service.update_session_async(
-            chat_session_id,
+        return await chat_session_service.update_session(
+            str(chat_session_id),
             request,
             _user_id_str(access_context),
         )
-    except ChatSessionNotFoundError as exc:
+    except NotFoundError as exc:
         raise ChatServiceError(404, "Chat session not found") from exc
 
 
@@ -149,30 +115,24 @@ async def delete_chat_session(
     *,
     chat_session_id: UUID,
     access_context: ChatAccessContext,
-    chat_session_data_service: ChatSessionDataService | None = None,
+    chat_session_service: IChatSessionProtocol,
 ) -> None:
     if not access_context.resource:
         raise ChatServiceError(404, "Chat session not found")
 
-    service = _resolve_chat_session_data_service(
-        project_id=access_context.project_id,
-        chat_session_data_service=chat_session_data_service,
-    )
     try:
-        await service.delete_session_async(chat_session_id, _user_id_str(access_context))
-    except ChatSessionNotFoundError as exc:
+        await chat_session_service.delete_session(
+            str(chat_session_id),
+            _user_id_str(access_context),
+        )
+    except NotFoundError as exc:
         raise ChatServiceError(404, "Chat session not found") from exc
 
 
 async def get_chat_session_artifacts(
     *,
     chat_session_id: UUID,
-    project_id: UUID,
-    chat_session_data_service: ChatSessionDataService | None = None,
+    chat_session_service: IChatSessionProtocol,
 ) -> ArtifactListResponse:
-    service = _resolve_chat_session_data_service(
-        project_id=project_id,
-        chat_session_data_service=chat_session_data_service,
-    )
-    artifacts = await service.get_session_artifacts_async(chat_session_id)
+    artifacts = await chat_session_service.list_artifacts(str(chat_session_id))
     return ArtifactListResponse(artifacts=artifacts)

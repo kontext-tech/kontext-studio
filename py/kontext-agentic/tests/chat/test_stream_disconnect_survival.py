@@ -75,7 +75,7 @@ class _SlowAgentWorkflow:
         run_id: str | None = None,
         current_execution_run_id: str | None = None,
         chat_session_service: Any = None,
-        token_usage_service: Any = None,
+        runtime_provider: Any = None,
     ):
         self.stream_calls.append({"message": message, "run_id": current_execution_run_id})
         for event in self._events:

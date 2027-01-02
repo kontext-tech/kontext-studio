@@ -172,6 +172,7 @@ async def stream_chat_session(
             run_id=context.request.run_id,
             current_execution_run_id=(str(platform_run_id) if platform_run_id else None),
             chat_session_service=chat_session_service,
+            runtime_provider=runtime_provider,
         )
 
         if not tracked:

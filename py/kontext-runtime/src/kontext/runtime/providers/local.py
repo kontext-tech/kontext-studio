@@ -24,6 +24,7 @@ from kontext.common.protocols import (
     IProjectServiceProtocol,
     IQuerySessionServiceProtocol,
     RuntimeProviderProtocol,
+    SessionPersistence,
 )
 from kontext.common.python_execution.runner import DEFAULT_RUNTIME_PROFILE
 from kontext.common.query.engine import (
@@ -84,6 +85,7 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
         self._chat_session_service: IChatSessionProtocol | None = None
         self._language_model_service: ILanguageModelProtocol | None = None
         self._agent_runtime_storage_service: AgentRuntimeStorageProtocol | None = None
+        self._agent_run_state_service: SessionPersistence | None = None
         self._data_profiling_service: IDataProfilingProtocol | None = None
         self._catalog_index_services: dict[str | None, ICatalogIndexServiceProtocol] = {}
         self._knowledge_service: IKnowledgeServiceProtocol | None = None
@@ -152,6 +154,13 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
         if self._agent_runtime_storage_service is None:
             self._agent_runtime_storage_service = AgentRuntimeStorageService()
         return self._agent_runtime_storage_service
+
+    def get_agent_run_state_service(self) -> SessionPersistence | None:
+        if self._agent_run_state_service is None:
+            from kontext.data import AgentRunStateDataService
+
+            self._agent_run_state_service = AgentRunStateDataService(self._project_id)
+        return self._agent_run_state_service
 
     def get_data_profiling_service(self) -> IDataProfilingProtocol | None:
         if self._data_profiling_service is None:

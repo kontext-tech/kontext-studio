@@ -56,6 +56,7 @@ class ChatAgentWorkflowProtocol(Protocol):
         run_id: str | None = None,
         current_execution_run_id: str | None = None,
         chat_session_service: IChatSessionProtocol | None = None,
+        runtime_provider: RuntimeProviderProtocol | None = None,
     ) -> AsyncGenerator[str, None]: ...
 
 

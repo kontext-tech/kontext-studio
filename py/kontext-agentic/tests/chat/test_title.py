@@ -61,6 +61,18 @@ class _FakeChatSessionService:
     async def list_artifacts(self, session_id: str) -> list:
         return []
 
+    async def list_sessions(
+        self,
+        filter_string: str | None,
+        page_index: int,
+        page_size: int,
+        user_id: str | None,
+    ):
+        raise NotImplementedError
+
+    async def upsert_attachment_context(self, session_id: str, context):
+        raise NotImplementedError
+
     async def get_attachment_context(self, session_id: str):
         _ = session_id
         return None

@@ -86,7 +86,7 @@ class _AgentWorkflow:
         run_id: str | None = None,
         current_execution_run_id: str | None = None,
         chat_session_service=None,
-        token_usage_service=None,
+        runtime_provider=None,
     ):
         self.stream_calls.append(
             {
@@ -100,7 +100,7 @@ class _AgentWorkflow:
                 "run_id": run_id,
                 "current_execution_run_id": current_execution_run_id,
                 "chat_session_service": chat_session_service,
-                "token_usage_service": token_usage_service,
+                "runtime_provider": runtime_provider,
             }
         )
         for event in self.event_payloads:

@@ -187,6 +187,7 @@ async def resume_execution_run_input_async(
                 tool_outputs=request.tool_outputs,
                 run_id=paused_run_id,
                 chat_session_service=chat_session_service,
+                runtime_provider=runtime_provider,
             ),
         )
     except Exception as exc:

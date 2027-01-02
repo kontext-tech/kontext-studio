@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Any
 
 from kontext.agentic.core import RuntimeToolContext
 from kontext.agentic.core.tools import tool_meta
-from kontext.data import CatalogDataService
 from kontext.schema import (
     CatalogEntityStatsResult,
     CatalogListingResult,
@@ -25,7 +24,10 @@ from .kontext_toolkit import KontextToolkit, ToolkitScope
 
 if TYPE_CHECKING:
     from kontext.catalog.indexing.document_index import DocumentSearchResult
-    from kontext.common.protocols import AIToolkitServiceProviderProtocol
+    from kontext.common.protocols import (
+        AIToolkitServiceProviderProtocol,
+        ICatalogManagementServiceProtocol,
+    )
     from kontext.schema import (
         CatalogEntityDetail,
         CatalogEntitySummary,
@@ -96,12 +98,22 @@ class CatalogTools(KontextToolkit):
             scope=scope,
             tools=tools,
         )
-        self.catalog_data_service = CatalogDataService(str(self.project_id))
         validate_guid(self.project_id, "project_id")
 
         # Entity summaries are stable within a run; cache them per namespace so
         # repeated lookups do not re-list the catalog.
         self._entities_cache: dict[str | None, list[CatalogEntitySummary]] = {}
+
+    def _catalog_service(self) -> ICatalogManagementServiceProtocol:
+        if self.runtime_provider is None:
+            raise RuntimeError(
+                "Catalog metadata is unavailable in this runtime: "
+                "runtime provider is not configured."
+            )
+        service = self.runtime_provider.get_catalog_service()
+        if service is None:
+            raise RuntimeError("Catalog metadata is unavailable in this runtime.")
+        return service
 
     async def _resolve_connection_id(self) -> str:
         await self.hydrate_query_scope_from_chat_session()
@@ -109,7 +121,7 @@ class CatalogTools(KontextToolkit):
         if self.catalog_connection_id:
             return str(self.catalog_connection_id)
 
-        connections = await self.catalog_data_service.list_connections_async()
+        connections = await self._catalog_service().list_connections()
         enabled = [connection for connection in connections if connection.enabled]
         if not enabled:
             raise ValueError("No enabled catalog connections found for this project.")
@@ -124,9 +136,7 @@ class CatalogTools(KontextToolkit):
     ) -> list[CatalogEntitySummary]:
         """List entities for a namespace once per run, then serve from cache."""
         if namespace_name not in self._entities_cache:
-            self._entities_cache[
-                namespace_name
-            ] = await self.catalog_data_service.list_entities_async(
+            self._entities_cache[namespace_name] = await self._catalog_service().list_entities(
                 connection_id=connection_id,
                 namespace_name=namespace_name,
             )
@@ -156,7 +166,7 @@ class CatalogTools(KontextToolkit):
         """List namespaces in the active catalog connection."""
         try:
             connection_id = await self._resolve_connection_id()
-            namespaces = await self.catalog_data_service.list_namespaces_async(connection_id)
+            namespaces = await self._catalog_service().list_namespaces(connection_id=connection_id)
             rows = [
                 {
                     "id": namespace.id,
@@ -245,7 +255,7 @@ class CatalogTools(KontextToolkit):
             )
             if entity is None:
                 raise ValueError(f"Catalog entity '{namespace_name}.{object_name}' not found")
-            detail = await self.catalog_data_service.get_entity_detail_async(entity.id)
+            detail = await self._catalog_service().get_entity_detail(entity.id)
             if detail is None:
                 raise ValueError(f"Catalog detail for '{namespace_name}.{object_name}' not found")
 

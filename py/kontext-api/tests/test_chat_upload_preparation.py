@@ -2,7 +2,7 @@ import json
 import uuid
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi import HTTPException
@@ -489,6 +489,14 @@ async def test_seed_chat_attachment_context_service_persists_multi_sheet_context
         ],
     )
 
+    catalog_service = MagicMock()
+    catalog_service.get_source_entities = AsyncMock(return_value=[entity_one, entity_two])
+    chat_session_service = MagicMock()
+    chat_session_service.upsert_attachment_context = AsyncMock(return_value=None)
+    runtime_provider = MagicMock()
+    runtime_provider.get_catalog_service.return_value = catalog_service
+    runtime_provider.get_chat_session_service.return_value = chat_session_service
+
     with (
         patch(
             "kontext.api.services.chats.get_chat_upload_preparation_status_service",
@@ -516,13 +524,9 @@ async def test_seed_chat_attachment_context_service_persists_multi_sheet_context
             ),
         ),
         patch(
-            "kontext.api.services.chats.CatalogManagementService.get_source_entities",
-            new=AsyncMock(return_value=[entity_one, entity_two]),
+            "kontext.api.services.chats.build_project_runtime_provider",
+            return_value=runtime_provider,
         ),
-        patch(
-            "kontext.api.services.chats.ChatSessionDataService.upsert_attachment_context_async",
-            new=AsyncMock(return_value=None),
-        ) as upsert_context,
     ):
         await seed_chat_attachment_context_service(
             chat_session_id=chat_session_id,
@@ -530,9 +534,10 @@ async def test_seed_chat_attachment_context_service_persists_multi_sheet_context
             request=request,
         )
 
+    upsert_context = chat_session_service.upsert_attachment_context
     assert upsert_context.await_count == 1
     assert upsert_context.await_args is not None
-    assert upsert_context.await_args.args[0] == chat_session_id
+    assert upsert_context.await_args.args[0] == str(chat_session_id)
     stored_context = upsert_context.await_args.args[1]
     assert stored_context.upload_preparation_run_id == str(run_id)
     assert stored_context.internal_catalog_connection_id == connection_id
