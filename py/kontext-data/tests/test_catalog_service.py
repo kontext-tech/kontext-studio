@@ -269,3 +269,74 @@ def test_upsert_connection_clears_stale_external_validation_and_sync_state() -> 
     assert row.last_sync_error is None
     assert connection.is_query_ready is False
     assert connection.readiness_reason == "not_synced"
+
+
+def test_list_connections_populates_resolved_catalog_aliases() -> None:
+    project_id = str(uuid4())
+    service = CatalogDataService(project_id)
+    first = CatalogConnectionRecord(
+        id=UUID("00000000-0000-0000-0000-0000000000aa"),
+        project_id=UUID(project_id),
+        provider_kind="postgresql_external",
+        connection_kind="external",
+        display_name="Banking Postgres",
+        enabled=True,
+        connection_config_json={"host": "db", "databaseName": "banking"},
+        secret_configured=False,
+        capabilities_json={},
+    )
+    second = CatalogConnectionRecord(
+        id=UUID("00000000-0000-0000-0000-0000000000bb"),
+        project_id=UUID(project_id),
+        provider_kind="duckdb_external",
+        connection_kind="external",
+        display_name="Banking DuckDB",
+        enabled=True,
+        connection_config_json={"databasePath": "/tmp/banking.duckdb"},
+        secret_configured=False,
+        capabilities_json={},
+    )
+
+    class FakeScalars:
+        def all(self):
+            return [second, first]
+
+    class FakeResult:
+        def scalars(self):
+            return FakeScalars()
+
+    class FakeSession:
+        def execute(self, _stmt):
+            return FakeResult()
+
+    @contextmanager
+    def fake_session_scope(*, commit: bool = True):
+        _ = commit
+        yield FakeSession()
+
+    service._session_scope = fake_session_scope  # type: ignore[method-assign]
+
+    connections = service.list_connections()
+
+    assert {connection.id: connection.catalog_alias for connection in connections} == {
+        str(first.id): "banking",
+        str(second.id): "banking_00bb",
+    }
+
+
+def test_connection_from_row_derives_catalog_alias_from_config() -> None:
+    row = CatalogConnectionRecord(
+        id=uuid4(),
+        project_id=uuid4(),
+        provider_kind="duckdb_external",
+        connection_kind="external",
+        display_name="Synthetic Banking Test Dataset",
+        enabled=True,
+        connection_config_json={"databasePath": "/tmp/banking.duckdb"},
+        secret_configured=False,
+        capabilities_json={},
+    )
+
+    connection = _connection_from_row(row)
+
+    assert connection.catalog_alias == "banking"

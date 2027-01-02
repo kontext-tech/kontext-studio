@@ -43,6 +43,14 @@ class CatalogConnection(SchemaModel):
     provider_kind: Annotated[CatalogSourceKind, Field(alias="providerKind")]
     connection_kind: Annotated[CatalogConnectionKind, Field(alias="connectionKind")]
     display_name: Annotated[str, Field(alias="displayName", max_length=255)]
+    catalog_alias: Annotated[
+        str | None,
+        Field(
+            alias="catalogAlias",
+            description="SQL catalog alias for this connection; tables are referenced as catalog.schema.table",
+            max_length=63,
+        ),
+    ] = None
     description: Annotated[str | None, Field(max_length=2048)] = None
     enabled: bool = True
     owner_id: Annotated[

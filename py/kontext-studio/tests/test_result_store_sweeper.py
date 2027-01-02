@@ -1,4 +1,4 @@
-"""Tests for the orphaned query-session file sweeper."""
+"""Tests for the orphaned result-store sweeper."""
 
 from __future__ import annotations
 
@@ -9,56 +9,6 @@ from pathlib import Path
 import pytest
 
 from kontext.studio import local_worker
-
-
-def test_sweep_project_session_files_removes_orphans_and_keeps_live(
-    tmp_path: Path, monkeypatch
-) -> None:
-    sessions_dir = tmp_path / "sessions"
-    sessions_dir.mkdir()
-    live_id = "11111111-1111-1111-1111-111111111111"
-    orphan_id = "22222222-2222-2222-2222-222222222222"
-    live_file = sessions_dir / f"{live_id}.db"
-    orphan_file = sessions_dir / f"{orphan_id}.db"
-    orphan_wal = sessions_dir / f"{orphan_id}.db.wal"
-    for path in (live_file, orphan_file, orphan_wal):
-        path.write_bytes(b"x")
-
-    monkeypatch.setattr(
-        local_worker,
-        "_expected_session_db_names",
-        lambda project_id: {f"{live_id}.db"},
-    )
-    monkeypatch.setattr(
-        "kontext.common.query.session_storage.get_project_sessions_directory",
-        lambda project_id: str(sessions_dir),
-    )
-    monkeypatch.setattr(local_worker, "_SESSION_FILE_SWEEP_GRACE_SECONDS", 0.0)
-
-    removed = local_worker._sweep_project_session_files("project-1", now=time.time())
-
-    assert removed == 2
-    assert live_file.exists()
-    assert not orphan_file.exists()
-    assert not orphan_wal.exists()
-
-
-def test_sweep_project_session_files_respects_grace_period(tmp_path: Path, monkeypatch) -> None:
-    sessions_dir = tmp_path / "sessions"
-    sessions_dir.mkdir()
-    orphan_file = sessions_dir / "33333333-3333-3333-3333-333333333333.db"
-    orphan_file.write_bytes(b"x")
-
-    monkeypatch.setattr(local_worker, "_expected_session_db_names", lambda project_id: set())
-    monkeypatch.setattr(
-        "kontext.common.query.session_storage.get_project_sessions_directory",
-        lambda project_id: str(sessions_dir),
-    )
-
-    # A freshly written file is within the grace window and must survive.
-    removed = local_worker._sweep_project_session_files("project-1", now=time.time())
-    assert removed == 0
-    assert orphan_file.exists()
 
 
 @pytest.mark.asyncio

@@ -215,36 +215,13 @@
       "blockNotFound": "找不到 ID 为 {{blockId}} 的代码块",
       "unsupportedTool": "不支持的外部工具：{{toolName}}"
    },
-   "scope": {
-      "dataSourceFallback": "数据源",
-      "tableCount_one": "{{count}} 张表",
-      "tableCount_other": "{{count}} 张表",
-      "schema": "模式",
-      "title": "缩小范围",
-      "description": "可选：将此对话缩小到某个模式或表。",
-      "schemaDescription": "可选。留空表示在整个所选数据源范围内对话。",
-      "chooseSchema": "选择模式",
-      "selectReadySourceFirst": "请先选择就绪的数据源",
-      "tableLabel": "表",
-      "tableDescription": "可选。选择模式后可固定一张表。",
-      "loadingTables": "正在加载表…",
-      "chooseTable": "选择表",
-      "selectSchemaFirst": "请先选择模式",
-      "noTablesFound": "此模式中未找到表"
-   },
    "artifactsPanel": {
       "projectContextUnavailable": "项目上下文不可用。",
       "unknownArtifactType": "未知产物类型"
    },
    "detail": {
       "sessionTitleFallback": "对话",
-      "sourceScopeHint": "此对话的数据源范围：{{scope}}。如需切换数据源，请新建对话。",
-      "sourceQueued": "此数据源已排队进行首次同步。",
-      "sourceSyncing": "此数据源正在同步。",
-      "sourceSyncFailed": "最近一次数据源同步失败。",
-      "sourceNotReady": "此数据源尚未准备好用于对话。",
-      "readOnlyNotice": "此对话会话属于其他用户，仅供只读查看。",
-      "dataSourceUnavailable": "数据源不可用"
+      "readOnlyNotice": "此对话会话属于其他用户，仅供只读查看。"
    },
    "newChat": {
       "title": "新建对话",
@@ -252,15 +229,10 @@
       "headingEmphasis": "您的数据",
       "headingTrail": "提问",
       "subtitle": "每个回答都会保留 SQL、Python、图表或笔记本 — 您可以检查或重新运行。",
-      "dataSourceSyncIssue": "数据源同步问题",
       "unableToStart": "无法开始对话",
       "noDataTitle": "此项目尚无数据",
       "noDataDescription": "添加文件或连接数据库，然后提出第一个问题。",
       "addData": "添加数据",
-      "loadingDataSources": "正在加载数据源…",
-      "dataSourceLabel": "数据源",
-      "chooseDataSource": "选择数据源",
-      "allTables": "全部表",
       "attachFiles": "附加文件",
       "attachMoreFiles": "附加更多文件",
       "attachmentsUnavailable": "此项目不支持文件附件",
@@ -284,7 +256,6 @@
       "startFailed": "无法开始准备您的文件。",
       "existsTitle": "这些文件已存在",
       "existsDescription": "请替换现有文件以在对话中使用最新版本，或先重命名。",
-      "couldNotStartWithFiles": "无法使用附加文件开始对话。",
       "notPreparedTitle": "无法为对话准备好您的文件",
       "notPreparedSome": "无法准备好这些文件：{{files}}。",
       "notPreparedDescription": "无法为对话准备好附加文件。",
@@ -293,13 +264,5 @@
       "warning_other": "对话已启动，{{count}} 个附加文件已就绪。部分文件未能准备好：{{files}}。",
       "readyFailedTitle": "无法准备好您的文件",
       "readyFailedDescription": "无法为对话准备好您的文件。"
-   },
-   "catalogScope": {
-      "selectReadyBeforeLoad": "请先选择就绪的数据源，再加载表。",
-      "loadTablesFailed": "加载数据源表失败。",
-      "loadSourcesFailed": "加载项目数据源失败。",
-      "noReadySources": "尚无就绪的数据源可用于对话。",
-      "selectReadyBeforeScope": "请先选择就绪的数据源，再选择范围。",
-      "sourceNotReady": "此数据源尚未准备好用于对话。"
    }
 }

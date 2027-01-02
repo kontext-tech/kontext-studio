@@ -22,7 +22,6 @@ from kontext.query.in_process_query_session_service import InProcessQuerySession
 from kontext.schema import (
     DataTable,
     QueryEngineType,
-    QuerySessionModel,
     QuerySessionStatus,
 )
 
@@ -52,9 +51,6 @@ class _HangingEngine:
     async def dispose(self) -> None:
         self.disposed = True
 
-    def get_session_file_size(self) -> None:
-        return None
-
 
 def _resolve_engine_side_effect(engine: Any) -> Any:
     async def _resolve(**kwargs: Any) -> Any:
@@ -65,7 +61,13 @@ def _resolve_engine_side_effect(engine: Any) -> Any:
 
 
 def _make_service(*, session_update: AsyncMock) -> InProcessQuerySessionService:
-    service = InProcessQuerySessionService(_PROJECT_ID, runtime_provider=cast(Any, object()))
+    runtime_provider = SimpleNamespace(
+        get_chat_session_service=lambda: None,
+        get_file_service=lambda: None,
+    )
+    service = InProcessQuerySessionService(
+        _PROJECT_ID, runtime_provider=cast(Any, runtime_provider)
+    )
     service._service = cast(
         Any,
         SimpleNamespace(
@@ -77,7 +79,10 @@ def _make_service(*, session_update: AsyncMock) -> InProcessQuerySessionService:
     service._data_service = cast(
         Any, SimpleNamespace(list_sessions_by_status=lambda *args, **kwargs: ([], None))
     )
-    service._catalog_data_service = cast(Any, SimpleNamespace())
+    service._catalog_data_service = cast(
+        Any, SimpleNamespace(get_connection_async=AsyncMock(return_value=None))
+    )
+    service._resolve_expected_catalog_revision = AsyncMock(return_value=None)  # type: ignore[method-assign]
     return service
 
 
@@ -138,7 +143,6 @@ async def test_happy_path_does_not_call_interrupt(resolve_engine: Any) -> None:
         fetch_data_table=AsyncMock(return_value=table),
         interrupt=engine_interrupt,
         dispose=AsyncMock(),
-        get_session_file_size=lambda: None,
     )
     resolve_engine.side_effect = _resolve_engine_side_effect(engine)
 
@@ -160,7 +164,7 @@ async def test_happy_path_does_not_call_interrupt(resolve_engine: Any) -> None:
 
 @pytest.mark.asyncio
 @patch("kontext.query.in_process_query_session_service.resolve_engine_for_session")
-async def test_session_only_execution_hydrates_live_sql_scope(
+async def test_session_execution_reuses_resolved_query_session(
     resolve_engine: Any,
 ) -> None:
     table = DataTable(columns=[], rows=[], row_count=0)
@@ -168,26 +172,12 @@ async def test_session_only_execution_hydrates_live_sql_scope(
         connect=AsyncMock(),
         fetch_data_table=AsyncMock(return_value=table),
         dispose=AsyncMock(),
-        get_session_file_size=lambda: None,
     )
     resolve_engine.side_effect = _resolve_engine_side_effect(engine)
 
     session_id = str(uuid.uuid4())
-    connection_id = str(uuid.uuid4())
-    entity_id = str(uuid.uuid4())
-    session = QuerySessionModel.model_construct(
-        id=session_id,
-        project_id=_PROJECT_ID,
-        session_name="Live SQL",
-        status=QuerySessionStatus.ACTIVE,
-        engine_type=QueryEngineType.SQLSERVER,
-        catalog_connection_id=connection_id,
-        default_namespace="dbo",
-        default_entity_id=entity_id,
-    )
     session_update = AsyncMock(return_value=None)
     service = _make_service(session_update=session_update)
-    service._service.get_query_session = AsyncMock(return_value=session)
     service.get_or_create_session = AsyncMock(return_value=session_id)  # type: ignore[method-assign]
 
     response = await service.execute_sql_with_session_management(
@@ -199,8 +189,98 @@ async def test_session_only_execution_hydrates_live_sql_scope(
     assert response.success is True
     assert resolve_engine.await_args is not None
     resolve_kwargs = resolve_engine.await_args.kwargs
+    assert resolve_kwargs["engine_type"] == QueryEngineType.DUCKDB
+    request = resolve_kwargs["request"]
+    assert request.session_id == session_id
+    assert request.target_connection_id is None
+
+
+@pytest.mark.asyncio
+@patch("kontext.query.in_process_query_session_service.resolve_engine_for_session")
+async def test_native_target_routes_to_live_sql_engine(resolve_engine: Any) -> None:
+    from kontext.schema import (
+        CatalogConnection,
+        CatalogConnectionCapabilities,
+        CatalogConnectionConfig,
+        CatalogConnectionKind,
+        CatalogSourceKind,
+    )
+
+    table = DataTable(columns=[], rows=[], row_count=0)
+    engine = SimpleNamespace(
+        connect=AsyncMock(),
+        fetch_data_table=AsyncMock(return_value=table),
+        dispose=AsyncMock(),
+    )
+    resolve_engine.side_effect = _resolve_engine_side_effect(engine)
+
+    connection_id = str(uuid.uuid4())
+    connection = CatalogConnection.model_construct(
+        id=connection_id,
+        provider_kind=CatalogSourceKind.SQLSERVEREXTERNAL,
+        connection_kind=CatalogConnectionKind.EXTERNAL,
+        display_name="SQL Server",
+        enabled=True,
+        is_query_ready=True,
+        config=CatalogConnectionConfig(database_name="warehouse"),
+        capabilities=CatalogConnectionCapabilities(),
+    )
+    session_update = AsyncMock(return_value=None)
+    service = _make_service(session_update=session_update)
+    service._catalog_data_service = cast(
+        Any, SimpleNamespace(get_connection_async=AsyncMock(return_value=connection))
+    )
+
+    response = await service.execute_sql_with_session_management(
+        project_id=_PROJECT_ID,
+        sql_query="SELECT 1",
+        target_connection_id=connection_id,
+    )
+
+    assert response.success is True
+    assert resolve_engine.await_args is not None
+    resolve_kwargs = resolve_engine.await_args.kwargs
     assert resolve_kwargs["engine_type"] == QueryEngineType.SQLSERVER
     request = resolve_kwargs["request"]
-    assert request.catalog_connection_id == connection_id
-    assert request.default_namespace == "dbo"
-    assert request.default_entity_id == entity_id
+    assert request.target_connection_id == connection_id
+    assert request.session_id is None
+    session_update.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@patch("kontext.query.in_process_query_session_service.resolve_engine_for_session")
+async def test_disabled_native_target_is_rejected(resolve_engine: Any) -> None:
+    from kontext.schema import (
+        CatalogConnection,
+        CatalogConnectionCapabilities,
+        CatalogConnectionConfig,
+        CatalogConnectionKind,
+        CatalogSourceKind,
+    )
+
+    connection_id = str(uuid.uuid4())
+    connection = CatalogConnection.model_construct(
+        id=connection_id,
+        provider_kind=CatalogSourceKind.SQLSERVEREXTERNAL,
+        connection_kind=CatalogConnectionKind.EXTERNAL,
+        display_name="SQL Server",
+        enabled=False,
+        is_query_ready=True,
+        config=CatalogConnectionConfig(database_name="warehouse"),
+        capabilities=CatalogConnectionCapabilities(),
+    )
+    session_update = AsyncMock(return_value=None)
+    service = _make_service(session_update=session_update)
+    service._catalog_data_service = cast(
+        Any, SimpleNamespace(get_connection_async=AsyncMock(return_value=connection))
+    )
+
+    response = await service.execute_sql_with_session_management(
+        project_id=_PROJECT_ID,
+        sql_query="SELECT 1",
+        target_connection_id=connection_id,
+    )
+
+    assert response.success is False
+    assert "unavailable: disabled" in (response.error_message or "")
+    resolve_engine.assert_not_called()

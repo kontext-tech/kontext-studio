@@ -12,18 +12,25 @@ orchestration layer:
 
 from __future__ import annotations
 
+import json
 import logging
 from typing import TYPE_CHECKING
 
 from kontext.agentic.core import AgentCreationContext
+from kontext.common.catalog.catalog_aliases import (
+    DataSourceScope,
+    resolve_data_source_scopes,
+)
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.contracts import ResolvedModelConfig
 from kontext.common.utils.datetime_utils import utc_now
+from kontext.jobs.working_table_hydration import working_table_name
 from kontext.llm import (
     resolve_context_window,
     resolve_default_model_selection,
     resolve_model_selection,
 )
+from kontext.schema import ArtifactType
 
 from ..utils import AgentConfigBuilder
 from .attachments import (
@@ -116,6 +123,85 @@ async def _load_attached_data(
         return None, None
 
 
+async def _load_data_sources(
+    runtime_provider: RuntimeProviderProtocol,
+    log: logging.Logger,
+) -> list[DataSourceScope]:
+    """Resolve the project's available data sources for agent context."""
+    try:
+        catalog_service = runtime_provider.get_catalog_service()
+    except NotImplementedError:
+        catalog_service = None
+    if catalog_service is None:
+        return []
+    try:
+        connections = await catalog_service.list_connections()
+    except Exception as exc:
+        log.warning("Failed to load data source scopes: %s", exc)
+        return []
+    return resolve_data_source_scopes(connections)
+
+
+async def _load_working_tables_summary(
+    session: ChatSessionModel | None,
+    chat_session_service: IChatSessionProtocol | None,
+    session_persistence: SessionPersistence | None,
+    log: logging.Logger,
+) -> str | None:
+    """Build a compact summary of the chat's reusable working tables.
+
+    Combines linked ``DATATABLE`` artifacts with the unpublished working tables
+    recorded in the chat's persisted agent session state.
+    """
+    if session is None:
+        return None
+    session_id = str(session.id)
+    working_tables: dict[str, str] = {}
+
+    if chat_session_service is not None:
+        try:
+            artifacts = await chat_session_service.list_artifacts(session_id)
+        except Exception as exc:
+            log.warning("Failed to load working tables for session %s: %s", session_id, exc)
+            artifacts = []
+        for artifact in artifacts:
+            if artifact.artifact_type == ArtifactType.DATATABLE and artifact.artifact_id:
+                working_tables[str(artifact.artifact_id)] = artifact.title or "Data Table"
+
+    if session_persistence is not None:
+        try:
+            raw_state = await session_persistence.load_runtime_state(session_id)
+        except Exception as exc:
+            log.debug("Failed to load persisted runtime state for session %s: %s", session_id, exc)
+            raw_state = None
+        if raw_state:
+            try:
+                descriptors = (
+                    json.loads(raw_state)
+                    .get("session_state", {})
+                    .get("kontext", {})
+                    .get("artifacts_by_id", {})
+                )
+            except (TypeError, ValueError, AttributeError):
+                descriptors = {}
+            for artifact_id, descriptor in (descriptors or {}).items():
+                if not isinstance(descriptor, dict):
+                    continue
+                artifact_type = str(descriptor.get("artifact_type") or "")
+                if artifact_type.lower() != ArtifactType.DATATABLE.value.lower():
+                    continue
+                working_tables.setdefault(
+                    str(artifact_id), str(descriptor.get("title") or "Data Table")
+                )
+
+    lines = [
+        f"- `workspace.main.{working_table_name(artifact_id)}` — {title} "
+        f"(data_table_id: {artifact_id})"
+        for artifact_id, title in working_tables.items()
+    ]
+    return "\n".join(lines) or None
+
+
 async def build_agent_creation_context(
     chat_request: ChatRequest,
     runtime_provider: RuntimeProviderProtocol,
@@ -145,10 +231,16 @@ async def build_agent_creation_context(
     if not query_session_id and session:
         query_session_id = session.query_session_id
 
+    chat_session_service = runtime_provider.get_chat_session_service()
     attached_data_sources, attached_data_summary = await _load_attached_data(
         session,
-        runtime_provider.get_chat_session_service(),
+        chat_session_service,
         log,
+    )
+    data_sources = await _load_data_sources(runtime_provider, log)
+    session_persistence = resolve_run_state_store(runtime_provider)
+    working_tables_summary = await _load_working_tables_summary(
+        session, chat_session_service, session_persistence, log
     )
 
     return AgentCreationContext(
@@ -159,19 +251,11 @@ async def build_agent_creation_context(
         session_id=(str(chat_request.session_id) if chat_request.session_id else None),
         user_id=user_id,
         query_session_id=query_session_id,
-        catalog_connection_id=(
-            str(session.default_catalog_connection_id)
-            if session and session.default_catalog_connection_id
-            else None
-        ),
-        default_namespace=session.default_namespace if session else None,
-        default_entity_id=(
-            str(session.default_entity_id) if session and session.default_entity_id else None
-        ),
-        engine_type=session.engine_type if session else None,
+        data_sources=data_sources,
         attached_data_sources=attached_data_sources,
         attached_data_summary=attached_data_summary,
-        session_persistence=resolve_run_state_store(runtime_provider),
+        working_tables_summary=working_tables_summary,
+        session_persistence=session_persistence,
         context_window=resolve_context_window(model.binding),
     )
 

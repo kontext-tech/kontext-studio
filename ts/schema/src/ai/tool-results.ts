@@ -165,7 +165,6 @@ export const CatalogListingResultSchema = BaseToolResultSchema.extend({
    type: z
       .literal(ToolCallResultType.catalog_listing)
       .default(ToolCallResultType.catalog_listing),
-   catalogConnectionId: z.string().nullish(),
    objectsCount: z.number().int().default(0),
    objects: z.string().default("")
 }).describe("Result for catalog namespace or entity listing");

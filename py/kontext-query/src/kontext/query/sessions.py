@@ -7,12 +7,10 @@ from uuid import UUID
 from kontext.common.jobs.trigger_actor import format_trigger_actor, user_actor
 from kontext.common.pagination import page_flags as common_page_flags
 from kontext.common.pagination import total_pages as common_total_pages
-from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.data import QuerySessionDataService
 from kontext.jobs.job_run_dispatch import create_job_run
 from kontext.jobs.lifecycle import ExecutionLifecycleService
 from kontext.jobs.polling import poll_job_run_completion
-from kontext.query.jobs.dispatch import dispatch_cleanup_session_job
 from kontext.query.jobs.initialize_session_job import (
     InitializeSessionJob,
     InitializeSessionParams,
@@ -21,7 +19,6 @@ from kontext.schema import (
     CreateQuerySessionRequest,
     JobTriggerType,
     PaginatedListOfQuerySessionModel,
-    QueryEngineType,
     QuerySessionModel,
     QuerySessionStatus,
     SessionInitRequest,
@@ -80,7 +77,6 @@ async def initialize_session_sync(
 
     job_run = await _create_session_initialization_run(
         request=request,
-        session_engine_type=session_vm.engine_type,
         user_id=access_context.user_id,
         actor_label=access_context.actor_label,
     )
@@ -217,13 +213,6 @@ async def delete_query_session(
     if not success:
         raise QueryServiceError(404, f"Session {session_id} not found")
 
-    await dispatch_cleanup_session_job(
-        project_id=access_context.project_id,
-        session_ids=[session_id],
-        triggered_by=user_actor(str(access_context.user_id)),
-        owner_id=access_context.user_id,
-    )
-
 
 def _validate_project_match(
     *, request: SessionInitRequest, access_context: QueryAccessContext
@@ -286,22 +275,13 @@ async def _try_reuse_existing_initialization(
 async def _create_session_initialization_run(
     *,
     request: SessionInitRequest,
-    session_engine_type: QueryEngineType | str,
     user_id: UUID,
     actor_label: str | None = None,
 ):
-    persistent = request.persistent if request.persistent is not None else True
     params = InitializeSessionParams(
         session_id=str(request.session_id),
         project_id=str(request.project_id),
-        catalog_connection_id=(
-            str(request.catalog_connection_id) if request.catalog_connection_id else None
-        ),
-        default_namespace=request.default_namespace,
-        default_entity_id=(str(request.default_entity_id) if request.default_entity_id else None),
         user_id=str(user_id),
-        persistent=persistent,
-        engine_type=parse_query_engine_type(session_engine_type) or QueryEngineType("DuckDB"),
     )
 
     triggered_by_actor = user_actor(str(user_id))

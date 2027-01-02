@@ -70,7 +70,9 @@ class CatalogManagementService:
         self, request: CatalogConnectionRequest, owner_id: str | None = None
     ) -> CatalogConnection:
         request = self._normalize_connection_request(request)
-        return await self.data_service.upsert_connection_async(request, owner_id=owner_id)
+        connection = await self.data_service.upsert_connection_async(request, owner_id=owner_id)
+        await self._invalidate_reusable_sessions()
+        return connection
 
     async def update_connection(
         self,
@@ -79,11 +81,13 @@ class CatalogManagementService:
         owner_id: str | None = None,
     ) -> CatalogConnection:
         request = self._normalize_connection_request(request)
-        return await self.data_service.upsert_connection_async(
+        connection = await self.data_service.upsert_connection_async(
             request,
             owner_id=owner_id,
             connection_id=connection_id,
         )
+        await self._invalidate_reusable_sessions()
+        return connection
 
     def _normalize_connection_request(
         self, request: CatalogConnectionRequest
@@ -152,7 +156,10 @@ class CatalogManagementService:
         )
 
     async def delete_connection(self, connection_id: str) -> bool:
-        return await self.data_service.delete_connection_async(connection_id)
+        deleted = await self.data_service.delete_connection_async(connection_id)
+        if deleted:
+            await self._invalidate_reusable_sessions()
+        return deleted
 
     async def validate_connection(self, connection_id: str) -> CatalogConnectionValidationResult:
         connection = await self.data_service.get_connection_async(connection_id)
@@ -196,7 +203,7 @@ class CatalogManagementService:
                 engine_type=resolve_query_engine_type_for_connection(refreshed_connection),
                 recreate=True,
             )
-            await self._invalidate_dependent_sessions(connection_id)
+            await self._invalidate_reusable_sessions()
             return status
         except Exception as exc:
             return await self.data_service.update_sync_status_async(
@@ -205,26 +212,22 @@ class CatalogManagementService:
                 error_message=str(exc),
             )
 
-    async def _invalidate_dependent_sessions(self, connection_id: str) -> None:
-        """Invalidate query sessions whose materialized catalog is now stale.
+    async def _invalidate_reusable_sessions(self) -> None:
+        """Invalidate reusable query sessions after a catalog change.
 
-        Only sessions bound to the synced connection are touched, and chat
-        sessions are deliberately left intact: their message history lives in
-        the agent database and must survive catalog refreshes. The actual
-        DuckDB session files are reclaimed by the orphan sweeper, so this stays
-        a fast, non-blocking metadata update.
+        Query sessions attach every federated data source, so any connection
+        change affects the project's reusable sessions. Chat sessions are
+        deliberately left intact: their message history lives in the agent
+        database and must survive catalog refreshes.
         """
         query_session_service = QuerySessionDataService(self.project_id)
-        invalidated_query_ids = (
-            await query_session_service.invalidate_sessions_for_catalog_connection_async(
-                connection_id,
-                reason="Catalog metadata changed",
-            )
+        invalidated_query_ids = await query_session_service.invalidate_reusable_sessions_async(
+            reason="Catalog metadata changed",
         )
         logger.info(
-            "Invalidated %s query sessions for catalog connection %s",
+            "Invalidated %s reusable query sessions for project %s",
             len(invalidated_query_ids),
-            connection_id,
+            self.project_id,
         )
 
     async def list_entities(
@@ -241,13 +244,15 @@ class CatalogManagementService:
     async def list_namespaces(
         self, *, connection_id: str | None = None
     ) -> list[CatalogNamespaceSummary]:
-        resolved_connection_id = connection_id
-        if resolved_connection_id is None:
-            connection = await self.ensure_default_internal_connection()
-            resolved_connection_id = connection.id
-        if resolved_connection_id is None:
-            return []
-        return await self.data_service.list_namespaces_async(resolved_connection_id)
+        if connection_id is not None:
+            return await self.data_service.list_namespaces_async(connection_id)
+
+        namespaces: list[CatalogNamespaceSummary] = []
+        for connection in await self.list_connections():
+            if not connection.enabled or not connection.id:
+                continue
+            namespaces.extend(await self.data_service.list_namespaces_async(connection.id))
+        return namespaces
 
     async def get_entity_detail(self, entity_id: str) -> CatalogEntityDetail | None:
         return await self.data_service.get_entity_detail_async(entity_id)

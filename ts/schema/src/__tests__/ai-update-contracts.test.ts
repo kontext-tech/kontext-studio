@@ -8,10 +8,10 @@ describe("AI update request contracts", () => {
    it("treats all chat-session update fields as omission-only", () => {
       expect(
          UpdateChatSessionRequestSchema.parse({
-            defaultNamespace: "finance"
+            modelSelectionId: "openai/gpt-4.1-mini"
          })
       ).toMatchObject({
-         defaultNamespace: "finance"
+         modelSelectionId: "openai/gpt-4.1-mini"
       });
    });
 
@@ -24,7 +24,7 @@ describe("AI update request contracts", () => {
 
       expect(
          UpdateChatSessionRequestSchema.safeParse({
-            defaultNamespace: null
+            querySessionId: null
          }).success
       ).toBe(false);
    });

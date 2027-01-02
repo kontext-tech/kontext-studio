@@ -7,37 +7,48 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from kontext.schema import (
-    DataTable,
-    QueryEngineType,
-    SchemaInfo,
-    TableDiscoveryModel,
-)
+from kontext.schema import DataColumn, DataTable, QueryEngineType
 
-__all__ = ["QueryEngineRequest", "QueryEngineType", "QueryExecutionEngine"]
+__all__ = [
+    "QueryEngineRequest",
+    "QueryEngineType",
+    "QueryExecutionEngine",
+    "WorkingTable",
+]
+
+
+@dataclass(frozen=True)
+class WorkingTable:
+    """A chat-session working table exposed inside the DuckDB session.
+
+    Registered per execution as ``workspace.main.<name>`` so multi-step runs
+    can join earlier results with project data without persisting state into
+    the (reusable) query session.
+    """
+
+    name: str
+    columns: list[DataColumn]
+    rows: list[list[Any]]
 
 
 @dataclass(frozen=True)
 class QueryEngineRequest:
     """Canonical, type-safe session request handed to engine resolution.
 
-    This replaces the previous untyped ``**kwargs`` seam between orchestration
-    and engine providers: the fields map one-to-one onto the session config
-    models the concrete engines maintain (DuckDB sessions).
-    ``project_id`` is mandatory. Implementations of
-    :meth:`QueryEngineResolverProtocol.get_query_execution_engine` decide which
-    fields their engine supports.
+    ``project_id`` is mandatory. ``target_connection_id`` routes a query to a
+    native-pushdown connection; when it is ``None`` the request targets the
+    chat's federated DuckDB session (lakehouse plus all federated sources).
+    ``working_tables`` carry the current chat's working tables for DuckDB
+    sessions.
     """
 
     project_id: str
     session_id: str | None = None
-    catalog_connection_id: str | None = None
-    default_namespace: str | None = None
-    default_entity_id: str | None = None
+    target_connection_id: str | None = None
     user_id: str | None = None
     session_name: str | None = None
-    persistent: bool = True
     shadow: bool = False
+    working_tables: tuple[WorkingTable, ...] = ()
 
 
 class QueryExecutionEngine(Protocol):
@@ -54,11 +65,5 @@ class QueryExecutionEngine(Protocol):
     ) -> DataTable: ...
 
     async def validate_sql(self, sql: str) -> tuple[bool, str | None]: ...
-
-    async def get_schema(self, schema_name: str | None = None) -> SchemaInfo | None: ...
-
-    async def discover_table(
-        self, schema_name: str, table_name: str
-    ) -> TableDiscoveryModel | None: ...
 
     async def dispose(self) -> None: ...

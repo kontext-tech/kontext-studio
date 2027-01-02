@@ -267,10 +267,6 @@ class _PythonToolkitBase(PythonExecutionMixin):
         runtime_provider: AIToolkitServiceProviderProtocol | None = None,
         session_id: str | None = None,
         chat_session_id: str | None = None,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: str | None = None,
-        engine_type: str | None = None,
         scope: ToolkitScope | None = None,
         editor_lock: asyncio.Lock | None = None,
     ) -> None:
@@ -280,10 +276,6 @@ class _PythonToolkitBase(PythonExecutionMixin):
             runtime_provider=runtime_provider,
             session_id=session_id,
             chat_session_id=chat_session_id,
-            catalog_connection_id=catalog_connection_id,
-            default_namespace=default_namespace,
-            default_entity_id=default_entity_id,
-            engine_type=engine_type,
             scope=scope,
             tools=tools,
         )
@@ -301,10 +293,6 @@ class PythonTools(_PythonToolkitBase):
         runtime_provider: AIToolkitServiceProviderProtocol | None = None,
         session_id: str | None = None,
         chat_session_id: str | None = None,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: str | None = None,
-        engine_type: str | None = None,
         scope: ToolkitScope | None = None,
     ) -> None:
         """
@@ -314,7 +302,6 @@ class PythonTools(_PythonToolkitBase):
             project: Project model with full context
             session_id: Optional ID of the query session
             chat_session_id: Optional ID of the chat session
-            engine_type: Optional default engine type
         """
         tools = [
             self.validate_python_code,
@@ -329,10 +316,6 @@ class PythonTools(_PythonToolkitBase):
             runtime_provider=runtime_provider,
             session_id=session_id,
             chat_session_id=chat_session_id,
-            catalog_connection_id=catalog_connection_id,
-            default_namespace=default_namespace,
-            default_entity_id=default_entity_id,
-            engine_type=engine_type,
             scope=scope,
         )
 
@@ -420,12 +403,19 @@ class PythonTools(_PythonToolkitBase):
             )
 
         try:
+            working_table_ids = [
+                descriptor.artifact_id
+                for descriptor in self.list_artifact_descriptors(
+                    run_context, artifact_type=ArtifactType.DATATABLE
+                )
+            ]
             execution_result = await execute_chat_session_python_script(
                 project_id=self.project_id,
                 chat_session_id=self.chat_session_id,
                 code=code,
                 chat_session_service=chat_session_service,
                 python_execution_service=self.python_execution_service,
+                working_table_ids=working_table_ids,
                 triggered_by=agent_actor("python_tool"),
             )
         except Exception as exc:
@@ -472,10 +462,6 @@ class NotebookPythonTools(_PythonToolkitBase):
         runtime_provider: AIToolkitServiceProviderProtocol | None = None,
         session_id: str | None = None,
         chat_session_id: str | None = None,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: str | None = None,
-        engine_type: str | None = None,
         scope: ToolkitScope | None = None,
         editor_lock: asyncio.Lock | None = None,
     ) -> None:
@@ -486,10 +472,6 @@ class NotebookPythonTools(_PythonToolkitBase):
             runtime_provider=runtime_provider,
             session_id=session_id,
             chat_session_id=chat_session_id,
-            catalog_connection_id=catalog_connection_id,
-            default_namespace=default_namespace,
-            default_entity_id=default_entity_id,
-            engine_type=engine_type,
             scope=scope,
             editor_lock=editor_lock,
         )

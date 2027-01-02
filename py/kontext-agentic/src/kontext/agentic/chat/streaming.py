@@ -103,7 +103,6 @@ async def stream_chat_session(
                 owner_id=context.access.user_id,
                 chat_session_id=request_session_id,
                 triggered_by=user_actor(str(context.access.user_id)),
-                engine_type=session.engine_type if session is not None else None,
             )
         elif platform_run_id is not None and (
             context.request.tool_outputs or context.request.run_id

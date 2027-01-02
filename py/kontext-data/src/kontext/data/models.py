@@ -86,10 +86,6 @@ class ChatSession(Base):
     session_name: Mapped[str | None] = mapped_column(String(512), nullable=True)
     model_selection_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     query_session_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
-    default_catalog_connection_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
-    default_namespace: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    default_entity_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
-    engine_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
     python_execution_approval_mode: Mapped[str] = mapped_column(
         String(32),
         nullable=False,
@@ -240,19 +236,12 @@ class QuerySession(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     session_name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     project_id: Mapped[UUID] = mapped_column(Uuid, nullable=False, index=True)
-    catalog_connection_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
-    default_namespace: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    default_entity_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
     owner_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     status: Mapped[str] = mapped_column(
         String(50), nullable=False, default=QuerySessionStatus.ACTIVE, index=True
     )
-    engine_type: Mapped[str] = mapped_column(
-        String(50), nullable=False, default="DuckDB", index=True
-    )
     # Job run ID for tracking initialization status
     job_run_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
-    database_size_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     metadata_json: Mapped[str | None] = mapped_column(String(2000), nullable=True)
     # Content hash of the catalog snapshot this session materialized. Used to
     # detect a stale session when the catalog changes.

@@ -14,7 +14,18 @@ from kontext.query.jobs.execute_query_job import (
     ExecuteQueryJob,
     _resolve_chat_session_id,
 )
-from kontext.schema import DataColumn, DataTable, QueryEngineType, QuerySessionModel
+from kontext.schema import (
+    CatalogConnection,
+    CatalogConnectionCapabilities,
+    CatalogConnectionConfig,
+    CatalogConnectionKind,
+    CatalogSourceKind,
+    DataColumn,
+    DataTable,
+    QueryEngineType,
+)
+
+_SESSION_ID = "550e8400-e29b-41d4-a716-446655440000"
 
 
 @pytest.mark.asyncio
@@ -51,6 +62,19 @@ async def test_resolve_chat_session_id_returns_none_without_context():
     assert resolved is None
 
 
+def _native_connection(connection_id: str) -> CatalogConnection:
+    return CatalogConnection.model_construct(
+        id=connection_id,
+        provider_kind=CatalogSourceKind.SQLSERVEREXTERNAL,
+        connection_kind=CatalogConnectionKind.EXTERNAL,
+        display_name="SQL Server",
+        enabled=True,
+        is_query_ready=True,
+        config=CatalogConnectionConfig(database_name="warehouse"),
+        capabilities=CatalogConnectionCapabilities(),
+    )
+
+
 class TestExecuteQueryJob:
     """Test cases for ExecuteQueryJob."""
 
@@ -60,7 +84,14 @@ class TestExecuteQueryJob:
         return ExecuteQueryJob()
 
     @pytest.fixture
-    def mock_context(self):
+    def mock_query_session_service(self):
+        service = MagicMock()
+        service.get_or_create_session = AsyncMock(return_value=_SESSION_ID)
+        service.update_query_session = AsyncMock(return_value=None)
+        return service
+
+    @pytest.fixture
+    def mock_context(self, mock_query_session_service):
         """Create mock JobContext."""
         context = MagicMock(spec=JobContext)
         context.project_id = str(uuid.uuid4())
@@ -70,9 +101,17 @@ class TestExecuteQueryJob:
         context.log_error = AsyncMock()
         context.log_warning = AsyncMock()
         context.update_progress = AsyncMock()
-        context.get_runtime_provider = MagicMock()
-        context.get_file_service = MagicMock()
-        context.get_query_session_service = MagicMock(return_value=None)
+        runtime_provider = MagicMock()
+        runtime_provider.get_chat_session_service.return_value = None
+        context.get_runtime_provider = MagicMock(return_value=runtime_provider)
+        context.get_file_service = MagicMock(return_value=None)
+        context.get_query_session_service = MagicMock(return_value=mock_query_session_service)
+        catalog_service = MagicMock()
+        catalog_service.list_connections = AsyncMock(return_value=[])
+        context.get_catalog_service = MagicMock(return_value=catalog_service)
+        context.get_execution_run_context_service = MagicMock(
+            return_value=SimpleNamespace(get_run_provenance=AsyncMock(return_value=None))
+        )
         return context
 
     @pytest.fixture
@@ -97,7 +136,7 @@ class TestExecuteQueryJob:
 
         # Check parameters
         param_names = [p.name for p in metadata.parameters]
-        assert "catalog_connection_id" in param_names
+        assert "target_connection_id" in param_names
         assert "sql" in param_names
         assert "session_id" in param_names
         assert "query_timeout_seconds" in param_names
@@ -105,7 +144,6 @@ class TestExecuteQueryJob:
         # Check required parameters
         required_params = [p.name for p in metadata.parameters if p.required]
         assert "sql" in required_params
-        assert "default_namespace" in param_names
 
     @pytest.mark.asyncio
     async def test_execute_job_missing_project_id(self, job, mock_context):
@@ -139,7 +177,7 @@ class TestExecuteQueryJob:
     async def test_execute_job_invalid_uuid(self, job, mock_context):
         """Test job fails with invalid UUID parameters."""
         result = await job.execute(
-            mock_context, {"sql": "SELECT 1", "catalog_connection_id": "invalid-uuid"}
+            mock_context, {"sql": "SELECT 1", "target_connection_id": "invalid-uuid"}
         )
 
         assert result.success is False
@@ -180,44 +218,20 @@ class TestExecuteQueryJob:
         assert "success" in response_data
         assert response_data["success"] is True
 
-        # Verify engine resolution
+        # Verify engine resolution and federation session reuse
         mock_resolve_engine.assert_called_once()
-
-    @pytest.mark.asyncio
-    @patch("kontext.query.jobs.execute_query_job.resolve_engine_for_session")
-    async def test_execute_job_with_catalog_scope(
-        self, mock_resolve_engine, job, mock_context, mock_data_table
-    ):
-        """Test query execution with catalog scope parameters."""
-        mock_engine = AsyncMock()
-        mock_engine.connect = AsyncMock()
-        mock_engine.fetch_data_table = AsyncMock(return_value=mock_data_table)
-        mock_engine.dispose = AsyncMock()
-        mock_resolve_engine.return_value = mock_engine
-        connection_id = str(uuid.uuid4())
-
-        result = await job.execute(
-            mock_context,
-            {
-                "sql": "SELECT 1",
-                "catalog_connection_id": connection_id,
-                "default_namespace": "bronze",
-            },
-        )
-
-        assert result.success is True
-        mock_resolve_engine.assert_called_once()
-        _call_args, call_kwargs = mock_resolve_engine.call_args
-        request = call_kwargs["request"]
-        assert request.catalog_connection_id == connection_id
-        assert request.default_namespace == "bronze"
+        call_kwargs = mock_resolve_engine.call_args.kwargs
+        assert call_kwargs["engine_type"] == QueryEngineType.DUCKDB
+        assert call_kwargs["request"].session_id == _SESSION_ID
+        assert call_kwargs["request"].target_connection_id is None
+        mock_context.get_query_session_service.return_value.update_query_session.assert_awaited()
 
     @pytest.mark.asyncio
     @patch("kontext.query.jobs.execute_query_job.resolve_engine_for_session")
     async def test_execute_job_with_session_id(
         self, mock_resolve_engine, job, mock_context, mock_data_table
     ):
-        """Test query execution with session_id parameter."""
+        """Test query execution reuses the given query session id."""
         mock_engine = AsyncMock()
         mock_engine.connect = AsyncMock()
         mock_engine.fetch_data_table = AsyncMock(return_value=mock_data_table)
@@ -230,109 +244,80 @@ class TestExecuteQueryJob:
         assert result.success is True
         mock_resolve_engine.assert_called_once()
         _call_args, call_kwargs = mock_resolve_engine.call_args
-        assert call_kwargs["request"].session_id == session_id
-
-    @pytest.mark.asyncio
-    @patch("kontext.query.jobs.execute_query_job.resolve_engine_for_session")
-    async def test_execute_job_hydrates_session_scope_from_session(
-        self, mock_resolve_engine, job, mock_context, mock_data_table
-    ):
-        mock_engine = AsyncMock()
-        mock_engine.connect = AsyncMock()
-        mock_engine.fetch_data_table = AsyncMock(return_value=mock_data_table)
-        mock_engine.dispose = AsyncMock()
-        mock_resolve_engine.return_value = mock_engine
-        session_id = str(uuid.uuid4())
-        connection_id = str(uuid.uuid4())
-        entity_id = str(uuid.uuid4())
-
-        query_session_service = MagicMock()
-        query_session_service.get_query_session = AsyncMock(
-            return_value=QuerySessionModel.model_construct(
-                id=session_id,
-                session_name="Session",
-                project_id=mock_context.project_id,
-                catalog_connection_id=connection_id,
-                default_namespace="sales",
-                default_entity_id=entity_id,
-                status="Active",
-                engine_type=QueryEngineType("DuckDB"),
-            )
-        )
-        mock_context.get_query_session_service.return_value = query_session_service
-
-        result = await job.execute(mock_context, {"sql": "SELECT 1", "session_id": session_id})
-
-        assert result.success is True
-        query_session_service.get_query_session.assert_awaited_once_with(
-            session_id=session_id,
+        assert call_kwargs["request"].session_id == _SESSION_ID
+        get_or_create = mock_context.get_query_session_service.return_value.get_or_create_session
+        get_or_create.assert_awaited_once_with(
             project_id=mock_context.project_id,
+            session_id=session_id,
+            session_name="Agent Session",
         )
-        _, call_kwargs = mock_resolve_engine.call_args
-        request = call_kwargs["request"]
-        assert request.catalog_connection_id == connection_id
-        assert request.default_namespace == "sales"
-        assert request.default_entity_id == entity_id
-        assert call_kwargs["engine_type"] == QueryEngineType("DuckDB")
 
     @pytest.mark.asyncio
     @patch("kontext.query.jobs.execute_query_job.resolve_engine_for_session")
-    async def test_execute_job_hydrates_live_sql_session_scope(
+    async def test_execute_job_targets_native_connection(
         self, mock_resolve_engine, job, mock_context, mock_data_table
     ):
+        """Native pushdown targets run against the connection without a DuckDB session."""
         mock_engine = AsyncMock()
         mock_engine.connect = AsyncMock()
         mock_engine.fetch_data_table = AsyncMock(return_value=mock_data_table)
         mock_engine.dispose = AsyncMock()
         mock_resolve_engine.return_value = mock_engine
-        session_id = str(uuid.uuid4())
         connection_id = str(uuid.uuid4())
-
-        query_session_service = MagicMock()
-        query_session_service.get_query_session = AsyncMock(
-            return_value=QuerySessionModel.model_construct(
-                id=session_id,
-                session_name="Live SQL",
-                project_id=mock_context.project_id,
-                catalog_connection_id=connection_id,
-                default_namespace="sales",
-                status="Active",
-                engine_type=QueryEngineType.SQLSERVER,
-            )
+        catalog_service = MagicMock()
+        catalog_service.list_connections = AsyncMock(
+            return_value=[_native_connection(connection_id)]
         )
-        mock_context.get_query_session_service.return_value = query_session_service
+        mock_context.get_catalog_service.return_value = catalog_service
 
-        result = await job.execute(mock_context, {"sql": "SELECT 1", "session_id": session_id})
+        result = await job.execute(
+            mock_context,
+            {
+                "sql": "SELECT 1",
+                "target_connection_id": connection_id,
+            },
+        )
 
         assert result.success is True
-        _, call_kwargs = mock_resolve_engine.call_args
+        mock_resolve_engine.assert_called_once()
+        _call_args, call_kwargs = mock_resolve_engine.call_args
         assert call_kwargs["engine_type"] == QueryEngineType.SQLSERVER
-        assert call_kwargs["request"].catalog_connection_id == connection_id
+        request = call_kwargs["request"]
+        assert request.target_connection_id == connection_id
+        assert request.session_id is None
+        get_or_create = mock_context.get_query_session_service.return_value.get_or_create_session
+        get_or_create.assert_not_awaited()
 
     @pytest.mark.asyncio
-    @patch("kontext.query.jobs.execute_query_job.resolve_engine_for_session")
-    async def test_execute_job_returns_clear_error_for_broken_live_sql_scope(
-        self, mock_resolve_engine, job, mock_context
-    ):
-        session_id = str(uuid.uuid4())
-        query_session_service = MagicMock()
-        query_session_service.get_query_session = AsyncMock(
-            return_value=QuerySessionModel.model_construct(
-                id=session_id,
-                session_name="Broken Live SQL",
-                project_id=mock_context.project_id,
-                catalog_connection_id=None,
-                status="Active",
-                engine_type=QueryEngineType.SQLSERVER,
-            )
-        )
-        mock_context.get_query_session_service.return_value = query_session_service
+    async def test_execute_job_reports_missing_target_connection(self, job, mock_context):
+        catalog_service = MagicMock()
+        catalog_service.list_connections = AsyncMock(return_value=[])
+        mock_context.get_catalog_service.return_value = catalog_service
 
-        result = await job.execute(mock_context, {"sql": "SELECT 1", "session_id": session_id})
+        result = await job.execute(
+            mock_context,
+            {"sql": "SELECT 1", "target_connection_id": str(uuid.uuid4())},
+        )
 
         assert result.success is False
-        assert "missing catalog_connection_id" in result.message
-        mock_resolve_engine.assert_not_called()
+        assert "was not found" in result.message
+
+    @pytest.mark.asyncio
+    async def test_execute_job_rejects_disabled_target_connection(self, job, mock_context):
+        connection_id = str(uuid.uuid4())
+        disabled_connection = _native_connection(connection_id)
+        disabled_connection.enabled = False
+        catalog_service = MagicMock()
+        catalog_service.list_connections = AsyncMock(return_value=[disabled_connection])
+        mock_context.get_catalog_service.return_value = catalog_service
+
+        result = await job.execute(
+            mock_context,
+            {"sql": "SELECT 1", "target_connection_id": connection_id},
+        )
+
+        assert result.success is False
+        assert "unavailable: disabled" in result.message
 
     @pytest.mark.asyncio
     @patch("kontext.query.jobs.execute_query_job.resolve_engine_for_session")

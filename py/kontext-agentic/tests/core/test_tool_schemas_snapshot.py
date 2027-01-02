@@ -15,7 +15,7 @@ def test_sql_execute_tool_schema_snapshot() -> None:
 
     assert schema["name"] == "execute_sql"
     assert parameters["required"] == ["sql"]
-    assert list(parameters["properties"]) == ["sql", "title"]
+    assert list(parameters["properties"]) == ["sql", "title", "connection"]
     assert parameters["properties"]["sql"] == {
         "type": "string",
         "description": "SQL query string.",
@@ -23,6 +23,10 @@ def test_sql_execute_tool_schema_snapshot() -> None:
     assert parameters["properties"]["title"] == {
         "anyOf": [{"type": "string"}, {"type": "null"}],
         "description": "Result title.",
+    }
+    assert parameters["properties"]["connection"] == {
+        "anyOf": [{"type": "string"}, {"type": "null"}],
+        "description": "Optional native-pushdown catalog alias.",
     }
 
 

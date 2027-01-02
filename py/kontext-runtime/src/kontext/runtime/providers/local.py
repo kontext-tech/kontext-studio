@@ -237,16 +237,13 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
                 config=SessionConfig(
                     project_id=request.project_id,
                     session_id=request.session_id,
-                    catalog_connection_id=request.catalog_connection_id,
-                    default_namespace=request.default_namespace,
-                    default_entity_id=request.default_entity_id,
                     user_id=request.user_id,
                     session_name=request.session_name,
-                    persistent=request.persistent,
                     shadow=request.shadow,
                 ),
                 runtime_provider=self,
                 query_session_service=query_session_service,
+                working_tables=request.working_tables,
             )
 
         if engine_type in {QueryEngineType.SQLSERVER, QueryEngineType.ORACLE}:
@@ -255,18 +252,16 @@ class LocalRuntimeProvider(RuntimeProviderProtocol):
                 LiveSqlSessionConfig,
             )
 
-            if request.catalog_connection_id is None:
+            if request.target_connection_id is None:
                 raise ValueError(
                     "Live SQL engines resolve a connection: the engine request "
-                    "must carry catalog_connection_id."
+                    "must carry target_connection_id."
                 )
 
             return LiveSqlQueryEngine(
                 config=LiveSqlSessionConfig(
                     project_id=request.project_id,
-                    catalog_connection_id=request.catalog_connection_id,
-                    default_namespace=request.default_namespace,
-                    default_entity_id=request.default_entity_id,
+                    catalog_connection_id=request.target_connection_id,
                     session_id=request.session_id,
                     shadow=request.shadow,
                 ),

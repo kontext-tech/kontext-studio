@@ -26,24 +26,19 @@ def dedupe_lines(*groups: list[str]) -> list[str]:
     return result
 
 
-def configured_connection_workflow_line(*, audience: str = "this chat") -> str:
-    """Shared guidance for chat-scoped default SQL connection handling."""
+def data_source_workflow_line() -> str:
+    """Guidance for working across the project's available data sources."""
     return (
-        "If `defaultCatalogConnectionId` appears in context, that connection is already "
-        f"configured for {audience}; use it without asking for connection details first."
+        "All project data sources are available in context; use the listed catalog aliases and "
+        "qualified names. Pass `connection` only when querying a native pushdown source."
     )
 
 
-def configured_connection_hard_stop_line(
-    *,
-    invalid_scope_clause: str = (
-        "unless a tool explicitly reports that the configured scope is invalid or unavailable."
-    ),
-) -> str:
-    """Shared hard stop for redundant connection questions."""
+def data_source_hard_stop_line() -> str:
+    """Shared hard stop for redundant data-source questions."""
     return (
-        "Do not ask for a connection ID, database name, or engine when the chat context "
-        f"already provides `defaultCatalogConnectionId` {invalid_scope_clause}"
+        "Do not ask the user for connection details, database names, or engines when the "
+        "available data sources are listed in context."
     )
 
 

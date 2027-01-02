@@ -52,7 +52,6 @@ _RUN_STATUS_TIMED_OUT = ExecutionRunStatus("timed_out")
 _JOB_KIND_MAP: dict[str, ExecutionRunKind] = {
     "python.jobs.ExecuteQueryJob": _RUN_KIND_QUERY,
     "python.jobs.InitializeSessionJob": _RUN_KIND_SESSION_INIT,
-    "python.jobs.CleanupSessionJob": _RUN_KIND_SESSION_INIT,
     "python.jobs.FileSchemaProfilingJob": _RUN_KIND_PROFILING,
     "python.jobs.LakehouseIngestJob": _RUN_KIND_PROFILING,
     "python.jobs.LakehouseCleanupJob": _RUN_KIND_JOB,

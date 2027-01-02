@@ -85,11 +85,8 @@ async def test_sync_connection_indexes_provider_snapshot(monkeypatch):
     async def fake_provider_sync(_connection):
         return [snapshot]
 
-    def fake_invalidate_sessions_for_catalog_connection(
-        self, connection_id, reason="Catalog metadata changed"
-    ):
+    async def fake_invalidate_reusable_sessions(self, reason="Catalog metadata changed"):
         _ = self
-        assert connection_id == initial_connection.id
         assert reason == "Catalog metadata changed"
         return []
 
@@ -117,8 +114,8 @@ async def test_sync_connection_indexes_provider_snapshot(monkeypatch):
         lambda provider_kind: SimpleNamespace(sync=fake_provider_sync),
     )
     monkeypatch.setattr(
-        "kontext.catalog.connections.management.QuerySessionDataService.invalidate_sessions_for_catalog_connection",
-        fake_invalidate_sessions_for_catalog_connection,
+        "kontext.catalog.connections.management.QuerySessionDataService.invalidate_reusable_sessions_async",
+        fake_invalidate_reusable_sessions,
     )
 
     result = await service.sync_connection(initial_connection.id or "")
@@ -400,6 +397,15 @@ async def test_list_provider_definitions_hides_providers_with_missing_drivers(mo
 async def test_create_connection_normalizes_provider_metadata(monkeypatch):
     project_id = "00000000-0000-0000-0000-000000000001"
     service = CatalogManagementService(project_id)
+
+    async def fake_invalidate_reusable_sessions(self, reason="Catalog metadata changed"):
+        _ = self, reason
+        return []
+
+    monkeypatch.setattr(
+        "kontext.catalog.connections.management.QuerySessionDataService.invalidate_reusable_sessions_async",
+        fake_invalidate_reusable_sessions,
+    )
     # Saving a file-backed connection validates its path against allowed roots.
     monkeypatch.setenv("KONTEXT_ALLOWED_PATHS", "/tmp")
     recorded: dict[str, object] = {}

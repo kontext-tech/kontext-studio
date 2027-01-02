@@ -20,15 +20,15 @@ from kontext.agentic.core import (
 
 from ..tools.kontext_toolkit import ToolkitScope
 from ..tools.project_tool import ProjectTools
-from ..utils.project_helpers import generate_sql_scope_summary
+from ..utils.project_helpers import generate_data_sources_summary
 from .chart_agent import build_chart_spec
 from .instructions import (
     batch_tool_calls_line,
     build_role_instructions,
     clarify_after_discovery_line,
     complex_analysis_routing_line,
-    configured_connection_hard_stop_line,
-    configured_connection_workflow_line,
+    data_source_hard_stop_line,
+    data_source_workflow_line,
     inline_fast_path_line,
     no_manual_workaround_line,
     notebook_scope_line,
@@ -69,13 +69,10 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
     python_spec = await build_python_spec(context, include_sql_tools=False)
 
     logger.info(f"Using pre-loaded project context for {project_id}")
-    project_context_summary = generate_sql_scope_summary(
+    project_context_summary = generate_data_sources_summary(
         project,
-        query_session_id=context.query_session_id,
-        catalog_connection_id=context.catalog_connection_id,
-        default_namespace=context.default_namespace,
-        default_entity_id=context.default_entity_id,
-        engine_type=context.engine_type,
+        data_sources=context.data_sources,
+        working_tables_summary=context.working_tables_summary,
     )
 
     project_tool = ProjectTools(scope=ToolkitScope.from_context(context))
@@ -86,7 +83,7 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
         "Write each delegated task self-contained and concise (goal, relevant IDs/columns, constraints, expected result); members see only the task and shared session state.",
         "Delegate one step at a time and verify returned artifact IDs or execution state before continuing. If a tool fails the same way across different inputs, stop and report it instead of re-publishing artifacts or trying workarounds.",
         batch_tool_calls_line(),
-        configured_connection_workflow_line(),
+        data_source_workflow_line(),
         "For charts or notebooks that need data, get an executed reusable `data_table_id` from SQL Agent first; chart tools cannot aggregate.",
         "Ask SQL Agent for one reusable deliverable table; keep validation numbers in its report rather than requesting saved validation tables.",
         complex_analysis_routing_line(),
@@ -98,7 +95,7 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
     ]
     hard_stops = [
         "Stay in the coordinator role: delegate specialist work and never invent data.",
-        configured_connection_hard_stop_line(),
+        data_source_hard_stop_line(),
         "If a notebook has Python blocks, require their executed state before concluding.",
         no_manual_workaround_line(),
         verify_claims_line(),

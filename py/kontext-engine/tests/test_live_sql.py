@@ -60,21 +60,18 @@ async def test_fetch_data_table_uses_string_column_types(tmp_path: Path) -> None
 
 
 @pytest.mark.asyncio
-async def test_discover_table_uses_connected_catalog_spec(tmp_path: Path) -> None:
-    query_engine = _build_query_engine(tmp_path / "live-sql-discover.db")
+async def test_fetch_data_table_rejects_non_read_only_sql(tmp_path: Path) -> None:
+    query_engine = _build_query_engine(tmp_path / "live-sql-read-only.db")
     sqlalchemy_engine = query_engine._engine
     assert sqlalchemy_engine is not None
 
     with sqlalchemy_engine.begin() as connection:
-        connection.execute(text("CREATE TABLE widgets (id INTEGER PRIMARY KEY, name TEXT)"))
+        connection.execute(text("CREATE TABLE metrics (total INTEGER NOT NULL)"))
+        connection.execute(text("INSERT INTO metrics (total) VALUES (1)"))
 
-    table = await query_engine.discover_table("main", "widgets")
+    for statement in ("DELETE FROM metrics", "UPDATE metrics SET total = 2", "DROP TABLE metrics"):
+        with pytest.raises(ValueError, match="read-only"):
+            await query_engine.fetch_data_table(statement)
 
-    assert table is not None
-    assert table.catalog_name == "SQLite Test"
-    assert (
-        table.engine_type
-        == get_catalog_connector_spec(CatalogSourceKind.SQLITEEXTERNAL).query_engine_type
-    )
-    assert table.table.table_name == "widgets"
-    assert [column.name for column in table.table.columns] == ["id", "name"]
+    with sqlalchemy_engine.connect() as connection:
+        assert connection.execute(text("SELECT count(*) FROM metrics")).scalar_one() == 1

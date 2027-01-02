@@ -53,14 +53,14 @@ def test_get_query_execution_engine_returns_live_sql_for_restored_engines() -> N
             engine_type,
             request=QueryEngineRequest(
                 project_id=project_id,
-                catalog_connection_id="550e8400-e29b-41d4-a716-446655440001",
+                target_connection_id="550e8400-e29b-41d4-a716-446655440001",
             ),
         )
 
         assert isinstance(engine, LiveSqlQueryEngine)
 
 
-def test_get_query_execution_engine_requires_catalog_connection_for_live_sql() -> None:
+def test_get_query_execution_engine_requires_target_connection_for_live_sql() -> None:
     import pytest
 
     from kontext.common.query.engine import QueryEngineRequest
@@ -69,7 +69,7 @@ def test_get_query_execution_engine_requires_catalog_connection_for_live_sql() -
     project_id = "550e8400-e29b-41d4-a716-446655440000"
     provider = LocalRuntimeProvider(project_id)
 
-    with pytest.raises(ValueError, match="must carry catalog_connection_id"):
+    with pytest.raises(ValueError, match="must carry target_connection_id"):
         provider.get_query_execution_engine(
             QueryEngineType.SQLSERVER,
             request=QueryEngineRequest(project_id=project_id),

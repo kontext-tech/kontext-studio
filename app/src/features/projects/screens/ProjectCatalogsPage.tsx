@@ -620,6 +620,18 @@ const ProjectCatalogsPage = () => {
                                              {provider?.displayName ||
                                                 connection.providerKind}
                                           </Typography.Text>
+                                          {connection.catalogAlias && (
+                                             <Flex align="center" gap={4} wrap>
+                                                <Typography.Text type="secondary">
+                                                   {t(
+                                                      "dataSources.catalogAliasLabel"
+                                                   )}
+                                                </Typography.Text>
+                                                <Typography.Text code>
+                                                   {connection.catalogAlias}
+                                                </Typography.Text>
+                                             </Flex>
+                                          )}
                                        </Flex>
                                     </Flex>
                                     <Tag color={readinessStatus.color}>

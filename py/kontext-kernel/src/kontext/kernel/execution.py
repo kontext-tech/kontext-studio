@@ -177,7 +177,9 @@ def make_host_call_handler(
                 if bridge is None:
                     return False, None, "SQL execution is not available in this context."
                 table = await bridge.execute_sql(
-                    str(content.get("sql") or ""), content.get("title")
+                    str(content.get("sql") or ""),
+                    content.get("title"),
+                    content.get("connection"),
                 )
                 return True, _serialize(table), None
             if op == "load_data":

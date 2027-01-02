@@ -77,6 +77,7 @@
       "validate": "验证",
       "syncNow": "立即同步",
       "hostNotConfigured": "未配置主机",
+      "catalogAliasLabel": "SQL 别名",
       "validatedAgo": "已验证 {{time}}",
       "syncedAgo": "已同步 {{time}}",
       "fieldRequired": "请填写{{field}}",

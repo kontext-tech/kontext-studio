@@ -129,8 +129,8 @@ def test_build_data_identity_key_normalizes_enum_and_scope_forms() -> None:
     )
 
     scope_id = uuid4()
-    assert build_data_identity_key("SELECT 1", catalog_connection_id=scope_id) == (
-        build_data_identity_key("SELECT 1", catalog_connection_id=str(scope_id))
+    assert build_data_identity_key("SELECT 1", target_connection_id=scope_id) == (
+        build_data_identity_key("SELECT 1", target_connection_id=str(scope_id))
     )
 
     assert build_data_identity_key("select    *\nfrom t") == build_data_identity_key(

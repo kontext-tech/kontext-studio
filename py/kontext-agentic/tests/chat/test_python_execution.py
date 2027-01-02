@@ -34,10 +34,6 @@ def _chat_session(*, session_id: str, project_id: str) -> ChatSessionModel:
         owner_id=str(uuid4()),
         date_created=datetime.now(UTC),
         query_session_id=str(uuid4()),
-        default_catalog_connection_id=str(uuid4()),
-        default_namespace="analytics",
-        default_entity_id=str(uuid4()),
-        engine_type="DuckDB",
         python_execution_approval_mode=PythonExecutionApprovalMode.ALWAYSASK,
         is_deleted=False,
     )
@@ -153,8 +149,8 @@ async def test_execute_chat_session_python_script_uses_runtime_chat_session_arti
         data_id_two: data_id_two,
     }
     assert execute_kwargs["chat_session_id"] == session_id
-    assert execute_kwargs["default_namespace"] == "analytics"
-    assert execute_kwargs["engine_type"] == "DuckDB"
+    assert "default_namespace" not in execute_kwargs
+    assert "engine_type" not in execute_kwargs
     assert result.python_result.target_type == PythonExecutionTargetType.SESSION
 
 

@@ -103,12 +103,9 @@ class LakehouseIngestJob(BasePythonJob[LakehouseIngestParams]):
         if failed_files:
             sync_status.error_message = f"{len(failed_files)} file(s) failed during ingest"
             sync_status.status = "partial"
-        invalidated_sessions = (
-            await query_session_service.invalidate_sessions_for_catalog_connection(
-                project_id,
-                connection_id,
-                reason="Lakehouse tables changed",
-            )
+        invalidated_sessions = await query_session_service.invalidate_reusable_sessions(
+            project_id,
+            reason="Lakehouse tables changed",
         )
 
         await context.update_progress(100, "Lakehouse ingest completed")

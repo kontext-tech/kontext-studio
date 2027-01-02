@@ -353,7 +353,6 @@ def test_studio_query_session_init_and_execute_use_local_worker(tmp_path, monkey
                         json={
                             "projectId": str(project_id),
                             "sessionId": str(query_session.id),
-                            "persistent": True,
                         },
                     )
                     assert init_response.status_code == 200

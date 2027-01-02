@@ -134,7 +134,9 @@ class _SaveTableBridge:
         self.content = content
         return {"dataTableId": "11111111-2222-3333-4444-555555555555", "rowCount": 2}
 
-    async def execute_sql(self, sql: str, title: str | None = None) -> object:
+    async def execute_sql(
+        self, sql: str, title: str | None = None, connection: str | None = None
+    ) -> object:
         raise NotImplementedError("execute_sql is not part of this test bridge")
 
 

@@ -1,11 +1,11 @@
 """Shared query contracts.
 
 Holds the engine port (``engine``) and the low-level, dependency-light session
-primitives (storage paths, compatibility predicates, execution locks, scope
-hydration). These are used by both the query orchestration layer
-(``kontext-query``) and the in-process compute adapters (``kontext-engine``);
-keeping them in ``kontext-common`` lets the engine depend only on contracts
-rather than reaching up into ``kontext-query``.
+primitives (compatibility predicates and execution locks). These
+are used by both the query orchestration layer (``kontext-query``) and the
+in-process compute adapters (``kontext-engine``); keeping them in
+``kontext-common`` lets the engine depend only on contracts rather than
+reaching up into ``kontext-query``.
 
 The facade is lazy so importing one primitive does not load the whole query
 contract surface.
@@ -27,10 +27,6 @@ _EXPORTS: dict[str, str] = {
     "sort_sessions_by_preference": "session_compatibility",
     "get_session_lock": "session_locks",
     "session_execution_lock": "session_locks",
-    "hydrate_session_scope": "session_scope",
-    "delete_session_database_file": "session_storage",
-    "get_project_sessions_directory": "session_storage",
-    "get_session_database_path": "session_storage",
 }
 
 if TYPE_CHECKING:
@@ -44,12 +40,6 @@ if TYPE_CHECKING:
         sort_sessions_by_preference,
     )
     from .session_locks import get_session_lock, session_execution_lock
-    from .session_scope import hydrate_session_scope
-    from .session_storage import (
-        delete_session_database_file,
-        get_project_sessions_directory,
-        get_session_database_path,
-    )
 
 
 def __getattr__(name: str):

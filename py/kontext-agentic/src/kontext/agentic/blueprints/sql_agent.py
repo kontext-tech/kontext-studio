@@ -19,14 +19,14 @@ from ..tools.catalog_tool import CatalogTools
 from ..tools.knowledge_tool import KnowledgeTools
 from ..tools.kontext_toolkit import ToolkitScope
 from ..tools.sql_tool import SqlTools
-from ..utils.project_helpers import generate_sql_scope_summary
+from ..utils.project_helpers import generate_data_sources_summary
 from .instructions import (
     build_role_instructions,
     catalog_discovery_line,
     catalog_reliability_line,
     clarify_after_discovery_line,
-    configured_connection_hard_stop_line,
-    configured_connection_workflow_line,
+    data_source_hard_stop_line,
+    data_source_workflow_line,
     delegated_specialist_line,
     knowledge_grounding_line,
     no_manual_workaround_line,
@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 
 def resolve_sql_dialect(engine_type: QueryEngineType | str | None, default_dialect: str) -> str:
-    """Use the active live engine's SQL dialect instead of the global default."""
+    """Map a query engine type to its SQL dialect, falling back to the default."""
     resolved_engine = parse_query_engine_type(engine_type)
     if resolved_engine is QueryEngineType.ORACLE:
         return "Oracle SQL"
@@ -70,7 +70,19 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
     scope = ToolkitScope.from_context(context)
     config = context.config
     default_sample_limit = config.default_sample_limit
-    sql_dialect = resolve_sql_dialect(context.engine_type, config.sql_dialect)
+    sql_dialect = config.sql_dialect
+    native_sources = [
+        (scope.alias, resolve_sql_dialect(scope.engine_type, sql_dialect))
+        for scope in (context.data_sources or [])
+        if scope.is_native_pushdown
+    ]
+    dialect_guidance = (
+        " Native pushdown sources use their own dialect: "
+        + ", ".join(f"`{alias}` ({dialect})" for alias, dialect in native_sources)
+        + "."
+        if native_sources
+        else ""
+    )
 
     catalog_tool = CatalogTools(scope=scope)
     sql_tool = SqlTools(scope=scope, default_sample_limit=default_sample_limit)
@@ -79,14 +91,13 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
     logger.info(f"Using pre-loaded project context for {project_id}")
 
     instructions = build_role_instructions(
-        intro=f"Expert SQL analyst for project `{project_id}` using {sql_dialect}.",
-        context_summary=generate_sql_scope_summary(
+        intro=(
+            f"Expert SQL analyst for project `{project_id}` using {sql_dialect}.{dialect_guidance}"
+        ),
+        context_summary=generate_data_sources_summary(
             project,
-            query_session_id=context.query_session_id,
-            catalog_connection_id=context.catalog_connection_id,
-            default_namespace=context.default_namespace,
-            default_entity_id=context.default_entity_id,
-            engine_type=context.engine_type,
+            data_sources=context.data_sources,
+            working_tables_summary=context.working_tables_summary,
         ),
         attached_data_summary=context.attached_data_summary,
         owned_actions=[
@@ -95,7 +106,7 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
         ],
         workflow=[
             delegated_specialist_line(),
-            configured_connection_workflow_line(),
+            data_source_workflow_line(),
             discovery_line,
             knowledge_grounding_line(),
             "Use the attached-data mapping first when the user refers to an attached file, and infer likely tables for business concepts through discovery before asking the user.",
@@ -110,11 +121,7 @@ async def build_sql_spec(context: AgentCreationContext) -> AgentSpec:
             "Never hand off raw SQL text as if it were executed data.",
             "Use catalog tools instead of `SHOW`, `DESCRIBE`, or `information_schema` when catalog discovery is available.",
             "Do not query the host filesystem or engine internals (`glob`, `read_parquet`, `read_csv`, `current_setting`); use the catalog tools and project tables/views.",
-            configured_connection_hard_stop_line(
-                invalid_scope_clause=(
-                    "unless a tool explicitly reports that the configured scope is invalid or missing."
-                ),
-            ),
+            data_source_hard_stop_line(),
             no_manual_workaround_line(
                 task="run SQL, export CSV, or persist results",
                 capability="`execute_sql` can produce the needed result in this session",

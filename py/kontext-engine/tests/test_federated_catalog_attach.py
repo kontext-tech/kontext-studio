@@ -1,10 +1,11 @@
-"""Unit tests for DuckDB session reconciliation and federated attach."""
+"""Unit tests for attaching DuckDB-federated catalogs to a query session."""
 
 from __future__ import annotations
 
 import duckdb
 import pytest
 
+from kontext.engine.session.catalog_loader import LoadedCatalog
 from kontext.engine.session.duckdb import DuckDBQueryEngine, SessionConfig
 from kontext.schema import (
     CatalogConnection,
@@ -43,12 +44,20 @@ def _engine(connection: _RecordingConnection | None = None) -> DuckDBQueryEngine
     config = SessionConfig(
         project_id="c1658a20-3558-4f89-b719-9573ef5e271b",
         session_id="c5dcdeff-aba0-43e0-95a4-b60074a01381",
-        persistent=False,
     )
     engine = DuckDBQueryEngine(config, query_session_service=_FakeQuerySessionService())  # type: ignore[arg-type]
     engine.connection = connection or _RecordingConnection()  # type: ignore[assignment]
-    engine.schema_manager = None
     return engine
+
+
+def _scope(connection: CatalogConnection | None = None) -> LoadedCatalog:
+    return LoadedCatalog(
+        connection=connection or _postgres_connection(),
+        alias="analytics",
+        entities_by_namespace={},
+        is_lakehouse=False,
+        total_entities=0,
+    )
 
 
 def _postgres_connection() -> CatalogConnection:
@@ -68,32 +77,10 @@ def _postgres_connection() -> CatalogConnection:
     )
 
 
-def test_drop_user_schemas_removes_stale_views_but_keeps_system_schemas() -> None:
-    engine = _engine()
-    connection = engine.connection
-    assert connection is not None
-    connection.execute("CREATE SCHEMA bronze")  # type: ignore[attr-defined]
-    connection.execute("CREATE SCHEMA analytics")  # type: ignore[attr-defined]
-    connection.execute("CREATE TABLE bronze.orders(id INTEGER)")  # type: ignore[attr-defined]
-
-    engine._drop_user_schemas()
-
-    remaining = {
-        row[0]
-        for row in connection.execute(  # type: ignore[attr-defined]
-            "SELECT schema_name FROM duckdb_schemas()"
-        ).fetchall()
-    }
-    assert "bronze" not in remaining
-    assert "analytics" not in remaining
-    assert "main" in remaining
-
-
 @pytest.mark.asyncio
 async def test_attach_postgres_uses_secret_without_interpolating_password(monkeypatch) -> None:
     recording = _RecordingConnection(fail_attach=True)
     engine = _engine(recording)
-    engine.active_connection = _postgres_connection()
 
     async def _secret(_connection_id):
         return "s3cr3t-password"
@@ -101,7 +88,7 @@ async def test_attach_postgres_uses_secret_without_interpolating_password(monkey
     monkeypatch.setattr(engine._catalog_data_service, "get_connection_secret_async", _secret)
 
     with pytest.raises(RuntimeError, match="stop before real connection"):
-        await engine._attach_federated_catalog()
+        await engine._attach_federated_catalog(_scope())
 
     secret_sql = next(sql for sql in recording.calls if "CREATE OR REPLACE SECRET" in sql)
     assert "s3cr3t-password" in secret_sql
@@ -110,13 +97,13 @@ async def test_attach_postgres_uses_secret_without_interpolating_password(monkey
     attach_sql = next(sql for sql in recording.calls if sql.strip().startswith("ATTACH"))
     assert "s3cr3t-password" not in attach_sql
     assert "SECRET" in attach_sql
+    assert 'AS "analytics"' in attach_sql
 
 
 @pytest.mark.asyncio
-async def test_attach_is_idempotent_by_detaching_first(monkeypatch) -> None:
+async def test_attach_uses_catalog_alias_scoped_secret_name(monkeypatch) -> None:
     recording = _RecordingConnection(fail_attach=True)
     engine = _engine(recording)
-    engine.active_connection = _postgres_connection()
 
     async def _secret(_connection_id):
         return "pw"
@@ -124,11 +111,9 @@ async def test_attach_is_idempotent_by_detaching_first(monkeypatch) -> None:
     monkeypatch.setattr(engine._catalog_data_service, "get_connection_secret_async", _secret)
 
     with pytest.raises(RuntimeError, match="stop before real connection"):
-        await engine._attach_federated_catalog()
+        await engine._attach_federated_catalog(_scope())
 
-    # The DROP SECRET is issued before the ATTACH, proving attach is idempotent.
-    drop_index = next(i for i, sql in enumerate(recording.calls) if "DROP SECRET IF EXISTS" in sql)
-    attach_index = next(
-        i for i, sql in enumerate(recording.calls) if sql.strip().startswith("ATTACH")
-    )
-    assert drop_index < attach_index
+    secret_sql = next(sql for sql in recording.calls if "CREATE OR REPLACE SECRET" in sql)
+    assert 'CREATE OR REPLACE SECRET "kontext_analytics"' in secret_sql
+    attach_sql = next(sql for sql in recording.calls if sql.strip().startswith("ATTACH"))
+    assert 'SECRET "kontext_analytics"' in attach_sql

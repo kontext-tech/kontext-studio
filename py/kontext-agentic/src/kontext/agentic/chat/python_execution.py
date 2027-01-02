@@ -9,6 +9,7 @@ retrying after the cap instead of holding the run in an endless loop.
 from __future__ import annotations
 
 import threading
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -154,6 +155,7 @@ async def execute_chat_session_python_script(
     triggered_by: TriggerActorModel | None = None,
     chat_session_service: IChatSessionProtocol | None = None,
     python_execution_service: PythonExecutionService | None = None,
+    working_table_ids: Sequence[str] | None = None,
 ) -> PythonExecutionServiceResult:
     """Execute session-scoped Python using chat-session state as the source of truth."""
     if not str(code).strip():
@@ -196,18 +198,7 @@ async def execute_chat_session_python_script(
             if chat_session.query_session_id is not None
             else None
         ),
-        catalog_connection_id=(
-            str(chat_session.default_catalog_connection_id)
-            if chat_session.default_catalog_connection_id is not None
-            else None
-        ),
-        default_namespace=chat_session.default_namespace,
-        default_entity_id=(
-            str(chat_session.default_entity_id)
-            if chat_session.default_entity_id is not None
-            else None
-        ),
-        engine_type=chat_session.engine_type,
+        working_table_ids=working_table_ids,
         owner_id=owner_id or chat_session.owner_id,
         triggered_by=triggered_by,
     )

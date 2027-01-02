@@ -11,14 +11,17 @@ from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 from pydantic import BaseModel
 
 from kontext.agentic.core import Toolkit
+from kontext.common.catalog.catalog_aliases import (
+    DataSourceScope,
+    resolve_data_source_scopes,
+)
 from kontext.common.protocols import (
     AIToolkitServiceProviderProtocol,
+    ICatalogManagementServiceProtocol,
     IFileServiceProtocol,
     IProjectServiceProtocol,
     IQuerySessionServiceProtocol,
 )
-from kontext.common.query.session_compatibility import parse_query_engine_type
-from kontext.schema import QueryEngineType
 
 from ..utils.tool_result_utils import tool_result_to_str
 
@@ -43,17 +46,14 @@ class ToolkitScope:
 
     Carries the per-chat/toolkit context that every toolkit takes; blueprints
     build it once from ``AgentCreationContext`` and pass it into each toolkit,
-    instead of repeating eight identical kwargs per toolkit.
+    instead of repeating identical kwargs per toolkit.
     """
 
     project: ProjectModel
     runtime_provider: AIToolkitServiceProviderProtocol | None = None
     session_id: str | None = None
     chat_session_id: str | None = None
-    catalog_connection_id: str | None = None
-    default_namespace: str | None = None
-    default_entity_id: str | None = None
-    engine_type: QueryEngineType | str | None = None
+    data_sources: tuple[DataSourceScope, ...] = ()
 
     @classmethod
     def from_context(cls, context: AgentCreationContext) -> ToolkitScope:
@@ -63,10 +63,7 @@ class ToolkitScope:
             runtime_provider=context.runtime_provider,
             session_id=context.query_session_id,
             chat_session_id=context.session_id,
-            catalog_connection_id=context.catalog_connection_id,
-            default_namespace=context.default_namespace,
-            default_entity_id=context.default_entity_id,
-            engine_type=context.engine_type,
+            data_sources=tuple(context.data_sources or ()),
         )
 
 
@@ -80,10 +77,7 @@ class ToolkitBase(Toolkit):
         runtime_provider: AIToolkitServiceProviderProtocol | None = None,
         session_id: str | None = None,
         chat_session_id: str | None = None,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: str | None = None,
-        engine_type: QueryEngineType | str | None = None,
+        data_sources: Sequence[DataSourceScope] | None = None,
         scope: ToolkitScope | None = None,
         tools: list | None = None,
     ):
@@ -95,10 +89,11 @@ class ToolkitBase(Toolkit):
             runtime_provider: Optional runtime-provider override
             session_id: Optional query session ID
             chat_session_id: Optional chat session ID
-            engine_type: Optional engine type (sticky context)
+            data_sources: Resolved project data source scopes
             scope: Optional `ToolkitScope` providing defaults for omitted args
             tools: List of tools to register
         """
+        explicit_data_sources = data_sources is not None
         if scope is not None:
             project = project if project is not None else scope.project
             runtime_provider = (
@@ -108,18 +103,9 @@ class ToolkitBase(Toolkit):
             chat_session_id = (
                 chat_session_id if chat_session_id is not None else scope.chat_session_id
             )
-            catalog_connection_id = (
-                catalog_connection_id
-                if catalog_connection_id is not None
-                else scope.catalog_connection_id
-            )
-            default_namespace = (
-                default_namespace if default_namespace is not None else scope.default_namespace
-            )
-            default_entity_id = (
-                default_entity_id if default_entity_id is not None else scope.default_entity_id
-            )
-            engine_type = engine_type if engine_type is not None else scope.engine_type
+            if data_sources is None:
+                data_sources = scope.data_sources
+                explicit_data_sources = True
 
         if project is None:
             raise ValueError(f"{name} requires a project (directly or via scope)")
@@ -133,27 +119,16 @@ class ToolkitBase(Toolkit):
         self.runtime_provider = runtime_provider
         self.session_id = session_id
         self.chat_session_id = chat_session_id
-        self.catalog_connection_id = catalog_connection_id
-        self.default_namespace = default_namespace
-        self.default_entity_id = default_entity_id
-
-        # Cast to QueryEngineType if provided as string
-        if isinstance(engine_type, str):
-            resolved_engine_type = parse_query_engine_type(engine_type)
-            if resolved_engine_type is None:
-                self.engine_type = QueryEngineType("DuckDB")
-            else:
-                self.engine_type = resolved_engine_type
-        else:
-            self.engine_type = engine_type
+        self.data_sources: list[DataSourceScope] = list(data_sources or ())
+        self._data_sources_loaded = explicit_data_sources
 
         self.logger = logging.getLogger(__name__)
 
         # Per-system memoization. A toolkit instance is materialized per agent
-        # system (one per chat request), so caching scope hydration avoids
-        # re-fetching the chat session on every tool invocation while it stays
-        # correct for the lifetime of that request.
-        self._scope_hydration_attempted = False
+        # system (one per chat request), so caching chat-session hydration
+        # avoids re-fetching the chat session on every tool invocation while it
+        # stays correct for the lifetime of that request.
+        self._query_session_hydration_attempted = False
 
     def _create_result(self, success: bool, result_class: type[BaseModel], **kwargs) -> str:
         """Create a standardized tool result string (JSON with side-loading).
@@ -189,6 +164,31 @@ class ToolkitBase(Toolkit):
         )
         return service
 
+    def get_catalog_service(self) -> ICatalogManagementServiceProtocol | None:
+        """Resolve the catalog management service when the runtime exposes one."""
+        if self.runtime_provider is None:
+            return None
+        try:
+            return self.runtime_provider.get_catalog_service()
+        except NotImplementedError:
+            return None
+
+    async def ensure_data_sources(self) -> list[DataSourceScope]:
+        """Return the project's data source scopes, resolving them if needed."""
+        if self._data_sources_loaded:
+            return self.data_sources
+        self._data_sources_loaded = True
+        catalog_service = self.get_catalog_service()
+        if catalog_service is None:
+            return self.data_sources
+        try:
+            connections = await catalog_service.list_connections()
+        except Exception as exc:
+            self.logger.warning("Failed to load data source scopes: %s", exc)
+            return self.data_sources
+        self.data_sources = resolve_data_source_scopes(connections)
+        return self.data_sources
+
     async def get_chat_session(self) -> ChatSessionModel | None:
         """Load the active chat session when the toolkit is operating in chat scope."""
         if not self.runtime_provider or not self.chat_session_id:
@@ -198,7 +198,7 @@ class ToolkitBase(Toolkit):
         if chat_session_service is None:
             self.logger.warning(
                 "Chat session service is not available in this runtime; "
-                "skipping scope hydration for session %s",
+                "skipping query session hydration for session %s",
                 self.chat_session_id,
             )
             return None
@@ -207,28 +207,22 @@ class ToolkitBase(Toolkit):
             return await chat_session_service.get_session(str(self.chat_session_id))
         except Exception as exc:
             self.logger.warning(
-                "Failed to load chat session %s for toolkit scope hydration: %s",
+                "Failed to load chat session %s for toolkit hydration: %s",
                 self.chat_session_id,
                 exc,
             )
             return None
 
-    async def hydrate_query_scope_from_chat_session(self) -> None:
-        """Populate missing SQL/query scope from the owning chat session when available."""
-        if (
-            self.session_id
-            and self.catalog_connection_id
-            and self.default_namespace
-            and self.default_entity_id
-            and self.engine_type is not None
-        ):
+    async def hydrate_query_session_from_chat_session(self) -> None:
+        """Adopt the owning chat session's query session when none is linked yet."""
+        if self.session_id:
             return
 
-        # The chat session is a per-run constant source of scope; resolve it at
-        # most once per toolkit instance instead of on every tool call.
-        if self._scope_hydration_attempted:
+        # The chat session is a per-run constant; resolve it at most once per
+        # toolkit instance instead of on every tool call.
+        if self._query_session_hydration_attempted:
             return
-        self._scope_hydration_attempted = True
+        self._query_session_hydration_attempted = True
 
         chat_session = await self.get_chat_session()
         if chat_session is None:
@@ -236,26 +230,6 @@ class ToolkitBase(Toolkit):
 
         if not self.session_id and chat_session.query_session_id:
             self.session_id = str(chat_session.query_session_id)
-
-        if not self.catalog_connection_id and chat_session.default_catalog_connection_id:
-            self.catalog_connection_id = str(chat_session.default_catalog_connection_id)
-
-        if not self.default_namespace and chat_session.default_namespace:
-            self.default_namespace = chat_session.default_namespace
-
-        if not self.default_entity_id and chat_session.default_entity_id:
-            self.default_entity_id = str(chat_session.default_entity_id)
-
-        if self.engine_type is None and chat_session.engine_type:
-            resolved_engine_type = parse_query_engine_type(chat_session.engine_type)
-            if resolved_engine_type is None:
-                self.logger.warning(
-                    "Ignoring invalid engine_type '%s' on chat session %s",
-                    chat_session.engine_type,
-                    self.chat_session_id,
-                )
-            else:
-                self.engine_type = resolved_engine_type
 
     def _wrap_result(self, result: object) -> str:
         """Wrap tool result for response reporting."""
@@ -303,7 +277,7 @@ class ToolkitBase(Toolkit):
         data: list[dict[str, Any]] | list[BaseModel],
         fields: list[str] | None = None,
         format: str = "markdown",
-        max_items: int = 50,
+        max_items: int | None = 50,
         max_cell_chars: int = 80,
     ) -> str:
         """Format a list of objects as a table (Markdown or CSV).
@@ -312,7 +286,7 @@ class ToolkitBase(Toolkit):
             data: List of objects (dictionaries or Pydantic models)
             fields: List of fields to include. If None, all fields from the first item are used.
             format: Output format ('markdown' or 'csv')
-            max_items: Maximum number of items to include
+            max_items: Maximum number of items to include (None for no cap)
             max_cell_chars: Maximum characters per cell (truncated with ...)
 
         Returns:
@@ -324,7 +298,7 @@ class ToolkitBase(Toolkit):
         # Normalize data to list of dicts
         items: list[dict[str, Any]] = []
         for i, item in enumerate(data):
-            if i >= max_items:
+            if max_items is not None and i >= max_items:
                 break
             if isinstance(item, BaseModel):
                 items.append(item.model_dump())
@@ -354,7 +328,7 @@ class ToolkitBase(Toolkit):
             for item in items:
                 writer.writerow({f: truncate(item.get(f, "")) for f in fields})
             result = output.getvalue().strip()
-            if len(data) > max_items:
+            if max_items is not None and len(data) > max_items:
                 result += f"\n(truncated; showing {max_items} of {len(data)} items)"
             return result
 
@@ -367,6 +341,6 @@ class ToolkitBase(Toolkit):
             rows.append(row)
 
         result = "\n".join([header, separator, *rows])
-        if len(data) > max_items:
+        if max_items is not None and len(data) > max_items:
             result += f"\n\n*(Table truncated; showing {max_items} of {len(data)} items)*"
         return result

@@ -13,23 +13,17 @@ import {
    useChatSessionStoreApi,
    type MarkdownImageBlobResolver
 } from "@kontext-tech/chat";
-import { CatalogService } from "@kontext-tech/project";
 import { useIsLocalMode } from "@kontext-tech/common";
 import { useUiApp } from "@kontext-tech/ui";
 import { useTranslation } from "@kontext-tech/i18n";
 import { useProject } from "@kontext-tech/project";
-import { useDataService } from "@kontext-tech/app-runtime/hooks";
 import { useRoute } from "@/hooks/useRoute";
 import { LoadingSpinner } from "@kontext-tech/ui";
 
 import { RouteNames } from "@/types";
-import { DatabaseOutlined } from "@kontext-tech/icons";
 
-import {
-   type CatalogConnection,
-   type ProjectModel
-} from "@kontext-tech/schema";
-import { Alert, Flex, Layout, Tooltip, theme } from "antd";
+import { type ProjectModel } from "@kontext-tech/schema";
+import { Alert, Flex, Layout, theme } from "antd";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
@@ -53,7 +47,6 @@ const ChatSessionDetailPageInternal = ({
    const { t } = useTranslation("chat");
    const isLocalMode = useIsLocalMode();
    const apiErrorHandler = useApiErrorHandler();
-   const catalogService = useDataService(CatalogService, apiErrorHandler);
    const fileService = useFileService(apiErrorHandler);
 
    const initialMessageSentRef = React.useRef(false);
@@ -67,8 +60,6 @@ const ChatSessionDetailPageInternal = ({
    const [selectedModelSelectionId, setSelectedModelSelectionId] = useState<
       string | undefined
    >(undefined);
-   const [catalogConnection, setCatalogConnection] =
-      useState<CatalogConnection | null>(null);
 
    // Data fetching with caching
    const { data: modelSelections = [] } = useModelSelections(apiErrorHandler);
@@ -214,59 +205,6 @@ const ChatSessionDetailPageInternal = ({
    const displaySessionName =
       chatSession?.sessionName || t("detail.sessionTitleFallback");
 
-   useEffect(() => {
-      let cancelled = false;
-
-      const loadCatalogConnectionName = async () => {
-         const connectionId = chatSession?.defaultCatalogConnectionId;
-         if (!project.id || !connectionId) {
-            setCatalogConnection(null);
-            return;
-         }
-
-         const result = await catalogService.listConnections(project.id);
-         if (cancelled) {
-            return;
-         }
-
-         if (!result.succeed || !result.data) {
-            setCatalogConnection(null);
-            return;
-         }
-
-         const match = result.data.find(
-            (connection) => connection.id === connectionId
-         );
-         setCatalogConnection(match || null);
-      };
-
-      void loadCatalogConnectionName();
-
-      return () => {
-         cancelled = true;
-      };
-   }, [catalogService, chatSession?.defaultCatalogConnectionId, project.id]);
-
-   const catalogScopeLabel = [
-      catalogConnection?.displayName,
-      chatSession?.defaultNamespace,
-      chatSession?.defaultEntityId
-   ]
-      .filter(Boolean)
-      .join(" / ");
-   const isExternalSourceUnavailable = Boolean(
-      catalogConnection &&
-      catalogConnection.connectionKind === "external" &&
-      !catalogConnection.isQueryReady
-   );
-   const sourceUnavailableMessage =
-      catalogConnection?.readinessReason === "queued"
-         ? t("detail.sourceQueued")
-         : catalogConnection?.readinessReason === "running"
-           ? t("detail.sourceSyncing")
-           : catalogConnection?.readinessReason === "failed"
-             ? catalogConnection.lastSyncError || t("detail.sourceSyncFailed")
-             : t("detail.sourceNotReady");
    const resolveImageBlob = React.useCallback<MarkdownImageBlobResolver>(
       async ({ fileId }) => {
          const result = await fileService.downloadFile(fileId, project.id);
@@ -428,86 +366,29 @@ const ChatSessionDetailPageInternal = ({
                               <div
                                  style={{ maxWidth: "800px", margin: "0 auto" }}
                               >
-                                 {isExternalSourceUnavailable && (
-                                    <Alert
-                                       type="warning"
-                                       showIcon
-                                       message={t(
-                                          "detail.dataSourceUnavailable"
-                                       )}
-                                       description={sourceUnavailableMessage}
-                                       style={{ marginBottom: 12 }}
-                                    />
-                                 )}
-                                 {!isExternalSourceUnavailable && (
-                                    <ProjectChatInputArea
-                                       chat={chat}
-                                       modelSelections={modelSelections}
-                                       sessionId={chatSession?.id}
-                                       onSubmitMessage={async (message) => {
-                                          await sendMessage(message);
-                                       }}
-                                       sessionSettingsAccessory={({
-                                          disabled,
-                                          pythonExecutionApprovalMode,
-                                          onPythonExecutionApprovalModeChange
-                                       }) => (
-                                          <ChatSessionComposerControls
-                                             disabled={disabled}
-                                             pythonExecutionApprovalMode={
-                                                pythonExecutionApprovalMode
-                                             }
-                                             onPythonExecutionApprovalModeChange={
-                                                onPythonExecutionApprovalModeChange
-                                             }
-                                          />
-                                       )}
-                                       contextAccessory={
-                                          catalogConnection &&
-                                          catalogScopeLabel ? (
-                                             <Tooltip
-                                                title={t(
-                                                   "detail.sourceScopeHint",
-                                                   { scope: catalogScopeLabel }
-                                                )}
-                                             >
-                                                <span
-                                                   style={{
-                                                      display: "inline-flex",
-                                                      alignItems: "center",
-                                                      gap: 4,
-                                                      maxWidth: 260,
-                                                      minWidth: 0,
-                                                      flexShrink: 1,
-                                                      height: 24,
-                                                      paddingInline: 4,
-                                                      color: token.colorTextSecondary,
-                                                      fontSize: token.fontSizeSM
-                                                   }}
-                                                >
-                                                   <DatabaseOutlined
-                                                      style={{
-                                                         fontSize: 14,
-                                                         flexShrink: 0
-                                                      }}
-                                                   />
-                                                   <span
-                                                      style={{
-                                                         minWidth: 0,
-                                                         overflow: "hidden",
-                                                         textOverflow:
-                                                            "ellipsis",
-                                                         whiteSpace: "nowrap"
-                                                      }}
-                                                   >
-                                                      {catalogScopeLabel}
-                                                   </span>
-                                                </span>
-                                             </Tooltip>
-                                          ) : undefined
-                                       }
-                                    />
-                                 )}
+                                 <ProjectChatInputArea
+                                    chat={chat}
+                                    modelSelections={modelSelections}
+                                    sessionId={chatSession?.id}
+                                    onSubmitMessage={async (message) => {
+                                       await sendMessage(message);
+                                    }}
+                                    sessionSettingsAccessory={({
+                                       disabled,
+                                       pythonExecutionApprovalMode,
+                                       onPythonExecutionApprovalModeChange
+                                    }) => (
+                                       <ChatSessionComposerControls
+                                          disabled={disabled}
+                                          pythonExecutionApprovalMode={
+                                             pythonExecutionApprovalMode
+                                          }
+                                          onPythonExecutionApprovalModeChange={
+                                             onPythonExecutionApprovalModeChange
+                                          }
+                                       />
+                                    )}
+                                 />
                               </div>
                            </div>
                         )}

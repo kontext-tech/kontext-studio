@@ -99,10 +99,6 @@ class NotebookTools(
         allow_python_blocks: bool = False,
         allow_python_execution_persistence: bool = False,
         allow_charts: bool = True,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: str | None = None,
-        engine_type: str | None = None,
         scope: ToolkitScope | None = None,
         editor_lock: asyncio.Lock | None = None,
     ) -> None:
@@ -116,7 +112,6 @@ class NotebookTools(
             allow_python_execution_persistence: Whether to allow notebook-side persistence of Python execution state
             allow_charts: Whether to allow chart tools (`get_chart_config_schema`,
                 `add_chart`, `import_chart`, `edit_chart_block`)
-            engine_type: Optional default engine type
             editor_lock: Optional lock shared with the notebook Python execution
                 toolkit so block mutation and execution cannot race.
         """
@@ -164,10 +159,6 @@ class NotebookTools(
             runtime_provider=runtime_provider,
             session_id=session_id,
             chat_session_id=chat_session_id,
-            catalog_connection_id=catalog_connection_id,
-            default_namespace=default_namespace,
-            default_entity_id=default_entity_id,
-            engine_type=engine_type,
             scope=scope,
             tools=tools,
         )

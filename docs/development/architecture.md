@@ -95,7 +95,7 @@ described in the [security model](security-model.md).
 | --- | --- |
 | SQLite (`~/.kontext/kontext.db`) | Projects, files, chats, query sessions, jobs/runs, model connections. |
 | Lake/storage (`KONTEXT_LAKE_PATH`, default `~/.kontext`) | Per-project lake config (`project.json`), uploaded files, artifacts, and managed storage. |
-| DuckDB | Analytical sessions; persistent session files or in-memory engines. |
+| DuckDB | In-memory analytical sessions built per execution from the lakehouse and federated data sources. |
 | Catalog index | LanceDB + embeddings for semantic schema/search retrieval. |
 | OKF bundles | Markdown/YAML knowledge documents projected into the knowledge contract. |
 

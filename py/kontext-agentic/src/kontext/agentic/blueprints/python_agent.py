@@ -19,7 +19,7 @@ from ..tools.kontext_toolkit import ToolkitScope
 from ..tools.python_tool import PythonTools
 from ..tools.sql_tool import SqlTools
 from ..utils import AgentConfigBuilder
-from ..utils.project_helpers import generate_project_summary
+from ..utils.project_helpers import generate_data_sources_summary
 from .instructions import (
     build_role_instructions,
     catalog_discovery_line,
@@ -69,7 +69,11 @@ async def build_python_spec(
     discovery_line = catalog_discovery_line(has_catalog_search=can_search_catalog)
 
     logger.info(f"Using pre-loaded project context for {project_id}")
-    project_context_summary = generate_project_summary(project)
+    project_context_summary = generate_data_sources_summary(
+        project,
+        data_sources=context.data_sources,
+        working_tables_summary=context.working_tables_summary,
+    )
     allowed_libraries = ", ".join(sorted(whitelisted_modules()))
     default_sample_limit = config.default_sample_limit
     workflow = [
@@ -98,9 +102,10 @@ async def build_python_spec(
             ),
             (
                 "`kontext` helpers are available in the sandbox: `list_data_sources()` lists loadable "
-                'aliases/data IDs, `await execute_sql("SELECT ...")` runs transient read-only SQL in '
-                'session scripts, and `save_table(df, "name")` returns `{"dataTableId": ...}` for a '
-                "durable deliverable table. Do not save scratch frames."
+                'aliases/data IDs, `await execute_sql("SELECT ...", connection=None)` runs transient '
+                'read-only SQL in session scripts (pass `connection="<alias>"` for a native pushdown '
+                'source), and `save_table(df, "name")` returns `{"dataTableId": ...}` for a durable '
+                "deliverable table. Do not save scratch frames."
             ),
             f"Supported libraries: {allowed_libraries}",
             managed_python_environment_line(),

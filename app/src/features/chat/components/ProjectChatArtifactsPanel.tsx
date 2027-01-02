@@ -46,11 +46,7 @@ const ProjectChatArtifactsPanel: React.FC<ProjectChatArtifactsPanelProps> = ({
          chatSession
             ? {
                  chatSessionId: chatSession.id,
-                 querySessionId: chatSession.querySessionId,
-                 defaultCatalogConnectionId:
-                    chatSession.defaultCatalogConnectionId,
-                 defaultNamespace: chatSession.defaultNamespace,
-                 defaultEntityId: chatSession.defaultEntityId
+                 querySessionId: chatSession.querySessionId
               }
             : undefined,
       [chatSession]

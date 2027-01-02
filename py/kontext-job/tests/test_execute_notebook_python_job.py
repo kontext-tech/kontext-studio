@@ -271,7 +271,6 @@ async def test_managed_python_sql_bridge_executes_read_only_query() -> None:
             code='result = await kontext.execute_sql("SELECT 1")',
             data_sources={},
             query_session_id="33333333-3333-3333-3333-333333333333",
-            engine_type="DuckDB",
         ),
     )
 

@@ -232,10 +232,6 @@ async def test_python_execution_service_executes_session_scoped_script_job(
         code="print('ok')",
         data_sources={},
         query_session_id=str(uuid4()),
-        catalog_connection_id=str(uuid4()),
-        default_namespace="analytics",
-        default_entity_id=str(uuid4()),
-        engine_type="DuckDB",
         owner_id=owner_id,
         triggered_by=chat_session_actor("test"),
     )
@@ -250,9 +246,9 @@ async def test_python_execution_service_executes_session_scoped_script_job(
     create_run_args = create_run.await_args
     assert create_run_args is not None
     parameters = json.loads(create_run_args.kwargs["parameters"])
-    assert parameters["defaultNamespace"] == "analytics"
-    assert parameters["engineType"] == "DuckDB"
     assert "querySessionId" in parameters
+    assert "defaultNamespace" not in parameters
+    assert "engineType" not in parameters
 
 
 @pytest.mark.asyncio

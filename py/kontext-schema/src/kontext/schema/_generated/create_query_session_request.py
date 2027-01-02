@@ -9,8 +9,6 @@ from pydantic import ConfigDict, Field
 
 from kontext.schema.base import SchemaModel
 
-from .query_engine_type import QueryEngineType
-
 
 class CreateQuerySessionRequest(SchemaModel):
     """
@@ -27,29 +25,6 @@ class CreateQuerySessionRequest(SchemaModel):
             pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
         ),
     ]
-    catalog_connection_id: Annotated[
-        str | None,
-        Field(
-            alias="catalogConnectionId",
-            pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
-    default_namespace: Annotated[str | None, Field(alias="defaultNamespace")] = None
-    default_entity_id: Annotated[
-        str | None,
-        Field(
-            alias="defaultEntityId",
-            pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
     session_name: Annotated[
         str | None, Field(alias="sessionName", max_length=255, min_length=0)
     ] = None
-    engine_type: Annotated[
-        QueryEngineType | None,
-        Field(
-            alias="engineType",
-            description="Execution engine type for this session. If omitted, project default is used.",
-        ),
-    ] = None
-    is_persistent: Annotated[bool | None, Field(alias="isPersistent")] = None

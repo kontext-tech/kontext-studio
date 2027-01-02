@@ -11,6 +11,10 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
 
+from kontext.common.catalog.catalog_aliases import (
+    derive_catalog_alias,
+    with_resolved_catalog_aliases,
+)
 from kontext.common.catalog.connector_specs import get_catalog_connector_spec
 from kontext.common.catalog.revision import compute_catalog_revision
 from kontext.common.utils.datetime_utils import normalize_datetime_utc, utc_now
@@ -173,7 +177,7 @@ def _connection_from_row(row: CatalogConnectionRecord) -> CatalogConnection:
         enabled=row.enabled,
         last_sync_status=row.last_sync_status,
     )
-    return CatalogConnection(
+    connection = CatalogConnection(
         id=str(row.id),
         project_id=str(row.project_id),
         provider_kind=provider_kind,
@@ -213,6 +217,8 @@ def _connection_from_row(row: CatalogConnectionRecord) -> CatalogConnection:
         is_query_ready=is_query_ready,
         readiness_reason=readiness_reason,
     )
+    connection.catalog_alias = derive_catalog_alias(connection)
+    return connection
 
 
 def _try_connection_from_row(row: CatalogConnectionRecord) -> CatalogConnection | None:
@@ -268,11 +274,12 @@ class CatalogDataService(ProjectDataService):
                 .scalars()
                 .all()
             )
-            return [
+            connections = [
                 connection
                 for row in rows
                 if (connection := _try_connection_from_row(row)) is not None
             ]
+            return with_resolved_catalog_aliases(connections)
 
     async def get_connection_async(self, connection_id: UUID | str) -> CatalogConnection | None:
         return await asyncio.to_thread(self.get_connection, connection_id)

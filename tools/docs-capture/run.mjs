@@ -204,7 +204,7 @@ async function main() {
       try {
          await server.completeSetup();
          const token = await server.getToken();
-         const { project, connection } = await seedFixtures({ server, token });
+         const { project } = await seedFixtures({ server, token });
          // The agent's SQL and Python tools run through queued jobs.
          await server.startWorker();
          await server.waitForIdleJobs();
@@ -213,7 +213,6 @@ async function main() {
             projectId: project.id,
             apiKey: env.OLLAMA_CLOUD_API_KEY,
             baseUrl: env.OLLAMA_CLOUD_BASE_URL || undefined,
-            catalogConnectionId: connection.id,
             scenario
          });
          const file = writeTranscript({

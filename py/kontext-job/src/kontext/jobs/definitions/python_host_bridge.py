@@ -16,17 +16,19 @@ from __future__ import annotations
 import base64
 import inspect
 import io
-import re
 from contextlib import suppress
 from typing import Any, Protocol
 from uuid import UUID
 
+from kontext.common.catalog.catalog_aliases import (
+    resolve_data_source_reference,
+    resolve_data_source_scopes,
+)
 from kontext.common.python_execution.runner import PythonRunnerHostBridge
-from kontext.common.query.engine import QueryEngineRequest, QueryEngineType
-from kontext.common.query.session_compatibility import parse_query_engine_type
-from kontext.common.query.sql_safety import reject_filesystem_sql
-from kontext.common.utils.enum_utils import enum_value
+from kontext.common.query.engine import QueryEngineRequest, QueryEngineType, WorkingTable
+from kontext.common.query.sql_safety import normalize_read_only_sql
 from kontext.jobs.job_context import JobContext
+from kontext.jobs.working_table_hydration import load_chat_working_tables
 from kontext.schema import (
     ArtifactOrigin,
     ArtifactProvenance,
@@ -39,63 +41,12 @@ _PYTHON_SQL_MAX_ROWS = 5_000
 _SAVE_TABLE_MAX_ROWS = 200_000
 _SAVE_TABLE_MAX_PARQUET_BYTES = 48 * 1024 * 1024
 
-_LINE_COMMENT_PATTERN = re.compile(r"--[^\n]*")
-_BLOCK_COMMENT_PATTERN = re.compile(r"/\*.*?\*/", re.DOTALL)
-_READ_ONLY_SQL_PATTERN = re.compile(
-    r"\b("
-    r"insert|update|delete|alter|create|drop|truncate|merge|replace|copy|"
-    r"call|attach|detach|grant|revoke|use|set|pragma|vacuum"
-    r")\b",
-    re.IGNORECASE,
-)
-
 
 class QueryContext(Protocol):
     """Query-scope fields the bridge needs to serve ``execute_sql``."""
 
     query_session_id: str | None
-    engine_type: str | None
-    catalog_connection_id: str | None
-    default_namespace: str | None
-    default_entity_id: str | None
-
-
-def normalize_read_only_sql(sql: str) -> str:
-    """Validate that ``sql`` is a single read-only statement and normalize it."""
-    normalized = _BLOCK_COMMENT_PATTERN.sub(" ", sql or "")
-    normalized = _LINE_COMMENT_PATTERN.sub(" ", normalized)
-    normalized = normalized.strip()
-    if not normalized:
-        raise ValueError("Managed Python SQL execution requires a non-empty SQL query.")
-
-    normalized = normalized.rstrip(";").strip()
-    if ";" in normalized:
-        raise ValueError(
-            "Managed Python SQL execution only supports a single read-only SQL statement."
-        )
-
-    lowered = normalized.lower()
-    if not lowered.startswith(("select", "with")):
-        raise ValueError(
-            "Managed Python SQL execution only supports read-only SELECT / WITH queries."
-        )
-
-    match = _READ_ONLY_SQL_PATTERN.search(lowered)
-    if match:
-        raise ValueError(
-            "Managed Python SQL execution rejected a non-read-only statement "
-            f"containing `{match.group(0).lower()}`."
-        )
-
-    reject_filesystem_sql(normalized)
-    return normalized
-
-
-def resolve_query_engine_type(engine_type: str | None) -> QueryEngineType:
-    if not engine_type:
-        return QueryEngineType("DuckDB")
-
-    return parse_query_engine_type(engine_type) or QueryEngineType("DuckDB")
+    working_table_ids: list[str] | None
 
 
 class ManagedPythonBridge(PythonRunnerHostBridge):
@@ -144,7 +95,9 @@ class ManagedPythonBridge(PythonRunnerHostBridge):
             block_id=self._block_id,
         )
 
-    async def execute_sql(self, sql: str, title: str | None = None) -> DataTable:
+    async def execute_sql(
+        self, sql: str, title: str | None = None, connection: str | None = None
+    ) -> DataTable:
         parameters = self._query_parameters
         if parameters is None:
             raise ValueError(
@@ -156,26 +109,45 @@ class ManagedPythonBridge(PythonRunnerHostBridge):
         normalized_sql = normalize_read_only_sql(sql)
         query_session_service = self._context.get_query_session_service()
         runtime_provider = self._context.get_runtime_provider()
-        effective_engine_type = resolve_query_engine_type(parameters.engine_type)
+        project_id = str(self._context.project_id)
 
-        effective_session_id = await query_session_service.get_or_create_session(
-            project_id=str(self._context.project_id),
-            session_id=parameters.query_session_id,
-            catalog_connection_id=parameters.catalog_connection_id,
-            default_namespace=parameters.default_namespace,
-            default_entity_id=parameters.default_entity_id,
-            session_name="Managed Python SQL",
-            engine_type=enum_value(effective_engine_type),
-        )
+        target_connection_id: str | None = None
+        working_tables: tuple[WorkingTable, ...] = ()
+        if connection:
+            catalog_service = self._context.get_catalog_service()
+            scopes = resolve_data_source_scopes(await catalog_service.list_connections())
+            target = resolve_data_source_reference(scopes, connection)
+            if target.is_native_pushdown:
+                target_connection_id = target.connection_id
+                engine_type = target.engine_type
+            else:
+                engine_type = QueryEngineType("DuckDB")
+        else:
+            engine_type = QueryEngineType("DuckDB")
+
+        effective_session_id: str | None = None
+        if target_connection_id is None:
+            effective_session_id = await query_session_service.get_or_create_session(
+                project_id=project_id,
+                session_id=parameters.query_session_id,
+                session_name="Managed Python SQL",
+            )
+            chat_session_service = runtime_provider.get_chat_session_service()
+            working_tables = await load_chat_working_tables(
+                project_id=project_id,
+                chat_session_id=self._chat_session_id,
+                chat_session_service=chat_session_service,
+                file_service=self._context.get_file_service(),
+                working_table_ids=parameters.working_table_ids,
+            )
 
         engine = runtime_provider.get_query_execution_engine(
-            effective_engine_type,
+            engine_type,
             request=QueryEngineRequest(
-                project_id=str(self._context.project_id),
+                project_id=project_id,
                 session_id=effective_session_id,
-                catalog_connection_id=parameters.catalog_connection_id,
-                default_namespace=parameters.default_namespace,
-                default_entity_id=parameters.default_entity_id,
+                target_connection_id=target_connection_id,
+                working_tables=working_tables,
             ),
             query_session_service=query_session_service,
         )
@@ -189,7 +161,8 @@ class ManagedPythonBridge(PythonRunnerHostBridge):
             {
                 "Title": title,
                 "QuerySessionId": effective_session_id,
-                "EngineType": enum_value(effective_engine_type),
+                "EngineType": engine_type.value,
+                "TargetConnectionId": target_connection_id,
             },
         )
 

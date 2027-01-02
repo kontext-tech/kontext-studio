@@ -148,6 +148,16 @@ export const CatalogSearchItemSchema = z.object({
       .describe("1-based rank within the returned search results"),
    connectionId: z.guid().optional().nullable(),
    connectionName: z.string().optional().nullable(),
+   catalog: z
+      .string()
+      .optional()
+      .nullable()
+      .describe("SQL catalog alias the table is exposed under"),
+   qualifiedName: z
+      .string()
+      .optional()
+      .nullable()
+      .describe("Fully qualified catalog.schema.table name"),
    entityId: z.guid().optional().nullable(),
    entityType: z.string().optional().nullable()
 });

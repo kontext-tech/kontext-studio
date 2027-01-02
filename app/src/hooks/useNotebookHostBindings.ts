@@ -35,9 +35,6 @@ type NotebookHostCellExecutionResult = {
 type NotebookChatScope = {
    chatSessionId: string;
    querySessionId?: string | null;
-   defaultCatalogConnectionId?: string | null;
-   defaultNamespace?: string | null;
-   defaultEntityId?: string | null;
 };
 
 export function useNotebookHostBindings(
@@ -124,19 +121,6 @@ export function useNotebookHostBindings(
    );
 
    const executionEngine = useMemo<CodeExecutionEngine>(() => {
-      const normalizeScopeValue = (value?: string | null) => value ?? undefined;
-
-      const isCompatibleChatSession = (
-         session: QuerySessionModel,
-         scope: NotebookChatScope
-      ) =>
-         (session.catalogConnectionId ?? undefined) ===
-            normalizeScopeValue(scope.defaultCatalogConnectionId) &&
-         (session.defaultNamespace ?? undefined) ===
-            normalizeScopeValue(scope.defaultNamespace) &&
-         (session.defaultEntityId ?? undefined) ===
-            normalizeScopeValue(scope.defaultEntityId);
-
       const persistChatQuerySessionId = async (
          scope: NotebookChatScope,
          querySessionId: string
@@ -174,8 +158,7 @@ export function useNotebookHostBindings(
       };
 
       const initializeResolvedSession = async (
-         session: QuerySessionModel,
-         scope: NotebookChatScope
+         session: QuerySessionModel
       ): Promise<QuerySessionModel | null> => {
          if (!querySessionService) {
             return null;
@@ -194,13 +177,7 @@ export function useNotebookHostBindings(
 
          const request: SessionInitRequest = {
             projectId,
-            sessionId: session.id,
-            catalogConnectionId: normalizeScopeValue(
-               scope.defaultCatalogConnectionId
-            ),
-            defaultNamespace: normalizeScopeValue(scope.defaultNamespace),
-            defaultEntityId: normalizeScopeValue(scope.defaultEntityId),
-            persistent: true
+            sessionId: session.id
          };
          const result = await querySessionService.initializeSession(request);
 
@@ -218,13 +195,7 @@ export function useNotebookHostBindings(
 
          const createRequest: CreateQuerySessionRequest = {
             projectId,
-            catalogConnectionId: normalizeScopeValue(
-               scope.defaultCatalogConnectionId
-            ),
-            defaultNamespace: normalizeScopeValue(scope.defaultNamespace),
-            defaultEntityId: normalizeScopeValue(scope.defaultEntityId),
-            sessionName: translate("notebook", "host.chatNotebookSession"),
-            isPersistent: true
+            sessionName: translate("notebook", "host.chatNotebookSession")
          };
          const createResult =
             await querySessionService.createSession(createRequest);
@@ -234,8 +205,7 @@ export function useNotebookHostBindings(
          }
 
          const initializedSession = await initializeResolvedSession(
-            createResult.data,
-            scope
+            createResult.data
          );
          const sessionToPersist = initializedSession ?? createResult.data;
 
@@ -265,14 +235,10 @@ export function useNotebookHostBindings(
 
             if (
                candidate &&
-               isCompatibleChatSession(candidate, scope) &&
                (candidate.status === QuerySessionStatus.Active ||
                   candidate.status === QuerySessionStatus.Initializing)
             ) {
-               const initialized = await initializeResolvedSession(
-                  candidate,
-                  scope
-               );
+               const initialized = await initializeResolvedSession(candidate);
                return initialized ?? candidate;
             }
          }

@@ -93,10 +93,7 @@ async def create_query_session(
     This creates the session record with INITIALIZING status.
     Call /init endpoint afterwards to initialize the DuckDB session.
     """
-    logger.info(
-        f"Creating query session for project {request.project_id}, "
-        f"catalog {request.catalog_connection_id or 'auto'}"
-    )
+    logger.info(f"Creating query session for project {request.project_id}")
     session = await create_query_session_service(
         request=request,
         auth_context=auth_context,

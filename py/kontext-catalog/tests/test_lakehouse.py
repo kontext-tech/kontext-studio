@@ -322,9 +322,7 @@ async def test_ingested_bronze_table_is_queryable_via_duckdb(local_project_id):
 
     response = await query_session_service.execute_sql_with_session_management(
         project_id=str(local_project_id),
-        sql_query=f'SELECT * FROM "bronze"."{detail.entity.entity_name}" LIMIT 10',
-        catalog_connection_id=detail.entity.connection_id,
-        default_namespace="bronze",
+        sql_query=(f'SELECT * FROM "lakehouse"."bronze"."{detail.entity.entity_name}" LIMIT 10'),
         store_result_as_resource=False,
         store_result_threshold_rows=None,
     )

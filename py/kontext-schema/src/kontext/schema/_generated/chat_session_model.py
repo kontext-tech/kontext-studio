@@ -121,36 +121,6 @@ class ChatSessionModel(SchemaModel):
             pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
         ),
     ] = None
-    default_catalog_connection_id: Annotated[
-        str | None,
-        Field(
-            alias="defaultCatalogConnectionId",
-            description="Default catalog connection ID for this chat session",
-            pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
-    default_namespace: Annotated[
-        str | None,
-        Field(
-            alias="defaultNamespace",
-            description="Default namespace for this chat session",
-        ),
-    ] = None
-    default_entity_id: Annotated[
-        str | None,
-        Field(
-            alias="defaultEntityId",
-            description="Default entity ID for this chat session",
-            pattern="^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-        ),
-    ] = None
-    engine_type: Annotated[
-        str | None,
-        Field(
-            alias="engineType",
-            description="Sticky query engine type for this chat session",
-        ),
-    ] = None
     python_execution_approval_mode: Annotated[
         PythonExecutionApprovalMode,
         Field(

@@ -10,26 +10,21 @@ from uuid import UUID, uuid4
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
-from kontext.common.catalog.connector_specs import get_catalog_connector_spec
-from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.common.utils.datetime_utils import normalize_datetime_utc, utc_now
-from kontext.common.utils.enum_utils import enum_value
 from kontext.schema import (
     CreateQuerySessionRequest,
-    QueryEngineType,
     QuerySessionModel,
     QuerySessionStatus,
     UpdateQuerySessionRequest,
 )
 
 from .base_service import ProjectDataService
-from .models import CatalogConnection as CatalogConnectionRecord
 from .models import ChatSession, QuerySession
 
-#: Statuses whose materialized catalog can be stale and must not be reused.
-#: ``ERROR``/``CLOSED``/``DELETED`` are already non-reusable, so they are left
-#: untouched (their files are still reclaimed by the orphan sweeper).
-_REUSABLE_SESSION_STATUSES = (QuerySessionStatus.ACTIVE, QuerySessionStatus.INITIALIZING)
+#: A session's materialized catalogs are stale only once it has reached ACTIVE
+#: (and stamped its catalog revision). INITIALIZING sessions rebuild their
+#: catalogs on their first connect, so they do not need invalidation.
+_STALE_SESSION_STATUSES = (QuerySessionStatus.ACTIVE,)
 
 
 class QuerySessionNotFoundError(Exception):
@@ -47,32 +42,16 @@ def _query_session_to_response(session: QuerySession) -> QuerySessionModel:
     Returns:
         QuerySessionModel with properly formatted data
     """
-    # Convert database_size_bytes from string to int if present
-    db_size = None
-    if session.database_size_bytes:
-        try:
-            db_size = int(session.database_size_bytes)
-        except (ValueError, TypeError):
-            db_size = None
-
     return QuerySessionModel(
         id=str(session.id),
         session_name=str(session.session_name),
         project_id=str(session.project_id),
-        catalog_connection_id=(
-            str(session.catalog_connection_id) if session.catalog_connection_id else None
-        ),
-        default_namespace=session.default_namespace,
-        default_entity_id=(str(session.default_entity_id) if session.default_entity_id else None),
         owner_id=str(session.owner_id) if session.owner_id else None,
         status=QuerySessionStatus(session.status),
-        engine_type=parse_query_engine_type(session.engine_type) or QueryEngineType("DuckDB"),
         job_run_id=str(session.job_run_id) if session.job_run_id else None,
         created_at=normalize_datetime_utc(session.created_at),
         updated_at=normalize_datetime_utc(session.updated_at),
         last_accessed_at=normalize_datetime_utc(session.last_accessed_at),
-        is_persistent=True,  # All SQLite sessions are persistent
-        database_size_bytes=db_size,
         catalog_revision=session.catalog_revision,
     )
 
@@ -96,21 +75,11 @@ class QuerySessionDataService(ProjectDataService):
         self,
         request: CreateQuerySessionRequest,
         user_id: str | None,
-        engine_type: QueryEngineType | None = None,
     ) -> QuerySessionModel:
-        """Create a new query session (async wrapper).
-
-        Args:
-            request: Request containing session creation details
-            user_id: ID of the user creating the session
-            engine_type: Optional pre-resolved engine type
-
-        Returns:
-            Created query session response
-        """
+        """Create a new query session (async wrapper)."""
         import asyncio
 
-        return await asyncio.to_thread(self.create_session, request, user_id, engine_type)
+        return await asyncio.to_thread(self.create_session, request, user_id)
 
     async def set_catalog_revision_async(
         self, session_id: UUID | str, revision: str | None
@@ -120,100 +89,29 @@ class QuerySessionDataService(ProjectDataService):
 
         return await asyncio.to_thread(self.set_catalog_revision, str(session_id), revision)
 
-    def get_catalog_revision(self, connection_id: UUID | str | None) -> str | None:
-        """Return the current catalog revision for a connection, if known."""
-        if not connection_id:
-            return None
-        with self._session_scope(commit=False) as session:
-            revision = session.execute(
-                select(CatalogConnectionRecord.catalog_revision).where(
-                    CatalogConnectionRecord.id == UUID(str(connection_id)),
-                    CatalogConnectionRecord.project_id == UUID(self._project_id),
-                    CatalogConnectionRecord.is_deleted == False,  # noqa: E712
-                )
-            ).scalar_one_or_none()
-        return revision
-
-    async def get_catalog_revision_async(self, connection_id: UUID | str | None) -> str | None:
-        """Async wrapper for :meth:`get_catalog_revision`."""
-        import asyncio
-
-        return await asyncio.to_thread(self.get_catalog_revision, connection_id)
-
-    async def invalidate_sessions_for_catalog_connection_async(
+    async def invalidate_reusable_sessions_async(
         self,
-        connection_id: UUID | str,
         reason: str = "Catalog structure changed",
     ) -> list[UUID]:
-        """Invalidate reusable sessions for a connection (async wrapper)."""
+        """Invalidate the project's reusable query sessions (async wrapper)."""
         import asyncio
 
-        return await asyncio.to_thread(
-            self.invalidate_sessions_for_catalog_connection,
-            connection_id,
-            reason,
-        )
+        return await asyncio.to_thread(self.invalidate_reusable_sessions, reason)
 
     def create_session(
         self,
         request: CreateQuerySessionRequest,
         user_id: str | None,
-        engine_type: QueryEngineType | None = None,
     ) -> QuerySessionModel:
-        """Create a new query session.
-
-        Args:
-            request: Request containing session creation details
-            user_id: ID of the user creating the session
-            engine_type: Optional pre-resolved engine type. If omitted,
-                it will be resolved from request or project defaults.
-
-        Returns:
-            Created query session response
-        """
+        """Create a new query session."""
         with self._session_scope() as session:
-            # Determine engine type (request -> catalog connection -> project default -> DuckDB).
-            if not engine_type:
-                engine_type = request.engine_type
-
-            if not engine_type and request.catalog_connection_id:
-                provider_kind = session.execute(
-                    select(CatalogConnectionRecord.provider_kind).where(
-                        CatalogConnectionRecord.id == UUID(str(request.catalog_connection_id)),
-                        CatalogConnectionRecord.project_id == UUID(self._project_id),
-                        CatalogConnectionRecord.is_deleted == False,  # noqa: E712
-                    )
-                ).scalar_one_or_none()
-                if provider_kind:
-                    engine_type = get_catalog_connector_spec(str(provider_kind)).query_engine_type
-
-            # Check project default engine if still not resolved
-            if not engine_type:
-                config = self._get_project_config(session)
-                if config and config.default_query_engine:
-                    engine_type = config.default_query_engine
-
-            # Final fallback
-            if not engine_type:
-                engine_type = QueryEngineType("DuckDB")
-
             session_id = uuid4()
             new_session = QuerySession(
                 id=session_id,
                 session_name=request.session_name or f"Session {str(session_id)[:8]}",
                 project_id=UUID(str(request.project_id)),
-                catalog_connection_id=(
-                    UUID(str(request.catalog_connection_id))
-                    if request.catalog_connection_id
-                    else None
-                ),
-                default_namespace=request.default_namespace,
-                default_entity_id=(
-                    UUID(str(request.default_entity_id)) if request.default_entity_id else None
-                ),
                 owner_id=UUID(user_id) if user_id else None,
                 status=QuerySessionStatus.INITIALIZING.value,
-                engine_type=enum_value(engine_type) or "DuckDB",  # Store value as string in DB
                 created_by=user_id,
                 created_at=utc_now(),
                 is_deleted=False,
@@ -292,8 +190,6 @@ class QuerySessionDataService(ProjectDataService):
                     query_session.deleted_at = utc_now()
             if request.metadata is not None:
                 query_session.metadata_json = request.metadata
-            if request.database_size_bytes is not None:
-                query_session.database_size_bytes = request.database_size_bytes
 
             query_session.updated_by = user_id
             query_session.updated_at = utc_now()
@@ -366,8 +262,7 @@ class QuerySessionDataService(ProjectDataService):
 
         Also clears the reverse ``ChatSession.query_session_id`` links so a
         dangling reference is never left behind; the next SQL tool call
-        re-creates and re-links a session. Returns the invalidated session IDs
-        so callers can reclaim their DuckDB files.
+        re-creates and re-links a session. Returns the invalidated session IDs.
         """
         import json
 
@@ -398,20 +293,17 @@ class QuerySessionDataService(ProjectDataService):
         session.flush()
         return invalidated_ids
 
-    def invalidate_sessions_for_catalog_connection(
+    def invalidate_reusable_sessions(
         self,
-        connection_id: UUID | str,
         reason: str = "Catalog structure changed",
     ) -> list[UUID]:
-        """Invalidate reusable sessions bound to a specific catalog connection."""
-        target_connection_id = UUID(str(connection_id))
+        """Invalidate every ACTIVE query session in the project."""
         with self._session_scope() as session:
             return self._invalidate_query_sessions(
                 session,
                 where_clauses=[
                     QuerySession.project_id == UUID(self._project_id),
-                    QuerySession.catalog_connection_id == target_connection_id,
-                    QuerySession.status.in_(_REUSABLE_SESSION_STATUSES),
+                    QuerySession.status.in_(_STALE_SESSION_STATUSES),
                     QuerySession.is_deleted == False,  # noqa: E712
                 ],
                 reason=reason,
@@ -496,27 +388,14 @@ class QuerySessionDataService(ProjectDataService):
         self,
         owner_id: str | None = None,
         statuses: list[QuerySessionStatus] | None = None,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
         page_index: int = 1,
         page_size: int = 50,
         include_deleted: bool = False,
     ) -> tuple[list[QuerySessionModel], int]:
-        """List query sessions filtered by status and catalog scope with pagination.
+        """List query sessions filtered by status with pagination.
 
         Useful for getting all active/initializing sessions for reuse detection
         or other status-specific operations.
-
-        Args:
-            owner_id: Optional filter by owner ID
-            statuses: Optional list of QuerySessionStatus to filter by.
-                     If None, returns all non-deleted sessions.
-            page_index: Page number (1-indexed)
-            page_size: Number of items per page
-            include_deleted: Whether to include deleted sessions
-
-        Returns:
-            Tuple of (list of matching sessions, total count)
         """
         with self._session_scope(commit=False) as session:
             stmt = select(QuerySession).where(QuerySession.project_id == UUID(self._project_id))
@@ -529,12 +408,6 @@ class QuerySessionDataService(ProjectDataService):
 
             if statuses:
                 stmt = stmt.where(QuerySession.status.in_(statuses))
-
-            if catalog_connection_id:
-                stmt = stmt.where(QuerySession.catalog_connection_id == UUID(catalog_connection_id))
-
-            if default_namespace:
-                stmt = stmt.where(QuerySession.default_namespace == default_namespace)
 
             # Get total count
             count_stmt = select(func.count()).select_from(stmt.subquery())

@@ -1,9 +1,10 @@
 """Process-wide per-session execution locks.
 
-DuckDB session database files are single-writer: two workers opening the same
-``{session_id}.db`` concurrently can hit lock errors or corrupt state. Because
-each execution resolves its own engine instance, locking must key on the
-session id rather than on the engine object.
+Each execution resolves its own engine instance, so locking keys on the
+session id rather than on the engine object. The lock serializes per-session
+bookkeeping (status updates, result persistence) across the different event
+loops that legitimately execute the same session: the API server loop (query
+routes, notebook editors) and background job/agent loops.
 
 Locking has two tiers:
 
@@ -11,10 +12,9 @@ Locking has two tiers:
   cheaply and thread-free. ``asyncio`` primitives are bound to the loop that
   first touched them, so a lock must not be shared across loops.
 - A per-session :class:`threading.Lock` serializes the different event loops
-  that legitimately execute the same session: the API server loop (query
-  routes, notebook editors) and background job/agent loops. The thread lock
-  is acquired non-blockingly with a short poll so the waiting coroutine stays
-  cancellable: abandoning the wait never holds or leaks the lock.
+  that legitimately execute the same session. The thread lock is acquired
+  non-blockingly with a short poll so the waiting coroutine stays cancellable:
+  abandoning the wait never holds or leaks the lock.
 
 Lock order is always loop lock first, then thread lock, so holders never wait
 on the loop while holding the cross-loop lock and no cycle can form.

@@ -16,7 +16,6 @@ from kontext.schema import (
     AccessLevel,
     ProjectConfiguration,
     ProjectModel,
-    QueryEngineType,
     QuerySessionModel,
     QuerySessionStatus,
     UserType,
@@ -86,7 +85,6 @@ def test_build_query_access_context_carries_resource() -> None:
             project_id=str(PROJECT_ID),
             owner_id=str(USER_ID),
             status=QuerySessionStatus.ACTIVE,
-            engine_type=QueryEngineType("DuckDB"),
         ),
     )
 

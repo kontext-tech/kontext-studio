@@ -1,14 +1,10 @@
 import PageContainer from "@/components/layout/PageContainer";
-import ChatDataSourcePicker from "@/features/chat/components/ChatDataSourcePicker";
 import ChatSessionComposerControls from "@/features/chat/components/ChatSessionComposerControls";
-import { ChatScopeCustomizationModal } from "@/features/chat/components/ChatScopeCustomizationModal";
 import ProjectChatInputArea from "@/features/chat/components/ProjectChatInputArea";
 import {
    type ChatAttachmentDeps,
    useChatAttachmentPreparation
 } from "@/features/chat/hooks/useChatAttachmentPreparation";
-import { useCatalogScope } from "@/features/chat/hooks/useCatalogScope";
-import { useCatalogSyncPolling } from "@/features/projects/hooks/useCatalogSyncPolling";
 import { useProjectDataSummary } from "@/features/projects/hooks/useProjectDataSummary";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useRoute } from "@/hooks/useRoute";
@@ -20,13 +16,13 @@ import {
    useChat,
    useChatSessionStore
 } from "@kontext-tech/chat";
-import { PlusOutlined, TableOutlined } from "@kontext-tech/icons";
+import { PlusOutlined } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
 import { useProject } from "@kontext-tech/project";
 import type { ProjectModel } from "@kontext-tech/schema";
 import { LoadingSpinner } from "@kontext-tech/ui";
 import { Alert, Button, Flex, Layout, theme, Typography } from "antd";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 
 const { Content } = Layout;
@@ -43,30 +39,10 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
    const navigate = useNavigate();
    const apiErrorHandler = useApiErrorHandler();
 
-   const [isScopeCustomizationOpen, setIsScopeCustomizationOpen] =
-      useState(false);
-
    const gradientStyle = {
       ["--gradient-start"]: token.colorPrimary,
       ["--gradient-end"]: token.colorInfo
    } as CSSProperties;
-
-   const closeScopeCustomizationModal = () => {
-      setIsScopeCustomizationOpen(false);
-   };
-
-   const scope = useCatalogScope(project, apiErrorHandler);
-   const {
-      connections,
-      namespaces,
-      selectedConnectionId,
-      selectedNamespace,
-      selectedEntityId,
-      selectedEntity,
-      isCatalogLoading,
-      catalogError,
-      refreshCatalogScope
-   } = scope;
 
    const selectedModelSelectionId = useChatSessionStore(
       (state) => state.modelSelectionId
@@ -122,8 +98,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
       setSelectedModelSelectionId
    ]);
 
-   useCatalogSyncPolling(connections, refreshCatalogScope);
-
    const effectiveModelSelectionId =
       selectedModelSelectionId || defaultModelSelection?.selectionId;
    const attachmentDeps: ChatAttachmentDeps = {
@@ -167,21 +141,12 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
          const newSession = await createChatSession(
             sessionName,
             effectiveModelSelectionId,
-            {
-               defaultCatalogConnectionId: selectedConnectionId,
-               ...(selectedNamespace
-                  ? { defaultNamespace: selectedNamespace }
-                  : {}),
-               ...(selectedEntityId
-                  ? { defaultEntityId: selectedEntityId }
-                  : {}),
-               ...(context?.pythonExecutionApprovalMode
-                  ? {
-                       pythonExecutionApprovalMode:
-                          context.pythonExecutionApprovalMode
-                    }
-                  : {})
-            }
+            context?.pythonExecutionApprovalMode
+               ? {
+                    pythonExecutionApprovalMode:
+                       context.pythonExecutionApprovalMode
+                 }
+               : undefined
          );
 
          if (newSession) {
@@ -206,10 +171,6 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
 
    const dataSummary = useProjectDataSummary(project.id);
 
-   const isInitialCatalogLoad = isCatalogLoading && connections.length === 0;
-   const scopeNarrowLabel = selectedEntity
-      ? `${selectedNamespace ? `${selectedNamespace}.` : ""}${selectedEntity.displayName || selectedEntity.entityName}`
-      : selectedNamespace || t("newChat.allTables");
    const attachmentButtonLabel =
       stagedAttachmentCardItems.length > 0
          ? t("newChat.attachMoreFiles")
@@ -230,7 +191,7 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
       />
    ) : null;
 
-   const showSuggestions = !isInitialCatalogLoad && !dataSummary.isLoading;
+   const showSuggestions = !dataSummary.isLoading;
    const suggestionsBlock =
       showSuggestions && !dataSummary.isError && !dataSummary.hasData ? (
          <Alert
@@ -267,269 +228,189 @@ const ProjectNewChatContent = ({ project }: ProjectNewChatContentProps) => {
                   background: token.colorBgContainer
                }}
             >
-               {isInitialCatalogLoad ? (
-                  <Flex
-                     vertical
-                     align="center"
-                     justify="center"
-                     style={{ flex: 1, padding: 24 }}
-                     gap="middle"
-                  >
-                     <LoadingSpinner />
-                     <Typography.Text type="secondary">
-                        {t("newChat.loadingDataSources")}
-                     </Typography.Text>
-                  </Flex>
-               ) : (
+               <div
+                  style={{
+                     flex: 1,
+                     minHeight: 0,
+                     overflowY: "auto",
+                     padding: 24
+                  }}
+               >
                   <div
                      style={{
-                        flex: 1,
-                        minHeight: 0,
-                        overflowY: "auto",
-                        padding: 24
+                        maxWidth: 960,
+                        margin: "0 auto",
+                        minHeight: "100%",
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "center"
                      }}
                   >
                      <div
                         style={{
-                           maxWidth: 960,
+                           maxWidth: 840,
                            margin: "0 auto",
-                           minHeight: "100%",
-                           display: "flex",
-                           flexDirection: "column",
-                           justifyContent: "center"
+                           width: "100%"
                         }}
                      >
                         <div
                            style={{
-                              maxWidth: 840,
+                              maxWidth: 720,
                               margin: "0 auto",
-                              width: "100%"
+                              textAlign: "center"
                            }}
                         >
-                           <div
+                           <Typography.Title level={2}>
+                              {t("newChat.headingLead")}
+                              <span
+                                 className="gradient-text"
+                                 style={gradientStyle}
+                              >
+                                 {t("newChat.headingEmphasis")}
+                              </span>
+                              {t("newChat.headingTrail")}
+                           </Typography.Title>
+                           <Typography.Paragraph
+                              type="secondary"
                               style={{
-                                 maxWidth: 720,
-                                 margin: "0 auto",
-                                 textAlign: "center"
+                                 marginBottom: 12,
+                                 fontSize: 15
                               }}
                            >
-                              <Typography.Title level={2}>
-                                 {t("newChat.headingLead")}
-                                 <span
-                                    className="gradient-text"
-                                    style={gradientStyle}
-                                 >
-                                    {t("newChat.headingEmphasis")}
-                                 </span>
-                                 {t("newChat.headingTrail")}
-                              </Typography.Title>
-                              <Typography.Paragraph
-                                 type="secondary"
-                                 style={{
-                                    marginBottom: 12,
-                                    fontSize: 15
-                                 }}
-                              >
-                                 {t("newChat.subtitle")}
-                              </Typography.Paragraph>
-                           </div>
+                              {t("newChat.subtitle")}
+                           </Typography.Paragraph>
+                        </div>
 
-                           {suggestionsBlock}
+                        {suggestionsBlock}
 
-                           {catalogError && (
-                              <Alert
-                                 title={t("newChat.dataSourceSyncIssue")}
-                                 description={catalogError}
-                                 type="warning"
-                                 showIcon
-                                 style={{
-                                    maxWidth: 880,
-                                    margin: "24px auto 0"
-                                 }}
-                              />
-                           )}
+                        {error && (
+                           <Alert
+                              title={t("newChat.unableToStart")}
+                              description={error}
+                              type="error"
+                              showIcon
+                              style={{
+                                 maxWidth: 880,
+                                 margin: "24px auto 0"
+                              }}
+                           />
+                        )}
 
-                           {error && (
-                              <Alert
-                                 title={t("newChat.unableToStart")}
-                                 description={error}
-                                 type="error"
-                                 showIcon
-                                 style={{
-                                    maxWidth: 880,
-                                    margin: "24px auto 0"
-                                 }}
-                              />
-                           )}
-
-                           <div
-                              style={{ maxWidth: 880, margin: "20px auto 0" }}
-                           >
-                              {!areAttachmentsStaged && (
-                                 <ChatDataSourcePicker scope={scope} />
-                              )}
-                              <input
-                                 ref={fileInputRef}
-                                 type="file"
-                                 multiple
-                                 accept={chatAttachmentAccept}
-                                 style={{ display: "none" }}
-                                 onChange={handleAttachmentInputChange}
-                              />
-                              <ProjectChatInputArea
-                                 chat={chat}
-                                 modelSelections={modelSelections}
-                                 modelSelectionId={effectiveModelSelectionId}
-                                 isBusy={isPreparingAttachments}
-                                 onSubmitMessage={handleSendMessage}
-                                 statusBanner={preparationBanner}
-                                 preSessionLeadingAction={
-                                    hasChatAttachmentSupport ? (
-                                       <Button
-                                          size="small"
-                                          type="text"
-                                          title={attachmentButtonLabel}
-                                          aria-label={t("newChat.attachFiles")}
-                                          icon={<PlusOutlined />}
-                                          onClick={openAttachmentPicker}
-                                          disabled={isPreparingAttachments}
-                                       />
-                                    ) : (
-                                       <Button
-                                          size="small"
-                                          type="text"
-                                          disabled
-                                          title={t(
-                                             "newChat.attachmentsUnavailable"
-                                          )}
-                                          aria-label={t("newChat.attachFiles")}
-                                          icon={<PlusOutlined />}
-                                       />
-                                    )
-                                 }
-                                 stagedAttachmentTray={({ hasInput }) =>
-                                    areAttachmentsStaged ? (
-                                       <Flex vertical gap={6}>
-                                          <FileCard.List
-                                             items={stagedAttachmentCardItems}
-                                             size="small"
-                                             overflow="wrap"
-                                             removable={!isPreparingAttachments}
-                                             onRemove={(item) => {
-                                                if (
-                                                   typeof item.key === "string"
-                                                ) {
-                                                   removeStagedAttachment(
-                                                      item.key
-                                                   );
-                                                }
-                                             }}
-                                             styles={{
-                                                root: {
-                                                   marginBottom: 0
-                                                },
-                                                card: {
-                                                   minWidth: 180,
-                                                   maxWidth: 240
-                                                }
-                                             }}
-                                          />
-                                          {stagedAttachmentCardItems.length >
-                                          1 ? (
-                                             <Flex justify="flex-end">
-                                                <Button
-                                                   size="small"
-                                                   type="link"
-                                                   onClick={
-                                                      clearStagedAttachments
-                                                   }
-                                                   disabled={
-                                                      isPreparingAttachments
-                                                   }
-                                                   style={{ paddingInline: 0 }}
-                                                >
-                                                   {t("actions.clearAll")}
-                                                </Button>
-                                             </Flex>
-                                          ) : null}
-                                          {!hasInput ? (
-                                             <Typography.Text
-                                                type="secondary"
-                                                style={{ fontSize: 12 }}
-                                             >
-                                                {t("newChat.addQuestionToSend")}
-                                             </Typography.Text>
-                                          ) : null}
-                                       </Flex>
-                                    ) : null
-                                 }
-                                 sessionSettingsAccessory={({
-                                    disabled,
-                                    pythonExecutionApprovalMode,
-                                    onPythonExecutionApprovalModeChange
-                                 }) => (
-                                    <ChatSessionComposerControls
-                                       disabled={
-                                          disabled || isPreparingAttachments
-                                       }
-                                       pythonExecutionApprovalMode={
-                                          pythonExecutionApprovalMode
-                                       }
-                                       onPythonExecutionApprovalModeChange={
-                                          onPythonExecutionApprovalModeChange
-                                       }
+                        <div style={{ maxWidth: 880, margin: "20px auto 0" }}>
+                           <input
+                              ref={fileInputRef}
+                              type="file"
+                              multiple
+                              accept={chatAttachmentAccept}
+                              style={{ display: "none" }}
+                              onChange={handleAttachmentInputChange}
+                           />
+                           <ProjectChatInputArea
+                              chat={chat}
+                              modelSelections={modelSelections}
+                              modelSelectionId={effectiveModelSelectionId}
+                              isBusy={isPreparingAttachments}
+                              onSubmitMessage={handleSendMessage}
+                              statusBanner={preparationBanner}
+                              preSessionLeadingAction={
+                                 hasChatAttachmentSupport ? (
+                                    <Button
+                                       size="small"
+                                       type="text"
+                                       title={attachmentButtonLabel}
+                                       aria-label={t("newChat.attachFiles")}
+                                       icon={<PlusOutlined />}
+                                       onClick={openAttachmentPicker}
+                                       disabled={isPreparingAttachments}
                                     />
-                                 )}
-                                 contextAccessory={
-                                    areAttachmentsStaged ||
-                                    namespaces.length === 0 ? null : (
-                                       <Button
+                                 ) : (
+                                    <Button
+                                       size="small"
+                                       type="text"
+                                       disabled
+                                       title={t(
+                                          "newChat.attachmentsUnavailable"
+                                       )}
+                                       aria-label={t("newChat.attachFiles")}
+                                       icon={<PlusOutlined />}
+                                    />
+                                 )
+                              }
+                              stagedAttachmentTray={({ hasInput }) =>
+                                 areAttachmentsStaged ? (
+                                    <Flex vertical gap={6}>
+                                       <FileCard.List
+                                          items={stagedAttachmentCardItems}
                                           size="small"
-                                          type="text"
-                                          icon={<TableOutlined />}
-                                          onClick={() =>
-                                             setIsScopeCustomizationOpen(true)
-                                          }
-                                          style={{
-                                             color: token.colorTextSecondary,
-                                             maxWidth: 260,
-                                             minWidth: 0,
-                                             flexShrink: 1,
-                                             display: "inline-flex",
-                                             alignItems: "center",
-                                             fontSize: token.fontSizeSM,
-                                             height: 24,
-                                             paddingInline: 4
+                                          overflow="wrap"
+                                          removable={!isPreparingAttachments}
+                                          onRemove={(item) => {
+                                             if (typeof item.key === "string") {
+                                                removeStagedAttachment(
+                                                   item.key
+                                                );
+                                             }
                                           }}
-                                       >
-                                          <span
-                                             style={{
-                                                display: "block",
-                                                minWidth: 0,
-                                                overflow: "hidden",
-                                                textOverflow: "ellipsis",
-                                                whiteSpace: "nowrap"
-                                             }}
+                                          styles={{
+                                             root: {
+                                                marginBottom: 0
+                                             },
+                                             card: {
+                                                minWidth: 180,
+                                                maxWidth: 240
+                                             }
+                                          }}
+                                       />
+                                       {stagedAttachmentCardItems.length > 1 ? (
+                                          <Flex justify="flex-end">
+                                             <Button
+                                                size="small"
+                                                type="link"
+                                                onClick={clearStagedAttachments}
+                                                disabled={
+                                                   isPreparingAttachments
+                                                }
+                                                style={{ paddingInline: 0 }}
+                                             >
+                                                {t("actions.clearAll")}
+                                             </Button>
+                                          </Flex>
+                                       ) : null}
+                                       {!hasInput ? (
+                                          <Typography.Text
+                                             type="secondary"
+                                             style={{ fontSize: 12 }}
                                           >
-                                             {scopeNarrowLabel}
-                                          </span>
-                                       </Button>
-                                    )
-                                 }
-                              />
-                           </div>
+                                             {t("newChat.addQuestionToSend")}
+                                          </Typography.Text>
+                                       ) : null}
+                                    </Flex>
+                                 ) : null
+                              }
+                              sessionSettingsAccessory={({
+                                 disabled,
+                                 pythonExecutionApprovalMode,
+                                 onPythonExecutionApprovalModeChange
+                              }) => (
+                                 <ChatSessionComposerControls
+                                    disabled={
+                                       disabled || isPreparingAttachments
+                                    }
+                                    pythonExecutionApprovalMode={
+                                       pythonExecutionApprovalMode
+                                    }
+                                    onPythonExecutionApprovalModeChange={
+                                       onPythonExecutionApprovalModeChange
+                                    }
+                                 />
+                              )}
+                           />
                         </div>
                      </div>
                   </div>
-               )}
+               </div>
             </Content>
          </Layout>
-
-         <ChatScopeCustomizationModal
-            open={isScopeCustomizationOpen && !areAttachmentsStaged}
-            onClose={closeScopeCustomizationModal}
-            scope={scope}
-         />
       </>
    );
 };

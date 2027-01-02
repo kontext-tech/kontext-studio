@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil
 from uuid import UUID
@@ -86,10 +87,7 @@ class PythonExecutionService:
         data_sources: dict[str, str],
         chat_session_id: str | None = None,
         query_session_id: str | None = None,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: str | None = None,
-        engine_type: str | None = None,
+        working_table_ids: Sequence[str] | None = None,
         owner_id: UUID | str | None = None,
         triggered_by: TriggerActorModel | None = None,
         timeout_seconds: int = 300,
@@ -101,12 +99,9 @@ class PythonExecutionService:
         params = ExecutePythonScriptParams(
             chat_session_id=chat_session_id,
             query_session_id=query_session_id,
-            catalog_connection_id=catalog_connection_id,
-            default_namespace=default_namespace,
-            default_entity_id=default_entity_id,
-            engine_type=engine_type,
             code=code,
             data_sources=data_sources,
+            working_table_ids=list(working_table_ids) if working_table_ids else None,
             triggered_by=triggered_by,
             timeout_seconds=timeout_seconds,
             memory_limit_mb=memory_limit_mb,

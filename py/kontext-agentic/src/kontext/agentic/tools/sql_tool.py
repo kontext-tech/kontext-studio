@@ -9,12 +9,12 @@ from kontext.agentic.core import RuntimeToolContext, SharedSessionStore, get_ses
 from kontext.agentic.core.tools import creates_artifact, reads_artifact, tool_meta
 from kontext.common.artifacts.provenance import provenance_from_document_metadata
 from kontext.common.artifacts.sequencing import MonotonicActionSequencer
+from kontext.common.catalog.catalog_aliases import DataSourceScope, resolve_data_source_reference
 from kontext.common.constants import QueryConstants
 from kontext.common.jobs.trigger_actor import agent_actor, chat_session_actor
 from kontext.common.protocols import AIToolkitServiceProviderProtocol
-from kontext.common.query.engine import QueryEngineRequest
-from kontext.common.query.session_compatibility import parse_query_engine_type
-from kontext.common.utils.enum_utils import enum_value
+from kontext.common.query.engine import QueryEngineRequest, WorkingTable
+from kontext.jobs.working_table_hydration import load_chat_working_tables, working_table_name
 from kontext.schema import (
     ArtifactAction,
     ArtifactOrigin,
@@ -62,10 +62,6 @@ class SqlTools(KontextToolkit):
         runtime_provider: AIToolkitServiceProviderProtocol | None = None,
         session_id: str | None = None,
         chat_session_id: str | None = None,
-        catalog_connection_id: str | None = None,
-        default_namespace: str | None = None,
-        default_entity_id: str | None = None,
-        engine_type: str | None = None,
         scope: ToolkitScope | None = None,
         default_sample_limit: int | None = None,
     ):
@@ -76,7 +72,6 @@ class SqlTools(KontextToolkit):
             project: Project model with full context
             session_id: Optional query session ID to reuse
             chat_session_id: Optional chat session ID for linking query sessions
-            engine_type: Optional engine type
             default_sample_limit: Default row limit for `sample_records`
         """
         tools = [
@@ -94,10 +89,6 @@ class SqlTools(KontextToolkit):
             runtime_provider=runtime_provider,
             session_id=session_id,
             chat_session_id=chat_session_id,
-            catalog_connection_id=catalog_connection_id,
-            default_namespace=default_namespace,
-            default_entity_id=default_entity_id,
-            engine_type=engine_type,
             scope=scope,
             tools=tools,
         )
@@ -107,14 +98,51 @@ class SqlTools(KontextToolkit):
         if self.query_session_service is None:
             self.logger.warning("Query session service is not available.")
 
+    async def _resolve_target(self, connection: str | None) -> DataSourceScope | None:
+        """Resolve an optional connection reference to a data source scope."""
+        if not connection:
+            return None
+        scopes = await self.ensure_data_sources()
+        return resolve_data_source_reference(scopes, connection)
+
+    async def _load_working_tables(
+        self, working_table_ids: list[str] | None = None
+    ) -> tuple[WorkingTable, ...]:
+        if self.runtime_provider is None or (not self.chat_session_id and not working_table_ids):
+            return ()
+        return await load_chat_working_tables(
+            project_id=self.project_id,
+            chat_session_id=self.chat_session_id,
+            chat_session_service=self.runtime_provider.get_chat_session_service(),
+            file_service=self.runtime_provider.get_file_service(),
+            working_table_ids=working_table_ids,
+        )
+
+    def _working_table_ids(self, run_context: RuntimeToolContext | None) -> list[str]:
+        """Return the chat's unpublished working-table artifact ids from session state."""
+        return [
+            descriptor.artifact_id
+            for descriptor in self.list_artifact_descriptors(
+                run_context, artifact_type=ArtifactType.DATATABLE
+            )
+        ]
+
     @tool_meta(SqlExecutionResult, display_name="Query Data", emit_tool_call=True)
     async def execute_sql(
         self,
         sql: str,
         title: str | None = None,
+        connection: str | None = None,
         run_context: RuntimeToolContext | None = None,
     ) -> str:
         """Execute read-only SQL query to inspect data.
+
+        By default the query runs in the chat's federated DuckDB session, where
+        the lakehouse is ``lakehouse.<namespace>.<table>``, federated sources
+        are ``<alias>.<schema>.<table>``, and the chat's working tables are
+        ``workspace.main.<name>``. Pass ``connection`` with a native-pushdown
+        catalog alias (for example Oracle or SQL Server) to run the query
+        against that source instead, using its SQL dialect.
 
         Results are stored as reusable working tables in the chat session's
         workspace and do not appear as session artifacts. Downstream tools can
@@ -124,19 +152,22 @@ class SqlTools(KontextToolkit):
 
         :param sql: SQL query string.
         :param title: Result title.
+        :param connection: Optional native-pushdown catalog alias.
         :param run_context: runtime context.
         """
         try:
             self.logger.info(f"Executing SQL query for project {self.project_id}")
 
-            effective_session_id = await self._resolve_query_session()
-
-            # Use sticky context (engine and catalog) from toolkit state — read
-            # AFTER hydration, which may repair the sticky scope from the chat
-            catalog_connection_id = self.catalog_connection_id
-            default_namespace = self.default_namespace
-            default_entity_id = self.default_entity_id
-            engine_type = enum_value(self.engine_type)
+            target = await self._resolve_target(connection)
+            native_target = target if target is not None and target.is_native_pushdown else None
+            if native_target is not None:
+                effective_session_id: str | None = None
+                target_connection_id: str | None = native_target.connection_id
+                engine_type = native_target.engine_type
+            else:
+                effective_session_id = await self._resolve_query_session()
+                target_connection_id = None
+                engine_type = QueryEngineType("DuckDB")
 
             # Determine triggered_by - prefer ChatSession if available, then Agent
             triggered_by = (
@@ -154,16 +185,14 @@ class SqlTools(KontextToolkit):
                     project_id=self.project_id,
                     sql_query=sql,
                     session_id=effective_session_id,
-                    catalog_connection_id=catalog_connection_id,
-                    default_namespace=default_namespace,
-                    default_entity_id=default_entity_id,
+                    target_connection_id=target_connection_id,
                     store_result_threshold_rows=QueryConstants.EXECUTION_PERSIST_THRESHOLD,
                     triggered_by=triggered_by,
                     chat_session_id=self.chat_session_id,
                     parent_run_id=parent_run_id,
                     store_result_as_resource=False,
                     store_result_name=title,
-                    engine_type=engine_type,
+                    working_table_ids=self._working_table_ids(run_context),
                 )
             )
 
@@ -211,7 +240,15 @@ class SqlTools(KontextToolkit):
 
             data_ref = None
             preview_ds = None
-            identity_key = self.build_data_identity_key(sql) if row_count > 0 else None
+            identity_key = (
+                self.build_data_identity_key(
+                    sql,
+                    target_connection_id=target_connection_id,
+                    engine_type=engine_type.value,
+                )
+                if row_count > 0
+                else None
+            )
             provenance = ArtifactProvenance(
                 origin=ArtifactOrigin.SQLQUERY,
                 created_by=agent_actor("sql_tool"),
@@ -263,6 +300,10 @@ class SqlTools(KontextToolkit):
             ]
             if data_ref:
                 message_parts.append("`data_table_id` is available for downstream reuse.")
+            if effective_id:
+                message_parts.append(
+                    f"Queryable in SQL as `workspace.main.{working_table_name(effective_id)}`."
+                )
 
             result_obj = SqlExecutionResult(
                 success=True,
@@ -312,10 +353,17 @@ class SqlTools(KontextToolkit):
         return file_id
 
     @tool_meta(result_class=SqlValidationResult, display_name="Validate Query")
-    async def validate_sql(self, sql: str) -> str:
-        """Validate SQL query against project schemas.
+    async def validate_sql(
+        self,
+        sql: str,
+        connection: str | None = None,
+        run_context: RuntimeToolContext | None = None,
+    ) -> str:
+        """Validate SQL query against the project's data sources.
 
         :param sql: SQL query to validate.
+        :param connection: Optional native-pushdown catalog alias.
+        :param run_context: runtime context.
         """
         try:
             self.logger.info(f"Validating SQL query for project {self.project_id}")
@@ -323,28 +371,29 @@ class SqlTools(KontextToolkit):
             if not self.runtime_provider:
                 raise ValueError("Runtime provider is required for SQL validation")
 
-            await self.hydrate_query_scope_from_chat_session()
-
-            # Resolve enum from sticky context
-            q_engine_type = parse_query_engine_type(self.engine_type)
-            if q_engine_type is None:
-                if self.engine_type:
-                    self.logger.warning(
-                        f"Invalid engine_type {self.engine_type}, defaulting to DUCKDB"
-                    )
+            target = await self._resolve_target(connection)
+            if target is not None and target.is_native_pushdown:
+                q_engine_type = target.engine_type
+                request = QueryEngineRequest(
+                    project_id=self.project_id,
+                    target_connection_id=target.connection_id,
+                    shadow=True,
+                )
+            else:
                 q_engine_type = QueryEngineType("DuckDB")
+                request = QueryEngineRequest(
+                    project_id=self.project_id,
+                    shadow=True,
+                    working_tables=await self._load_working_tables(
+                        self._working_table_ids(run_context)
+                    ),
+                )
 
             # Get an execution engine in shadow (validation) mode to validate the SQL.
             # Using the protocol-based resolver ensures we don't depend on direct imports.
             engine = self.runtime_provider.get_query_execution_engine(
                 q_engine_type,
-                request=QueryEngineRequest(
-                    project_id=self.project_id,
-                    catalog_connection_id=self.catalog_connection_id,
-                    default_namespace=self.default_namespace,
-                    default_entity_id=self.default_entity_id,
-                    shadow=True,
-                ),
+                request=request,
             )
 
             if engine is None:
@@ -582,7 +631,6 @@ class SqlTools(KontextToolkit):
         :param run_context: runtime context.
         """
         try:
-            await self.hydrate_query_scope_from_chat_session()
             effective_id = (
                 self.resolve_shared_artifact_id(data_table_id, run_context=run_context)
                 or data_table_id
@@ -631,6 +679,7 @@ class SqlTools(KontextToolkit):
         self,
         sql: str,
         limit: int | None = None,
+        connection: str | None = None,
         run_context: RuntimeToolContext | None = None,
     ) -> str:
         """Peek at rows of a table or view inline as CSV.
@@ -645,17 +694,25 @@ class SqlTools(KontextToolkit):
 
         :param sql: Read-only SELECT statement over a table or view to sample.
         :param limit: Maximum number of rows to return.
+        :param connection: Optional native-pushdown catalog alias.
         :param run_context: runtime context.
         """
         return await self._sample_statement(
             sql,
             limit=self._effective_row_limit(limit),
             budget=SAMPLE_BUDGET_CHARS,
+            connection=connection,
             run_context=run_context,
         )
 
     async def _sample_statement(
-        self, sql: str, *, limit: int, budget: int, run_context: RuntimeToolContext | None
+        self,
+        sql: str,
+        *,
+        limit: int,
+        budget: int,
+        run_context: RuntimeToolContext | None,
+        connection: str | None = None,
     ) -> str:
         """Execute one read-only statement and return an inline CSV block.
 
@@ -664,7 +721,14 @@ class SqlTools(KontextToolkit):
         """
         try:
             service = self._require_query_session_service()
-            effective_session_id = await self._resolve_query_session()
+            target = await self._resolve_target(connection)
+            native_target = target if target is not None and target.is_native_pushdown else None
+            if native_target is not None:
+                effective_session_id: str | None = None
+                target_connection_id: str | None = native_target.connection_id
+            else:
+                effective_session_id = await self._resolve_query_session()
+                target_connection_id = None
             triggered_by = (
                 chat_session_actor(self.chat_session_id)
                 if self.chat_session_id
@@ -676,16 +740,14 @@ class SqlTools(KontextToolkit):
                 project_id=self.project_id,
                 sql_query=self._prepare_sample_sql(sql, limit),
                 session_id=effective_session_id,
-                catalog_connection_id=self.catalog_connection_id,
-                default_namespace=self.default_namespace,
-                default_entity_id=self.default_entity_id,
+                target_connection_id=target_connection_id,
                 store_result_threshold_rows=QueryConstants.MAX_FETCH_ROWS,
                 triggered_by=triggered_by,
                 chat_session_id=self.chat_session_id,
                 parent_run_id=parent_run_id,
                 store_result_as_resource=False,
                 store_result_name=None,
-                engine_type=enum_value(self.engine_type),
+                working_table_ids=self._working_table_ids(run_context),
             )
 
             if not response.success:
@@ -728,22 +790,17 @@ class SqlTools(KontextToolkit):
     async def _resolve_query_session(self) -> str:
         """Ensure the sticky query session exists; return its effective ID.
 
-        Hydrates chat-scoped scope first (which may update the sticky context),
-        resolves or creates the session, and links a repaired session back to
-        the chat session.
+        Hydrates the chat session's query-session link first, resolves or
+        creates the session, and links a repaired session back to the chat.
         """
-        await self.hydrate_query_scope_from_chat_session()
+        await self.hydrate_query_session_from_chat_session()
 
         service = self._require_query_session_service()
 
         effective_session_id = await service.get_or_create_session(
             project_id=self.project_id,
             session_id=self.session_id,
-            catalog_connection_id=self.catalog_connection_id,
-            default_namespace=self.default_namespace,
-            default_entity_id=self.default_entity_id,
             session_name="Agent Session",
-            engine_type=enum_value(self.engine_type),
         )
 
         if effective_session_id != self.session_id:

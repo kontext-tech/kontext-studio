@@ -17,16 +17,24 @@ from kontext.agentic.core import (
     SharedSessionStore,
     create_kontext_session_state,
 )
+from kontext.agentic.tools.kontext_toolkit import ToolkitScope
 from kontext.agentic.tools.sql_tool import (
     DEFAULT_SAMPLE_ROWS,
     SAMPLE_CELL_CHARS,
     SqlTools,
 )
+from kontext.common.catalog.catalog_aliases import DataSourceScope
 from kontext.common.constants import QueryConstants
 from kontext.common.query.engine import QueryEngineRequest
 from kontext.schema import (
     ArtifactOrigin,
     ArtifactType,
+    CatalogConnection,
+    CatalogConnectionCapabilities,
+    CatalogConnectionConfig,
+    CatalogConnectionKind,
+    CatalogExecutionMode,
+    CatalogSourceKind,
     ChatSessionModel,
     DataColumn,
     DataTable,
@@ -35,6 +43,25 @@ from kontext.schema import (
     QueryEngineType,
     TriggerActorType,
 )
+
+
+def _native_scope(*, engine_type: QueryEngineType, alias: str = "warehouse") -> DataSourceScope:
+    return DataSourceScope(
+        connection_id="550e8400-e29b-41d4-a716-446655440099",
+        alias=alias,
+        display_name="Native Warehouse",
+        provider_kind=(
+            CatalogSourceKind.SQLSERVEREXTERNAL
+            if engine_type == QueryEngineType.SQLSERVER
+            else CatalogSourceKind.ORACLEEXTERNAL
+        ),
+        execution_mode=CatalogExecutionMode.NATIVEPUSHDOWN,
+        engine_type=engine_type,
+        is_federated=False,
+        is_native_pushdown=True,
+        is_ready=True,
+    )
+
 
 if TYPE_CHECKING:
     from kontext.agentic.core import RuntimeToolContext
@@ -90,9 +117,6 @@ class TestSqlToolsBasic:
             project=sample_project,
             runtime_provider=mock_service_provider,
             session_id="550e8400-e29b-41d4-a716-446655440000",
-            catalog_connection_id="00000000-0000-0000-0000-00000000000a",
-            default_namespace="bronze",
-            default_entity_id="00000000-0000-0000-0000-00000000000b",
         )
 
         await sql_tool.execute_sql(sql="SELECT 1")
@@ -100,12 +124,35 @@ class TestSqlToolsBasic:
         mock_query_session_service.get_or_create_session.assert_called_once_with(
             project_id=sample_project.id,
             session_id="550e8400-e29b-41d4-a716-446655440000",
-            catalog_connection_id="00000000-0000-0000-0000-00000000000a",
-            default_namespace="bronze",
-            default_entity_id="00000000-0000-0000-0000-00000000000b",
             session_name="Agent Session",
-            engine_type=None,
         )
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_execute_sql_forwards_working_table_ids_from_session_state(
+        self, mock_service_provider, mock_query_session_service, sample_project
+    ):
+        working_table_id = "8b9e2545-1e90-49ec-a1a1-dd19515ad3ca"
+        sql_tool = SqlTools(
+            project=sample_project,
+            runtime_provider=mock_service_provider,
+            session_id="550e8400-e29b-41d4-a716-446655440000",
+            chat_session_id="550e8400-e29b-41d4-a716-446655440001",
+        )
+        session_state = create_kontext_session_state()
+        SharedSessionStore(session_state).upsert_artifact_descriptor(
+            artifact_id=working_table_id,
+            artifact_type=ArtifactType.DATATABLE,
+            title="Orders",
+        )
+        run_context: RuntimeToolContext = TestRuntimeContext(session_state=session_state)
+
+        await sql_tool.execute_sql(sql="SELECT 1", run_context=run_context)
+
+        execute_kwargs = (
+            mock_query_session_service.execute_sql_with_session_management.await_args.kwargs
+        )
+        assert execute_kwargs["working_table_ids"] == [working_table_id]
 
     @pytest.mark.unit
     @pytest.mark.asyncio
@@ -135,7 +182,7 @@ class TestSqlToolsBasic:
 
     @pytest.mark.unit
     @pytest.mark.asyncio
-    async def test_execute_sql_hydrates_missing_scope_from_chat_session(
+    async def test_execute_sql_hydrates_query_session_from_chat_session(
         self, mock_service_provider, mock_query_session_service, sample_project
     ):
         chat_session_service = MagicMock()
@@ -148,13 +195,13 @@ class TestSqlToolsBasic:
                 python_execution_approval_mode="auto",
                 is_deleted=False,
                 query_session_id="550e8400-e29b-41d4-a716-446655440011",
-                default_catalog_connection_id="550e8400-e29b-41d4-a716-446655440012",
-                default_namespace="sales",
-                default_entity_id="550e8400-e29b-41d4-a716-446655440013",
-                engine_type="duckdb",
             )
         )
+        chat_session_service.update_session = AsyncMock()
         mock_service_provider.get_chat_session_service.return_value = chat_session_service
+        mock_query_session_service.get_or_create_session = AsyncMock(
+            return_value="550e8400-e29b-41d4-a716-446655440011"
+        )
 
         sql_tool = SqlTools(
             project=sample_project,
@@ -167,19 +214,15 @@ class TestSqlToolsBasic:
         mock_query_session_service.get_or_create_session.assert_called_once_with(
             project_id=sample_project.id,
             session_id="550e8400-e29b-41d4-a716-446655440011",
-            catalog_connection_id="550e8400-e29b-41d4-a716-446655440012",
-            default_namespace="sales",
-            default_entity_id="550e8400-e29b-41d4-a716-446655440013",
             session_name="Agent Session",
-            engine_type="DuckDB",
         )
         execute_kwargs = (
             mock_query_session_service.execute_sql_with_session_management.await_args.kwargs
         )
-        assert execute_kwargs["catalog_connection_id"] == "550e8400-e29b-41d4-a716-446655440012"
-        assert execute_kwargs["default_namespace"] == "sales"
-        assert execute_kwargs["default_entity_id"] == "550e8400-e29b-41d4-a716-446655440013"
-        assert execute_kwargs["engine_type"] == "DuckDB"
+        assert execute_kwargs["session_id"] == "550e8400-e29b-41d4-a716-446655440011"
+        assert execute_kwargs["target_connection_id"] is None
+        assert "catalog_connection_id" not in execute_kwargs
+        assert "engine_type" not in execute_kwargs
 
     @pytest.mark.unit
     @pytest.mark.asyncio
@@ -201,8 +244,6 @@ class TestSqlToolsBasic:
                 python_execution_approval_mode="auto",
                 is_deleted=False,
                 query_session_id="550e8400-e29b-41d4-a716-446655440011",
-                default_catalog_connection_id="550e8400-e29b-41d4-a716-446655440012",
-                engine_type="duckdb",
             )
         )
         chat_session_service.update_session = AsyncMock()
@@ -248,23 +289,66 @@ class TestSqlToolsBasic:
 
     @pytest.mark.unit
     @pytest.mark.asyncio
-    async def test_validate_sql_passes_live_sql_scope_to_engine_request(
+    async def test_validate_sql_loads_explicit_working_tables_without_chat_session(
         self, mock_service_provider, sample_project
     ):
         mock_engine = AsyncMock()
         mock_engine.validate_sql.return_value = (True, None)
         mock_service_provider.get_query_execution_engine.return_value = mock_engine
-        connection_id = "550e8400-e29b-41d4-a716-446655440099"
+        working_table_id = "8b9e2545-1e90-49ec-a1a1-dd19515ad3ca"
+        mock_service_provider.get_file_service.return_value.get_inline_data_rows = AsyncMock(
+            return_value=InlineData(
+                title="Orders",
+                table=DataTable(
+                    columns=[DataColumn(name="id", type="INTEGER")],
+                    rows=[[1]],
+                    row_count=1,
+                ),
+            )
+        )
+        session_state = create_kontext_session_state()
+        SharedSessionStore(session_state).upsert_artifact_descriptor(
+            artifact_id=working_table_id,
+            artifact_type=ArtifactType.DATATABLE,
+            title="Orders",
+        )
+        run_context: RuntimeToolContext = TestRuntimeContext(session_state=session_state)
+        sql_tool = SqlTools(project=sample_project, runtime_provider=mock_service_provider)
+
+        result_json = await sql_tool.validate_sql(
+            sql="SELECT * FROM workspace.main.dt_8b9e25451e90",
+            run_context=run_context,
+        )
+
+        result = json.loads(result_json)
+        assert result["success"] is True
+        request = mock_service_provider.get_query_execution_engine.call_args.kwargs["request"]
+        assert [table.name for table in request.working_tables] == ["dt_8b9e25451e90"]
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_validate_sql_routes_native_pushdown_connection(
+        self, mock_service_provider, sample_project
+    ):
+        mock_engine = AsyncMock()
+        mock_engine.validate_sql.return_value = (True, None)
+        mock_service_provider.get_query_execution_engine.return_value = mock_engine
+        scope = _native_scope(
+            engine_type=QueryEngineType.SQLSERVER,
+            alias="warehouse",
+        )
 
         sql_tool = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
-            catalog_connection_id=connection_id,
-            default_namespace="dbo",
-            engine_type="SQLServer",
+            scope=ToolkitScope(
+                project=sample_project,
+                runtime_provider=mock_service_provider,
+                data_sources=(scope,),
+            ),
         )
 
-        result_json = await sql_tool.validate_sql(sql="SELECT 1")
+        result_json = await sql_tool.validate_sql(sql="SELECT 1", connection="warehouse")
         result = json.loads(result_json)
 
         assert result["success"] is True
@@ -272,52 +356,46 @@ class TestSqlToolsBasic:
         args, kwargs = mock_service_provider.get_query_execution_engine.call_args
         assert args[0] == QueryEngineType.SQLSERVER
         request = kwargs["request"]
-        assert request.catalog_connection_id == connection_id
-        assert request.default_namespace == "dbo"
+        assert request.target_connection_id == scope.connection_id
+        assert request.shadow is True
 
     @pytest.mark.unit
     @pytest.mark.asyncio
-    async def test_validate_sql_hydrates_live_scope_from_chat_session(
+    async def test_validate_sql_resolves_native_connection_from_catalog(
         self, mock_service_provider, sample_project
     ):
         mock_engine = AsyncMock()
         mock_engine.validate_sql.return_value = (True, None)
         mock_service_provider.get_query_execution_engine.return_value = mock_engine
-        connection_id = "550e8400-e29b-41d4-a716-446655440098"
-        entity_id = "550e8400-e29b-41d4-a716-446655440097"
-        chat_session_service = MagicMock()
-        chat_session_service.get_session = AsyncMock(
-            return_value=ChatSessionModel.model_construct(
-                id="550e8400-e29b-41d4-a716-446655440010",
-                project_id=sample_project.id,
-                session_name="Chat Session",
-                date_created=datetime.now(UTC),
-                python_execution_approval_mode="auto",
-                is_deleted=False,
-                default_catalog_connection_id=connection_id,
-                default_namespace="dbo",
-                default_entity_id=entity_id,
-                engine_type="sqlserver",
-            )
+        connection = CatalogConnection.model_construct(
+            id="550e8400-e29b-41d4-a716-446655440098",
+            provider_kind=CatalogSourceKind.SQLSERVEREXTERNAL,
+            connection_kind=CatalogConnectionKind.EXTERNAL,
+            display_name="SQL Server",
+            enabled=True,
+            is_query_ready=True,
+            execution_mode=CatalogExecutionMode.NATIVEPUSHDOWN,
+            config=CatalogConnectionConfig(database_name="warehouse"),
+            capabilities=CatalogConnectionCapabilities(),
         )
-        mock_service_provider.get_chat_session_service.return_value = chat_session_service
+        catalog_service = MagicMock()
+        catalog_service.list_connections = AsyncMock(return_value=[connection])
+        mock_service_provider.get_catalog_service.return_value = catalog_service
 
         sql_tool = SqlTools(
             project=sample_project,
             runtime_provider=mock_service_provider,
-            chat_session_id="550e8400-e29b-41d4-a716-446655440010",
         )
 
-        result_json = await sql_tool.validate_sql(sql="SELECT 1")
+        result_json = await sql_tool.validate_sql(sql="SELECT 1", connection="warehouse")
         result = json.loads(result_json)
 
         assert result["success"] is True
         args, kwargs = mock_service_provider.get_query_execution_engine.call_args
         assert args[0] == QueryEngineType.SQLSERVER
         request = kwargs["request"]
-        assert request.catalog_connection_id == connection_id
-        assert request.default_namespace == "dbo"
-        assert request.default_entity_id == entity_id
+        assert request.target_connection_id == connection.id
+        assert request.shadow is True
 
     @pytest.mark.unit
     @pytest.mark.asyncio
@@ -648,7 +726,9 @@ class TestSqlToolsBasic:
         )
         session_state = create_kontext_session_state()
         store = SharedSessionStore(session_state)
-        identity_key = sql_tool.build_data_identity_key("SELECT * FROM transactions")
+        identity_key = sql_tool.build_data_identity_key(
+            "SELECT * FROM transactions", engine_type="DuckDB"
+        )
         store.upsert_artifact_descriptor(
             artifact_id="33333333-3333-4333-8333-333333333333",
             artifact_type=ArtifactType.DATATABLE,

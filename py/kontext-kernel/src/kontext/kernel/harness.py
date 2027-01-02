@@ -422,8 +422,10 @@ class _HostBridge:
     def call(self, op: str, **payload: Any) -> Any:
         return self._kernel.host_call(op, payload)
 
-    def execute_sql(self, sql: str, title: str | None = None) -> Any:
-        return self._kernel.host_call("execute_sql", {"sql": sql, "title": title})
+    def execute_sql(self, sql: str, title: str | None = None, connection: str | None = None) -> Any:
+        return self._kernel.host_call(
+            "execute_sql", {"sql": sql, "title": title, "connection": connection}
+        )
 
     def save_table(self, title: str | None, frame: Any) -> Any:
         return self._kernel.host_call(
@@ -1009,8 +1011,8 @@ class _KontextAdapter:
     def _wrap(self, value: Any) -> Any:
         return _AwaitReady(value) if self._await_ready else value
 
-    def execute_sql(self, sql: str, title: str | None = None) -> Any:
-        table = self._bridge.execute_sql(sql, title)
+    def execute_sql(self, sql: str, title: str | None = None, connection: str | None = None) -> Any:
+        table = self._bridge.execute_sql(sql, title, connection)
         return self._wrap(_to_dataframe(table))
 
     def save_table(self, frame: Any, title: str | None = None) -> Any:

@@ -13,10 +13,12 @@ from uuid import uuid4
 
 import pytest
 
+from kontext.common.query.engine import WorkingTable
 from kontext.schema import (
     CatalogEntityDetail,
     CatalogEntitySummary,
     CatalogEntityType,
+    DataColumn,
 )
 
 
@@ -37,7 +39,7 @@ class TestJobRegistry:
 
 
 @pytest.mark.asyncio
-async def test_duckdb_engine_dispose_keeps_persisted_query_session() -> None:
+async def test_duckdb_engine_dispose_does_not_close_query_session() -> None:
     from kontext.engine.session.duckdb import DuckDBQueryEngine, SessionConfig
 
     query_session_service = AsyncMock()
@@ -45,7 +47,6 @@ async def test_duckdb_engine_dispose_keeps_persisted_query_session() -> None:
         SessionConfig(
             project_id=str(uuid4()),
             session_id=str(uuid4()),
-            persistent=True,
         ),
         query_session_service=query_session_service,
     )
@@ -61,7 +62,7 @@ async def test_duckdb_engine_dispose_keeps_persisted_query_session() -> None:
     assert engine.is_initialized is False
 
 
-def _build_duckdb_engine(schema_mapping: dict[str, str]):
+def _build_duckdb_engine(working_tables: tuple[WorkingTable, ...] = ()):
     import duckdb
 
     from kontext.engine.session.duckdb import DuckDBQueryEngine, SessionConfig
@@ -70,34 +71,18 @@ def _build_duckdb_engine(schema_mapping: dict[str, str]):
         SessionConfig(
             project_id=str(uuid4()),
             session_id=str(uuid4()),
-            persistent=False,
         ),
         query_session_service=AsyncMock(),
+        working_tables=working_tables,
     )
     engine.connection = duckdb.connect()
     engine.is_initialized = True
-    engine.schema_mapping = schema_mapping
     return engine
 
 
 @pytest.mark.asyncio
-async def test_duckdb_discover_table_escapes_hostile_identifiers() -> None:
-    engine = _build_duckdb_engine({"main": "main"})
-    assert engine.connection is not None
-    engine.connection.execute("CREATE TABLE widgets (id INTEGER, name VARCHAR)")
-
-    table = await engine.discover_table("main", "widgets")
-    assert table is not None
-    assert [column.name for column in table.table.columns] == ["id", "name"]
-
-    # A quote in an identifier must not break out of the parameter binding.
-    missing = await engine.discover_table("main' OR '1'='1", "widgets")
-    assert missing is None
-
-
-@pytest.mark.asyncio
 async def test_duckdb_fetch_data_table_is_bounded_in_the_query_plan() -> None:
-    engine = _build_duckdb_engine({"main": "main"})
+    engine = _build_duckdb_engine()
     assert engine.connection is not None
     engine.connection.execute("CREATE TABLE numbers AS SELECT range AS i FROM range(1000)")
 
@@ -110,7 +95,7 @@ async def test_duckdb_fetch_data_table_is_bounded_in_the_query_plan() -> None:
 
 @pytest.mark.asyncio
 async def test_duckdb_validate_sql_rejects_writes_but_allows_reads() -> None:
-    engine = _build_duckdb_engine({"main": "main"})
+    engine = _build_duckdb_engine()
     assert engine.connection is not None
     engine.connection.execute("CREATE TABLE widgets (id INTEGER)")
 
@@ -151,7 +136,7 @@ async def test_duckdb_validate_sql_rejects_writes_but_allows_reads() -> None:
 
 @pytest.mark.asyncio
 async def test_duckdb_execution_serializes_on_single_connection() -> None:
-    engine = _build_duckdb_engine({"main": "main"})
+    engine = _build_duckdb_engine()
     assert engine.connection is not None
     engine.connection.execute("CREATE TABLE t AS SELECT range AS i FROM range(100)")
 
@@ -164,44 +149,103 @@ async def test_duckdb_execution_serializes_on_single_connection() -> None:
 
 
 @pytest.mark.asyncio
-async def test_duckdb_catalog_views_use_metadata_location() -> None:
+async def test_duckdb_lakehouse_catalog_uses_metadata_location() -> None:
+    from kontext.engine.session.catalog_loader import LoadedCatalog
     from kontext.engine.session.duckdb import DuckDBQueryEngine, SessionConfig
 
-    project_id = str(uuid4())
     connection_id = str(uuid4())
     entity_id = str(uuid4())
     metadata_location = "file:///tmp/lakehouse/project/bronze/orders/metadata/v1.metadata.json"
-    query_session_service = AsyncMock()
     engine = DuckDBQueryEngine(
-        SessionConfig(
-            project_id=project_id,
-            session_id=str(uuid4()),
-            persistent=False,
+        SessionConfig(project_id=str(uuid4()), session_id=str(uuid4())),
+        query_session_service=AsyncMock(),
+    )
+    recorded_sql: list[str] = []
+
+    class _RecordingConnection:
+        def execute(self, sql, *args, **kwargs):
+            recorded_sql.append(sql)
+            result = MagicMock()
+            result.fetchall.return_value = []
+            return result
+
+    engine.connection = _RecordingConnection()  # type: ignore[assignment]
+    scope = LoadedCatalog(
+        connection=MagicMock(),
+        alias="lakehouse",
+        entities_by_namespace={
+            "bronze": [
+                CatalogEntityDetail(
+                    entity=CatalogEntitySummary(
+                        id=entity_id,
+                        connection_id=connection_id,
+                        namespace_name="bronze",
+                        entity_name="orders",
+                        entity_type=CatalogEntityType.TABLE,
+                        column_count=0,
+                        metadata={"metadataLocation": metadata_location},
+                    ),
+                    columns=[],
+                )
+            ]
+        },
+        is_lakehouse=True,
+        total_entities=1,
+    )
+
+    await engine._attach_lakehouse_catalog(scope)
+
+    assert "ATTACH ':memory:' AS \"lakehouse\"" in recorded_sql
+    assert 'CREATE OR REPLACE VIEW "lakehouse"."bronze"."orders" AS ' in recorded_sql[-1]
+    assert f"iceberg_scan('{metadata_location}')" in recorded_sql[-1]
+
+
+@pytest.mark.asyncio
+async def test_duckdb_workspace_registers_working_tables() -> None:
+    working_tables = (
+        WorkingTable(
+            name="dt_abc123",
+            columns=[
+                DataColumn(name="id", type="BIGINT"),
+                DataColumn(name="name", type="VARCHAR"),
+            ],
+            rows=[[1, "alpha"], [2, "beta"]],
         ),
-        query_session_service=query_session_service,
     )
-    engine.connection = MagicMock()
-    engine.connection.execute = MagicMock(return_value=MagicMock())
-    engine.catalog_entities = {
-        "bronze": [
-            CatalogEntityDetail(
-                entity=CatalogEntitySummary(
-                    id=entity_id,
-                    connection_id=connection_id,
-                    namespace_name="bronze",
-                    entity_name="orders",
-                    entity_type=CatalogEntityType.TABLE,
-                    column_count=0,
-                    metadata={"metadataLocation": metadata_location},
-                ),
-                columns=[],
-            )
-        ]
-    }
+    engine = _build_duckdb_engine(working_tables=working_tables)
+    assert engine.connection is not None
 
-    await engine._create_catalog_views()
+    await engine._attach_workspace_catalog()
 
-    engine.connection.execute.assert_called_once_with(
-        'CREATE OR REPLACE VIEW "bronze"."orders" AS '
-        f"SELECT * FROM iceberg_scan('{metadata_location}')"
-    )
+    rows = engine.connection.execute(
+        "SELECT id, name FROM workspace.main.dt_abc123 ORDER BY id"
+    ).fetchall()
+    assert rows == [(1, "alpha"), (2, "beta")]
+
+
+@pytest.mark.asyncio
+async def test_duckdb_fetch_data_table_rejects_non_read_only_sql() -> None:
+    engine = _build_duckdb_engine()
+    assert engine.connection is not None
+    engine.connection.execute("CREATE TABLE widgets (id INTEGER)")
+    engine.connection.execute("INSERT INTO widgets VALUES (1)")
+
+    for statement in (
+        "INSERT INTO widgets VALUES (2)",
+        "UPDATE widgets SET id = 3",
+        "DELETE FROM widgets",
+        "CREATE TABLE injected (id INTEGER)",
+        "DROP TABLE widgets",
+        "PRAGMA show_tables",
+        "SELECT 1; DELETE FROM widgets",
+    ):
+        with pytest.raises(ValueError, match="read-only"):
+            await engine.fetch_data_table(statement)
+
+    assert engine.connection.execute("SELECT id FROM widgets").fetchall() == [(1,)]
+    assert engine.connection.execute(
+        "SELECT count(*) FROM information_schema.tables WHERE table_name = 'injected'"
+    ).fetchall() == [(0,)]
+
+    table = await engine.fetch_data_table("WITH x AS (SELECT 1 AS v) SELECT * FROM x")
+    assert table.rows == [[1]]

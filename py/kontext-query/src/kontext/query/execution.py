@@ -6,10 +6,10 @@ import asyncio
 import json
 import logging
 import time
+from collections.abc import Sequence
 from uuid import UUID
 
 from kontext.common.jobs.trigger_actor import format_trigger_actor, user_actor
-from kontext.common.query.session_compatibility import parse_query_engine_type
 from kontext.data import (
     ExecutionRunContextDataService,
     QueryHistoryDataService,
@@ -24,10 +24,8 @@ from kontext.schema import (
     ArtifactProvenance,
     CreateQueryRequest,
     JobTriggerType,
-    QueryEngineType,
     QueryExecRequest,
     QueryResponse,
-    QuerySessionModel,
     QuerySessionStatus,
     TriggerActorModel,
     TriggerActorType,
@@ -44,6 +42,7 @@ async def execute_query_sync(
     *,
     request: QueryExecRequest,
     access_context: QueryAccessContext,
+    working_table_ids: Sequence[str] | None = None,
 ) -> QueryResponse:
     session = _get_authorized_active_session(request=request, access_context=access_context)
     project_id = UUID(str(session.project_id))
@@ -52,13 +51,87 @@ async def execute_query_sync(
     job_run = await _create_query_execution_run(
         request=request,
         project_id=project_id,
-        session=session,
-        engine_type=session.engine_type,
         user_id=access_context.user_id,
         actor_label=access_context.actor_label,
+        working_table_ids=working_table_ids,
     )
     job_run_id = UUID(str(job_run.id))
+    return await _await_query_job_response(
+        project_id=project_id,
+        job_run_id=job_run_id,
+        sql_query=request.sql_query,
+        session_id=str(request.session_id),
+        query_timeout=query_timeout,
+        access_context=access_context,
+    )
 
+
+async def execute_targeted_query_sync(
+    *,
+    project_id: UUID | str,
+    sql_query: str,
+    target_connection_id: UUID | str,
+    access_context: QueryAccessContext,
+    query_timeout_seconds: int | None = None,
+    triggered_by: TriggerActorModel | None = None,
+    chat_session_id: str | None = None,
+    parent_run_id: str | None = None,
+    store_result_as_resource: bool = False,
+    store_result_threshold_rows: int | None = None,
+    store_result_name: str | None = None,
+    working_table_ids: Sequence[str] | None = None,
+) -> QueryResponse:
+    """Run a SQL statement against a targeted data source via the job queue."""
+    project_uuid = UUID(str(project_id))
+    query_timeout = int(query_timeout_seconds or 300)
+    params = ExecuteQueryParams(
+        sql=sql_query,
+        session_id=None,
+        target_connection_id=str(target_connection_id),
+        query_timeout_seconds=query_timeout,
+        working_table_ids=list(working_table_ids) if working_table_ids else None,
+        store_result_as_resource=store_result_as_resource or False,
+        store_result_threshold_rows=store_result_threshold_rows,
+        store_result_name=store_result_name,
+    )
+    triggered_by_actor = triggered_by or user_actor(str(access_context.user_id))
+    triggered_by_label = access_context.actor_label or format_trigger_actor(triggered_by_actor)
+
+    job_run = await create_job_run(
+        project_id=project_uuid,
+        owner_id=access_context.user_id,
+        job_class=ExecuteQueryJob,
+        job_params=params,
+        triggered_by=triggered_by_actor,
+        trigger_type=JobTriggerType.INTERACTIVE,
+        created_by=triggered_by_label,
+        timeout_minutes=int(max(1, (query_timeout + 60) // 60)),
+        on_run_created=lambda run: _upsert_query_execution_context(
+            project_id=project_uuid,
+            job_run_id=UUID(str(run.id)),
+            chat_session_id=chat_session_id,
+            parent_run_id=parent_run_id,
+        ),
+    )
+    return await _await_query_job_response(
+        project_id=project_uuid,
+        job_run_id=UUID(str(job_run.id)),
+        sql_query=sql_query,
+        session_id=None,
+        query_timeout=query_timeout,
+        access_context=access_context,
+    )
+
+
+async def _await_query_job_response(
+    *,
+    project_id: UUID,
+    job_run_id: UUID,
+    sql_query: str,
+    session_id: str | None,
+    query_timeout: int,
+    access_context: QueryAccessContext,
+) -> QueryResponse:
     start_time = time.time()
     poll_result = await poll_job_run_completion(
         project_id=project_id,
@@ -103,11 +176,11 @@ async def execute_query_sync(
             project_id=str(access_context.project_id),
             user_id=user_id,
             create_query_request=CreateQueryRequest(
-                code=request.sql_query,
+                code=sql_query,
                 succeeded=query_response.success or False,
                 record_count=total_row_count if query_response.success else None,
                 message=query_response.error_message,
-                session_id=request.session_id,
+                session_id=session_id,
                 job_run_id=str(job_run_id),
                 duration_ms=execution_duration_ms,
             ),
@@ -118,11 +191,11 @@ async def execute_query_sync(
         project_id=str(access_context.project_id),
         user_id=user_id,
         create_query_request=CreateQueryRequest(
-            code=request.sql_query,
+            code=sql_query,
             succeeded=False,
             record_count=None,
             message=(poll_result.error_message or f"Query execution {poll_result.status}"),
-            session_id=request.session_id,
+            session_id=session_id,
             job_run_id=str(job_run_id),
             duration_ms=execution_duration_ms,
         ),
@@ -178,22 +251,16 @@ async def _create_query_execution_run(
     *,
     request: QueryExecRequest,
     project_id: UUID,
-    session: QuerySessionModel,
-    engine_type: QueryEngineType | str,
     user_id: UUID,
     actor_label: str | None = None,
+    working_table_ids: Sequence[str] | None = None,
 ):
     query_timeout = int(request.query_timeout_seconds or 300)
     params = ExecuteQueryParams(
         sql=request.sql_query,
         session_id=str(request.session_id),
-        catalog_connection_id=(
-            str(session.catalog_connection_id) if session.catalog_connection_id else None
-        ),
-        default_namespace=session.default_namespace,
-        default_entity_id=(str(session.default_entity_id) if session.default_entity_id else None),
-        engine_type=parse_query_engine_type(engine_type) or QueryEngineType("DuckDB"),
         query_timeout_seconds=query_timeout,
+        working_table_ids=list(working_table_ids) if working_table_ids else None,
         store_result_as_resource=request.store_result_as_resource or False,
         store_result_threshold_rows=request.store_result_threshold_rows,
         store_result_name=request.store_result_name,
