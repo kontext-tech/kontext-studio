@@ -33,7 +33,8 @@ from kontext.common.contracts import (
 from kontext.llm.provider_definitions import get_api_version_env_var
 from kontext.llm.provider_resolution import normalize_reasoning_kwargs
 
-from .base import (
+from .errors import extract_error_message, failed_from_exception
+from .settings import (
     ModelClientSettings,
     as_int,
     as_sequence,
@@ -41,7 +42,6 @@ from .base import (
     new_tool_call_id,
     parse_tool_arguments,
 )
-from .errors import extract_error_message, failed_from_exception
 from .stop_reasons import map_stop_reason
 
 if TYPE_CHECKING:
@@ -268,7 +268,7 @@ async def translate_chat_stream(
 
 
 class OpenAIClient:
-    """``ModelClient`` for the OpenAI chat-completions family."""
+    """``ModelClientProtocol`` for the OpenAI chat-completions family."""
 
     def __init__(self, settings: ModelClientSettings) -> None:
         self.settings = settings

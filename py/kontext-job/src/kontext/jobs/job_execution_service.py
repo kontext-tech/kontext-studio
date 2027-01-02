@@ -14,11 +14,11 @@ import re
 import time
 from typing import Any
 
-from kontext.common.protocols import IJobRunServiceProtocol, JobRuntimeProviderProtocol
+from kontext.common.protocols import JobRunServiceProtocol, JobRuntimeProviderProtocol
 from kontext.schema import JobModel, JobRunModel, JobRunStatus, LogLevel
 
 from .cancellation import JobCancelledError, get_cancellation_registry
-from .job_context import IJobExecutionService, JobContext
+from .job_context import JobContext, JobExecutionServiceProtocol
 from .job_result import JobResult
 
 logger = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 _CANCEL_POLL_INTERVAL_SECONDS = 1.0
 
 
-class JobExecutionService(IJobExecutionService):
+class JobExecutionService(JobExecutionServiceProtocol):
     """
     Job execution service for project-scoped Python jobs.
 
@@ -42,7 +42,7 @@ class JobExecutionService(IJobExecutionService):
         self,
         project_id: str,
         runtime_provider: JobRuntimeProviderProtocol,
-        service: IJobRunServiceProtocol,
+        service: JobRunServiceProtocol,
     ) -> None:
         """
         Initialize the service.

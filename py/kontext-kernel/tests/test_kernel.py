@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from kontext.kernel.contracts import PythonRunnerRequest
+from kontext.common.python_execution.runner import PythonRunnerRequest
 from kontext.kernel.manager import KernelManager, ManagedKernel
-from kontext.kernel.protocol import KernelConnectionInfo
 from kontext.kernel.runner import KernelPythonRunnerBackend
+from kontext.kernel.wire_protocol import KernelConnectionInfo
 
 pytestmark = pytest.mark.asyncio
 
@@ -210,7 +210,7 @@ async def test_kernel_rejects_wrong_token(tmp_path: Path) -> None:
     import socket
 
     from kontext.kernel.harness import _Kernel
-    from kontext.kernel.protocol import HELLO, new_message
+    from kontext.kernel.wire_protocol import HELLO, new_message
 
     server_sock, client_sock = socket.socketpair()
     try:
@@ -233,7 +233,7 @@ async def test_kernel_accepts_correct_token(tmp_path: Path) -> None:
     import socket
 
     from kontext.kernel.harness import _Kernel
-    from kontext.kernel.protocol import HELLO, new_message
+    from kontext.kernel.wire_protocol import HELLO, new_message
 
     server_sock, client_sock = socket.socketpair()
     try:
@@ -256,7 +256,7 @@ async def test_kernel_accepts_correct_token(tmp_path: Path) -> None:
 
 async def test_collector_truncates_stdout_at_limit() -> None:
     from kontext.kernel.execution import ExecutionCollector
-    from kontext.kernel.protocol import STREAM
+    from kontext.kernel.wire_protocol import STREAM
 
     collector = ExecutionCollector(stdout_limit_bytes=8)
     collector.consume(
@@ -272,7 +272,7 @@ async def test_collector_truncates_stdout_at_limit() -> None:
 
 async def test_collector_leaves_stdout_intact_when_no_limit() -> None:
     from kontext.kernel.execution import ExecutionCollector
-    from kontext.kernel.protocol import STREAM
+    from kontext.kernel.wire_protocol import STREAM
 
     collector = ExecutionCollector()
     collector.consume({"msg_type": STREAM, "content": {"name": "stdout", "text": "a" * 100}})

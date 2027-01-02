@@ -95,9 +95,7 @@ async def test_save_table_materializes_with_agent_provenance() -> None:
 
 
 async def test_save_table_rejects_oversized_payloads() -> None:
-    from kontext.jobs.definitions.execute_python_script_job import (
-        _SAVE_TABLE_MAX_ROWS,
-    )
+    from kontext.jobs.python_host_bridge import _SAVE_TABLE_MAX_ROWS
 
     table = pa.table({"a": list(range(_SAVE_TABLE_MAX_ROWS + 1))})
     buffer = io.BytesIO()

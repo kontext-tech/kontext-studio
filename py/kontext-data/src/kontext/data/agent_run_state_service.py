@@ -1,4 +1,4 @@
-"""Neutral run-state persistence (`kontext.common.protocols.SessionPersistence`).
+"""Neutral run-state persistence (`kontext.common.protocols.SessionPersistenceProtocol`).
 
 This service is the *storage implementation* of the neutral persistence port:
 the agent runtime stays stateless compute, and the platform stores the

@@ -13,7 +13,7 @@ import { devtools } from "zustand/middleware";
 import { translate } from "@kontext-tech/i18n";
 import { ChatService } from "../ChatService";
 import type { ArtifactRuntimeEntry } from "./artifactRuntimeReducer";
-import type { ChatSessionService } from "../types/chatSessionService";
+import type { ChatSessionServiceContract } from "../types/chatSessionService";
 import { reduceArtifactRemoval } from "./artifactActions";
 import { appendHistory, navigateHistory } from "./messageHistory";
 import type { StoreContext } from "./storeContextTypes";
@@ -55,7 +55,7 @@ export interface ChatSessionState extends SessionActions {
    toolCallDurations: Record<string, number>;
 
    // Configured chat service instance
-   chatService: ChatSessionService | null;
+   chatService: ChatSessionServiceContract | null;
 
    // Actions
    addMessage: (message: ChatMessage) => void;
@@ -90,7 +90,7 @@ export interface ChatSessionState extends SessionActions {
    /**
     * Set a custom chat service implementation.
     */
-   setChatService: (service: ChatSessionService | null) => void;
+   setChatService: (service: ChatSessionServiceContract | null) => void;
 
    // Artifact actions
    removeArtifact: (artifactId: string) => void;
@@ -128,7 +128,7 @@ const initialState = {
    projectId: undefined,
    pendingPythonApproval: null as PendingPythonApproval | null,
    toolCallDurations: {} as Record<string, number>,
-   chatService: null as ChatSessionService | null
+   chatService: null as ChatSessionServiceContract | null
 };
 
 export type ChatSessionStoreApi = StoreApi<ChatSessionState>;

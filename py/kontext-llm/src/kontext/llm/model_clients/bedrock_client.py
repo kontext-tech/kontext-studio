@@ -26,22 +26,22 @@ from kontext.common.contracts import (
 )
 from kontext.llm.provider_definitions import get_region_env_var
 
-from .base import (
+from .errors import failed_from_exception
+from .settings import (
     ModelClientSettings,
     as_int,
     new_tool_call_id,
     parse_tool_arguments,
 )
-from .errors import failed_from_exception
 from .stop_reasons import map_stop_reason
 
 
-class _BedrockEventStream(Protocol):
+class _BedrockEventStreamProtocol(Protocol):
     def __iter__(self) -> Iterator[object]: ...
     def close(self) -> None: ...
 
 
-class _BedrockRuntimeClient(Protocol):
+class _BedrockRuntimeClientProtocol(Protocol):
     def converse_stream(self, **kwargs: object) -> Mapping[str, object]: ...
 
 
@@ -263,7 +263,7 @@ class BedrockStreamTranslator:
 
 
 class BedrockClient:
-    """``ModelClient`` for Bedrock Converse streaming.
+    """``ModelClientProtocol`` for Bedrock Converse streaming.
 
     boto3 exposes only a sync streaming API; the client bridges its chunk
     iterator through a daemon thread (client-local, not a runtime concern).
@@ -272,7 +272,7 @@ class BedrockClient:
     def __init__(self, settings: ModelClientSettings) -> None:
         self.settings = settings
 
-    def _make_client(self) -> _BedrockRuntimeClient:
+    def _make_client(self) -> _BedrockRuntimeClientProtocol:
         import boto3
 
         settings = self.settings
@@ -297,7 +297,7 @@ class BedrockClient:
             kwargs["aws_secret_access_key"] = secret_key
         if session_token:
             kwargs["aws_session_token"] = session_token
-        return cast(_BedrockRuntimeClient, boto3.client("bedrock-runtime", **kwargs))
+        return cast(_BedrockRuntimeClientProtocol, boto3.client("bedrock-runtime", **kwargs))
 
     async def stream(self, request: ModelRequest) -> AsyncIterator[ModelStreamEvent]:
         try:
@@ -312,13 +312,13 @@ class BedrockClient:
                     loop.call_soon_threadsafe(queue.put_nowait, item)
 
             def _produce() -> None:
-                stream: _BedrockEventStream | None = None
+                stream: _BedrockEventStreamProtocol | None = None
                 try:
                     response = client.converse_stream(**kwargs)
                     raw_stream = response.get("stream")
                     if raw_stream is None:
                         raise RuntimeError("Bedrock converse_stream response has no stream")
-                    stream = cast(_BedrockEventStream, raw_stream)
+                    stream = cast(_BedrockEventStreamProtocol, raw_stream)
                     for event in stream:
                         if stop_event.is_set():
                             break

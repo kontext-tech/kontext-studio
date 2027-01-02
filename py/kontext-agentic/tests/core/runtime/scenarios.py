@@ -3,7 +3,7 @@
 Ported from the harness-neutral conformance package: the same observable
 contracts — streaming, tool calls, budget, HITL pause/resume, persistence,
 delegation, restart recovery — driven against the in-repo runtime with a
-scripted ModelClient.
+scripted ModelClientProtocol.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from kontext.common.constants.tool_names import (
     DELEGATION_TOOL_NAMES,
 )
 from kontext.common.contracts import ModelErrorKind, ModelUsage
-from kontext.common.protocols import SessionPersistence
+from kontext.common.protocols import SessionPersistenceProtocol
 from kontext.schema import (
     ArtifactType,
     ChatMessage,
@@ -512,7 +512,7 @@ async def assert_hitl_pause_and_resume_contract(builder: ConformanceBuilder) -> 
 
 
 async def assert_persistence_reflection_contract(
-    build_with_store: Callable[[Scenario], tuple[AgentRuntime, SessionPersistence]],
+    build_with_store: Callable[[Scenario], tuple[AgentRuntime, SessionPersistenceProtocol]],
 ) -> None:
     """The neutral store must reflect the run (persist-before-surface).
 
@@ -586,7 +586,7 @@ def _delegation_wire_names() -> set[str]:
 
 
 async def assert_coordinator_delegation_contract(
-    build_with_store: Callable[[Scenario], tuple[AgentRuntime, SessionPersistence]],
+    build_with_store: Callable[[Scenario], tuple[AgentRuntime, SessionPersistenceProtocol]],
 ) -> None:
     """A coordinator composition must honor the delegation contract.
 
@@ -661,7 +661,7 @@ async def assert_coordinator_delegation_contract(
 
 
 async def assert_coordinator_delegation_hitl_contract(
-    build_with_store: Callable[[Scenario], tuple[AgentRuntime, SessionPersistence]],
+    build_with_store: Callable[[Scenario], tuple[AgentRuntime, SessionPersistenceProtocol]],
 ) -> None:
     """A member's external-execution pause must propagate through delegation.
 

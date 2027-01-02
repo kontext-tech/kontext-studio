@@ -42,7 +42,7 @@ class BaseJobParams(BaseModel):
     )
 
 
-class IPythonJob[TParams: BaseJobParams](ABC):
+class PythonJob[TParams: BaseJobParams](ABC):
     """
     Interface that all Python jobs must implement.
 
@@ -109,7 +109,7 @@ class IPythonJob[TParams: BaseJobParams](ABC):
         return getattr(cls, "DISPLAY_PARAMETER", None)
 
 
-class BasePythonJob[TParams: BaseJobParams](IPythonJob[TParams]):
+class BasePythonJob[TParams: BaseJobParams](PythonJob[TParams]):
     """
     Base implementation providing common functionality for Python jobs.
 

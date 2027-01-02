@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 @runtime_checkable
-class EmbeddingProvider(Protocol):
+class EmbeddingProviderProtocol(Protocol):
     """Protocol for text → embedding vector providers."""
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
@@ -154,7 +154,7 @@ def _build_default_embedding_provider(
     provider_name: str,
     model_name: str,
     cache_dir: str | None,
-) -> EmbeddingProvider:
+) -> EmbeddingProviderProtocol:
     normalized_provider = provider_name.strip().lower()
     if normalized_provider in {"hash", "local_hash"}:
         logger.warning(
@@ -183,7 +183,7 @@ def _build_default_embedding_provider(
         return LocalHashEmbedding()
 
 
-def get_default_embedding_provider() -> EmbeddingProvider:
+def get_default_embedding_provider() -> EmbeddingProviderProtocol:
     """Resolve the default embedding provider for runtime use."""
 
     provider_name = os.getenv(

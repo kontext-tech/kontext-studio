@@ -1,7 +1,7 @@
 """Conformance suite for the in-repo agent runtime.
 
 Runs the neutral runtime contracts against ``AgentRuntime`` with a scripted
-``ModelClient`` — no framework SDK and no network.
+``ModelClientProtocol`` — no framework SDK and no network.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import pytest
 from kontext.agentic.core.runtime import AgentRuntime
 from kontext.common.constants import is_delegation_tool_name
 from kontext.common.contracts import ModelUsage
-from kontext.common.protocols import InMemorySessionPersistence
+from kontext.common.testing import InMemorySessionPersistence
 from kontext.schema import (
     ChatMessage,
     ChatToolCallSegment,

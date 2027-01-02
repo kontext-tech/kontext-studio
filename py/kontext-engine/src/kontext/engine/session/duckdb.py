@@ -34,8 +34,8 @@ from kontext.common.catalog.catalog_aliases import (
 )
 from kontext.common.constants import DatabaseEnvVars, QueryConstants
 from kontext.common.protocols import (
-    IQuerySessionServiceProtocol,
     QueryRuntimeProviderProtocol,
+    QuerySessionServiceProtocol,
 )
 from kontext.common.pydantic import KontextBaseModel
 from kontext.common.query.duckdb_config import (
@@ -207,7 +207,7 @@ class DuckDBQueryEngine:
         config: SessionConfig,
         *,
         runtime_provider: QueryRuntimeProviderProtocol | None = None,
-        query_session_service: IQuerySessionServiceProtocol | None = None,
+        query_session_service: QuerySessionServiceProtocol | None = None,
         working_tables: Sequence[WorkingTable] = (),
     ):
         """
@@ -355,7 +355,7 @@ class DuckDBQueryEngine:
             if not skip_registration and not self.config.shadow:
                 await self._register_session()
 
-            # Step 2: Load catalog scope for every ready data source
+            # Step 2: Load the data-source scope for every ready connection
             await self._load_project_catalog()
 
             # Step 3: Create DuckDB connection (blocking; off the event loop)
@@ -774,13 +774,13 @@ class DuckDBQueryEngine:
             raise
 
     async def connect(self) -> None:
-        """Initialize the DuckDB connection (implementing QueryExecutionEngine)."""
+        """Initialize the DuckDB connection (implementing QueryExecutionEngineProtocol)."""
         # Use re-initialization if session_id is already set
         await self.create_session(skip_registration=bool(self.config.session_id))
 
     async def validate_sql(self, sql: str) -> tuple[bool, str | None]:
         """
-        Validate SQL without executing it (implementing QueryExecutionEngine).
+        Validate SQL without executing it (implementing QueryExecutionEngineProtocol).
 
         Uses ``EXPLAIN`` to bind and plan the statement, which surfaces syntax,
         binder, and catalog errors without running the query. Statements whose

@@ -7,8 +7,8 @@ from uuid import uuid4
 
 import pytest
 
+from kontext.agentic.chat.chat_context import ChatAccessContext
 from kontext.agentic.chat.errors import ChatServiceError
-from kontext.agentic.chat.models import ChatAccessContext
 from kontext.agentic.chat.sessions import (
     create_chat_session,
     delete_chat_session,

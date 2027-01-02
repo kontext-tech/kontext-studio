@@ -10,6 +10,7 @@ import type {
 } from "@kontext-tech/schema";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { projectDataSummaryQueryKeys } from "./queryKeys";
 
 const SOURCE_FILE_TYPES: FileFormatType[] = [
    "CSV",
@@ -27,7 +28,7 @@ const sourceFilesQueryOptions = (
    fileService: FileService,
    projectId?: string
 ) => ({
-   queryKey: ["project", projectId, "data-summary", "source-files"] as const,
+   queryKey: projectDataSummaryQueryKeys.sourceFiles(projectId),
    enabled: Boolean(projectId),
    staleTime: 30_000,
    queryFn: async () => {
@@ -52,7 +53,7 @@ const connectionsQueryOptions = (
    catalogService: CatalogService,
    projectId?: string
 ) => ({
-   queryKey: ["project", projectId, "data-summary", "connections"] as const,
+   queryKey: projectDataSummaryQueryKeys.connections(projectId),
    enabled: Boolean(projectId),
    staleTime: 30_000,
    queryFn: async () => {

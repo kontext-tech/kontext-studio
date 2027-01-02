@@ -10,8 +10,8 @@ home for query workflows.
 
 - Query execution submission (`execute_query_sync`)
 - Query session lifecycle, reuse, and compatibility orchestration
-- Session storage and session-scoped locking
-- The in-process `IQuerySessionServiceProtocol` adapter
+- Session-scoped execution locking
+- The in-process `QuerySessionServiceProtocol` adapter
   (`InProcessQuerySessionService`) used by the local runtime profile
 
 ## Boundary Rule
@@ -23,6 +23,6 @@ runtime provider without changing query orchestration. The rule is enforced by
 `py/kontext-common/tests/test_architecture_boundaries.py`.
 
 Shared primitives that both this package and the engine adapter need
-(session storage paths, compatibility predicates, execution locks, session
-scope hydration) live in `kontext.common.query` — not here — precisely so the
-dependency only ever points inward.
+(compatibility predicates, execution locks, SQL safety, result-materialization
+policy) live in `kontext.common.query` — not here — precisely so the dependency
+only ever points inward.

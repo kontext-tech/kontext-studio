@@ -25,14 +25,21 @@
 
 ## 页面显示的内容
 
-**数据源** 会列出每个连接及其提供商、就绪状态和连接详情。外部数据源可以验证、同步、
-编辑或移除。同步会读取数据源的架构，使查询编辑器和智能体了解存在哪些表和列。
+**数据源** 会列出每个连接及其提供商、就绪状态和连接详情。每张卡片还会显示
+**SQL 别名** — 智能体和 SQL 查询用于访问其表的名称，例如 `chinook.main.Invoice`。
+外部数据源可以验证、同步、编辑或移除。同步会读取数据源的架构，使查询编辑器和
+智能体了解存在哪些表和列。
+
+每个对话和笔记本都可以使用目录限定名称查询数据湖仓以及所有已启用的数据源：
+数据湖仓使用 `lakehouse.<namespace>.<table>`，外部数据源使用
+`<alias>.<schema>.<table>`（例如 `chinook.main.Invoice`），对话工作表使用
+`workspace.main.<name>`。
 
 ## 添加外部数据源
 
-<!-- docs:capture 03-connect-a-data-source hash=c303a30b8844 -->
-1. 每个已连接的数据源都会显示其提供商、就绪状态和连接详情。**立即同步** 会刷新其架构。
-   ![每个已连接的数据源都会显示其提供商、就绪状态和连接详情。立即同步 会刷新其架构。](assets/03-connect-a-data-source/connection-list.png)
+<!-- docs:capture 03-connect-a-data-source hash=26639eb782bb -->
+1. 每个已连接的数据源都会显示其提供商、就绪状态、SQL 别名和连接详情。**立即同步** 会刷新其架构。
+   ![每个已连接的数据源都会显示其提供商、就绪状态、SQL 别名和连接详情。立即同步 会刷新其架构。](assets/03-connect-a-data-source/connection-list.png)
 2. 选择 **新建数据源** 以添加另一个连接。
    ![选择 新建数据源 以添加另一个连接。](assets/03-connect-a-data-source/open-wizard.png)
 3. 选择提供商，并在同一表单中输入其连接设置。

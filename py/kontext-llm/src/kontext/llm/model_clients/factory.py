@@ -1,4 +1,4 @@
-"""Select and construct a ``ModelClient`` from a resolved model binding."""
+"""Select and construct a ``ModelClientProtocol`` from a resolved model binding."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from urllib.parse import urlsplit
 
 from kontext.common.contracts import ResolvedModelConfig
-from kontext.common.protocols import ModelClient
+from kontext.common.protocols import ModelClientProtocol
 from kontext.schema import ModelReasoningEffort
 
 from ..context_window import catalog_model_definition
@@ -17,10 +17,10 @@ from ..provider_definitions import (
 )
 from ..provider_resolution import resolve_api_key, resolve_base_url
 from .anthropic_client import create_anthropic_client
-from .base import ModelClientSettings
 from .bedrock_client import create_bedrock_client
 from .gemini_client import create_gemini_client
 from .openai_compatible import create_openai_client
+from .settings import ModelClientSettings
 
 __all__ = [
     "ModelClientSettings",
@@ -28,7 +28,7 @@ __all__ = [
     "resolve_client_settings",
 ]
 
-ModelClientFactory = Callable[[ModelClientSettings], ModelClient]
+ModelClientFactory = Callable[[ModelClientSettings], ModelClientProtocol]
 
 _ADAPTER_CLIENT_FACTORIES: dict[str, ModelClientFactory] = {
     "openai_native": create_openai_client,
@@ -119,7 +119,7 @@ def create_model_client(
     resolved_config: ResolvedModelConfig,
     credentials: Mapping[str, str] | None = None,
     reasoning_effort: ModelReasoningEffort | None = None,
-) -> ModelClient:
+) -> ModelClientProtocol:
     """Build the provider client for a resolved model binding."""
     settings = resolve_client_settings(
         resolved_config=resolved_config,

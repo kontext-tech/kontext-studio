@@ -11,7 +11,7 @@ Architecture:
 Backends:
     The dialect is chosen by the PROJECT_DB_URL connection string. Local mode
     uses SQLite; a PostgreSQL URL (via psycopg) is also supported. Harness
-    session state lives in this same project database (the `SessionPersistence`
+    session state lives in this same project database (the `SessionPersistenceProtocol`
     tables); the former per-project Agno SQLite file is retired.
 
 Concurrency:

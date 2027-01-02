@@ -3,7 +3,7 @@
 import os
 from uuid import uuid4
 
-from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core import RuntimeToolContextProtocol
 from kontext.agentic.core.tools import (
     creates_artifact,
     reads_artifact,
@@ -21,7 +21,7 @@ from kontext.schema import (
     NotebookResult,
 )
 
-from ._core import NotebookCoreMixin
+from ._base import NotebookCoreMixin
 
 
 def _coerce_notebook_metadata(metadata: object) -> NotebookDocumentMetadata | None:
@@ -97,7 +97,7 @@ class NotebookCrudMixin(NotebookCoreMixin):
         self,
         title: str = "Untitled Notebook",
         metadata: NotebookDocumentMetadata | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Create a new notebook.
 
@@ -165,7 +165,7 @@ class NotebookCrudMixin(NotebookCoreMixin):
         notebook_id: str,
         title: str | None = None,
         metadata: NotebookDocumentMetadata | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Update notebook title/metadata.
 
@@ -318,7 +318,7 @@ class NotebookCrudMixin(NotebookCoreMixin):
         self,
         notebook_id: str,
         new_title: str | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Duplicate notebook.
 

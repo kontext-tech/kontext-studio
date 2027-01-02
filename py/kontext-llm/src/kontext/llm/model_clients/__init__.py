@@ -1,6 +1,6 @@
-"""Provider model clients behind the neutral ``ModelClient`` port."""
+"""Provider model clients behind the neutral ``ModelClientProtocol`` port."""
 
-from .base import ModelClientSettings
 from .factory import create_model_client, resolve_client_settings
+from .settings import ModelClientSettings
 
 __all__ = ["ModelClientSettings", "create_model_client", "resolve_client_settings"]

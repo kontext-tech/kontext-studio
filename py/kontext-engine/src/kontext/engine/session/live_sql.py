@@ -16,7 +16,7 @@ from kontext.common.catalog.connector_specs import (
     build_sqlalchemy_connection_url,
     get_catalog_connector_spec,
 )
-from kontext.common.protocols import IQuerySessionServiceProtocol
+from kontext.common.protocols import QuerySessionServiceProtocol
 from kontext.common.pydantic import KontextBaseModel
 from kontext.common.query.sql_safety import normalize_read_only_sql
 from kontext.data import CatalogDataService
@@ -43,7 +43,7 @@ class LiveSqlQueryEngine:
         self,
         config: LiveSqlSessionConfig,
         *,
-        query_session_service: IQuerySessionServiceProtocol | None = None,
+        query_session_service: QuerySessionServiceProtocol | None = None,
     ) -> None:
         self.config = config
         self._query_session_service = query_session_service

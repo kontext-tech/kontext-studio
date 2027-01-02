@@ -3,7 +3,7 @@
 Kontext's agent runtime is owned in-repo. `kontext-agentic/core` contains the
 model loop, agent specs, tool primitives, streaming, client policy, and the
 runtime state document; `kontext-llm/model_clients` contains the provider
-clients behind the neutral `ModelClient` port. There is no third-party agent
+clients behind the neutral `ModelClientProtocol` port. There is no third-party agent
 framework and no adapter-plugin layer.
 
 ## Boundary rules
@@ -30,7 +30,7 @@ framework and no adapter-plugin layer.
 flowchart BT
     subgraph leaves["Shared contract leaves"]
         schema["kontext-schema<br/>wire events + tool-result models"]
-        common["kontext-common<br/>ModelClient + SessionPersistence ports"]
+        common["kontext-common<br/>ModelClientProtocol + SessionPersistenceProtocol ports"]
     end
 
     subgraph agentic["kontext-agentic"]
@@ -52,8 +52,8 @@ flowchart BT
     core --> common
     clients --> common
     app --> llm
-    core -. "ModelClient port" .-> common
-    core -. "SessionPersistence port" .-> common
+    core -. "ModelClientProtocol port" .-> common
+    core -. "SessionPersistenceProtocol port" .-> common
     clients --> providers[("Provider APIs")]
     api --> app
 ```
@@ -68,9 +68,9 @@ agent declaratively and carries its members:
   the runtime's explicit `delegate_task_to_member(member_id, task)` tool
 
 `AgentKind.COORDINATOR` is a blueprint selector only; `AgentRuntime` is the one
-runtime type for leaves and coordinators. `kontext-agentic/composition.py` maps
-each `AgentKind` to a blueprint builder in a static dictionary, and
-`create_agentic_system` resolves blueprint -> `AgentSpec`, builds the provider
+runtime type for leaves and coordinators. `kontext-agentic/composition.py` builds
+the coordinator `AgentSpec` through `build_coordinator_spec` (whose member
+builders remain available per kind), `create_agentic_system` builds the provider
 client with `kontext.llm.create_model_client`, and returns an `AgentRuntime`.
 Composition also supplies `context_window` (connection override, then curated
 catalog lookup) on `AgentCreationContext`; the runtime core never imports
@@ -80,7 +80,7 @@ catalog lookup) on `AgentCreationContext`; the runtime core never imports
 
 The async-native loop (`core/runtime/`) owns:
 
-- model calls through the `ModelClient` port (streamed `TextDelta`,
+- model calls through the `ModelClientProtocol` port (streamed `TextDelta`,
   `ReasoningDelta`, `ToolCallCompleted`, `ModelUsage`, `ModelCompleted`,
   `ModelFailed`);
 - tool argument validation (`Missing required arguments ...` becomes a
@@ -91,7 +91,7 @@ The async-native loop (`core/runtime/`) owns:
 - explicit delegation, HITL pauses/resumes, compaction, history windows, and the
   wire conversation snapshot;
 - a mutable per-run `session_state` mapping carried on the runtime state
-  document and passed to each tool call as a `RuntimeToolContext`
+  document and passed to each tool call as a `RuntimeToolContextProtocol`
   (`run_context`); `SharedSessionStore` wraps it for artifact descriptors and
   aliases.
 
@@ -124,7 +124,7 @@ tool-call and reasoning output.
 ## Session state and persistence
 
 The runtime is stateless compute; all state persists through the
-`SessionPersistence` port (`kontext-common/protocols/persistence.py`),
+`SessionPersistenceProtocol` port (`kontext-common/protocols/persistence.py`),
 implemented by `kontext-data`'s `AgentRunStateDataService`:
 
 | Port method | Table | Shape |
@@ -149,9 +149,9 @@ session-delete transaction (`ChatSessionDataService`).
 
 ## Model provider clients
 
-`kontext-common/contracts/model_client.py` defines the neutral request and
+`kontext-common/contracts/model_messages.py` defines the neutral request and
 stream-event DTOs; `kontext-common/protocols/model_client.py` defines the
-`ModelClient` protocol. `kontext-llm/model_clients/` implements one client per
+`ModelClientProtocol` protocol. `kontext-llm/model_clients/` implements one client per
 `adapterType`:
 
 - OpenAI-compatible chat completions (`openai` SDK): `openai_native`,
@@ -211,7 +211,7 @@ executing the call.
 
 The runtime conformance suite lives in
 `py/kontext-agentic/tests/core/runtime/` and drives `AgentRuntime` through a
-scripted `ModelClient` (streaming, tool-call roundtrip, missing arguments,
+scripted `ModelClientProtocol` (streaming, tool-call roundtrip, missing arguments,
 budget, HITL pause/resume, persistence reflection, delegation, delegation HITL,
 restart recovery). Provider clients have translation/fixture tests in
 `py/kontext-llm/tests/model_clients/`, and tool schemas have a snapshot test.

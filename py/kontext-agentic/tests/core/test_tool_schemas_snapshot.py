@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from kontext.agentic.core.context import RuntimeToolContext
+from kontext.agentic.core.context import RuntimeToolContextProtocol
 from kontext.agentic.core.tool_schemas import render_tool_schema
-from kontext.agentic.tools.sql_tool import SqlTools
+from kontext.agentic.tools.sql_tools import SqlTools
 
 
 def test_sql_execute_tool_schema_snapshot() -> None:
@@ -34,7 +34,7 @@ def test_schema_excludes_only_container_and_runtime_context_params() -> None:
     def sample_tool(
         agent: str,
         query: str = "",
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Search with optional runtime context.
 

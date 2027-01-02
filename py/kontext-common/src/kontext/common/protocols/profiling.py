@@ -27,7 +27,7 @@ class DataProfilingResult:
         return self.error_message is None and self.file_stats is not None
 
 
-class IDataProfilingProtocol(Protocol):
+class DataProfilingServiceProtocol(Protocol):
     """Protocol defining the interface for data profiling operations.
 
     Abstracts the compute engine (DuckDB server-side, etc.)

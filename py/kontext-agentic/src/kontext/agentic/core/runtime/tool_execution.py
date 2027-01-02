@@ -13,7 +13,7 @@ from typing import Annotated, Any, Union, get_args, get_origin, get_type_hints
 from pydantic import BaseModel
 
 from kontext.agentic.core.artifacts import link_artifact_to_session
-from kontext.agentic.core.context import RuntimeToolContext
+from kontext.agentic.core.context import RuntimeToolContextProtocol
 from kontext.agentic.core.shared_session_store import SharedSessionStore
 from kontext.agentic.core.spec import AgentTool
 from kontext.agentic.core.tool_schemas import render_tool_schema
@@ -46,7 +46,7 @@ __all__ = [
 
 @dataclass(slots=True)
 class RuntimeToolContextImpl:
-    """Runtime implementation of the ``RuntimeToolContext`` protocol."""
+    """Runtime implementation of the ``RuntimeToolContextProtocol`` protocol."""
 
     session_state: dict[str, Any] | None
 
@@ -114,7 +114,7 @@ def model_tool_schemas(bindings: Sequence[ToolBinding]) -> tuple[ModelToolSchema
 
 
 def _is_runtime_context_annotation(annotation: object) -> bool:
-    if annotation is RuntimeToolContext:
+    if annotation is RuntimeToolContextProtocol:
         return True
     origin = get_origin(annotation)
     if origin in (Union, types.UnionType):

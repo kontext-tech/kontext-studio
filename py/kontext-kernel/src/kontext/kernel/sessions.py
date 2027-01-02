@@ -33,7 +33,7 @@ from typing import Any
 
 from .limits import ProcessLimits
 from .manager import KernelManager, ManagedKernel
-from .protocol import EXECUTE_REPLY, SHELL
+from .wire_protocol import EXECUTE_REPLY, SHELL
 
 logger = logging.getLogger(__name__)
 

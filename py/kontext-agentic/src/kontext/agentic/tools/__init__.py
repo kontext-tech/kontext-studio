@@ -1,10 +1,10 @@
 """Tools for Kontext Agentic agents."""
 
-from .catalog_tool import CatalogTools
-from .knowledge_tool import KnowledgeTools
-from .notebook_tool import NotebookTools
-from .project_tool import ProjectTools
-from .sql_tool import SqlTools
+from .catalog_tools import CatalogTools
+from .knowledge_tools import KnowledgeTools
+from .notebook_tools import NotebookTools
+from .project_tools import ProjectTools
+from .sql_tools import SqlTools
 
 __all__ = [
     "CatalogTools",

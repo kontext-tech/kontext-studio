@@ -1,7 +1,7 @@
 import type { PermissionClaim } from "../constants/permissionClaims";
 import type { SystemRole } from "../constants/systemRoles";
-import { ProjectRole } from "../constants/ProjectRole";
-import { ProjectPermissionUtils } from "./permissionUtils";
+import { ProjectRole } from "../constants/projectRole";
+import { ProjectPermissionUtils } from "./projectPermissionUtils";
 import { SystemRoleUtils } from "./systemRoleUtils";
 import type { ProjectFeature, ProjectModel } from "@kontext-tech/schema";
 import type { PermissionProps } from "../permissionTypes";

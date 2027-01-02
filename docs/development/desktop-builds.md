@@ -99,7 +99,7 @@ The desktop wheel is built with `--profile desktop`
 `psycopg`, `psycopg-binary`, `pymysql`, `pyodbc`, `oracledb`.
 
 The code paths remain, but providers whose driver is unavailable are hidden
-from the data-source picker. The PyPI wheel keeps every dependency.
+from the provider picker in the New Data Source form. The PyPI wheel keeps every dependency.
 
 ## Offline kernel environment
 

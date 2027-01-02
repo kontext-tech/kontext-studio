@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 
 @runtime_checkable
-class ModelConnectionStore(Protocol):
+class ModelConnectionStoreProtocol(Protocol):
     """Read-only access to locally stored model connections."""
 
     def get_model_connection(self, connection_id: str) -> ModelConnection | None: ...
@@ -29,16 +29,16 @@ class ModelConnectionStore(Protocol):
     def resolve_model_connection_credentials(self, connection_id: str) -> dict[str, str]: ...
 
 
-_local_store: ModelConnectionStore | None = None
+_local_store: ModelConnectionStoreProtocol | None = None
 
 
-def register_local_model_store(store: ModelConnectionStore) -> None:
+def register_local_model_store(store: ModelConnectionStoreProtocol) -> None:
     """Register the local model-connection store (called by composition)."""
     global _local_store
     _local_store = store
 
 
-def get_local_model_store() -> ModelConnectionStore | None:
+def get_local_model_store() -> ModelConnectionStoreProtocol | None:
     """Return the registered local model-connection store, if any."""
     return _local_store
 

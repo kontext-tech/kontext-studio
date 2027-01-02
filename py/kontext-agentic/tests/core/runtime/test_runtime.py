@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 
-from kontext.agentic.core import RuntimeToolContext, StreamOptions
+from kontext.agentic.core import RuntimeToolContextProtocol, StreamOptions
 from kontext.agentic.core.runtime import AgentRuntime
 from kontext.agentic.core.runtime.compaction import (
     SUMMARY_SYSTEM_PROMPT,
@@ -29,7 +29,7 @@ from kontext.common.contracts import (
     ToolResultPart,
 )
 from kontext.common.jobs.trigger_actor import agent_actor
-from kontext.common.protocols import InMemorySessionPersistence
+from kontext.common.testing import InMemorySessionPersistence
 from kontext.schema import (
     ArtifactOrigin,
     ArtifactProvenance,
@@ -1014,7 +1014,7 @@ async def test_new_message_clears_pause_and_repairs_pending_tool_calls() -> None
 async def test_model_cannot_override_injected_runtime_context() -> None:
     recorded: list[str] = []
 
-    def inspect_context(query: str, run_context: RuntimeToolContext | None = None) -> str:
+    def inspect_context(query: str, run_context: RuntimeToolContextProtocol | None = None) -> str:
         recorded.append(type(run_context).__name__)
         assert run_context is not None
         assert isinstance(getattr(run_context, "session_state", None), dict)

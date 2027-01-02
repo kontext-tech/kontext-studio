@@ -25,9 +25,7 @@ from kontext.data.models import ProjectFile
 from kontext.schema import FileFormatType, FileModel, TriggerActorModel
 from kontext.storage.providers.base import BaseStorageProvider
 
-from .helpers import (
-    file_to_model,
-)
+from .mapping import file_to_model
 from .navigation import FileNavigationService
 from .processing import FileProcessingService
 

@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from kontext.data.models import ProjectFile
-from kontext.file.helpers import file_to_model
+from kontext.file.mapping import file_to_model
 from kontext.file.navigation import FileNavigationService
 from kontext.schema import FileFormatType
 

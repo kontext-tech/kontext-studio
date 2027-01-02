@@ -2,7 +2,6 @@
    "actions": {
       "cancel": "取消",
       "delete": "删除",
-      "done": "完成",
       "open": "打开",
       "copy": "复制",
       "copyMessage": "复制消息",

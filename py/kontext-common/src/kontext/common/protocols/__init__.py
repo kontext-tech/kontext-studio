@@ -1,7 +1,7 @@
 """Service and provider contracts shared across Kontext Python packages.
 
-Operation-level interfaces live in one module per domain (``files``,
-``catalog``, ``query``, ``project``, ``chat``, ``agent``, ``jobs``,
+Operation-level interfaces live in one module per domain (``file``,
+``catalog``, ``query``, ``project``, ``chat``, ``agent``, ``language_model``, ``jobs``,
 ``execution``, ``knowledge``, ``profiling``). Capability/provider surfaces that
 composition resolves live in :mod:`.providers`.
 
@@ -17,30 +17,30 @@ _EXPORTS: dict[str, str] = {
     # operation-level service contracts
     "AgentRuntimeStorageConfig": "agent",
     "AgentRuntimeStorageProtocol": "agent",
-    "ILanguageModelProtocol": "agent",
-    "InMemorySessionPersistence": "persistence",
     "MessageRecord": "persistence",
-    "ModelClient": "model_client",
-    "SessionPersistence": "persistence",
-    "ICatalogIndexServiceProtocol": "catalog",
-    "ICatalogManagementServiceProtocol": "catalog",
-    "IChatSessionProtocol": "chat",
+    "ModelClientProtocol": "model_client",
+    "SessionPersistenceProtocol": "persistence",
+    "CatalogIndexServiceProtocol": "catalog",
+    "CatalogManagementServiceProtocol": "catalog",
+    "ChatSessionServiceProtocol": "chat",
     "ExecutionRunProvenance": "execution",
-    "IExecutionRunContextServiceProtocol": "execution",
-    "IFileServiceProtocol": "files",
-    "IJobRunServiceProtocol": "jobs",
+    "ExecutionRunContextServiceProtocol": "execution",
+    "FileServiceProtocol": "file",
+    "JobRunServiceProtocol": "jobs",
     "JobRunLogEntry": "jobs",
-    "IKnowledgeServiceProtocol": "knowledge",
+    "KnowledgeServiceProtocol": "knowledge",
     "KnowledgeSearchReport": "knowledge",
+    "LanguageModelServiceProtocol": "language_model",
     "DataProfilingResult": "profiling",
-    "IDataProfilingProtocol": "profiling",
-    "IProjectServiceProtocol": "project",
-    "IQuerySessionServiceProtocol": "query",
+    "DataProfilingServiceProtocol": "profiling",
+    "ProjectServiceProtocol": "project",
+    "QuerySessionServiceProtocol": "query",
     # capability/provider surfaces
     "AgentRuntimeProviderProtocol": "providers",
     "AgentRuntimeStorageProviderProtocol": "providers",
     "AIToolkitServiceProviderProtocol": "providers",
     "CatalogManagementServiceProviderProtocol": "providers",
+    "DataProfilingCapableProviderProtocol": "providers",
     "JobRuntimeProviderProtocol": "providers",
     "LanguageModelServiceProviderProtocol": "providers",
     "QueryEngineResolverProtocol": "providers",
@@ -50,30 +50,24 @@ _EXPORTS: dict[str, str] = {
 }
 
 if TYPE_CHECKING:
-    from .agent import (
-        AgentRuntimeStorageConfig,
-        AgentRuntimeStorageProtocol,
-        ILanguageModelProtocol,
-    )
-    from .catalog import ICatalogIndexServiceProtocol, ICatalogManagementServiceProtocol
-    from .chat import IChatSessionProtocol
-    from .execution import ExecutionRunProvenance, IExecutionRunContextServiceProtocol
-    from .files import IFileServiceProtocol
-    from .jobs import IJobRunServiceProtocol, JobRunLogEntry
-    from .knowledge import IKnowledgeServiceProtocol, KnowledgeSearchReport
-    from .model_client import ModelClient
-    from .persistence import (
-        InMemorySessionPersistence,
-        MessageRecord,
-        SessionPersistence,
-    )
-    from .profiling import DataProfilingResult, IDataProfilingProtocol
-    from .project import IProjectServiceProtocol
+    from .agent import AgentRuntimeStorageConfig, AgentRuntimeStorageProtocol
+    from .catalog import CatalogIndexServiceProtocol, CatalogManagementServiceProtocol
+    from .chat import ChatSessionServiceProtocol
+    from .execution import ExecutionRunContextServiceProtocol, ExecutionRunProvenance
+    from .file import FileServiceProtocol
+    from .jobs import JobRunLogEntry, JobRunServiceProtocol
+    from .knowledge import KnowledgeSearchReport, KnowledgeServiceProtocol
+    from .language_model import LanguageModelServiceProtocol
+    from .model_client import ModelClientProtocol
+    from .persistence import MessageRecord, SessionPersistenceProtocol
+    from .profiling import DataProfilingResult, DataProfilingServiceProtocol
+    from .project import ProjectServiceProtocol
     from .providers import (
         AgentRuntimeProviderProtocol,
         AgentRuntimeStorageProviderProtocol,
         AIToolkitServiceProviderProtocol,
         CatalogManagementServiceProviderProtocol,
+        DataProfilingCapableProviderProtocol,
         JobRuntimeProviderProtocol,
         LanguageModelServiceProviderProtocol,
         QueryEngineResolverProtocol,
@@ -81,7 +75,7 @@ if TYPE_CHECKING:
         RuntimeProviderProtocol,
         resolve_agent_runtime_storage_provider,
     )
-    from .query import IQuerySessionServiceProtocol
+    from .query import QuerySessionServiceProtocol
 
 
 def __getattr__(name: str):

@@ -14,10 +14,10 @@ from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec
 from kontext.common.constants import AgentTaskProfile
 from kontext.common.python_execution.policy import whitelisted_modules
 
-from ..tools.catalog_tool import CatalogTools
+from ..tools.catalog_tools import CatalogTools
 from ..tools.kontext_toolkit import ToolkitScope
-from ..tools.python_tool import PythonTools
-from ..tools.sql_tool import SqlTools
+from ..tools.python_tools import PythonTools
+from ..tools.sql_tools import SqlTools
 from ..utils import AgentConfigBuilder
 from ..utils.project_helpers import generate_data_sources_summary
 from .instructions import (
@@ -61,9 +61,9 @@ async def build_python_spec(
     )
 
     scope = ToolkitScope.from_context(context)
-    catalog_tool = CatalogTools(scope=scope)
-    sql_tool = SqlTools(scope=scope) if include_sql_tools else None
-    python_tool = PythonTools(scope=scope)
+    catalog_tools = CatalogTools(scope=scope)
+    sql_tools = SqlTools(scope=scope) if include_sql_tools else None
+    python_tools = PythonTools(scope=scope)
 
     can_search_catalog = runtime_provider.get_catalog_index_service() is not None
     discovery_line = catalog_discovery_line(has_catalog_search=can_search_catalog)
@@ -133,9 +133,9 @@ async def build_python_spec(
         ],
     )
 
-    tool_list = [catalog_tool, python_tool]
-    if sql_tool is not None:
-        tool_list.insert(1, sql_tool)
+    tool_list = [catalog_tools, python_tools]
+    if sql_tools is not None:
+        tool_list.insert(1, sql_tools)
 
     logger.info(f"Python agent spec built successfully for project {project_id}")
     return AgentSpec(

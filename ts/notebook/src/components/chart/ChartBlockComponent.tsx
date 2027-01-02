@@ -28,7 +28,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
    useNotebookDataReference,
    useNotebookInlineData
-} from "../../hooks/useInlineData";
+} from "../../hooks/useNotebookData";
 import { InlineDataSelector } from "./InlineDataSelector";
 
 const { useToken } = theme;

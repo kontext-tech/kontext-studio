@@ -11,10 +11,10 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
-from kontext.common.jobs.transport import IJobRunClaimTransport, JobRunClaim
+from kontext.common.jobs.transport import JobRunClaim, JobRunClaimTransportProtocol
 
 
-class LocalDbJobRunClaimTransport(IJobRunClaimTransport):
+class LocalDbJobRunClaimTransport(JobRunClaimTransportProtocol):
     """Claim queued runs by polling the local database.
 
     The set of projects to scan is provided by a callable so this stays

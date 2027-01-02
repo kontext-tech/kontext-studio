@@ -1,4 +1,4 @@
-import type { ProjectRole } from "./constants/ProjectRole";
+import type { ProjectRole } from "./constants/projectRole";
 import type { PermissionClaim } from "./constants/permissionClaims";
 import type { SystemRole } from "./constants/systemRoles";
 

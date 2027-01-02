@@ -1,8 +1,8 @@
 import type { BlockAPI, BlockTool } from "@editorjs/editorjs";
 import type { ApiErrorResult } from "@kontext-tech/common";
-import type { BlockPreviewProps } from "@notebook/types/notebook";
-import { createBlockId } from "@notebook/utils/coreUtils";
-import { sharedReactRoot } from "@notebook/utils/sharedReactRoot";
+import type { BlockPreviewProps } from "../types/notebook";
+import { createBlockId } from "../utils/blockId";
+import { sharedReactRoot } from "../utils/sharedReactRoot";
 import type { MessageInstance } from "antd/es/message/interface";
 import type { HookAPI } from "antd/es/modal/useModal";
 import React from "react";

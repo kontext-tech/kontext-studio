@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from kontext.api.helpers import register_exception_handlers
+from kontext.api.exception_handlers import register_exception_handlers
 from kontext.common.exceptions import NotFoundError
 from kontext.common.utils.path_policy import PathAccessDeniedError
 

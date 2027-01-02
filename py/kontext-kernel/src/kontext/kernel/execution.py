@@ -2,7 +2,7 @@
 
 Both the one-shot runner (:mod:`runner`) and the session runner
 (:mod:`session_runner`) drive a kernel and turn its message stream into a
-:class:`~kontext.kernel.contracts.PythonRunnerResult`. The kernel-facing
+:class:`~kontext.common.python_execution.runner.PythonRunnerResult`. The kernel-facing
 work is identical, so it lives here once:
 
 * :class:`ExecutionCollector` accumulates IOPub/reply messages.
@@ -20,9 +20,12 @@ from typing import Any
 
 from kontext.common.python_execution.helpers import classify_data_source_names
 from kontext.common.python_execution.policy import validate_python_code
-from kontext.kernel.contracts import PythonRunnerHostBridge, PythonRunnerResult
+from kontext.common.python_execution.runner import (
+    PythonRunnerHostBridgeProtocol,
+    PythonRunnerResult,
+)
 
-from .protocol import ERROR, EXECUTE_REPLY, EXECUTE_RESULT, STREAM
+from .wire_protocol import ERROR, EXECUTE_REPLY, EXECUTE_RESULT, STREAM
 
 
 def _truncate(text: str, limit_bytes: int | None) -> str:
@@ -159,7 +162,7 @@ def timeout_result(timeout_seconds: int) -> PythonRunnerResult:
 
 
 def make_host_call_handler(
-    bridge: PythonRunnerHostBridge | None,
+    bridge: PythonRunnerHostBridgeProtocol | None,
     data_payloads: dict[str, str] | None = None,
 ) -> Any:
     """Build the async host-call handler the kernel calls for platform ops.

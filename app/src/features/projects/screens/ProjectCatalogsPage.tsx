@@ -1,16 +1,16 @@
 import PageContainer from "@/components/layout/PageContainer";
-import { CatalogConnectionModal } from "@/features/projects/components/data-sources/CatalogConnectionModal";
+import { CatalogConnectionModal } from "@/features/projects/components/catalogs/CatalogConnectionModal";
 import {
    buildConnectionRequest,
    getFormValues,
    getProviderFields,
    type CatalogFormValues
-} from "@/features/projects/components/data-sources/formConfig";
+} from "@/features/projects/components/catalogs/catalogConnectionForm";
 import {
    getConnectionDetailsLine,
    getLatestWarning,
    getReadinessStatus
-} from "@/features/projects/components/data-sources/presentation";
+} from "@/features/projects/components/catalogs/catalogConnectionPresentation";
 import { useCatalogProviders } from "@/features/projects/hooks/useCatalogProviders";
 import { useCatalogSyncPolling } from "@/features/projects/hooks/useCatalogSyncPolling";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";

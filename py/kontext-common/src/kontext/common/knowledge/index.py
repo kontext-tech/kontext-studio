@@ -59,7 +59,7 @@ class KnowledgeSearchHit:
 
 
 @runtime_checkable
-class KnowledgeIndex(Protocol):
+class KnowledgeIndexProtocol(Protocol):
     """Provider-neutral abstraction for hybrid retrieval backends."""
 
     def upsert(self, documents: Sequence[KnowledgeDocument]) -> int:

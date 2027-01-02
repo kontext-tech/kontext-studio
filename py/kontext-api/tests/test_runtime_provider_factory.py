@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from kontext.api.services.runtime import (
+from kontext.api.services.runtime_factory import (
     LOCAL_HEADERS_RUNTIME_FACTORY,
     LocalHeadersRuntimeFactory,
 )

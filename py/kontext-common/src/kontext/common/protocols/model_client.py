@@ -6,10 +6,10 @@ from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from ..contracts.model_client import ModelRequest, ModelStreamEvent
+    from ..contracts.model_messages import ModelRequest, ModelStreamEvent
 
 
-class ModelClient(Protocol):
+class ModelClientProtocol(Protocol):
     """Streams one model response for a neutral request.
 
     Implementations translate the neutral request into their provider wire

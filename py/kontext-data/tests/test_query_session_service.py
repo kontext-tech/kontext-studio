@@ -7,7 +7,7 @@ from kontext.data.query_session_service import QuerySessionDataService
 from kontext.schema import CreateQuerySessionRequest, QuerySessionStatus
 
 
-def test_create_session_starts_initializing_without_query_scope() -> None:
+def test_create_session_starts_initializing_without_query_scope_fields() -> None:
     project_id = "c1658a20-3558-4f89-b719-9573ef5e271b"
     service = QuerySessionDataService(project_id)
 

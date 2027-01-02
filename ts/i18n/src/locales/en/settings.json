@@ -2,7 +2,6 @@
    "title": "Settings",
    "description": "Configure appearance, AI models, Python, file access, and sample data.",
    "scopeNote": "Appearance preferences apply to this browser. Other settings apply to this Kontext installation.",
-   "empty": "No settings are available here.",
    "tabs": {
       "aiModels": "AI Models",
       "pythonEnvironment": "Python Environment",

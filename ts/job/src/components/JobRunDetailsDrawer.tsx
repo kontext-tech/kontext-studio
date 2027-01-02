@@ -38,13 +38,13 @@ import React, {
    useState,
    type ReactNode
 } from "react";
-import type { FetchJobParametersByTypeFn } from "../jobTypes";
+import type { FetchJobParametersByTypeFn } from "../jobParameterTypes";
 import {
    getJobRunDuration,
    getJobRunStatusInfo,
    getJobTriggerTypeName,
    getTriggerActorLabel
-} from "../utils";
+} from "../jobPresentation";
 import JobParameterDisplay from "./JobParameterDisplay";
 import JobRunLogsList from "./JobRunLogsList";
 import JobRunProgress from "./JobRunProgress";

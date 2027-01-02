@@ -5,7 +5,7 @@ jest.mock("../../ChatService", () => ({
 }));
 
 import type { ChatSessionUsage } from "@kontext-tech/schema";
-import type { ChatSessionService } from "../../types/chatSessionService";
+import type { ChatSessionServiceContract } from "../../types/chatSessionService";
 import { createChatSessionStore } from "../chatSessionStore";
 
 const chatSessionStore = createChatSessionStore();
@@ -41,7 +41,7 @@ describe("chatSessionStore run event flow", () => {
    });
 
    it("does not infer artifacts from tool_call_completed results", async () => {
-      const chatService: Partial<ChatSessionService> = {
+      const chatService: Partial<ChatSessionServiceContract> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
                eventType: "tool_call_completed",
@@ -81,7 +81,7 @@ describe("chatSessionStore run event flow", () => {
 
       chatSessionStore
          .getState()
-         .setChatService(chatService as ChatSessionService);
+         .setChatService(chatService as ChatSessionServiceContract);
 
       await chatSessionStore.getState().sendMessage("hello");
 
@@ -91,7 +91,7 @@ describe("chatSessionStore run event flow", () => {
    });
 
    it("applies artifact updates only from artifact_changed", async () => {
-      const chatService: Partial<ChatSessionService> = {
+      const chatService: Partial<ChatSessionServiceContract> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
                eventType: "tool_call_completed",
@@ -158,7 +158,7 @@ describe("chatSessionStore run event flow", () => {
 
       chatSessionStore
          .getState()
-         .setChatService(chatService as ChatSessionService);
+         .setChatService(chatService as ChatSessionServiceContract);
 
       await chatSessionStore.getState().sendMessage("hello");
 
@@ -182,7 +182,7 @@ describe("chatSessionStore run event flow", () => {
          tokensOutbound: 40
       });
 
-      const chatService: Partial<ChatSessionService> = {
+      const chatService: Partial<ChatSessionServiceContract> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
                eventType: "run_usage",
@@ -229,7 +229,7 @@ describe("chatSessionStore run event flow", () => {
 
       chatSessionStore
          .getState()
-         .setChatService(chatService as ChatSessionService);
+         .setChatService(chatService as ChatSessionServiceContract);
 
       await chatSessionStore.getState().sendMessage("hello");
 
@@ -242,7 +242,7 @@ describe("chatSessionStore run event flow", () => {
    });
 
    it("leaves session totals untouched when run_completed has no usage", async () => {
-      const chatService: Partial<ChatSessionService> = {
+      const chatService: Partial<ChatSessionServiceContract> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
                eventType: "run_completed"
@@ -257,7 +257,7 @@ describe("chatSessionStore run event flow", () => {
 
       chatSessionStore
          .getState()
-         .setChatService(chatService as ChatSessionService);
+         .setChatService(chatService as ChatSessionServiceContract);
 
       await chatSessionStore.getState().sendMessage("hello");
 
@@ -279,7 +279,7 @@ describe("chatSessionStore run event flow", () => {
          tokensOutbound: 40
       });
 
-      const chatService: Partial<ChatSessionService> = {
+      const chatService: Partial<ChatSessionServiceContract> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
                eventType: "tool_call_started",
@@ -391,7 +391,7 @@ describe("chatSessionStore run event flow", () => {
 
       chatSessionStore
          .getState()
-         .setChatService(chatService as ChatSessionService);
+         .setChatService(chatService as ChatSessionServiceContract);
 
       await chatSessionStore.getState().sendMessage("hello");
 
@@ -444,7 +444,7 @@ describe("chatSessionStore run event flow", () => {
          lastTurnCacheReadTokens: 10
       });
 
-      const chatService: Partial<ChatSessionService> = {
+      const chatService: Partial<ChatSessionServiceContract> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
                eventType: "tool_call_started",
@@ -597,7 +597,7 @@ describe("chatSessionStore run event flow", () => {
 
       chatSessionStore
          .getState()
-         .setChatService(chatService as ChatSessionService);
+         .setChatService(chatService as ChatSessionServiceContract);
 
       await chatSessionStore.getState().sendMessage("hello");
 
@@ -647,7 +647,7 @@ describe("chatSessionStore run event flow", () => {
       chatSessionStore.getState().setChatSession(seededSession);
       chatSessionStore.setState({ recentSessions: [seededSession] });
 
-      const chatService: Partial<ChatSessionService> = {
+      const chatService: Partial<ChatSessionServiceContract> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({ eventType: "run_completed" });
             await options.onEvent?.({
@@ -675,7 +675,7 @@ describe("chatSessionStore run event flow", () => {
 
       chatSessionStore
          .getState()
-         .setChatService(chatService as ChatSessionService);
+         .setChatService(chatService as ChatSessionServiceContract);
 
       await chatSessionStore.getState().sendMessage("hello");
 
@@ -708,7 +708,7 @@ describe("chatSessionStore tool call durations", () => {
          }
       });
 
-      const chatService: Partial<ChatSessionService> = {
+      const chatService: Partial<ChatSessionServiceContract> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
                eventType: "tool_call_started",
@@ -740,7 +740,9 @@ describe("chatSessionStore tool call durations", () => {
          }
       };
 
-      store.getState().setChatService(chatService as ChatSessionService);
+      store
+         .getState()
+         .setChatService(chatService as ChatSessionServiceContract);
       await store.getState().sendMessage("hello");
 
       const duration = store.getState().toolCallDurations["tool-1"];
@@ -863,7 +865,7 @@ describe("chatSessionStore error cleanup", () => {
 
    it("closes started tool calls and clears loading on run_error", async () => {
       const store = makeStore();
-      const chatService: Partial<ChatSessionService> = {
+      const chatService: Partial<ChatSessionServiceContract> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
                eventType: "tool_call_started",
@@ -893,7 +895,9 @@ describe("chatSessionStore error cleanup", () => {
             return { succeed: true, data: undefined };
          }
       };
-      store.getState().setChatService(chatService as ChatSessionService);
+      store
+         .getState()
+         .setChatService(chatService as ChatSessionServiceContract);
 
       await store.getState().sendMessage("hello");
 
@@ -923,7 +927,7 @@ describe("chatSessionStore error cleanup", () => {
 
    it("closes started tool calls when the stream fails", async () => {
       const store = makeStore();
-      const chatService: Partial<ChatSessionService> = {
+      const chatService: Partial<ChatSessionServiceContract> = {
          chatStream: async (_projectId, _sessionId, _message, options) => {
             await options.onEvent?.({
                eventType: "tool_call_started",
@@ -939,7 +943,9 @@ describe("chatSessionStore error cleanup", () => {
             return { succeed: true, data: undefined };
          }
       };
-      store.getState().setChatService(chatService as ChatSessionService);
+      store
+         .getState()
+         .setChatService(chatService as ChatSessionServiceContract);
 
       await store.getState().sendMessage("hello");
 

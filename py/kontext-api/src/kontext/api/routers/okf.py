@@ -24,7 +24,7 @@ from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
 from kontext.auth import ProjectPermissions
-from kontext.common.protocols import IKnowledgeServiceProtocol
+from kontext.common.protocols import KnowledgeServiceProtocol
 from kontext.okf import (
     OkfBundle,
     OkfConceptStore,
@@ -40,7 +40,7 @@ from ..dependencies import (
     AuthContext,
     create_auth_dependency,
 )
-from ..services.runtime import build_authorized_runtime_provider
+from ..services.runtime_factory import build_authorized_runtime_provider
 from ..transport_adapters import build_query_access_context
 
 logger = logging.getLogger(__name__)
@@ -54,7 +54,7 @@ CATALOG_READ_AUTH = create_auth_dependency(required_permissions=[ProjectPermissi
 CATALOG_WRITE_AUTH = create_auth_dependency(required_permissions=[ProjectPermissions.UPDATE])
 
 
-async def _service(auth_context: AuthContext[Any]) -> IKnowledgeServiceProtocol:
+async def _service(auth_context: AuthContext[Any]) -> KnowledgeServiceProtocol:
     """Resolve the project's knowledge service through the canonical composition.
 
     OKF curation never dispatches background runs. Storage paths and the

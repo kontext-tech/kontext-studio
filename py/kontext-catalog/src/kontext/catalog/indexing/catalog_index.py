@@ -13,7 +13,7 @@ from uuid import UUID
 
 from kontext.common.knowledge.index import (
     KnowledgeDocument,
-    KnowledgeIndex,
+    KnowledgeIndexProtocol,
     KnowledgeSearchHit,
 )
 from kontext.common.protocols import (
@@ -30,7 +30,7 @@ from kontext.schema import (
     QueryEngineType,
 )
 
-from .embedding import EmbeddingProvider
+from .embedding import EmbeddingProviderProtocol
 from .lancedb_index import LanceDBKnowledgeIndex
 from .storage_paths import resolve_project_knowledge_storage_paths
 
@@ -78,7 +78,7 @@ class CatalogIndexService:
         runtime_provider: (
             AgentRuntimeStorageProviderProtocol | JobRuntimeProviderProtocol | None
         ) = None,
-        embedding_provider: EmbeddingProvider | None = None,
+        embedding_provider: EmbeddingProviderProtocol | None = None,
     ):
         self.project_id = str(project_id)
         self.catalog_connection_id = catalog_connection_id
@@ -89,7 +89,7 @@ class CatalogIndexService:
         )
         self.vector_db_path = storage_paths.semantic_index_dir
 
-        self._knowledge_index: KnowledgeIndex = LanceDBKnowledgeIndex(
+        self._knowledge_index: KnowledgeIndexProtocol = LanceDBKnowledgeIndex(
             self.vector_db_path,
             embedding_provider=embedding_provider,
         )
@@ -248,7 +248,7 @@ class CatalogIndexService:
         When ``concepts`` is ``None`` (the common case), concepts are read from
         the project's :class:`OkfConceptStore` (the ``.okf`` bundle). Pass an
         explicit list to project a freshly-drafted set without persisting first
-        (used by the enrichment job, which persists then indexes).
+        (used by the knowledge workflow, which persists then indexes).
 
         A concept whose ``resource`` is a catalog reference
         (``kontext://catalog/<connection>/<namespace>/<entity>``) is hydrated

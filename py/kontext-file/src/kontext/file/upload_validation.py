@@ -22,15 +22,11 @@ from kontext.schema import (
     TriggerActorModel,
 )
 
-from .helpers import (
-    FileData,
-    StorageUploadResult,
-    UploadFileProtocol,
-    file_to_simple_data,
-    infer_file_type,
-)
+from .file_types import infer_file_type
+from .mapping import file_to_simple_data
 from .processing import FileProcessingPlan
 from .service_base import FileServiceCore
+from .upload import FileData, StorageUploadResult, UploadFileProtocol
 
 logger = logging.getLogger(__name__)
 

@@ -90,7 +90,7 @@ class FileSchemaProfilingJob(BasePythonJob[FileSchemaProfilingParams]):
     async def _execute_via_service(
         self, context: JobContext, file_ids: list[str], profiling_service
     ) -> JobResult:
-        """Profile files via IDataProfilingProtocol and persist results."""
+        """Profile files via DataProfilingServiceProtocol and persist results."""
         file_service = context.get_file_service()
         project_id = context.project_id
         if not project_id:

@@ -1,4 +1,4 @@
-// Export chart types (excluding ChartConfig to avoid conflict)
+// Export chart types
 export type {
    AreaChartConfig,
    BarChartConfig,

@@ -11,7 +11,8 @@ from kontext.agentic import composition
 from kontext.agentic.core import AgentDescriptor, AgentKind, AgentSpec
 from kontext.agentic.core.runtime import AgentCreationContext, AgentRuntime
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
-from kontext.common.protocols import AgentRuntimeProviderProtocol, InMemorySessionPersistence
+from kontext.common.protocols import AgentRuntimeProviderProtocol
+from kontext.common.testing import InMemorySessionPersistence
 from kontext.schema import ModelReasoningEffort
 
 if TYPE_CHECKING:

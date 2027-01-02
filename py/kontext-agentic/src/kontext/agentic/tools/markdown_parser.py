@@ -1,7 +1,7 @@
 """Markdown parsing for notebook blocks.
 
 This module converts markdown text into Kontext notebook blocks. It is kept
-separate from :mod:`kontext.agentic.tools.notebook_tool` so that the block-building
+separate from :mod:`kontext.agentic.tools.notebook_tools` so that the block-building
 logic (which is pure and testable in isolation) does not drag the toolkit's
 service/editor wiring along with it.
 

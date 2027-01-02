@@ -11,13 +11,13 @@ kwargs cross the port.
 from __future__ import annotations
 
 from kontext.common.protocols import (
-    IQuerySessionServiceProtocol,
     QueryRuntimeProviderProtocol,
+    QuerySessionServiceProtocol,
 )
 from kontext.common.query.engine import (
     QueryEngineRequest,
     QueryEngineType,
-    QueryExecutionEngine,
+    QueryExecutionEngineProtocol,
 )
 
 
@@ -26,15 +26,15 @@ async def resolve_engine_for_session(
     engine_type: QueryEngineType = QueryEngineType("DuckDB"),
     runtime_provider: QueryRuntimeProviderProtocol | None = None,
     request: QueryEngineRequest,
-    query_session_service: IQuerySessionServiceProtocol | None = None,
-) -> QueryExecutionEngine:
+    query_session_service: QuerySessionServiceProtocol | None = None,
+) -> QueryExecutionEngineProtocol:
     """Resolve an execution engine for *engine_type*, defaulting to DuckDB.
 
     Args:
         engine_type: Engine to resolve.
         runtime_provider: Composition root owning engine creation.
-        request: Typed session request (project, session id, catalog
-            connection, namespace/entity defaults, owner, shadow mode).
+        request: Typed session request (project, session id, target
+            connection, user, session name, shadow mode, working tables).
         query_session_service: Optional session service handed to the engine.
 
     Raises:

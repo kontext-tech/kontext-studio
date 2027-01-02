@@ -32,7 +32,7 @@ from kontext.schema import (
 from ..core.runtime.usage import call_token_usage
 
 if TYPE_CHECKING:
-    from kontext.common.protocols import IChatSessionProtocol, ModelClient
+    from kontext.common.protocols import ChatSessionServiceProtocol, ModelClientProtocol
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +110,7 @@ def sanitize_title(raw: str) -> str | None:
 
 async def generate_session_title(
     *,
-    model_client: ModelClient,
+    model_client: ModelClientProtocol,
     user_message: str,
     assistant_message: str,
 ) -> TitleGenerationResult:
@@ -135,8 +135,8 @@ async def generate_session_title(
 
 async def apply_generated_session_title(
     *,
-    model_client: ModelClient,
-    chat_session_service: IChatSessionProtocol,
+    model_client: ModelClientProtocol,
+    chat_session_service: ChatSessionServiceProtocol,
     session_id: str,
     user_id: str | None,
     user_message: str,

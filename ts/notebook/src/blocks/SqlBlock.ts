@@ -6,8 +6,8 @@ import {
    SqlBlockComponent,
    SqlBlockPreview,
    type SqlBlockComponentRef
-} from "@notebook/components/sql";
-import type { BlockPreviewProps } from "@notebook/types/notebook";
+} from "../components/sql";
+import type { BlockPreviewProps } from "../types/notebook";
 import React from "react";
 import { type BaseBlockConfig, BaseReactBlock } from "./BaseReactBlock";
 

@@ -25,7 +25,7 @@ class KnowledgeSearchReport:
     replaced_concept_ids: list[str] = field(default_factory=list)
 
 
-class IKnowledgeServiceProtocol(Protocol):
+class KnowledgeServiceProtocol(Protocol):
     """Protocol for durable OKF knowledge curation and retrieval."""
 
     async def list_concepts(self) -> list[OkfConceptView]: ...

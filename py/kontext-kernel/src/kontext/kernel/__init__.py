@@ -3,10 +3,10 @@
 This package owns *execution topology* — how Python code runs in an isolated
 child process — separately from deployment composition (``kontext-runtime``):
 
-* :mod:`kontext.kernel.contracts` — dependency-free execution contracts
+* :mod:`kontext.common.python_execution.runner` — shared execution contracts
   (``PythonRunnerRequest`` / ``PythonRunnerResult`` and the backend/bridge
   protocols).
-* :mod:`kontext.kernel.protocol` — wire contract (channels, message types,
+* :mod:`kontext.kernel.wire_protocol` — wire contract (channels, message types,
   connection file).
 * :mod:`kontext.kernel.harness` — the stdlib-only child process.
 * :mod:`kontext.kernel.manager` — parent-side client and lifecycle.

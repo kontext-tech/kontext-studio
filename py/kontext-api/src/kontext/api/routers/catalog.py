@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from kontext.auth import ProjectPermissions
 from kontext.catalog import CatalogSyncDispatchService
-from kontext.common.protocols import ICatalogManagementServiceProtocol
+from kontext.common.protocols import CatalogManagementServiceProtocol
 from kontext.schema import (
     CatalogConnection,
     CatalogConnectionKind,
@@ -29,7 +29,7 @@ from ..dependencies import (
     AuthContext,
     create_auth_dependency,
 )
-from ..services.runtime import LOCAL_HEADERS_RUNTIME_FACTORY
+from ..services.runtime_factory import LOCAL_HEADERS_RUNTIME_FACTORY
 
 router = APIRouter()
 
@@ -43,7 +43,7 @@ CATALOG_WRITE_AUTH = create_auth_dependency(required_permissions=[ProjectPermiss
 async def _service(
     project_id: UUID,
     request: Request,
-) -> ICatalogManagementServiceProtocol:
+) -> CatalogManagementServiceProtocol:
     runtime_provider = await LOCAL_HEADERS_RUNTIME_FACTORY.create_runtime_provider(
         project_id=str(project_id),
         headers=dict(request.headers),

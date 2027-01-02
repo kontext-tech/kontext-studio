@@ -9,7 +9,7 @@ from uuid import UUID
 from kontext.schema import QueryResponse, QuerySessionModel, QuerySessionStatus, TriggerActorModel
 
 
-class IQuerySessionServiceProtocol(Protocol):
+class QuerySessionServiceProtocol(Protocol):
     """Protocol defining the interface for query session operations."""
 
     async def get_query_session(

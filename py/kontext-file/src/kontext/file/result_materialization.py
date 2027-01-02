@@ -29,10 +29,8 @@ from kontext.schema import (
 
 from .data_plane import DataTablePayload, parquet_fingerprint
 from .data_plane.preview import build_preview, preview_row_budget
-from .helpers import (
-    InMemoryUploadFile,
-    file_to_model,
-)
+from .mapping import file_to_model
+from .upload import InMemoryUploadFile
 from .upload_validation import FileUploadsMixin
 
 logger = logging.getLogger(__name__)

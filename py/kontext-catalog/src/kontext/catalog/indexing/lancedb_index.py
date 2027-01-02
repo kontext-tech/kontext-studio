@@ -18,11 +18,11 @@ from kontext.common.knowledge.index import (
     FacetFilters,
     FacetValue,
     KnowledgeDocument,
-    KnowledgeIndex,
+    KnowledgeIndexProtocol,
     KnowledgeSearchHit,
 )
 
-from .embedding import EmbeddingProvider, get_default_embedding_provider
+from .embedding import EmbeddingProviderProtocol, get_default_embedding_provider
 
 try:
     import lancedb
@@ -40,14 +40,14 @@ _MIN_VECTOR_INDEX_ROWS = 256
 logger = logging.getLogger(__name__)
 
 
-class LanceDBKnowledgeIndex(KnowledgeIndex):
+class LanceDBKnowledgeIndex(KnowledgeIndexProtocol):
     """Hybrid dense + lexical search over a unified project corpus."""
 
     def __init__(
         self,
         storage_dir: str,
         *,
-        embedding_provider: EmbeddingProvider | None = None,
+        embedding_provider: EmbeddingProviderProtocol | None = None,
         table_name: str = _TABLE_NAME,
     ) -> None:
         self.storage_dir = storage_dir

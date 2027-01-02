@@ -6,7 +6,7 @@ import inspect
 from typing import Any
 
 from kontext.agentic.core import (
-    RuntimeToolContext,
+    RuntimeToolContextProtocol,
     SharedArtifactDescriptor,
     SharedSessionStore,
     get_session_state,
@@ -29,7 +29,7 @@ class ArtifactStateMixin(ToolkitBase):
         artifact_type: ArtifactType,
         title: str | None = None,
         meta: dict[str, Any] | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
         register_shared_descriptor: bool = True,
         sql: str | None = None,
         identity_key: str | None = None,
@@ -68,7 +68,7 @@ class ArtifactStateMixin(ToolkitBase):
         )
 
     async def resolve_data_table_id(
-        self, data_table_id: str, run_context: RuntimeToolContext | None = None
+        self, data_table_id: str, run_context: RuntimeToolContextProtocol | None = None
     ) -> str:
         """Return the durable data-table file ID after confirming it exists."""
         descriptor = self.get_artifact_descriptor(data_table_id, run_context=run_context)
@@ -86,7 +86,7 @@ class ArtifactStateMixin(ToolkitBase):
         raise ValueError(f"Data table with ID '{data_table_id}' not found.")
 
     async def promote_data_table_to_project(
-        self, data_table_id: str, run_context: RuntimeToolContext | None = None
+        self, data_table_id: str, run_context: RuntimeToolContextProtocol | None = None
     ) -> str:
         """Move a session-workspace data table into project scope when supported."""
         _ = run_context
@@ -99,7 +99,7 @@ class ArtifactStateMixin(ToolkitBase):
         return await promoter(project_id=self.project_id, file_id=data_table_id)
 
     def get_shared_session_store(
-        self, run_context: RuntimeToolContext | None = None
+        self, run_context: RuntimeToolContextProtocol | None = None
     ) -> SharedSessionStore | None:
         """Return the typed shared session store for the current run context."""
         return SharedSessionStore.from_session_state(get_session_state(run_context))
@@ -128,7 +128,7 @@ class ArtifactStateMixin(ToolkitBase):
         identity_key: str | None = None,
         row_count: int | None = None,
         column_names: list[str] | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> SharedArtifactDescriptor | None:
         """Upsert a durable artifact descriptor into shared session state."""
         store = self.get_shared_session_store(run_context)
@@ -149,7 +149,7 @@ class ArtifactStateMixin(ToolkitBase):
     def get_artifact_descriptor(
         self,
         artifact_id: str,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> SharedArtifactDescriptor | None:
         """Return a shared artifact descriptor when this run has session state."""
         store = self.get_shared_session_store(run_context)
@@ -160,7 +160,7 @@ class ArtifactStateMixin(ToolkitBase):
     def resolve_shared_artifact_id(
         self,
         artifact_id: str,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str | None:
         """Resolve a durable artifact ID from the shared session registry."""
         store = self.get_shared_session_store(run_context)
@@ -170,7 +170,7 @@ class ArtifactStateMixin(ToolkitBase):
 
     def list_artifact_descriptors(
         self,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
         artifact_type: ArtifactType | None = None,
     ) -> list[SharedArtifactDescriptor]:
         """List shared artifact descriptors for the current session."""
@@ -180,7 +180,7 @@ class ArtifactStateMixin(ToolkitBase):
         return store.list_artifact_descriptors(artifact_type=artifact_type)
 
     def find_data_artifact_by_identity(
-        self, identity_key: str, run_context: RuntimeToolContext | None = None
+        self, identity_key: str, run_context: RuntimeToolContextProtocol | None = None
     ) -> SharedArtifactDescriptor | None:
         """Resolve a shared data-table artifact from the identity index."""
         store = self.get_shared_session_store(run_context)

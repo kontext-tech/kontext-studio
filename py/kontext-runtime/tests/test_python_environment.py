@@ -25,7 +25,7 @@ from kontext.common.python_execution.policy import (
     MANAGED_VENV_PACKAGES,
     OPTIONAL_VENV_MODULES,
 )
-from kontext.kernel.contracts import DEFAULT_RUNTIME_PROFILE
+from kontext.common.python_execution.runner import DEFAULT_RUNTIME_PROFILE
 from kontext.runtime.python_environment import (
     UserPackageInstallError,
     _create_managed_venv,

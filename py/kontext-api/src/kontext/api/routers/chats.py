@@ -1,9 +1,4 @@
-"""
-Combined AI chat and chat session routers.
-
-This module merges `ai.py` and `chat_sessions.py` into a single `chats` router
-mounted under `/ai` to simplify routing and client generation.
-"""
+"""Chat streaming and chat-session routers, mounted under ``/ai``."""
 
 import logging
 from typing import Annotated
@@ -70,7 +65,7 @@ from ..services.chats import (
     stream_chat_session_service,
     update_chat_session_service,
 )
-from ..services.runtime import build_project_runtime_provider
+from ..services.runtime_factory import build_project_runtime_provider
 
 logger = logging.getLogger(__name__)
 

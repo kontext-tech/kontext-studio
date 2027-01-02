@@ -12,7 +12,8 @@ from kontext.agentic.core import (
     SharedSessionStore,
     create_kontext_session_state,
 )
-from kontext.common.protocols import InMemorySessionPersistence, MessageRecord
+from kontext.common.protocols import MessageRecord
+from kontext.common.testing import InMemorySessionPersistence
 from kontext.schema import (
     ChatMessage,
     ChatMessageSegment,

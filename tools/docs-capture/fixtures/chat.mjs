@@ -45,7 +45,7 @@ export const CHAT_ARTIFACTS = [
 export const MAP_CHAT_SESSION_ID = "5b7a4c21-9e3d-5f08-b6a2-7c1d9e0f2a34";
 export const MAP_CHAT_SESSION_NAME = "Population by state and territory";
 export const MAP_CHAT_QUESTION = [
-   "Use the au_sa3_population table (ABS estimated resident population by SA3 at 30 June 2025) to show where Australians live.",
+   "Use the chinook.main.au_sa3_population table (ABS estimated resident population by SA3 at 30 June 2025) to show where Australians live.",
    "",
    // The notebook title names the level the hero charts, not the source grain:
    // the tab and header carry it through the whole clip.

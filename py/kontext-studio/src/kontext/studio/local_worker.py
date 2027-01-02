@@ -3,7 +3,7 @@ Local job worker (supervisor) for Kontext.
 
 Runs as its own process (``kontext worker``), separate from the API
 server. The worker is a *supervisor*: it discovers queued work through an
-:class:`~kontext.common.jobs.transport.IJobRunClaimTransport` (the local DB
+:class:`~kontext.common.jobs.transport.JobRunClaimTransportProtocol` (the local DB
 poll), then delegates execution. It never executes job code itself.
 
 This mirrors how Celery/RQ (worker) and uvicorn ``--workers`` separate job
@@ -23,7 +23,7 @@ import signal
 from datetime import UTC, timedelta
 from pathlib import Path
 
-from kontext.common.jobs.transport import IJobRunClaimTransport
+from kontext.common.jobs.transport import JobRunClaimTransportProtocol
 from kontext.jobs.job_execution_service import JobExecutionService
 from kontext.jobs.job_run_dispatch import handle_run_status_change_hook
 from kontext.jobs.local_adapters import LocalJobRunService
@@ -282,7 +282,7 @@ async def _list_project_ids() -> list[str]:
         return []
 
 
-def _build_claim_transport() -> IJobRunClaimTransport:
+def _build_claim_transport() -> JobRunClaimTransportProtocol:
     """Build the local claim transport (DB-poll) for this worker process."""
     return LocalDbJobRunClaimTransport(_list_project_ids)
 
@@ -304,7 +304,7 @@ async def _execute_run(project_id: str, run_id: str) -> None:
         logger.exception("Job run %s failed", run_id)
 
 
-async def _run_one(*, worker: str, transport: IJobRunClaimTransport) -> bool:
+async def _run_one(*, worker: str, transport: JobRunClaimTransportProtocol) -> bool:
     """Claim one run and execute it, isolating errors. Returns True if claimed."""
     try:
         claimed = await transport.claim_next(worker_identifier=worker)
@@ -321,7 +321,7 @@ async def _run_one(*, worker: str, transport: IJobRunClaimTransport) -> bool:
 async def _worker_loop(
     *,
     worker: str,
-    transport: IJobRunClaimTransport,
+    transport: JobRunClaimTransportProtocol,
     shutdown: asyncio.Event,
 ) -> None:
     """One execution slot: repeatedly claim and run, idling when the queue is empty.
@@ -340,7 +340,7 @@ async def _worker_loop(
 async def run_local_worker(
     *,
     shutdown: asyncio.Event | None = None,
-    transport: IJobRunClaimTransport | None = None,
+    transport: JobRunClaimTransportProtocol | None = None,
     concurrency: int | None = None,
 ) -> None:
     """Poll, claim, and execute queued runs until *shutdown* is set.

@@ -73,7 +73,7 @@ class Project(Base):
 
 
 # =============================================================================
-# Legacy Models (pre-existing, not refactored to preserve compatibility)
+# Chat, session, and run-state models
 # =============================================================================
 
 
@@ -837,7 +837,7 @@ class JobRunLog(Base):
 
 
 # =============================================================================
-# Runtime run-state models (neutral SessionPersistence storage; see
+# Runtime run-state models (neutral SessionPersistenceProtocol storage; see
 # kontext.common.protocols — the agent runtime stays stateless, these tables are
 # the platform-owned store swapped in place of agent-framework-owned databases)
 # =============================================================================

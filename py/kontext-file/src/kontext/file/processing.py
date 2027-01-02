@@ -28,7 +28,7 @@ from kontext.jobs.workflows import (
 )
 from kontext.schema import FileFormatType, JobTriggerType, TriggerActorModel
 
-from .helpers import should_trigger_profiling_job
+from .file_types import should_trigger_profiling_job
 
 logger = logging.getLogger(__name__)
 

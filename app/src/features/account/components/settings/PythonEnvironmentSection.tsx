@@ -1,5 +1,5 @@
 import { usePythonEnvironment } from "@/hooks/usePythonEnvironment";
-import CodeExecutionSettingsCard from "@/features/account/components/settings/CodeExecutionSettingsCard";
+import CodeExecutionSettingsSection from "@/features/account/components/settings/CodeExecutionSettingsSection";
 import { useTranslation } from "@kontext-tech/i18n";
 import {
    CodeOutlined,
@@ -113,7 +113,7 @@ const PythonEnvironmentSection = () => {
                gap: 16
             }}
          >
-            <CodeExecutionSettingsCard />
+            <CodeExecutionSettingsSection />
             {isLoading ? (
                <Flex justify="center" style={{ padding: "80px 0" }}>
                   <Spin size="large" />

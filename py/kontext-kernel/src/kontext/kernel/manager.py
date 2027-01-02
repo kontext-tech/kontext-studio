@@ -2,7 +2,7 @@
 
 The kernel binds the sockets and publishes a connection file; the parent waits
 for that file and connects as a client. Kernel death is therefore observable as
-a closed connection. See :mod:`kontext.kernel.protocol` for the wire
+a closed connection. See :mod:`kontext.kernel.wire_protocol` for the wire
 contract.
 """
 
@@ -34,7 +34,7 @@ from .limits import (
     child_limit_config,
     popen_limit_kwargs,
 )
-from .protocol import (
+from .wire_protocol import (
     CONTROL,
     EXECUTE_REPLY,
     EXECUTE_REQUEST,

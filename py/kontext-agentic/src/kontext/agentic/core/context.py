@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
     from kontext.common.catalog.catalog_aliases import DataSourceScope
     from kontext.common.contracts import AgentConfig, ModelRuntime
-    from kontext.common.protocols import AgentRuntimeProviderProtocol, SessionPersistence
+    from kontext.common.protocols import AgentRuntimeProviderProtocol, SessionPersistenceProtocol
     from kontext.schema import AttachedDataSource, ProjectModel, ToolCall
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ class AgentCreationContext:
     # Binding plus run-scoped credentials, resolved by composition.
     model: ModelRuntime
     # Platform-owned run-state store receiving snapshots and the state document.
-    session_persistence: SessionPersistence
+    session_persistence: SessionPersistenceProtocol
     session_id: str | None = None
     user_id: str | None = None
     query_session_id: str | None = None
@@ -56,7 +56,7 @@ class StreamOptions:
 
 
 @runtime_checkable
-class RuntimeToolContext(Protocol):
+class RuntimeToolContextProtocol(Protocol):
     """Runtime context passed to tool methods."""
 
     session_state: dict[str, Any] | None
@@ -69,7 +69,7 @@ class RuntimeToolContext(Protocol):
         return core_schema.any_schema()
 
 
-def get_session_state(context: RuntimeToolContext | None) -> dict[str, Any] | None:
+def get_session_state(context: RuntimeToolContextProtocol | None) -> dict[str, Any] | None:
     """Resolve a mutable session-state mapping from a runtime tool context."""
     if context is None:
         return None

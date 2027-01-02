@@ -9,7 +9,7 @@ export type {
 } from "./components/ArtifactsSidebar";
 export { default as ChatHeader } from "./components/ChatHeader";
 export type { ChatHeaderProps } from "./components/ChatHeader";
-export { ChatInputArea, ChatInputAreaView } from "./components/ChatInputArea";
+export { ChatInputAreaView } from "./components/ChatInputArea";
 export type {
    ChatInputAreaChatState,
    ChatInputAreaProps,
@@ -45,6 +45,6 @@ export * from "./types/aiChat";
 export * from "./types/chat";
 export * from "./types/chatHost";
 export * from "./types/chatSessionService";
-export { useChat } from "./useChat";
+export { useChat } from "./hooks/useChat";
 export * from "./utils/toolNameUtils";
 export { buildSeedSessionTitle } from "./utils/sessionTitle";

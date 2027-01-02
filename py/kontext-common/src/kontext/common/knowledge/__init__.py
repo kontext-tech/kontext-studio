@@ -5,7 +5,7 @@ from .index import (
     FacetFilterValue,
     FacetValue,
     KnowledgeDocument,
-    KnowledgeIndex,
+    KnowledgeIndexProtocol,
     KnowledgeSearchHit,
 )
 
@@ -14,6 +14,6 @@ __all__ = [
     "FacetFilters",
     "FacetValue",
     "KnowledgeDocument",
-    "KnowledgeIndex",
+    "KnowledgeIndexProtocol",
     "KnowledgeSearchHit",
 ]

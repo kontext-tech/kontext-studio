@@ -7,16 +7,16 @@ from .helpers import (
 )
 from .runner import (
     DEFAULT_RUNTIME_PROFILE,
-    PythonRunnerBackend,
-    PythonRunnerHostBridge,
+    PythonRunnerBackendProtocol,
+    PythonRunnerHostBridgeProtocol,
     PythonRunnerRequest,
     PythonRunnerResult,
 )
 
 __all__ = [
     "DEFAULT_RUNTIME_PROFILE",
-    "PythonRunnerBackend",
-    "PythonRunnerHostBridge",
+    "PythonRunnerBackendProtocol",
+    "PythonRunnerHostBridgeProtocol",
     "PythonRunnerRequest",
     "PythonRunnerResult",
     "extract_kontext_load_data_ids",

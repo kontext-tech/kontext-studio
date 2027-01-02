@@ -9,7 +9,7 @@ import pytest
 
 
 class TestRuntimeContext:
-    """RuntimeToolContext stub satisfying pydantic's any-schema hook."""
+    """RuntimeToolContextProtocol stub satisfying pydantic's any-schema hook."""
 
     def __init__(self, session_state: dict[str, Any] | None = None):
         self.session_state = session_state

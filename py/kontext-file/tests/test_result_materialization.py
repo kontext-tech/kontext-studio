@@ -19,8 +19,8 @@ from kontext.common.constants import QueryConstants
 from kontext.common.utils.file_storage import GENERATED_IMAGE_PROJECT_FILE_PREFIX
 from kontext.data.database import get_engine, get_session_factory, get_sync_db_session
 from kontext.data.models import Project
-from kontext.file.helpers import InMemoryUploadFile
 from kontext.file.service import FileService
+from kontext.file.upload import InMemoryUploadFile
 from kontext.runtime.local.bootstrap import initialize_local_mode
 from kontext.schema import (
     ArtifactOrigin,

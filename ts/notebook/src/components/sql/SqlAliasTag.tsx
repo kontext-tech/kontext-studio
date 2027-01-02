@@ -1,6 +1,6 @@
 import { CopyOutlined } from "@kontext-tech/icons";
 import { useTranslation } from "@kontext-tech/i18n";
-import { useNotebookStore } from "@notebook/stores/notebookStore";
+import { useNotebookStore } from "../../stores/notebookStore";
 import {
    Button,
    Input,

@@ -34,7 +34,7 @@ class QueueMessage:
     pop_receipt: str | None = None
 
 
-class IQueueClient(Protocol):
+class QueueClientProtocol(Protocol):
     """
     Protocol defining the interface for queue client implementations.
     """

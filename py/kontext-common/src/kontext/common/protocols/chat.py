@@ -16,7 +16,7 @@ from kontext.schema import (
 )
 
 
-class IChatSessionProtocol(Protocol):
+class ChatSessionServiceProtocol(Protocol):
     """Protocol defining the interface for chat session persistence."""
 
     async def create_session(

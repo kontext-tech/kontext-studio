@@ -132,19 +132,19 @@ flowchart TD
     UI["UI: ModelProviderSettingsPanel"]
     API["ModelProviderService<br/>POST/PUT /model-connections"]
     Account["kontext.account<br/>validate and persist<br/>connection + secret refs"]
-    Store["ModelConnectionStore<br/>get_model_connection / get_default_model_connection"]
+    Store["ModelConnectionStoreProtocol<br/>get_model_connection / get_default_model_connection"]
     Selections["ModelSelectionService<br/>GET /model-selections"]
     Resolve["kontext.llm<br/>resolve_model_selection / resolve_default_model_selection"]
     Runtime["composition<br/>ModelRuntime(binding, credentials)"]
     Builder["AgentConfigBuilder<br/>→ AgentConfig"]
     Naming["LanguageModelService<br/>resolve_runtime_model_name"]
-    ModelClient["kontext-llm ModelClient<br/>provider client"]
+    ModelClientProtocol["kontext-llm ModelClientProtocol<br/>provider client"]
 
     UI --> API --> Account --> Store
     Store --> Resolve
     Selections --> Store
-    Resolve --> Runtime --> Builder --> ModelClient
-    Resolve --> Naming --> ModelClient
+    Resolve --> Runtime --> Builder --> ModelClientProtocol
+    Resolve --> Naming --> ModelClientProtocol
 ```
 
 A chat session stores only `model_selection_id`; the binding is resolved live
@@ -185,7 +185,7 @@ Key modules:
 - `py/kontext-llm/src/kontext/llm/model_selection.py` — selection/default ->
   resolved binding (live from the connection or env app-default).
 - `py/kontext-llm/src/kontext/llm/model_connection_store.py` — the
-  `ModelConnectionStore` port and composition registration seam.
+  `ModelConnectionStoreProtocol` port and composition registration seam.
 - `py/kontext-llm/src/kontext/llm/service.py` — curated-model loading,
   normalization, and the single `resolve_runtime_model_name` derivation.
 - `py/kontext-account/src/kontext/account/model_connections.py` — persistence +

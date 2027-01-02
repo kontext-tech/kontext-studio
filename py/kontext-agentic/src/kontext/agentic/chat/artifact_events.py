@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from kontext.schema import (
     ArtifactChangedEventData,
@@ -25,18 +25,9 @@ from kontext.schema import (
 if TYPE_CHECKING:
     from collections.abc import MutableSet
 
+from .protocols import ArtifactSessionServiceProtocol
+
 logger = logging.getLogger(__name__)
-
-
-class ArtifactSessionService(Protocol):
-    """Narrow artifact-read port for this module.
-
-    Deliberately kept minimal (not the full ``IChatSessionProtocol``) so test
-    doubles and alternative chat persistence implementations only need to
-    satisfy the single operation used here.
-    """
-
-    async def list_artifacts(self, session_id: str) -> list[ChatSessionArtifactModel]: ...
 
 
 def _unwrap_tool_result(result: ToolCallResult | None) -> object | None:
@@ -85,7 +76,7 @@ async def build_artifact_stream_events(
     *,
     session_id: str,
     tool_call: ToolCall,
-    chat_session_service: ArtifactSessionService,
+    chat_session_service: ArtifactSessionServiceProtocol,
     known_artifact_ids: MutableSet[str],
 ) -> list[SimpleRunEvent]:
     """Translate a completed tool call into zero or more artifact_changed events."""

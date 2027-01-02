@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from kontext.common.notebook_aliases import (
+from kontext.common.notebook.aliases import (
     next_auto_alias,
     normalize_sql_aliases,
 )

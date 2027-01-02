@@ -1,17 +1,17 @@
-import { type AreaChartConfig } from "./areaChart";
-import { type BarChartConfig } from "./barChart";
-import { type BoxChartConfig, type BoxChartConfigLegend } from "./boxChart";
+import { type AreaChartConfig } from "./area-chart";
+import { type BarChartConfig } from "./bar-chart";
+import { type BoxChartConfig, type BoxChartConfigLegend } from "./box-chart";
 import { MARK_TYPES } from "./base";
-import { type ColumnChartConfig } from "./columnChart";
-import { type DualAxesChartConfig } from "./dualAxesChart";
-import { type FunnelChartConfig } from "./funnelChart";
-import { type HeatMapConfig } from "./heatMap";
-import { type HistogramChartConfig } from "./histogramChart";
-import { type LineChartConfig } from "./lineChart";
-import { type MapChartConfig } from "./mapChart";
-import { type PieChartConfig } from "./pieChart";
-import { type RadarChartConfig } from "./radarChart";
-import { type ScatterChartConfig } from "./scatterChart";
+import { type ColumnChartConfig } from "./column-chart";
+import { type DualAxesChartConfig } from "./dual-axes-chart";
+import { type FunnelChartConfig } from "./funnel-chart";
+import { type HeatMapConfig } from "./heat-map";
+import { type HistogramChartConfig } from "./histogram-chart";
+import { type LineChartConfig } from "./line-chart";
+import { type MapChartConfig } from "./map-chart";
+import { type PieChartConfig } from "./pie-chart";
+import { type RadarChartConfig } from "./radar-chart";
+import { type ScatterChartConfig } from "./scatter-chart";
 
 export type {
    AreaChartConfig,
@@ -60,63 +60,63 @@ export {
 export {
    areaChartSchema as AreaChartConfigSchema,
    areaChartSchema
-} from "./areaChart";
+} from "./area-chart";
 export {
    barChartSchema as BarChartConfigSchema,
    barChartSchema
-} from "./barChart";
+} from "./bar-chart";
 export {
    boxChartSchema as BoxChartConfigSchema,
    BoxChartType,
    boxChartSchema,
    BoxChartConfigLegendSchema,
    BoxChartTypeSchema
-} from "./boxChart";
+} from "./box-chart";
 export {
    columnChartSchema as ColumnChartConfigSchema,
    columnChartSchema
-} from "./columnChart";
+} from "./column-chart";
 export {
    dualAxesChartSchema as DualAxesChartConfigSchema,
    dualAxesChartSchema
-} from "./dualAxesChart";
+} from "./dual-axes-chart";
 export {
    funnelChartSchema as FunnelChartConfigSchema,
    funnelChartSchema
-} from "./funnelChart";
+} from "./funnel-chart";
 export {
    heatMapSchema as HeatmapChartConfigSchema,
    heatMapSchema
-} from "./heatMap";
+} from "./heat-map";
 export {
    histogramChartSchema as HistogramChartConfigSchema,
    histogramChartSchema
-} from "./histogramChart";
+} from "./histogram-chart";
 export {
    lineChartSchema as LineChartConfigSchema,
    lineChartSchema
-} from "./lineChart";
+} from "./line-chart";
 export {
    mapChartSchema as MapChartConfigSchema,
    mapChartSchema,
    MapLevelSchema,
    MapSourceSchema
-} from "./mapChart";
+} from "./map-chart";
 export {
    pieChartSchema as PieChartConfigSchema,
    pieChartSchema
-} from "./pieChart";
+} from "./pie-chart";
 export {
    radarChartSchema as RadarChartConfigSchema,
    RadarCoordinateType,
    radarChartSchema,
    RadarCoordinateTypeSchema
-} from "./radarChart";
+} from "./radar-chart";
 export {
    scatterChartSchema as ScatterChartConfigSchema,
    scatterChartSchema
-} from "./scatterChart";
+} from "./scatter-chart";
 
 export * from "./document";
-export { DualAxesChartType, DualAxesChartTypeSchema } from "./dualAxesChart";
+export { DualAxesChartType, DualAxesChartTypeSchema } from "./dual-axes-chart";
 export * from "./spec";

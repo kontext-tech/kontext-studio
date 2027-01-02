@@ -402,7 +402,7 @@ async def test_notebook_bridge_rejects_execute_sql() -> None:
     )
     # The script bridge does have SQL access; the notebook bridge (built with
     # query_parameters=None) is the one under test here.
-    from kontext.jobs.definitions.python_host_bridge import ManagedPythonBridge
+    from kontext.jobs.python_host_bridge import ManagedPythonBridge
 
     notebook_bridge = ManagedPythonBridge(
         context=_context_with_session_runner(_ValidationFailureRunner()),

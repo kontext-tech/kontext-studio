@@ -24,8 +24,8 @@ from kontext.common.contracts import (
 )
 from kontext.llm.provider_definitions import get_project_id_env_var, get_region_env_var
 
-from .base import ModelClientSettings, as_int, as_sequence, field_of, new_tool_call_id
 from .errors import failed_from_exception
+from .settings import ModelClientSettings, as_int, as_sequence, field_of, new_tool_call_id
 from .stop_reasons import map_stop_reason
 
 if TYPE_CHECKING:
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from google.genai import types as genai_types
 
 
-class _GenaiTypes(Protocol):
+class _GenaiTypesProtocol(Protocol):
     Content: type[genai_types.Content]
     Part: type[genai_types.Part]
     FunctionCall: type[genai_types.FunctionCall]
@@ -65,7 +65,7 @@ _STOP_REASONS: dict[str, ModelStopReason] = {
 }
 
 
-def _require_genai_types() -> _GenaiTypes:
+def _require_genai_types() -> _GenaiTypesProtocol:
     try:
         from google.genai import types
     except ImportError as exc:
@@ -73,7 +73,7 @@ def _require_genai_types() -> _GenaiTypes:
             "Gemini provider requires additional dependencies: install the 'gemini' "
             f"provider extra (e.g. kontext-llm[gemini] or kontext-studio[gemini]). {exc}"
         ) from exc
-    return cast(_GenaiTypes, types)
+    return cast(_GenaiTypesProtocol, types)
 
 
 def build_gemini_contents(request: ModelRequest) -> list[genai_types.Content]:
@@ -93,7 +93,7 @@ def build_gemini_contents(request: ModelRequest) -> list[genai_types.Content]:
 
 
 def _gemini_role_and_parts(
-    message: ModelMessage, types: _GenaiTypes
+    message: ModelMessage, types: _GenaiTypesProtocol
 ) -> tuple[str, list[genai_types.Part]]:
     if message.role == "assistant":
         if message.provider_state is not None:
@@ -329,7 +329,7 @@ async def translate_gemini_stream(
 
 
 class GeminiClient:
-    """``ModelClient`` for Gemini API and Vertex AI."""
+    """``ModelClientProtocol`` for Gemini API and Vertex AI."""
 
     def __init__(self, settings: ModelClientSettings) -> None:
         self.settings = settings

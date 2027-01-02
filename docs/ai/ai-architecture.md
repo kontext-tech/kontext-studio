@@ -3,7 +3,7 @@
 Kontext's AI features run through an in-repo agent stack. Domain code builds an
 `AgentSpec`, the runtime in `kontext-agentic/core` executes it, and every
 capability reaches the model as a typed tool. Provider clients sit behind the
-neutral `ModelClient` port; see [Agent runtime architecture](agent-runtime.md).
+neutral `ModelClientProtocol` port; see [Agent runtime architecture](agent-runtime.md).
 
 ## Layer map
 
@@ -28,13 +28,13 @@ flowchart LR
   domain tools, chat handling (sessions, streaming, Python execution), and
   `create_agentic_system`.
 - `kontext-llm` owns provider metadata, selection resolution, and the provider
-  `ModelClient` implementations (`kontext.llm.model_clients`). The runtime
+  `ModelClientProtocol` implementations (`kontext.llm.model_clients`). The runtime
   receives a `ModelRuntime` binding plus run-scoped credentials; it never reads
   the process-global credential store.
 - `kontext-schema` owns the wire contracts, including run events and
   tool-result schemas shared with the TypeScript client.
-- `kontext-common` owns the cross-package ports and DTOs: `ModelClient`,
-  `SessionPersistence`, and their request/state types.
+- `kontext-common` owns the cross-package ports and DTOs: `ModelClientProtocol`,
+  `SessionPersistenceProtocol`, and their request/state types.
 
 Boundaries are enforced by
 `py/kontext-common/tests/test_architecture_boundaries.py` (provider SDKs only in
@@ -93,11 +93,12 @@ registered result type. See [Tool result schemas](tool-results-schema.md).
 
 ## Request flow
 
-1. The app sends a prompt with project, data-source, and attachment context to
-   `kontext-api`.
+1. The app sends a prompt with project, attachment, and chat context to
+   `kontext-api`; the chat context includes the lakehouse and every enabled data
+   source with its catalog alias.
 2. `kontext-agentic` (chat workflows) creates or continues the session and calls
-   `create_agentic_system`, which resolves blueprint -> `AgentSpec` and builds an
-   `AgentRuntime` with a provider `ModelClient`.
+   `create_agentic_system`, which builds the coordinator `AgentSpec` and an
+   `AgentRuntime` with a provider `ModelClientProtocol`.
 3. The runtime executes the spec with the resolved model runtime, tools, and
    platform-owned run-state store.
 4. The agent calls tools. SQL goes through the `kontext-query` port to the
@@ -108,7 +109,7 @@ registered result type. See [Tool result schemas](tool-results-schema.md).
    `RunTokenUsage` (with sub-agent attribution) that reconciles the final
    totals. A client-side tool pauses the run and resumes it when the result
    returns.
-6. `SessionPersistence` stores the platform-facing `ChatMessage` snapshot and
+6. `SessionPersistenceProtocol` stores the platform-facing `ChatMessage` snapshot and
    the runtime state document (messages, pause state, delegation traces, shared
    session state, usage, compaction). Post-run usage is accumulated from the
    neutral completion events and persisted to the chat session, including

@@ -18,7 +18,7 @@ export {
 } from "./context/NotebookServiceContext";
 
 // Hooks and stores for state management
-export { useNotebookDataReference } from "./hooks/useInlineData";
+export { useNotebookDataReference } from "./hooks/useNotebookData";
 export {
    useNotebookInstance,
    type UseNotebookInstanceOptions

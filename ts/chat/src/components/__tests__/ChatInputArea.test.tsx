@@ -3,10 +3,14 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ModelSelection, ProjectModel } from "@kontext-tech/schema";
-import { useChat } from "../../useChat";
-import ChatInputArea from "../ChatInputArea";
+import { useChat } from "../../hooks/useChat";
+import {
+   ChatInputAreaView,
+   type ChatInputAreaChatState,
+   type ChatInputAreaProps
+} from "../ChatInputArea";
 
-jest.mock("../../useChat", () => {
+jest.mock("../../hooks/useChat", () => {
    const useChat = jest.fn(() => ({
       sendMessage: jest.fn(),
       createChatSession: jest.fn(),
@@ -179,6 +183,11 @@ const modelSelections = [
    }
 ] as unknown as ModelSelection[];
 
+const ChatInputArea = (props: ChatInputAreaProps) => {
+   const chat = useChat(props.project, {}) as unknown as ChatInputAreaChatState;
+   return <ChatInputAreaView {...props} chat={chat} />;
+};
+
 describe("ChatInputArea", () => {
    it("renders the pre-session action, status banner, and staged tray", () => {
       render(
@@ -345,49 +354,6 @@ describe("ChatInputArea", () => {
          expect(onSubmitMessage).toHaveBeenCalledWith("hello", {
             pythonExecutionApprovalMode: "auto_approve"
          });
-      });
-   });
-
-   it("uses a modal approval fallback in the standalone composer", async () => {
-      const useChatMock = useChat as unknown as jest.Mock;
-      const confirm = (
-         jest.requireMock("@kontext-tech/ui") as {
-            __mockConfirm: jest.Mock;
-         }
-      ).__mockConfirm;
-      useChatMock.mockClear();
-      confirm.mockClear();
-
-      render(
-         <ChatInputArea project={project} modelSelections={modelSelections} />
-      );
-
-      const options = useChatMock.mock.calls[
-         useChatMock.mock.calls.length - 1
-      ]?.[1] as {
-         requestPythonExecutionApproval?: (request: {
-            toolName: string;
-            targetType: "session";
-            code: string;
-         }) => Promise<{
-            approved: boolean;
-            autoApproveFutureRuns?: boolean;
-         }>;
-      };
-
-      const approvalPromise = options.requestPythonExecutionApproval!({
-         toolName: "execute_python_script",
-         targetType: "session",
-         code: "print(1)"
-      });
-
-      expect(confirm).toHaveBeenCalledTimes(1);
-      const config = confirm.mock.calls[0][0] as { onOk: () => void };
-      config.onOk();
-
-      await expect(approvalPromise).resolves.toEqual({
-         approved: true,
-         autoApproveFutureRuns: false
       });
    });
 });

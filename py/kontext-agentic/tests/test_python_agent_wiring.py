@@ -10,12 +10,12 @@ from kontext.agentic.blueprints.notebook_agent import build_notebook_spec
 from kontext.agentic.blueprints.python_agent import build_python_spec
 from kontext.agentic.blueprints.sql_agent import build_sql_spec
 from kontext.agentic.core import AgentCreationContext, AgentKind, Toolkit
-from kontext.agentic.tools.notebook_tool import NotebookTools
-from kontext.agentic.tools.python_tool import NotebookPythonTools
+from kontext.agentic.tools.notebook_tools import NotebookTools
+from kontext.agentic.tools.python_tools import NotebookPythonTools
 from kontext.agentic.utils import AgentConfigBuilder
 from kontext.common.catalog.catalog_aliases import DataSourceScope
 from kontext.common.contracts import AgentConfig, ModelRuntime, ResolvedModelConfig
-from kontext.common.protocols import InMemorySessionPersistence
+from kontext.common.testing import InMemorySessionPersistence
 from kontext.schema import (
     AttachedDataSource,
     AttachedDataTable,
@@ -402,13 +402,13 @@ async def test_notebook_spec_can_disable_charts(sample_project, mock_service_pro
     assert "add_chart" in enabled_names
     assert "import_chart" in enabled_names
     assert "edit_chart_block" in enabled_names
-    for chart_tool in (
+    for chart_tools in (
         "get_chart_config_schema",
         "add_chart",
         "import_chart",
         "edit_chart_block",
     ):
-        assert chart_tool not in disabled_names
+        assert chart_tools not in disabled_names
     # Only the chart tools are gated: block content and CRUD stay exposed.
     for block_tool in ("add_paragraph", "add_data_table", "delete_block", "get_notebook"):
         assert block_tool in disabled_names

@@ -103,7 +103,7 @@ describe("runtime translation", () => {
       await setLocale("zh-CN");
       expect(getLocale()).toBe("zh-CN");
       expect(i18n.language).toBe("zh-CN");
-      expect(translate("common", "actions.save")).toBe("保存");
+      expect(translate("common", "actions.edit")).toBe("编辑");
       expect(
          translate("common", "language.current", { language: "简体中文" })
       ).toBe("语言：简体中文");

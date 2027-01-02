@@ -31,16 +31,16 @@ Those layers are complementary, not competing:
 | `kontext-storage` | Blob/file storage providers | Storage provider factories, filesystem/blob adapters, storage config | Relational models, API routers |
 | `kontext-file` | File, chart, and notebook domain logic | File services, notebook/chart editing, file-owned jobs | Generic query orchestration, auth concerns |
 | `kontext-project` | Project domain logic | Project services, project stats/events, project-owned jobs | Shared auth/config primitives |
-| `kontext-query` | Query sessions and query orchestration | Query submission, session services, SQL validation, session storage, the in-process query-session adapter | FastAPI routing, generic auth, importing `kontext-engine` |
+| `kontext-query` | Query sessions and query orchestration | Query submission, session services, SQL validation, execution locking, the in-process query-session adapter | FastAPI routing, generic auth, importing `kontext-engine` |
 | `kontext-job` | Job framework and durable run orchestration | Job contracts, context, registry, execution, job definitions, run projection, events/logs, lifecycle, local adapters, DB claim transport | DuckDB engines, API bootstrap, home for domain jobs |
-| `kontext-engine` | In-process compute implementations | DuckDB engines, live-SQL engine, in-process dispatchers | Deployment bootstrap, API transport, importing `kontext-query`/`kontext-catalog` |
+| `kontext-engine` | In-process compute implementations | DuckDB engines, live-SQL engine, DuckDB storage adapter | Deployment bootstrap, API transport, importing `kontext-query`/`kontext-catalog` |
 | `kontext-map-data` | Offline map-data preparation and release packaging | Map-data build/publish pipeline and manifest generation | Query execution, API transport |
-| `kontext-kernel` | Separate-process Python execution topology | Execution contracts, validation policy, child harness, wire protocol, kernel manager/pool, runner backends | Deployment composition, other Kontext domain deps, provider selection |
+| `kontext-kernel` | Separate-process Python execution topology | Child harness, wire protocol, kernel manager/pool, runner backends (contracts in `kontext-common`) | Deployment composition, other Kontext domain deps, provider selection |
 | `kontext-runtime` | Deployment composition/bootstrap | Provider/backend selection, local process composition, managed Python environment, startup glue | Domain logic, heavy compute engines, API router logic |
 | `kontext-api` | HTTP/SSE/WebSocket transport | Routers, dependencies, request/auth context, thin application services, transport mapping | Direct persistence internals in routers, heavy compute implementations |
 | `kontext-studio` | Local shell/bootstrap application | Local CLI/server composition, developer workflows | Reusable domain logic that belongs in packages above |
 | `kontext-agentic` | Agent runtime + app layer | `agentic.core` (specs, runtime loop, tools, streaming, delegation, compaction), blueprints, tools, chat, `create_agentic_system` | API routing, persistence internals, provider SDK imports |
-| `kontext-llm` | LLM catalog + model clients | Foundation-model metadata, model service, `ModelConnectionStore` seam, provider `ModelClient`s (`llm.model_clients`) | Agent runtime, importing `kontext-account`/`kontext-runtime` |
+| `kontext-llm` | LLM catalog + model clients | Foundation-model metadata, model service, `ModelConnectionStoreProtocol` seam, provider `ModelClientProtocol`s (`llm.model_clients`) | Agent runtime, importing `kontext-account`/`kontext-runtime` |
 | `kontext-account` | Account/profile concerns | Local account/profile models and services, the local model-connection store | Generic auth/JWT infrastructure |
 | `kontext-catalog` | Catalog indexing and retrieval | Catalog indexing services, document retrieval, semantic schema search, durable OKF knowledge curation | Generic API transport, unrelated domain logic |
 | `kontext-okf` | Open Knowledge Format model and bundle I/O | OKF concept model (re-exported from `kontext-schema`), markdown/YAML bundle readers/writers, projection into the neutral knowledge contract | LanceDB internals, importing `kontext-catalog` |
@@ -99,7 +99,7 @@ Examples:
 
 - `ExecutionRunService`, run status projection, run events/logs: `kontext-job`
 - query submission, session reuse, SQL validation, `InProcessQuerySessionService`: `kontext-query`
-- DuckDB query engine, live-SQL engine, in-process dispatchers: `kontext-engine`
+- DuckDB query engine, live-SQL engine, DuckDB storage adapter: `kontext-engine`
 - `RuntimeProfile`, `LocalRuntimeProvider`, local bootstrap, profile setup: `kontext-runtime`
 
 ### Execution-stack dependency direction
@@ -107,7 +107,7 @@ Examples:
 ```mermaid
 flowchart BT
     runtime["kontext-runtime<br/>provider selection + composition"]
-    engine["kontext-engine<br/>compute adapters; imports ports + resolver seam, NOT query"]
+    engine["kontext-engine<br/>compute adapters; imports contracts + storage/data, NOT query/catalog"]
     query["kontext-query<br/>orchestration; imports ports only<br/>calls get_query_execution_engine via port"]
     common["kontext-common<br/>ports + session primitives"]
 
@@ -136,14 +136,14 @@ fails the build. Shrinking the frozen baseline is always welcome.
 
 `kontext-llm` owns model-selection resolution but not where selections live:
 
-- `kontext.llm.model_connection_store` defines the `ModelConnectionStore` port and a
+- `kontext.llm.model_connection_store` defines the `ModelConnectionStoreProtocol` port and a
   process-wide registry.
-- `kontext-runtime.model_connection_store` registers the local SQLite store
+- `kontext-runtime.model_resolution` registers the local SQLite store
   (`kontext-account`); `configure_model_resolution()` is called during bootstrap.
 
 This keeps `llm` free of deployment and SDK-client imports (no cycles, no
 inverted dependency). Kontext is local-first, so only the local store is
-wired today; a hosted profile would register a different `ModelConnectionStore`
+wired today; a hosted profile would register a different `ModelConnectionStoreProtocol`
 here — no change to `kontext-llm`.
 
 ## Cloud / Non-Local Execution Extension
@@ -155,11 +155,11 @@ A cloud or otherwise non-local execution backend is added by supplying different
 **provider implementations** — no change to `kontext-query` or `kontext-engine`
 orchestration is required:
 
-- Implement `IQuerySessionServiceProtocol` for session lifecycle/metadata (the
+- Implement `QuerySessionServiceProtocol` for session lifecycle/metadata (the
   local profile uses `InProcessQuerySessionService` from `kontext-query`).
 - Implement `QueryRuntimeProviderProtocol.get_query_execution_engine` to return
   an engine for each `QueryEngineType` (a remote engine implements the
-  `QueryExecutionEngine` port from `kontext-common`).
+  `QueryExecutionEngineProtocol` port from `kontext-common`).
 - Register the provider in a new `kontext-runtime` composition (mirroring
   `LocalRuntimeProvider`).
 
@@ -169,12 +169,12 @@ provider is a wiring change in `kontext-runtime`, not a rewrite. Keep new
 engine type inside query orchestration.
 
 The same client/server split is preserved locally on purpose: the local worker
-is a *supervisor* that claims runs through `IJobRunClaimTransport`
-(`kontext-engine`'s DB-poll implementation today) and uses the in-process
+is a *supervisor* that claims runs through `JobRunClaimTransportProtocol`
+(`kontext.jobs.local_transport` DB-poll implementation today) and uses the in-process
 `LocalJobRunService`. A hosted worker would supply its own API-backed
 `JobRunService` and a remote claim transport — with no change to job execution
-code, because both are ports (`IJobRunServiceProtocol`,
-`IJobRunClaimTransport`) declared in `kontext-common`. No such implementation
+code, because both are ports (`JobRunServiceProtocol`,
+`JobRunClaimTransportProtocol`) declared in `kontext-common`. No such implementation
 ships in this repository; a hosted deployment provides it alongside its
 composition root.
 
@@ -224,8 +224,8 @@ services using its `RuntimeProvider`. This keeps the kernel portable: it runs
 unchanged in local and hosted modes.
 
 Python execution has a single code path. The kernel is the only executor:
-`kontext-kernel` owns the process, protocol, and the dependency-free execution
-contracts, and `kontext.runtime.python_environment` owns the managed virtualenv
+`kontext-kernel` owns the process and wire protocol, shared execution contracts
+live in `kontext-common`, and `kontext.runtime.python_environment` owns the managed virtualenv
 (numpy/pandas) the kernel runs in and that `/host/account/python-environment` reports
 on. Backend *selection* — choosing the kernel backend and resolving the managed
 interpreter — is composition and lives in `kontext-runtime`
@@ -273,16 +273,16 @@ Cloud support is kept as **contracts, not implementations**:
 - `kontext-runtime` `RuntimeProfile` selects the composition, and
   `QueryRuntimeProviderProtocol.get_query_execution_engine` selects the query
   engine; the local profile supplies `LocalRuntimeProvider` + `DuckDBQueryEngine`,
-  and a cloud profile would supply its own provider + remote `QueryExecutionEngine`.
-- `IQuerySessionServiceProtocol` in `kontext-common` abstracts session
+  and a cloud profile would supply its own provider + remote `QueryExecutionEngineProtocol`.
+- `QuerySessionServiceProtocol` in `kontext-common` abstracts session
   lifecycle/metadata; the in-process implementation is
   `kontext-query`'s `InProcessQuerySessionService`.
 - `kontext-storage` `BaseStorageProvider` / `StorageEngine` abstract the blob and
   lake store; only `LocalFilesystemProvider` / `LocalStorageEngine` ship today.
-- `IQueueClient` in `kontext-common` is the contract for a future message
+- `QueueClientProtocol` in `kontext-common` is the contract for a future message
   queue. No implementation ships today: the local profile persists queued runs
   and the embedded worker claims them from the database.
-- `IJobRunClaimTransport` in `kontext-common` abstracts *claiming* a queued run
+- `JobRunClaimTransportProtocol` in `kontext-common` abstracts *claiming* a queued run
   (distinct from a message queue); the local DB-poll implementation lives in
   `kontext.jobs.local_transport`.
 - `kontext-job` owns durable runs regardless of where execution happens.

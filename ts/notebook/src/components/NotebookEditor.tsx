@@ -19,27 +19,27 @@ import {
    CustomTable,
    MermaidBlock,
    SqlBlock
-} from "@notebook/blocks";
+} from "../blocks";
 import {
    useNotebookServices,
    type NotebookPersistenceResult
-} from "@notebook/context/NotebookServiceContext";
-import { useNotebookStore } from "@notebook/stores/notebookStore";
-import type { NotebookEditorProps } from "@notebook/types/notebook";
-import { applyNotebookActionsToEditor } from "@notebook/utils/applyNotebookActions";
-import { convertToEditorJSFormat } from "@notebook/utils/documentConverter";
+} from "../context/NotebookServiceContext";
+import { useNotebookStore } from "../stores/notebookStore";
+import type { NotebookEditorProps } from "../types/notebook";
+import { applyNotebookActionsToEditor } from "../utils/applyNotebookActions";
+import { convertToEditorJSFormat } from "../utils/documentConverter";
 import { NotebookEditorHeader } from "./NotebookEditorHeader";
 import {
    cleanupEditor,
    createUpdatedDocument,
    getSavableEditor
-} from "@notebook/utils/editorHelpers";
+} from "../utils/editorHelpers";
 import {
    createEditorSnapshotDirtyStateHash,
    createNotebookDirtyStateHash,
    hashString
-} from "@notebook/utils/documentDirtyState";
-import { sharedReactRoot } from "@notebook/utils/sharedReactRoot";
+} from "../utils/documentDirtyState";
+import { sharedReactRoot } from "../utils/sharedReactRoot";
 import { App, Drawer, Layout, theme } from "antd";
 import React, {
    useCallback,

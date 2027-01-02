@@ -11,10 +11,8 @@ import type {
 } from "@kontext-tech/schema";
 import { QueryService } from "../QueryService";
 import { QuerySessionService } from "../QuerySessionService";
-import type {
-   QueryExecutionService,
-   QuerySessionServiceContract
-} from "../types/querySessionService";
+import type { QueryExecutionServiceContract } from "../types/queryExecutionService";
+import type { QuerySessionServiceContract } from "../types/querySessionService";
 import type { QueryStoreContext } from "./storeContextTypes";
 
 /**
@@ -102,7 +100,7 @@ export function createQuerySessionActions(
    const getQueryService = (
       authContext: ApiAuthContext,
       errorHandler?: (error: ApiErrorResult) => Promise<void>
-   ): QueryExecutionService => {
+   ): QueryExecutionServiceContract => {
       queryExecutionContainer.setAuthContext(authContext);
       queryExecutionContainer.setErrorHandler(errorHandler);
       return queryExecutionContainer.getOrCreate(

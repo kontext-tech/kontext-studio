@@ -19,7 +19,6 @@ interface ChatInputAreaProps {
    modelSelectionId?: string | undefined;
    onSubmitMessage?: SharedChatInputAreaProps["onSubmitMessage"];
    contextAccessory?: React.ReactNode;
-   sessionSettingsAccessory?: SharedChatInputAreaProps["sessionSettingsAccessory"];
    preSessionLeadingAction?: SharedChatInputAreaProps["preSessionLeadingAction"];
    stagedAttachmentTray?: SharedChatInputAreaProps["stagedAttachmentTray"];
    statusBanner?: SharedChatInputAreaProps["statusBanner"];
@@ -34,7 +33,6 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
    modelSelectionId,
    onSubmitMessage,
    contextAccessory,
-   sessionSettingsAccessory,
    preSessionLeadingAction,
    stagedAttachmentTray,
    statusBanner,
@@ -64,7 +62,6 @@ const ProjectChatInputArea: React.FC<ChatInputAreaProps> = ({
       showWarning: true,
       onSubmitMessage,
       contextAccessory,
-      sessionSettingsAccessory,
       preSessionLeadingAction,
       stagedAttachmentTray,
       statusBanner,

@@ -19,7 +19,7 @@ from kontext.agentic.core import (
 )
 
 from ..tools.kontext_toolkit import ToolkitScope
-from ..tools.project_tool import ProjectTools
+from ..tools.project_tools import ProjectTools
 from ..utils.project_helpers import generate_data_sources_summary
 from .chart_agent import build_chart_spec
 from .instructions import (
@@ -75,7 +75,7 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
         working_tables_summary=context.working_tables_summary,
     )
 
-    project_tool = ProjectTools(scope=ToolkitScope.from_context(context))
+    project_tools = ProjectTools(scope=ToolkitScope.from_context(context))
     owned_actions = [
         "Delegate data work to SQL Agent, charts to Chart Agent, notebooks and their Python blocks to Notebook Agent, and standalone Python analysis to Python Agent.",
     ]
@@ -116,7 +116,7 @@ async def build_coordinator_spec(context: AgentCreationContext) -> AgentSpec:
     )
 
     coordinator_session_state = create_kontext_session_state(context.attached_data_sources)
-    tools = (project_tool,)
+    tools = (project_tools,)
 
     logger.info(f"Coordinator agent spec built successfully for project {project_id}")
     return AgentSpec(

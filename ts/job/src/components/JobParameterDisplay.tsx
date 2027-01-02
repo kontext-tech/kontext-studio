@@ -4,7 +4,7 @@ import type { UnifiedJobParameterModel } from "@kontext-tech/schema";
 import { JobParameterType } from "@kontext-tech/schema";
 import { Alert, Descriptions, Tag, Typography } from "antd";
 import React, { useEffect, useMemo, useState } from "react";
-import type { FetchJobParametersByTypeFn } from "../jobTypes";
+import type { FetchJobParametersByTypeFn } from "../jobParameterTypes";
 
 const { Text, Paragraph } = Typography;
 

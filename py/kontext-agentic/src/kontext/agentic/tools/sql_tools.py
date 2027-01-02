@@ -1,0 +1,924 @@
+"""SQL tools for executing and validating SQL queries in Kontext."""
+
+import csv
+import re
+from io import StringIO
+from typing import Any
+
+from kontext.agentic.core import RuntimeToolContextProtocol, SharedSessionStore, get_session_state
+from kontext.agentic.core.tools import creates_artifact, reads_artifact, tool_meta
+from kontext.common.artifacts.provenance import provenance_from_document_metadata
+from kontext.common.artifacts.sequencing import MonotonicActionSequencer
+from kontext.common.catalog.catalog_aliases import DataSourceScope, resolve_data_source_reference
+from kontext.common.constants import QueryConstants
+from kontext.common.jobs.trigger_actor import agent_actor, chat_session_actor
+from kontext.common.protocols import AIToolkitServiceProviderProtocol
+from kontext.common.query.engine import QueryEngineRequest, WorkingTable
+from kontext.jobs.working_table_hydration import load_chat_working_tables, working_table_name
+from kontext.schema import (
+    ArtifactAction,
+    ArtifactOrigin,
+    ArtifactProvenance,
+    ArtifactType,
+    CodeLanguage,
+    DataColumn,
+    DataRef,
+    DataTable,
+    DataTableOpenAction,
+    DataTableOpenActionPayload,
+    InlineData,
+    ProjectModel,
+    QueryEngineType,
+    SqlExecutionResult,
+    SqlValidationResult,
+    UpdateChatSessionRequest,
+)
+
+from ..utils.guid_validation import validate_guids
+from .kontext_toolkit import KontextToolkit, ToolkitScope
+
+# Sampling caps for the peek-only `sample_records` tool: inline CSV rows for
+# quick table/view profiling with no artifacts, no handles, and no UI actions.
+SAMPLE_ROW_CAP = 25
+DEFAULT_SAMPLE_ROWS = 20
+SAMPLE_CELL_CHARS = 200
+SAMPLE_BUDGET_CHARS = 4_000
+
+
+def _truncate_cell(value: Any) -> str:
+    """Render one sample cell for CSV; NULL -> empty, long text -> truncated."""
+    text = value if isinstance(value, str) else ("" if value is None else str(value))
+    if len(text) > SAMPLE_CELL_CHARS:
+        return f"{text[:SAMPLE_CELL_CHARS]}…"
+    return text
+
+
+class SqlTools(KontextToolkit):
+    """Toolkit for SQL execution and validation within project scope."""
+
+    def __init__(
+        self,
+        project: ProjectModel | None = None,
+        runtime_provider: AIToolkitServiceProviderProtocol | None = None,
+        session_id: str | None = None,
+        chat_session_id: str | None = None,
+        scope: ToolkitScope | None = None,
+        default_sample_limit: int | None = None,
+    ):
+        """
+        Initialize SQL tools with service factories.
+
+        Args:
+            project: Project model with full context
+            session_id: Optional query session ID to reuse
+            chat_session_id: Optional chat session ID for linking query sessions
+            default_sample_limit: Default row limit for `sample_records`
+        """
+        tools = [
+            self.execute_sql,
+            self.validate_sql,
+            self.show_data_table,
+            self.publish_data_table,
+            self.query_result_slice,
+            self.sample_records,
+        ]
+
+        super().__init__(
+            name="SQLTools",
+            project=project,
+            runtime_provider=runtime_provider,
+            session_id=session_id,
+            chat_session_id=chat_session_id,
+            scope=scope,
+            tools=tools,
+        )
+        self.query_session_service = self.get_query_session_service()
+        self.default_sample_limit = default_sample_limit
+
+        if self.query_session_service is None:
+            self.logger.warning("Query session service is not available.")
+
+    async def _resolve_target(self, connection: str | None) -> DataSourceScope | None:
+        """Resolve an optional connection reference to a data source scope."""
+        if not connection:
+            return None
+        scopes = await self.ensure_data_sources()
+        return resolve_data_source_reference(scopes, connection)
+
+    async def _load_working_tables(
+        self, working_table_ids: list[str] | None = None
+    ) -> tuple[WorkingTable, ...]:
+        if self.runtime_provider is None or (not self.chat_session_id and not working_table_ids):
+            return ()
+        return await load_chat_working_tables(
+            project_id=self.project_id,
+            chat_session_id=self.chat_session_id,
+            chat_session_service=self.runtime_provider.get_chat_session_service(),
+            file_service=self.runtime_provider.get_file_service(),
+            working_table_ids=working_table_ids,
+        )
+
+    def _working_table_ids(self, run_context: RuntimeToolContextProtocol | None) -> list[str]:
+        """Return the chat's unpublished working-table artifact ids from session state."""
+        return [
+            descriptor.artifact_id
+            for descriptor in self.list_artifact_descriptors(
+                run_context, artifact_type=ArtifactType.DATATABLE
+            )
+        ]
+
+    @tool_meta(SqlExecutionResult, display_name="Query Data", emit_tool_call=True)
+    async def execute_sql(
+        self,
+        sql: str,
+        title: str | None = None,
+        connection: str | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
+    ) -> str:
+        """Execute read-only SQL query to inspect data.
+
+        By default the query runs in the chat's federated DuckDB session, where
+        the lakehouse is ``lakehouse.<namespace>.<table>``, federated sources
+        are ``<alias>.<schema>.<table>``, and the chat's working tables are
+        ``workspace.main.<name>``. Pass ``connection`` with a native-pushdown
+        catalog alias (for example Oracle or SQL Server) to run the query
+        against that source instead, using its SQL dialect.
+
+        Results are stored as reusable working tables in the chat session's
+        workspace and do not appear as session artifacts. Downstream tools can
+        consume the returned ``data_table_id``; charts and notebooks reference it
+        directly. Use ``publish_data_table`` when the result should appear in the
+        session's artifacts panel.
+
+        :param sql: SQL query string.
+        :param title: Result title.
+        :param connection: Optional native-pushdown catalog alias.
+        :param run_context: runtime context.
+        """
+        try:
+            self.logger.info(f"Executing SQL query for project {self.project_id}")
+
+            target = await self._resolve_target(connection)
+            native_target = target if target is not None and target.is_native_pushdown else None
+            if native_target is not None:
+                effective_session_id: str | None = None
+                target_connection_id: str | None = native_target.connection_id
+                engine_type = native_target.engine_type
+            else:
+                effective_session_id = await self._resolve_query_session()
+                target_connection_id = None
+                engine_type = QueryEngineType("DuckDB")
+
+            # Determine triggered_by - prefer ChatSession if available, then Agent
+            triggered_by = (
+                chat_session_actor(self.chat_session_id)
+                if self.chat_session_id
+                else agent_actor("sql_tool")
+            )
+            parent_run_id = self._get_current_execution_run_id(run_context)
+
+            # Execute query using the session
+            # Note: owner_id is NOT passed; the backend handles this via auth credentials
+
+            response = (
+                await self._require_query_session_service().execute_sql_with_session_management(
+                    project_id=self.project_id,
+                    sql_query=sql,
+                    session_id=effective_session_id,
+                    target_connection_id=target_connection_id,
+                    store_result_threshold_rows=QueryConstants.EXECUTION_PERSIST_THRESHOLD,
+                    triggered_by=triggered_by,
+                    chat_session_id=self.chat_session_id,
+                    parent_run_id=parent_run_id,
+                    store_result_as_resource=False,
+                    store_result_name=title,
+                    working_table_ids=self._working_table_ids(run_context),
+                )
+            )
+
+            # Process response
+            if not response.success:
+                error_msg = response.error_message or "Unknown error"
+                self.logger.error(
+                    f"SQL execution failed for project {self.project_id}: {error_msg}"
+                )
+
+                error_result = SqlExecutionResult(
+                    success=False,
+                    message=f"SQL execution failed: {error_msg}",
+                    execution_time_ms=int(response.total_execution_time_ms or 0),
+                )
+                return self._wrap_result(error_result)
+
+            if not response.result:
+                result_obj = SqlExecutionResult(
+                    success=True,
+                    message=f"Query executed successfully in {int(response.total_execution_time_ms or 0)}ms",
+                    execution_time_ms=int(response.total_execution_time_ms or 0),
+                )
+
+                return self._wrap_result(result_obj)
+
+            # Get the single result
+            result = response.result
+            data_table_id = response.data_id
+
+            dt_columns: list[DataColumn] = []
+            data_table = None
+            if result.columns:
+                dt_columns = [DataColumn(name=col.name, type=col.type) for col in result.columns]
+            if result.rows:
+                data_table = DataTable(
+                    columns=dt_columns, rows=result.rows, row_count=len(result.rows)
+                )
+
+            row_count = int(result.row_count or len(result.rows or []))
+            execution_time_ms = int(response.total_execution_time_ms or 0)
+            self.logger.info(
+                f"Query executed successfully: {row_count} rows, {execution_time_ms}ms"
+            )
+
+            data_ref = None
+            preview_ds = None
+            identity_key = (
+                self.build_data_identity_key(
+                    sql,
+                    target_connection_id=target_connection_id,
+                    engine_type=engine_type.value,
+                )
+                if row_count > 0
+                else None
+            )
+            provenance = ArtifactProvenance(
+                origin=ArtifactOrigin.SQLQUERY,
+                created_by=agent_actor("sql_tool"),
+                identity_key=identity_key,
+                chat_session_id=str(self.chat_session_id) if self.chat_session_id else None,
+            )
+
+            if data_table and data_table.rows:
+                preview_dt = DataTable(
+                    columns=data_table.columns,
+                    rows=data_table.rows[: QueryConstants.PREVIEW_ROW_LIMIT],
+                    row_count=row_count,
+                )
+                preview_ds = InlineData(title=title or "Preview", table=preview_dt)
+
+            effective_id: str | None = data_table_id
+            if effective_id is None and data_table and row_count > 0:
+                existing_descriptor = (
+                    self.find_data_artifact_by_identity(identity_key, run_context=run_context)
+                    if identity_key
+                    else None
+                )
+                if existing_descriptor is not None:
+                    effective_id = existing_descriptor.artifact_id
+                else:
+                    effective_id = await self._store_working_table(
+                        data_table=data_table,
+                        title=title or "Query Result",
+                        sql=sql,
+                        session_id=effective_session_id,
+                        provenance=provenance,
+                    )
+
+            if effective_id:
+                self.upsert_artifact_descriptor(
+                    artifact_id=effective_id,
+                    artifact_type=ArtifactType.DATATABLE,
+                    title=title or "Query Result",
+                    sql=sql,
+                    identity_key=identity_key,
+                    row_count=row_count,
+                    column_names=[column.name for column in dt_columns],
+                    run_context=run_context,
+                )
+                data_ref = DataRef(data_id=effective_id, code=sql, language=CodeLanguage.SQL)
+
+            message_parts = [
+                f"Query executed successfully in {execution_time_ms}ms returning {row_count} rows."
+            ]
+            if data_ref:
+                message_parts.append("`data_table_id` is available for downstream reuse.")
+            if effective_id:
+                message_parts.append(
+                    f"Queryable in SQL as `workspace.main.{working_table_name(effective_id)}`."
+                )
+
+            result_obj = SqlExecutionResult(
+                success=True,
+                message=" ".join(message_parts),
+                execution_time_ms=execution_time_ms,
+                data_ref=data_ref,
+                preview=preview_ds,
+                provenance=provenance,
+            )
+
+            return self._wrap_result(result_obj)
+
+        except Exception as e:
+            self.logger.error(f"SQL execution failed for project {self.project_id}: {e}")
+
+            return self._create_result(
+                success=False,
+                result_class=SqlExecutionResult,
+                message="SQL execution failed",
+                error=str(e),
+                execution_time_ms=0,
+            )
+
+    async def _store_working_table(
+        self,
+        *,
+        data_table: DataTable,
+        title: str,
+        sql: str,
+        session_id: str | None,
+        provenance: ArtifactProvenance,
+    ) -> str:
+        file_service = self.get_file_service()
+        if file_service is None:
+            raise ValueError("File service is not available to store query results.")
+        file_id = await file_service.materialize_inline_data(
+            project_id=self.project_id,
+            inline_data=InlineData(title=title, table=data_table),
+            name=title,
+            session_id=session_id,
+            chat_session_id=self.chat_session_id,
+            sql=sql,
+            provenance=provenance,
+        )
+        if not file_id:
+            raise ValueError("Query result could not be stored in the session workspace.")
+        return file_id
+
+    @tool_meta(result_class=SqlValidationResult, display_name="Validate Query")
+    async def validate_sql(
+        self,
+        sql: str,
+        connection: str | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
+    ) -> str:
+        """Validate SQL query against the project's data sources.
+
+        :param sql: SQL query to validate.
+        :param connection: Optional native-pushdown catalog alias.
+        :param run_context: runtime context.
+        """
+        try:
+            self.logger.info(f"Validating SQL query for project {self.project_id}")
+
+            if not self.runtime_provider:
+                raise ValueError("Runtime provider is required for SQL validation")
+
+            target = await self._resolve_target(connection)
+            if target is not None and target.is_native_pushdown:
+                q_engine_type = target.engine_type
+                request = QueryEngineRequest(
+                    project_id=self.project_id,
+                    target_connection_id=target.connection_id,
+                    shadow=True,
+                )
+            else:
+                q_engine_type = QueryEngineType("DuckDB")
+                request = QueryEngineRequest(
+                    project_id=self.project_id,
+                    shadow=True,
+                    working_tables=await self._load_working_tables(
+                        self._working_table_ids(run_context)
+                    ),
+                )
+
+            # Get an execution engine in shadow (validation) mode to validate the SQL.
+            # Using the protocol-based resolver ensures we don't depend on direct imports.
+            engine = self.runtime_provider.get_query_execution_engine(
+                q_engine_type,
+                request=request,
+            )
+
+            if engine is None:
+                raise RuntimeError(
+                    "SQL validation is unavailable in this runtime. "
+                    "Use in-process/server runtime with DuckDB dependencies enabled."
+                )
+
+            # Validate the SQL using the resolved engine
+            try:
+                await engine.connect()
+                is_valid, error_message = await engine.validate_sql(sql)
+            finally:
+                await engine.dispose()
+
+            if is_valid:
+                self.logger.info(f"SQL validation successful for project {self.project_id}")
+                self.logger.debug(f"Validated SQL: {sql}")
+                return self._create_result(
+                    success=True, result_class=SqlValidationResult, message="SQL is valid"
+                )
+            else:
+                self.logger.warning(
+                    f"SQL validation failed for project {self.project_id}: {error_message}"
+                )
+                self.logger.debug(f"Invalid SQL: {sql}")
+                return self._create_result(
+                    success=False,
+                    result_class=SqlValidationResult,
+                    message="SQL validation failed",
+                    error=error_message or "SQL is invalid",
+                )
+
+        except Exception as e:
+            if isinstance(e, RuntimeError):
+                raise
+            self.logger.error(f"SQL validation error for project {self.project_id}: {e}")
+            return self._create_result(
+                success=False,
+                result_class=SqlValidationResult,
+                message="SQL validation error",
+                error=str(e),
+            )
+
+    @reads_artifact(
+        SqlExecutionResult,
+        artifact_type=ArtifactType.DATATABLE,
+        display_name="Show Data Table",
+        emit_tool_call=True,
+        emit_result=True,
+    )
+    @validate_guids("data_table_id")
+    async def show_data_table(
+        self, data_table_id: str, run_context: RuntimeToolContextProtocol | None = None
+    ) -> str:
+        """Preview a data table without publishing it as a session artifact.
+
+        Returns up to 50 rows and the reusable ``data_table_id``. Use
+        ``publish_data_table`` when the table should be linked to the session's
+        artifacts panel.
+
+        :param data_table_id: ID of the data table to show.
+        :param run_context: runtime context.
+        """
+        try:
+            self.logger.info(f"Showing data table for project {self.project_id}: {data_table_id}")
+            effective_id, ds_obj = await self._load_data_table(data_table_id, run_context)
+            preview_ds = self._preview_inline_data(
+                ds_obj, QueryConstants.DOCUMENT_EMBEDDING_THRESHOLD
+            )
+            result_obj = SqlExecutionResult(
+                success=True,
+                message=(
+                    f"Data table (ID: {effective_id}) preview. "
+                    "Use `publish_data_table` to add it to the session artifacts."
+                ),
+                execution_time_ms=0,
+                data_ref=DataRef(data_id=effective_id),
+                preview=preview_ds,
+            )
+            return self._wrap_result(result_obj)
+
+        except Exception as e:
+            self.logger.error(
+                f"Failed to inspect data table {data_table_id} for project {self.project_id}: {e}"
+            )
+            return self._create_result(
+                success=False,
+                result_class=SqlExecutionResult,
+                message=f"Failed to inspect data table: {e!s}",
+                error=str(e),
+                execution_time_ms=0,
+            )
+
+    @creates_artifact(
+        SqlExecutionResult,
+        artifact_type=ArtifactType.DATATABLE,
+        display_name="Publish Data Table",
+        emit_tool_call=True,
+    )
+    @validate_guids("data_table_id")
+    async def publish_data_table(
+        self,
+        data_table_id: str,
+        title: str | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
+    ) -> str:
+        """Publish a data table as a session artifact shown to the user.
+
+        Only call this when the table is a deliverable the user should keep;
+        charts and notebooks are published automatically when created.
+
+        :param data_table_id: ID of the data table to publish.
+        :param title: Optional display title; defaults to the table's title.
+        :param run_context: runtime context.
+        """
+        try:
+            self.logger.info(
+                f"Publishing data table for project {self.project_id}: {data_table_id}"
+            )
+            effective_id, ds_obj = await self._load_data_table(data_table_id, run_context)
+            effective_id = await self.promote_data_table_to_project(effective_id, run_context)
+            descriptor = self.get_artifact_descriptor(effective_id, run_context)
+            publish_title = (
+                title or ds_obj.title or (descriptor.title if descriptor else None) or "Data Table"
+            )
+            metadata = ds_obj.metadata
+            sql = (
+                descriptor.sql
+                if descriptor and descriptor.sql
+                else (metadata.sql if metadata is not None else None)
+            )
+            identity_key = (
+                descriptor.identity_key
+                if descriptor and descriptor.identity_key
+                else (metadata.identity_key if metadata is not None else None)
+            )
+            row_count = 0
+            columns: list[str] = []
+            if ds_obj.table:
+                row_count = ds_obj.table.row_count or len(ds_obj.table.rows or [])
+                columns = [column.name for column in (ds_obj.table.columns or [])]
+            await self.link_artifact_to_session(
+                artifact_id=effective_id,
+                artifact_type=ArtifactType.DATATABLE,
+                title=publish_title,
+                meta={"sql": sql} if sql else None,
+                run_context=run_context,
+                register_shared_descriptor=True,
+                sql=sql,
+                identity_key=identity_key,
+                row_count=row_count,
+                column_names=columns,
+                provenance=provenance_from_document_metadata(metadata),
+            )
+            action_sequencer = MonotonicActionSequencer()
+            actions = [
+                ArtifactAction(
+                    root=DataTableOpenAction(
+                        sequence=action_sequencer.next(),
+                        payload=DataTableOpenActionPayload(
+                            data_id=effective_id, title=publish_title
+                        ),
+                    )
+                )
+            ]
+            result_obj = SqlExecutionResult(
+                success=True,
+                message=f"Data table (ID: {effective_id}) published as a session artifact.",
+                execution_time_ms=0,
+                data_ref=DataRef(data_id=effective_id),
+                preview=self._preview_inline_data(ds_obj, QueryConstants.PREVIEW_ROW_LIMIT),
+                actions=actions,
+            )
+            return self._wrap_result(result_obj)
+
+        except Exception as e:
+            self.logger.error(
+                f"Failed to publish data table {data_table_id} for project {self.project_id}: {e}"
+            )
+            return self._create_result(
+                success=False,
+                result_class=SqlExecutionResult,
+                message=f"Failed to publish data table: {e!s}",
+                error=str(e),
+                execution_time_ms=0,
+            )
+
+    async def _load_data_table(
+        self, data_table_id: str, run_context: RuntimeToolContextProtocol | None
+    ) -> tuple[str, InlineData]:
+        effective_id = (
+            self.resolve_shared_artifact_id(data_table_id, run_context=run_context) or data_table_id
+        )
+        file_service = self.get_file_service()
+        if file_service is None:
+            raise ValueError("File service is not available for data table retrieval.")
+        content = await file_service.get_file_content(self.project_id, effective_id)
+        return effective_id, InlineData.model_validate_json(content)
+
+    @staticmethod
+    def _preview_inline_data(inline_data: InlineData, row_limit: int) -> InlineData:
+        if not inline_data.table:
+            return inline_data
+        rows = inline_data.table.rows or []
+        row_count = inline_data.table.row_count
+        if row_count is None:
+            row_count = len(rows)
+        return InlineData(
+            title=inline_data.title,
+            table=DataTable(
+                columns=inline_data.table.columns,
+                rows=rows[:row_limit],
+                row_count=row_count,
+            ),
+        )
+
+    @tool_meta(SqlExecutionResult, display_name="Read Result Slice", emit_tool_call=True)
+    @validate_guids("data_table_id")
+    async def query_result_slice(
+        self,
+        data_table_id: str,
+        offset: int = 0,
+        limit: int = 50,
+        run_context: RuntimeToolContextProtocol | None = None,
+    ) -> str:
+        """Read a window of rows from an earlier ``execute_sql`` result.
+
+        Prefer this over re-running a query when you only need to inspect more
+        rows of a result you already produced.
+
+        :param data_table_id: Data table ID from an earlier ``execute_sql``.
+        :param offset: Zero-based row offset to start from.
+        :param limit: Maximum number of rows to return.
+        :param run_context: runtime context.
+        """
+        try:
+            effective_id = (
+                self.resolve_shared_artifact_id(data_table_id, run_context=run_context)
+                or data_table_id
+            )
+            file_service = self.get_file_service()
+            if not file_service:
+                raise ValueError("File service is not available for result retrieval.")
+
+            start = max(0, int(offset))
+            bounded_limit = max(1, min(int(limit), QueryConstants.MAX_FETCH_ROWS))
+            window = await file_service.get_inline_data_rows(
+                self.project_id,
+                effective_id,
+                offset=start,
+                limit=bounded_limit,
+            )
+            rows = (window.table.rows or []) if window.table else []
+            total_row_count = window.table.row_count if window.table else 0
+
+            returned = (
+                f"rows {start}-{start + len(rows) - 1}" if rows else f"no rows at offset {start}"
+            )
+            result_obj = SqlExecutionResult(
+                success=True,
+                message=(
+                    f"Returned {returned} of {total_row_count} from data table {effective_id}."
+                ),
+                execution_time_ms=0,
+                data_ref=DataRef(data_id=effective_id),
+                preview=window,
+            )
+            return self._wrap_result(result_obj)
+
+        except Exception as e:
+            self.logger.error(f"Failed to read result slice for {data_table_id}: {e}")
+            return self._create_result(
+                success=False,
+                result_class=SqlExecutionResult,
+                message=f"Failed to read result slice: {e!s}",
+                error=str(e),
+                execution_time_ms=0,
+            )
+
+    @tool_meta(SqlExecutionResult, display_name="Sample Records", emit_tool_call=True)
+    async def sample_records(
+        self,
+        sql: str,
+        limit: int | None = None,
+        connection: str | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
+    ) -> str:
+        """Peek at rows of a table or view inline as CSV.
+
+        Read-only sampling with no side effects: unlike ``execute_sql`` this
+        returns no ``data_table_id``, creates no artifacts, and emits no UI
+        actions. Use it for quick data profiling during discovery; use
+        ``execute_sql`` when a downstream tool needs a reusable result. The
+        statement is clamped to ``limit`` rows (default DEFAULT_SAMPLE_ROWS,
+        ceiling SAMPLE_ROW_CAP) and long cells are truncated; a per-call
+        character budget may stop rows early with a ``-- truncated`` marker.
+
+        :param sql: Read-only SELECT statement over a table or view to sample.
+        :param limit: Maximum number of rows to return.
+        :param connection: Optional native-pushdown catalog alias.
+        :param run_context: runtime context.
+        """
+        return await self._sample_statement(
+            sql,
+            limit=self._effective_row_limit(limit),
+            budget=SAMPLE_BUDGET_CHARS,
+            connection=connection,
+            run_context=run_context,
+        )
+
+    async def _sample_statement(
+        self,
+        sql: str,
+        *,
+        limit: int,
+        budget: int,
+        run_context: RuntimeToolContextProtocol | None,
+        connection: str | None = None,
+    ) -> str:
+        """Execute one read-only statement and return an inline CSV block.
+
+        Artifact-free by design: no transient registration, no lineage, no
+        promotion, no session actions, no ``data_ref``.
+        """
+        try:
+            service = self._require_query_session_service()
+            target = await self._resolve_target(connection)
+            native_target = target if target is not None and target.is_native_pushdown else None
+            if native_target is not None:
+                effective_session_id: str | None = None
+                target_connection_id: str | None = native_target.connection_id
+            else:
+                effective_session_id = await self._resolve_query_session()
+                target_connection_id = None
+            triggered_by = (
+                chat_session_actor(self.chat_session_id)
+                if self.chat_session_id
+                else agent_actor("sql_tool")
+            )
+            parent_run_id = self._get_current_execution_run_id(run_context)
+
+            response = await service.execute_sql_with_session_management(
+                project_id=self.project_id,
+                sql_query=self._prepare_sample_sql(sql, limit),
+                session_id=effective_session_id,
+                target_connection_id=target_connection_id,
+                store_result_threshold_rows=QueryConstants.MAX_FETCH_ROWS,
+                triggered_by=triggered_by,
+                chat_session_id=self.chat_session_id,
+                parent_run_id=parent_run_id,
+                store_result_as_resource=False,
+                store_result_name=None,
+                working_table_ids=self._working_table_ids(run_context),
+            )
+
+            if not response.success:
+                return f"-- error: {response.error_message or 'Unknown error'}"
+
+            result = response.result
+            if result is None:
+                return "-- error: statement returned no result"
+
+            rows = result.rows or []
+            columns = result.columns or []
+            row_count = int(result.row_count or len(rows))
+            csv_text, emitted, budget_truncated = self._format_sample_csv(
+                columns, rows, row_limit=limit, budget=budget
+            )
+            ms = int(response.total_execution_time_ms or 0)
+            lines = [f"-- sampled {emitted} of {row_count} rows in {ms}ms", csv_text.rstrip("\n")]
+            hidden = row_count - emitted
+            if budget_truncated:
+                lines.append(
+                    f"-- truncated: {hidden} of {row_count} rows not shown (call-char budget)"
+                )
+            elif hidden > 0:
+                lines.append(
+                    f"-- {hidden} of {row_count} rows not shown (sample limit);"
+                    " narrow the projection or use execute_sql for full results"
+                )
+            return "\n".join(lines)
+        except Exception as e:
+            self.logger.error(f"Sample records failed for project {self.project_id}: {e}")
+            return f"-- error: {e!s}"
+
+    def _require_query_session_service(self):
+        """Return the query session service or raise if the runtime lacks one."""
+        service = self.query_session_service
+        if service is None:
+            raise ValueError("Query session service is not available")
+        return service
+
+    async def _resolve_query_session(self) -> str:
+        """Ensure the sticky query session exists; return its effective ID.
+
+        Hydrates the chat session's query-session link first, resolves or
+        creates the session, and links a repaired session back to the chat.
+        """
+        await self.hydrate_query_session_from_chat_session()
+
+        service = self._require_query_session_service()
+
+        effective_session_id = await service.get_or_create_session(
+            project_id=self.project_id,
+            session_id=self.session_id,
+            session_name="Agent Session",
+        )
+
+        if effective_session_id != self.session_id:
+            if self.chat_session_id:
+                await self._link_query_session_to_chat(effective_session_id)
+            self.session_id = effective_session_id
+        return effective_session_id
+
+    def _effective_row_limit(self, limit: int | None) -> int:
+        """Clamp an optional requested row limit into [1, SAMPLE_ROW_CAP]."""
+        limit = limit if limit is not None else self.default_sample_limit
+        limit = limit if limit is not None else DEFAULT_SAMPLE_ROWS
+        return max(1, min(int(limit), SAMPLE_ROW_CAP))
+
+    @staticmethod
+    def _prepare_sample_sql(sql: str, limit: int) -> str:
+        """Clamp a read-only statement to at most ``limit`` rows.
+
+        Appends ``LIMIT`` when the statement has no terminal limit clause and
+        tightens a terminal DuckDB/Postgres-style ``LIMIT``. A MySQL-style
+        ``LIMIT <o>, <c>`` cannot be rewritten safely and is left untouched;
+        serialization caps the rendered rows regardless.
+        """
+        statement = sql.strip()
+        while statement.endswith(";"):
+            statement = statement[:-1].rstrip()
+        clamp = re.search(r"\bLIMIT\s+(\d+)\s*(?:OFFSET\s+\d+)?\s*$", statement, re.IGNORECASE)
+        if clamp:
+            if int(clamp.group(1)) <= limit:
+                return statement
+            return f"{statement[: clamp.start(1)]}{limit}{statement[clamp.end(1) :]}"
+        if re.search(r"\bLIMIT\b[^()]*$", statement, re.IGNORECASE):
+            return statement
+        return f"{statement} LIMIT {limit}"
+
+    @staticmethod
+    def _format_sample_csv(
+        columns: list[Any], rows: list[Any], *, row_limit: int, budget: int
+    ) -> tuple[str, int, bool]:
+        """Render rows as RFC-4180 CSV within a character budget.
+
+        Returns ``(csv text, emitted rows, budget_truncated)``. Column names
+        are paid once in the header; cells render through ``_truncate_cell``
+        so one wide text column cannot blow the budget alone.
+        """
+        header_buffer = StringIO()
+        csv.writer(header_buffer, lineterminator="\n").writerow([column.name for column in columns])
+        header = header_buffer.getvalue()
+
+        lines: list[str] = []
+        emitted = 0
+        used = 0
+        truncated = False
+        for row in rows[:row_limit]:
+            row_buffer = StringIO()
+            csv.writer(row_buffer, lineterminator="\n").writerow(
+                [_truncate_cell(value) for value in row]
+            )
+            line = row_buffer.getvalue()
+            if used + len(line) > budget:
+                truncated = True
+                break
+            lines.append(line)
+            used += len(line)
+            emitted += 1
+        return header + "".join(lines), emitted, truncated
+
+    async def _link_query_session_to_chat(self, query_session_id: str) -> None:
+        """Link query session to chat session if not already linked."""
+        if not self.chat_session_id:
+            return
+
+        # Skip if session_id is already set (already linked)
+        if self.session_id and self.session_id == query_session_id:
+            return
+
+        try:
+            chat_session_service = (
+                self.runtime_provider.get_chat_session_service() if self.runtime_provider else None
+            )
+
+            if not chat_session_service:
+                self.logger.warning(
+                    "Cannot link query session: chat session persistence unavailable"
+                )
+                return
+
+            chat_session = await chat_session_service.get_session(str(self.chat_session_id))
+
+            current_query_session_id = (
+                str(chat_session.query_session_id)
+                if chat_session and chat_session.query_session_id
+                else None
+            )
+
+            # Persist the effective session whenever the chat points to no session
+            # or to a different/incompatible one, so later notebook/tool calls
+            # reuse the repaired chat-linked session.
+            if current_query_session_id != query_session_id:
+                await chat_session_service.update_session(
+                    session_id=str(self.chat_session_id),
+                    request=UpdateChatSessionRequest(query_session_id=query_session_id),
+                    user_id=None,
+                )
+                # Update local reference
+                self.session_id = query_session_id
+                self.logger.info(
+                    f"Linked query session {query_session_id} to chat session {self.chat_session_id}"
+                )
+        except Exception as e:
+            self.logger.warning(f"Failed to link query session to chat session: {e}")
+
+    def _get_current_execution_run_id(
+        self, run_context: RuntimeToolContextProtocol | None
+    ) -> str | None:
+        """Read the current execution run ID from shared session state."""
+        session_state = get_session_state(run_context)
+        store = SharedSessionStore.from_session_state(session_state)
+        if store is None:
+            return None
+        return store.get_current_execution_run_id()

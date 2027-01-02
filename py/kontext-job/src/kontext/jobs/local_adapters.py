@@ -14,11 +14,11 @@ from sqlalchemy.exc import OperationalError
 
 from kontext.common.exceptions import NotFoundError, TransientServiceError
 from kontext.common.protocols import (
+    ChatSessionServiceProtocol,
+    ExecutionRunContextServiceProtocol,
     ExecutionRunProvenance,
-    IChatSessionProtocol,
-    IExecutionRunContextServiceProtocol,
-    IJobRunServiceProtocol,
     JobRunLogEntry,
+    JobRunServiceProtocol,
 )
 from kontext.common.utils.enum_utils import safe_enum_conversion
 from kontext.schema import (
@@ -61,7 +61,7 @@ def _translate_transient_db_errors() -> Iterator[None]:
         raise
 
 
-class LocalJobRunService(IJobRunServiceProtocol):
+class LocalJobRunService(JobRunServiceProtocol):
     """Local adapter for job run operations."""
 
     def __init__(
@@ -182,7 +182,7 @@ class LocalJobRunService(IJobRunServiceProtocol):
             await self._log_service.add_logs_async(job_run_id=UUID(run_id), entries=entries)
 
 
-class LocalExecutionRunContextService(IExecutionRunContextServiceProtocol):
+class LocalExecutionRunContextService(ExecutionRunContextServiceProtocol):
     """Local adapter for durable execution-run provenance."""
 
     def __init__(self, project_id: str) -> None:
@@ -203,7 +203,7 @@ class LocalExecutionRunContextService(IExecutionRunContextServiceProtocol):
         )
 
 
-class LocalChatSessionService(IChatSessionProtocol):
+class LocalChatSessionService(ChatSessionServiceProtocol):
     """Local adapter for chat session persistence."""
 
     def __init__(self, project_id: str) -> None:

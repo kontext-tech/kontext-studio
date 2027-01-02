@@ -1,7 +1,7 @@
 """Test-support utilities.
 
 These functions exist for route-introspection assertions in tests. Keeping
-them out of :mod:`kontext.api.helpers` keeps the production surface free of
+them out of :mod:`kontext.api.exception_handlers` keeps the production surface free of
 test scaffolding while remaining importable as a public testing namespace.
 """
 

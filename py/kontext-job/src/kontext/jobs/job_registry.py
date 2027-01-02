@@ -6,7 +6,7 @@ import logging
 import os
 import pkgutil
 
-from kontext.jobs.base import IPythonJob, PythonJobRegistration
+from kontext.jobs.base import PythonJob, PythonJobRegistration
 from kontext.jobs.validation_constants import JobValidationConstants
 from kontext.schema import JobParameterType, UnifiedJobParameterModel
 
@@ -160,27 +160,27 @@ class PythonJobRegistry:
     """Registry for discovering and managing Python job implementations"""
 
     def __init__(self):
-        self._jobs: dict[str, type[IPythonJob]] = {}
+        self._jobs: dict[str, type[PythonJob]] = {}
         self._metadata: dict[str, PythonJobRegistration] = {}
         self.logger = logging.getLogger(__name__)
 
         # Auto-discover jobs on initialization
         self._discover_jobs()
 
-    def register_job(self, job_class: type[IPythonJob]) -> None:
+    def register_job(self, job_class: type[PythonJob]) -> None:
         """
         Register a Python job class with validation
 
         Args:
-            job_class: Class implementing IPythonJob interface
+            job_class: Class implementing PythonJob interface
 
         Raises:
-            ValueError: If job class doesn't implement IPythonJob or has
+            ValueError: If job class doesn't implement PythonJob or has
                 invalid metadata
             JobValidationError: If job metadata fails validation
         """
-        if not issubclass(job_class, IPythonJob):
-            raise ValueError(f"Job class {job_class} must implement IPythonJob")
+        if not issubclass(job_class, PythonJob):
+            raise ValueError(f"Job class {job_class} must implement PythonJob")
 
         metadata = job_class.get_job_metadata()
         if metadata is None or not hasattr(metadata, "type") or not metadata.type:
@@ -212,11 +212,11 @@ class PythonJobRegistry:
         """Get metadata for a specific job type"""
         return self._metadata.get(job_type)
 
-    def get_job_class(self, job_type: str) -> type[IPythonJob] | None:
+    def get_job_class(self, job_type: str) -> type[PythonJob] | None:
         """Get the registered job class for a job type"""
         return self._jobs.get(job_type)
 
-    def create_job_instance(self, job_type: str) -> IPythonJob | None:
+    def create_job_instance(self, job_type: str) -> PythonJob | None:
         """Create an instance of the specified job type"""
         job_class = self._jobs.get(job_type)
         if job_class:
@@ -292,12 +292,12 @@ class PythonJobRegistry:
         try:
             module = importlib.import_module(module_name)
 
-            # Find all classes that implement IPythonJob
+            # Find all classes that implement PythonJob
             for name, obj in inspect.getmembers(module, inspect.isclass):
                 if (
                     obj.__module__ == module_name  # Only classes defined in this module
-                    and issubclass(obj, IPythonJob)
-                    and obj != IPythonJob  # Exclude the interface itself
+                    and issubclass(obj, PythonJob)
+                    and obj != PythonJob  # Exclude the interface itself
                     and not inspect.isabstract(obj)  # Exclude abstract classes
                     and hasattr(obj, "get_job_metadata")
                 ):
@@ -344,6 +344,6 @@ def get_job_registry() -> PythonJobRegistry:
     return _registry
 
 
-def register_job(job_class: type[IPythonJob]) -> None:
+def register_job(job_class: type[PythonJob]) -> None:
     """Register a job with the global registry"""
     get_job_registry().register_job(job_class)

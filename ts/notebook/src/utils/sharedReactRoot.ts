@@ -4,7 +4,7 @@ import { ConfigProvider } from "antd";
 import React from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
-import BlockErrorBoundary from "../components/ErrorBoundary";
+import BlockErrorBoundary from "../components/BlockErrorBoundary";
 import {
    NotebookServiceContext,
    type NotebookServiceContextValue

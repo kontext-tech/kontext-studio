@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 _EXPORTS: dict[str, str] = {
     "QueryEngineType": "engine",
-    "QueryExecutionEngine": "engine",
+    "QueryExecutionEngineProtocol": "engine",
     "should_persist_result": "result_materialization",
     "get_session_timestamp": "session_compatibility",
     "is_session_compatible": "session_compatibility",
@@ -30,7 +30,7 @@ _EXPORTS: dict[str, str] = {
 }
 
 if TYPE_CHECKING:
-    from .engine import QueryEngineType, QueryExecutionEngine
+    from .engine import QueryEngineType, QueryExecutionEngineProtocol
     from .result_materialization import should_persist_result
     from .session_compatibility import (
         get_session_timestamp,

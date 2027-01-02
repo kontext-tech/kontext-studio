@@ -15,7 +15,7 @@ import {
    type UpdateChatSessionRequest
 } from "@kontext-tech/schema";
 import type { AIChatStreamOptions } from "./types/aiChat";
-import type { ChatSessionService } from "./types/chatSessionService";
+import type { ChatSessionServiceContract } from "./types/chatSessionService";
 import { consumeNdjsonStream } from "./utils/ndjsonStream";
 
 const sanitizeNulls = <T>(value: T): T => {
@@ -55,7 +55,7 @@ const toChatRequest = (request: ChatRequest): ChatRequest => ({
  */
 export class ChatService
    extends DataApiBaseService
-   implements ChatSessionService
+   implements ChatSessionServiceContract
 {
    constructor(
       authContext: ApiAuthContext,

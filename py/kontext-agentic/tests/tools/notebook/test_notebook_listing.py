@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from kontext.agentic.tools.notebook_tool import NotebookTools
+from kontext.agentic.tools.notebook_tools import NotebookTools
 from kontext.common.pagination import PaginatedResult
-from kontext.common.protocols import IFileServiceProtocol, IQuerySessionServiceProtocol
+from kontext.common.protocols import FileServiceProtocol, QuerySessionServiceProtocol
 from kontext.schema import FileModel
 
 
@@ -37,7 +37,7 @@ def _notebook_model(index: int, project_id: str) -> FileModel:
 
 @pytest.mark.asyncio
 async def test_list_notebooks_returns_compact_records_and_caps_page_size(sample_project):
-    file_service = MagicMock(spec=IFileServiceProtocol)
+    file_service = MagicMock(spec=FileServiceProtocol)
     file_service.get_notebooks = AsyncMock(
         return_value=PaginatedResult(
             items=[_notebook_model(index, str(sample_project.id)) for index in range(20)],
@@ -48,7 +48,7 @@ async def test_list_notebooks_returns_compact_records_and_caps_page_size(sample_
     )
     provider = MagicMock()
     provider.get_file_service.return_value = file_service
-    provider.get_query_session_service.return_value = MagicMock(spec=IQuerySessionServiceProtocol)
+    provider.get_query_session_service.return_value = MagicMock(spec=QuerySessionServiceProtocol)
     tools = NotebookTools(project=sample_project, runtime_provider=provider)
 
     payload = json.loads(await tools.list_notebooks(page_index=1, page_size=50))

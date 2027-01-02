@@ -1,56 +1,43 @@
 """Job execution context for Python jobs in Kontext."""
 
-import abc
 import logging
 import os
 import typing
-from typing import cast
+from typing import Protocol, cast
 
 from kontext.common.protocols import (
+    CatalogManagementServiceProtocol,
     CatalogManagementServiceProviderProtocol,
-    ICatalogManagementServiceProtocol,
-    IExecutionRunContextServiceProtocol,
-    IFileServiceProtocol,
-    IQuerySessionServiceProtocol,
+    ExecutionRunContextServiceProtocol,
+    FileServiceProtocol,
     JobRuntimeProviderProtocol,
+    QuerySessionServiceProtocol,
 )
 from kontext.schema import JobRunStatus, LogLevel
 
 
-class IJobExecutionService(abc.ABC):
-    """Interface for job execution services"""
+class JobExecutionServiceProtocol(Protocol):
+    """Protocol for job execution services."""
 
-    @abc.abstractmethod
     async def update_job_run_status_async(
         self,
         run_id: str,
         status: JobRunStatus,
         error_message: str | None = None,
         result_data: dict[str, typing.Any] | None = None,
-    ) -> None:
-        """Update job run status"""
-        pass
+    ) -> None: ...
 
-    @abc.abstractmethod
-    async def update_job_run_worker_async(self, run_id: str, worker: str) -> None:
-        """Update job run worker identifier"""
-        pass
+    async def update_job_run_worker_async(self, run_id: str, worker: str) -> None: ...
 
-    @abc.abstractmethod
-    async def update_job_run_progress_async(self, run_id: str, progress: int) -> None:
-        """Update job run progress"""
-        pass
+    async def update_job_run_progress_async(self, run_id: str, progress: int) -> None: ...
 
-    @abc.abstractmethod
     async def add_job_run_log_async(
         self,
         run_id: str,
         level: LogLevel,
         message: str,
         data: dict[str, typing.Any] | None = None,
-    ) -> None:
-        """Add log entry for job run"""
-        pass
+    ) -> None: ...
 
 
 class JobContext:
@@ -64,7 +51,7 @@ class JobContext:
         job_run_id: str,
         project_id: str | None,
         job_name: str,
-        job_execution_service: IJobExecutionService,
+        job_execution_service: JobExecutionServiceProtocol,
         parameters: dict[str, typing.Any],
         runtime_provider: JobRuntimeProviderProtocol,
     ):
@@ -113,7 +100,7 @@ class JobContext:
         """Return the injected runtime provider."""
         return self.runtime_provider
 
-    def get_catalog_service(self) -> ICatalogManagementServiceProtocol:
+    def get_catalog_service(self) -> CatalogManagementServiceProtocol:
         """Get the catalog management service from the provider."""
         provider = cast(
             CatalogManagementServiceProviderProtocol,
@@ -127,7 +114,7 @@ class JobContext:
             raise RuntimeError("Catalog service is not available")
         return service
 
-    def get_file_service(self) -> IFileServiceProtocol:
+    def get_file_service(self) -> FileServiceProtocol:
         """Get the file service from the provider."""
         provider = self.require_runtime_provider()
         try:
@@ -138,7 +125,7 @@ class JobContext:
             raise RuntimeError("File service is not available")
         return service
 
-    def get_query_session_service(self) -> IQuerySessionServiceProtocol:
+    def get_query_session_service(self) -> QuerySessionServiceProtocol:
         """Get the query session service from the provider."""
         provider = self.require_runtime_provider()
         try:
@@ -149,7 +136,7 @@ class JobContext:
             raise RuntimeError("Query session service is not available")
         return service
 
-    def get_execution_run_context_service(self) -> IExecutionRunContextServiceProtocol:
+    def get_execution_run_context_service(self) -> ExecutionRunContextServiceProtocol:
         """Get the durable execution-run provenance service from the provider."""
         provider = self.require_runtime_provider()
         try:

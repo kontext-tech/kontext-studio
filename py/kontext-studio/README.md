@@ -6,10 +6,10 @@ app, and runs an embedded local job worker.
 
 ## Features
 
-- **Local server**: hosts the React app and exposes the same API contract as
-  the cloud deployment.
-- **Local-first runtime**: SQLite plus the local filesystem, with in-process
-  execution. No external database or object store required.
+- **Local server**: hosts the React app and exposes the shared API contract.
+- **Local-first runtime**: SQLite plus the local filesystem, with a
+  separate-process Python kernel. No external database or object store
+  required.
 - **CLI subcommands**: manage projects, import data, run jobs, and execute SQL
   without starting the full server.
 - **Rich UI**: terminal banners and tables via `rich` (ASCII art via `pyfiglet`).
@@ -59,12 +59,16 @@ in `launch-<port>.token` when several servers run.
 
 ```text
 src/kontext/studio/
-├── cli.py          # argparse entry points (kontext)
-├── server.py       # FastAPI app: serves the UI and the local API surface
-├── local_worker.py # Embedded local job worker
+├── cli.py            # argparse entry points (kontext)
+├── server.py         # FastAPI app: serves the UI and the local API surface
+├── local_worker.py   # Embedded local job worker
+├── desktop.py        # Desktop-app launch integration
 ├── async_cleanup.py
+├── parent_watchdog.py
+├── sqlite_compat.py
 ├── telemetry.py
-└── _app_dist/      # Built React app synced in at package time
+├── worker_reaper.py
+└── _app_dist/        # Built React app synced in at package time
 ```
 
 The `kontext` console script points at `kontext.studio.cli`. Local routers reuse

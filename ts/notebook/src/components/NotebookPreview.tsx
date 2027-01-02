@@ -10,10 +10,10 @@ import {
    CustomTable,
    MermaidBlock,
    SqlBlock
-} from "@notebook/blocks";
+} from "../blocks";
 import { useTranslation } from "@kontext-tech/i18n";
 import type { NotebookBlock, NotebookDocument } from "@kontext-tech/schema";
-import type { BlockPreviewProps } from "@notebook/types/notebook";
+import type { BlockPreviewProps } from "../types/notebook";
 import { Typography } from "antd";
 import React from "react";
 import "../styles/editorjs-theme.css";

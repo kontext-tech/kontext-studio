@@ -4,7 +4,7 @@ import json
 from typing import Any
 from uuid import uuid4
 
-from kontext.agentic.core import RuntimeToolContext
+from kontext.agentic.core import RuntimeToolContextProtocol
 from kontext.agentic.core.tools import (
     ToolAction,
     tool_meta,
@@ -31,7 +31,7 @@ from ..chart_helpers import (
     describe_chart_config,
     parse_flat_chart_config,
 )
-from ._core import NotebookCoreMixin
+from ._base import NotebookCoreMixin
 
 _ADD_CHART_DESCRIPTION = (
     "Add a chart block to a notebook from a flat camelCase chart config. The linked data "
@@ -75,7 +75,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
         config: dict[str, Any],
         title: str = "Chart",
         position: int | None = None,
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Add a chart block to a notebook from a flat camelCase chart config.
 
@@ -310,7 +310,7 @@ class NotebookChartsMixin(NotebookCoreMixin):
         notebook_id: str,
         block_id: str,
         config: dict[str, Any],
-        run_context: RuntimeToolContext | None = None,
+        run_context: RuntimeToolContextProtocol | None = None,
     ) -> str:
         """Update a notebook chart block's configuration in place.
 

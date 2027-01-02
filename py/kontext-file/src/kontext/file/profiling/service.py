@@ -6,7 +6,7 @@ import logging
 from uuid import UUID
 
 from kontext.common.constants import DataLakeConstants
-from kontext.common.protocols import DataProfilingResult, IDataProfilingProtocol
+from kontext.common.protocols import DataProfilingResult, DataProfilingServiceProtocol
 from kontext.jobs.schema_profiler.models import ProfilerParameters
 from kontext.jobs.schema_profiler.profilers import create_profiler
 from kontext.schema import FileStatsModel
@@ -17,7 +17,7 @@ from ..service import FileService
 logger = logging.getLogger(__name__)
 
 
-class DefaultDataProfilingService(IDataProfilingProtocol):
+class DefaultDataProfilingService(DataProfilingServiceProtocol):
     """Server-side profiling adapter backed by DuckDB profilers."""
 
     def __init__(self, project_id: str) -> None:

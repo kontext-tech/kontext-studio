@@ -627,7 +627,7 @@ def _cmd_job_run(args: argparse.Namespace) -> None:
 
 async def _run_job(project_id: str, job_type: str, params: dict[str, Any]) -> None:
     """Instantiate and execute a job directly (one-shot CLI execution)."""
-    from kontext.jobs.job_context import IJobExecutionService
+    from kontext.jobs.job_context import JobExecutionServiceProtocol
     from kontext.jobs.job_registry import PythonJobRegistry
 
     registry = PythonJobRegistry()
@@ -642,8 +642,8 @@ async def _run_job(project_id: str, job_type: str, params: dict[str, Any]) -> No
 
     runtime_provider = LocalRuntimeProvider(project_id=project_id)
 
-    # Minimal IJobExecutionService that prints logs to stdout.
-    class _CliJobExecService(IJobExecutionService):
+    # Minimal JobExecutionServiceProtocol that prints logs to stdout.
+    class _CliJobExecService(JobExecutionServiceProtocol):
         async def update_job_run_status_async(
             self, run_id, status, error_message=None, result_data=None
         ):

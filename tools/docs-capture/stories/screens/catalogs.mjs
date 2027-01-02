@@ -13,7 +13,7 @@ export default {
       "zh-CN": {
          steps: {
             "connection-list": {
-               caption: "每个已连接的数据源都会显示其提供商、就绪状态和连接详情。**立即同步** 会刷新其架构。"
+               caption: "每个已连接的数据源都会显示其提供商、就绪状态、SQL 别名和连接详情。**立即同步** 会刷新其架构。"
             },
             "open-wizard": {
                caption: "选择 **新建数据源** 以添加另一个连接。"
@@ -39,7 +39,7 @@ export default {
       {
          id: "connection-list",
          caption:
-            "Each connected source shows its provider, readiness, and connection details. **Sync Now** refreshes its schema.",
+            "Each connected source shows its provider, readiness, SQL alias, and connection details. **Sync Now** refreshes its schema.",
          target: (page) => page.getByText("Chinook music store", { exact: true })
       },
       {

@@ -36,7 +36,7 @@ def initialize_local_mode(*, log_level: str | None = None, log_format: str | Non
     import kontext.account  # noqa: F401
     from kontext.data.migrations import run_local_migrations
     from kontext.runtime.local.config import get_local_data_dir
-    from kontext.runtime.model_connection_store import configure_model_resolution
+    from kontext.runtime.model_resolution import configure_model_resolution
 
     from .init_lock import local_init_lock
 

@@ -6,7 +6,7 @@ object derived from type hints and the callable's docstring.
 
 Derivation contract:
 
-- Container params (``self`` / the return annotation) and ``RuntimeToolContext``
+- Container params (``self`` / the return annotation) and ``RuntimeToolContextProtocol``
   injections are excluded from the schema; the runtime injects them.
 - Parameter descriptions come from the docstring (``:param x:`` sections). A
   docstring with a type name is rendered as ``(type) description``.
@@ -36,7 +36,7 @@ from typing import (
 
 from docstring_parser import parse as parse_docstring
 
-from .context import RuntimeToolContext
+from .context import RuntimeToolContextProtocol
 from .toolkits import ToolCallable
 
 type ToolSchemaDocument = dict[str, Any]
@@ -209,8 +209,8 @@ def _is_pydantic_model(type_hint: type) -> bool:
 
 
 def _is_runtime_context(type_hint: Any) -> bool:
-    """Whether an annotation is (or contains) a ``RuntimeToolContext`` injection."""
-    if type_hint is RuntimeToolContext:
+    """Whether an annotation is (or contains) a ``RuntimeToolContextProtocol`` injection."""
+    if type_hint is RuntimeToolContextProtocol:
         return True
     origin = get_origin(type_hint)
     if _is_union_origin(origin):

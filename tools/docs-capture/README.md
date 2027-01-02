@@ -46,9 +46,9 @@ video recorder, so the clip shows the agent building the notebook rather than a
 finished one: blocks stream into the artifact panel, the SQL result fills in,
 the Python block runs, and the map draws. It then switches the chart's palette
 to Viridis through the Edit Chart modal, so the clip ends on the same map in a
-different ramp. The command opens the chat session itself — on the seeded
-catalog connection and with Python auto execution, both of which the composer
-would otherwise ask for — opens the notebook panel the moment the agent creates
+different ramp. The command opens the chat session itself with Python auto
+execution enabled, which the composer would otherwise ask for — opens the
+notebook panel the moment the agent creates
 it, and cuts the clip from there, speeding the run up to about twenty seconds so
 the map — not the agent thinking — fills the second half. It writes:
 

@@ -6,8 +6,8 @@ through this port, not by runtime-owned databases.
 
 Layout of ownership:
 
-- This module owns the contract: the record DTO and the ``SessionPersistence``
-  protocol, plus an in-memory double for tests.
+- This module owns the contract: the record DTO and the ``SessionPersistenceProtocol``
+  protocol. An in-memory double for tests lives in ``kontext.common.testing``.
 - ``kontext-data`` owns the storage implementation (project-scoped SQL tables
   via ``AgentRunStateDataService``).
 - The runtime receives an implementation through composition and never owns a
@@ -21,13 +21,12 @@ JSON owned by the runtime.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
 __all__ = [
-    "InMemorySessionPersistence",
     "MessageRecord",
-    "SessionPersistence",
+    "SessionPersistenceProtocol",
 ]
 
 
@@ -41,7 +40,7 @@ class MessageRecord:
 
 
 @runtime_checkable
-class SessionPersistence(Protocol):
+class SessionPersistenceProtocol(Protocol):
     """Storage port implemented by the platform (``kontext-data``)."""
 
     async def replace_session_messages(
@@ -67,25 +66,3 @@ class SessionPersistence(Protocol):
     async def load_runtime_state(self, session_id: str) -> str | None:
         """Return the stored runtime state document, if any."""
         ...
-
-
-@dataclass
-class InMemorySessionPersistence:
-    """In-memory ``SessionPersistence`` double for tests and conformance runs."""
-
-    messages: dict[str, list[MessageRecord]] = field(default_factory=dict)
-    runtime_states: dict[str, str] = field(default_factory=dict)
-
-    async def replace_session_messages(
-        self, session_id: str, records: Sequence[MessageRecord]
-    ) -> None:
-        self.messages[session_id] = list(records)
-
-    async def list_messages(self, session_id: str) -> list[MessageRecord]:
-        return list(self.messages.get(session_id, ()))
-
-    async def save_runtime_state(self, session_id: str, state_json: str) -> None:
-        self.runtime_states[session_id] = state_json
-
-    async def load_runtime_state(self, session_id: str) -> str | None:
-        return self.runtime_states.get(session_id)

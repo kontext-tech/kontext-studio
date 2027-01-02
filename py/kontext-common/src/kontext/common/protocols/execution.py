@@ -26,7 +26,7 @@ class ExecutionRunProvenance:
     root_run_id: str | None = None
 
 
-class IExecutionRunContextServiceProtocol(Protocol):
+class ExecutionRunContextServiceProtocol(Protocol):
     """Protocol defining the worker's view of durable execution-run provenance."""
 
     async def get_run_provenance(self, run_id: UUID | str) -> ExecutionRunProvenance | None:

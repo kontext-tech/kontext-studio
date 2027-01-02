@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from kontext.common.artifacts.provenance import flatten_provenance_metadata
 from kontext.common.artifacts.sequencing import MonotonicActionSequencer
-from kontext.common.protocols import IFileServiceProtocol
+from kontext.common.protocols import FileServiceProtocol
 from kontext.schema import (
     ArtifactAction,
     ArtifactProvenance,
@@ -41,7 +41,7 @@ class ChartEditor:
     def __init__(
         self,
         chart: ChartDocument | None = None,
-        file_service: IFileServiceProtocol | None = None,
+        file_service: FileServiceProtocol | None = None,
         logger: logging.Logger | None = None,
         project_id: str | None = None,
         file_id: str | None = None,

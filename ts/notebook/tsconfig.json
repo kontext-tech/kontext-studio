@@ -7,7 +7,6 @@
       "rootDir": "./src",
       "paths": {
          "@kontext-tech/i18n": ["../i18n/src/index.ts"],
-         "@notebook/*": ["./src/*"],
          "@kontext-tech/query": ["../query/src/index.ts"],
          "@kontext-tech/query/*": ["../query/src/*"],
          "@kontext-tech/chart": ["../chart/src/index.ts"],
